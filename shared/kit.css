@@ -19,6 +19,7 @@
   --display:"Bowlby One", "Arial Black", Impact, system-ui, sans-serif;
   --ui:"Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+:root[data-table="schwarz"]{--bg:#050507;--bg2:#0c0c11;--surface:#16161e;--line:#272733;--text:#e9e7ef;--muted:#8f8ca0;--scrim:rgba(0,0,0,.9)}
 :root[data-table="felt"]{--bg:#0f2a1f;--bg2:#15372a;--surface:#1c4636;--line:#2b5c48;--text:#eef7f1;--muted:#9cc3b1;--scrim:rgba(6,22,15,.86)}
 :root[data-table="ocean"]{--bg:#0e1a2b;--bg2:#15243a;--surface:#1c3050;--line:#2b4468;--text:#eef3fb;--muted:#9fb4d3;--scrim:rgba(6,12,24,.86)}
 :root[data-table="light"]{color-scheme:light;--bg:#eceff5;--bg2:#ffffff;--surface:#e2e7f0;--line:#cbd3e1;--text:#1b2030;--muted:#5b6479;--scrim:rgba(226,231,240,.92)}
@@ -308,6 +309,7 @@ body.myturn:has(#game:not([hidden]))::after{content:"";position:fixed;inset:0;z-
 :root[data-contrast="high"]{--text:#fff;--muted:#e6dff2;--line:#9a8bc0}
 :root[data-contrast="high"][data-table="felt"]{--muted:#d5eadf;--line:#7fb59d}
 :root[data-contrast="high"][data-table="ocean"]{--muted:#d6e2f5;--line:#7f9ccb}
+:root[data-contrast="high"][data-table="schwarz"]{--muted:#cdc9de;--line:#6a6a82}
 :root[data-contrast="high"][data-table="vulkan"]{--muted:#f2d9cf;--line:#c58a78}
 :root[data-contrast="high"][data-table="light"],:root[data-contrast="high"][data-table="blossom"],:root[data-contrast="high"][data-table="mint"]{--text:#000;--muted:#262b3a;--line:#4a5470}
 :root[data-contrast="high"] a:focus-visible,:root[data-contrast="high"] button:focus-visible,:root[data-contrast="high"] input:focus-visible,:root[data-contrast="high"] summary:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
