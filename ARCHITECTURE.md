@@ -40,6 +40,16 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   kaputte/abgebrochene Verbindungen), `scripts/e2e/run` (zwei Browser durch den ganzen Party-Ablauf, läuft gegen die echte Seite oder
   `BASE=…`) und `scripts/e2e/run-chaos` (Neustart von Spiel-Server und Startseite mitten in der Party). `scripts/check-games` meldet
   absolute Pfade, falsche `games.json`-`url` und fehlendes `HUB_URL`.
+- **Jedes Mitglied bekommt einen Platz (nie „Zuschauer aus unbekanntem Grund“):** Der Platz wird nicht mehr nur beim Start
+  vergeben. `POST /party-seat` im Spiel-Server (nur mit `x-party-secret`, idempotent) liefert für ein Mitglied den eigenen Sitz,
+  einen neuen freien (läuft schon eine Runde: wartet in der Lobby auf die nächste), sonst Zuschauen/„voll“. Die Startseite
+  holt ihn selbst, wenn jemand nach dem Start dazukommt, im Start-Ergebnis fehlt, ein Platz frei wird (`free` aus
+  `/party-status`) oder `reseat` verlangt wird. Zuordnung beim Start per `id`, nicht per Name. `game.role` ist `play`, `watch`,
+  `out` oder `pending` (Platz wird geholt) mit `why`/`waiting`; die Seite zeigt dafür ehrliche Texte und „Mitspielen“.
+- **Rückmeldung des Spiels:** Das Spiel im Frame meldet `postMessage({sa:"game", ev:"in"|"fail", …})` (`shared/room-ui.js`).
+  Ohne „in“ binnen 15 s oder bei „fail“ holt die Startseite einen frischen Platz und lädt das Spiel neu (3 Versuche, dann
+  Fehlerbox mit Grund). Ein neu geladener Tab springt selbst zurück ins offene Spiel; wer das Spiel absichtlich schließt, wird nicht
+  zurückgeholt. Test: `scripts/e2e/run seats.js` (spät dazu, mitten im Spiel, kaputter Platz, Reload, volles Spiel).
 - Plan: Phase 3 optional alle Spielserver in einen Prozess, Phase 4 Aufräumen (alte Tunnel-Regeln, .bak, Doku).
 
 ## Grundprinzip
