@@ -227,6 +227,10 @@ details.fold[open] summary{margin-bottom:8px}
 /* game home: one centred column, same title treatment everywhere */
 h1{font-family:var(--display);font-weight:400;font-size:var(--h1,38px);letter-spacing:.01em;margin:8px 0 0;line-height:1.02;text-align:center;text-wrap:balance;overflow-wrap:break-word}
 #home>*{width:100%;max-width:560px;align-self:center}
+
+/* the game's own colour (--game-tint, the same as on its card on the start page): a soft glow at the top and a tinted banner on its home screen */
+body{background:radial-gradient(80% 340px at 50% -70px,color-mix(in srgb,var(--game-tint,transparent) 17%,transparent),transparent 72%) no-repeat}
+#home .hero{padding:20px 16px 16px;border-radius:26px;background:radial-gradient(120% 160% at 28% 0%,color-mix(in srgb,var(--game-tint,transparent) 52%,var(--surface)),color-mix(in srgb,var(--game-tint,transparent) 13%,var(--bg2)) 82%);box-shadow:inset 0 0 0 1.5px var(--line),0 14px 30px -22px #000}
 /* wide screens use their width: title and picture stay on the left (and stay in view while the settings scroll), everything to set up is one column on the right */
 @media (min-width:1000px){
   #home.screen{max-width:1120px}

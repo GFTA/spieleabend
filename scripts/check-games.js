@@ -90,6 +90,8 @@ for (const id of ids) {
     if (!/HUB_URL/.test(read(id, "docker-compose.yml") || "")) bad(id, "docker-compose.yml: environment HUB_URL is missing (old subdomain redirect)"); }
   // after a game everybody goes back to the waiting room (no rematch vote): the "back" button must send {t:"lobby"} when the game is over
   if (!/(wsSend|send)\(\{ t: "lobby" \}\)/.test(app)) bad(id, 'app.js: the round-end "Zurück in den Warteraum" button must send { t: "lobby" } after the game is over (see viergewinnt/public/app.js)');
+  // every game has its colour (the one of its card on the start page): a glow at the top and the tinted banner of its home screen
+  if (!/--game-tint\s*:\s*#[0-9a-fA-F]{3,6}/.test(read(id, "public/index.html") || "")) bad(id, 'public/index.html: :root needs --game-tint:#rrggbb (the colour of the game, see start/public/index.html TINT)');
   if (cardGame && /pointerdown/.test(app) && /(^|[^-\w])ghost\b/i.test(app) && !/\bCards\.dnd\s*\(/.test(app)) warn(id, "app.js drags cards by hand (pointerdown + ghost): use Cards.dnd(...) from shared/cards.js");
   if (cardGame && /\.animate\(/.test(app) && /(^|[^-\w])ghost\b/i.test(app) && !/\bCards\.(flights|fly)\s*\(/.test(app)) warn(id, "app.js flies cards by hand (ghost + animate): use Cards.flights(...) or Cards.fly(...) from shared/cards.js");
 
