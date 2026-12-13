@@ -69,14 +69,18 @@ test("ready up, waiting room while a game runs, rematch with the ones who stay",
   v = await anna.next((m) => m.t === "room" && m.view && m.view.phase === "roundEnd");
   assert.ok(v.view.last.over);
 
-  // Anna wants a rematch, Ben goes back to the waiting room: one player isn't enough, so it waits
+  // there is no rematch vote: the game is over, everybody goes back to the waiting room, the host starts again from there
   anna.send({ t: "act", a: { t: "next" } });
-  await anna.next((m) => m.t === "room" && m.rematch.includes(0));
+  assert.match((await anna.next((m) => m.t === "error")).msg, /Warteraum/);
   ben.send({ t: "lobby" });
   v = await anna.next((m) => m.t === "room" && m.members[1].lobby);
-  assert.strictEqual(v.view.phase, "roundEnd", "no rematch alone");
-  // Cleo gets ready in the waiting room: the rematch starts with Anna and Cleo, Ben watches
+  assert.strictEqual(v.view.phase, "roundEnd", "Anna still looks at the result: the room waits for her");
+  anna.send({ t: "lobby" });
+  v = await anna.next((m) => m.t === "room" && !m.view);
+  // Cleo is ready, Ben is not: the host starts, Anna and Cleo play, Ben waits
   cleo.send({ t: "ready", on: true });
+  await anna.next((m) => m.t === "room" && m.members[2].ready);
+  anna.send({ t: "start" });
   v = await anna.next((m) => m.t === "room" && m.view && m.view.phase === "play");
   assert.deepStrictEqual(v.view.players.map((p) => p.name), ["Anna", "Cleo"]);
   assert.deepStrictEqual(names(v), ["Anna", "Cleo", "Ben"], "players first, waiting room behind");
@@ -109,15 +113,25 @@ test("ready up, waiting room while a game runs, rematch with the ones who stay",
   v = await anna.next((m) => m.t === "room" && m.view && m.view.phase === "play");
   assert.deepStrictEqual(v.view.players.map((p) => p.name).sort(), ["Anna", "Ben", "Cleo"]);
 
-  // closing the tab at the end of a game counts as leaving: the rest play the rematch
+  // the game ends again. The host cannot start while nobody is ready, and that changes nothing for the others
   for (const p of [ben, cleo]) p.send({ t: "act", a: { t: "giveup" } });
   v = await anna.next((m) => m.t === "room" && m.view && m.view.phase === "roundEnd");
-  const seat = (n) => names(v).indexOf(n);
-  [anna, cleo][0].send({ t: "act", a: { t: "next" } });
-  cleo.send({ t: "act", a: { t: "next" } });
-  await anna.next((m) => m.t === "room" && m.rematch.length === 2);
-  ben.ws.close();
+  anna.send({ t: "start" });
+  assert.match((await anna.next((m) => m.t === "error")).msg, /bereit/);
+  assert.ok(rooms.get(code).state, "the result is still there");
+  // Ben goes back and is ready; the host starts from the result screen: Cleo, who still looks at it, goes to the waiting room
+  ben.send({ t: "lobby" });
+  await anna.next((m) => m.t === "room" && m.members.find((x) => x.name === "Ben").lobby);
+  ben.send({ t: "ready", on: true });
+  await anna.next((m) => m.t === "room" && m.members.find((x) => x.name === "Ben").ready);
+  anna.send({ t: "start" });
   v = await anna.next((m) => m.t === "room" && m.view && m.view.phase === "play");
-  assert.deepStrictEqual(v.view.players.map((p) => p.name), ["Anna", "Cleo"].sort((a, b) => seat(a) - seat(b)));
+  assert.deepStrictEqual(v.view.players.map((p) => p.name).sort(), ["Anna", "Ben"]);
+  // closing the tab at the end of a game counts as leaving: once nobody online looks at the result, the room is back in the waiting room
+  anna.send({ t: "act", a: { t: "giveup" } });
+  v = await anna.next((m) => m.t === "room" && m.view && m.view.phase === "roundEnd");
+  ben.ws.close();
+  anna.send({ t: "lobby" });
+  await anna.next((m) => m.t === "room" && !m.view);
   anna.ws.close(); cleo.ws.close();
 });

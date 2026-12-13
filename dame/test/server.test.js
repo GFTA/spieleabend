@@ -30,7 +30,7 @@ function client(port) {
   return { ws, next, flush, send: (m) => ws.send(JSON.stringify(m)), open: new Promise((r) => ws.on("open", r)) };
 }
 
-test("rooms, settings, spectators, moves, a rematch and a computer opponent over WebSockets", async () => {
+test("rooms, settings, spectators, moves, starting again from the waiting room and a computer opponent over WebSockets", async () => {
   await new Promise((r) => server.listening ? r() : server.on("listening", r));
   const port = server.address().port;
 
@@ -77,16 +77,22 @@ test("rooms, settings, spectators, moves, a rematch and a computer opponent over
   assert.strictEqual(after.cur, 1 - v.cur);
   assert.deepStrictEqual(after.lastMove.path, v.legal[0].path);
 
-  // the one on turn gives up: round over, the colours swap in the rematch
+  // the one on turn gives up: round over
   const other = seat[after.cur];
   other.send({ t: "act", a: { t: "giveup" } });
   v = (await a.next((m) => m.t === "room" && m.view && m.view.phase === "roundEnd")).view;
   assert.strictEqual(v.last.why, "giveup");
   assert.strictEqual(v.last.winners[0], 1 - after.cur);
+  // the game is over: there is no rematch vote, everybody goes back to the waiting room and the host starts again from there
   a.send({ t: "act", a: { t: "next" } });
-  b.send({ t: "act", a: { t: "next" } });
-  const again = (await a.next((m) => m.t === "room" && m.view && m.view.phase === "play" && m.view.round >= 1)).view;
-  assert.strictEqual(again.col[again.cur], 0);
+  assert.match((await a.next((m) => m.t === "error")).msg, /Warteraum/);
+  a.send({ t: "lobby" }); b.send({ t: "lobby" });
+  await a.next((m) => m.t === "room" && !m.view);
+  b.send({ t: "ready", on: true });
+  await a.next((m) => m.t === "room" && m.members[1].ready);
+  a.send({ t: "start" });
+  const again = (await a.next((m) => m.t === "room" && m.view && m.view.phase === "play")).view;
+  assert.ok(again.legal || again.cur != null);
 
   // back to the waiting room, then the computer takes Ben's seat
   a.send({ t: "end" });

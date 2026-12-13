@@ -55,8 +55,7 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   (`launch` in `start/party.js`), alle anderen bleiben in der Party (Rolle `idle`, Text „nicht bereit“, Knopf „Mitspielen“ = bereit +
   Platz). Wer später bereit wird (oder „Mitspielen“ drückt), wird nachgeholt (`ensurePlace`). Im Warteraum des Spiels startet nichts
   von selbst, auch nicht, wenn alle bereit sind oder jemand die Verbindung verliert: nur „Starten“ des Hosts (`start`, mit den
-  Bereiten und dem Host; `autoStart` gibt es nicht mehr). Die Revanche-Abstimmung nach einer Runde ist davon getrennt und
-  bleibt wie sie ist (alle am Tisch haben „Nochmal“ gewählt). Test: `scripts/e2e/run seats.js` (Szenarien 1, 7).
+  Bereiten und dem Host; `autoStart` gibt es nicht mehr). Eine Revanche-Abstimmung gibt es nicht mehr: nach dem Spiel geht es zurück in den Warteraum (s. dort). Test: `scripts/e2e/run seats.js` (Szenarien 1, 7).
 - Plan: Phase 3 optional alle Spielserver in einen Prozess, Phase 4 Aufräumen (alte Tunnel-Regeln, .bak, Doku).
 
 ## Grundprinzip
@@ -392,8 +391,8 @@ ersten `applyLook()`-Aufruf, damit kein falsches Design kurz aufblitzt.
   `roster` gibt `{ names, bots }` für `Game.newGame` zurück (Index 0 ist der Mensch). `min: 0` erlaubt Solo
   ohne Computer. Eigene Gegner-Knöpfe gehören nicht in `app.js`.
 - Das Rundenende-Blatt baut sich **immer** über `UI.roundEndFooter({ over, next: "Nächste Runde" })`. Es setzt
-  „Nächste Runde“ bzw. „Revanche“ (online mit Abstimmung, Stand „3/4 bereit“) und „Zurück in den Warteraum“
-  bzw. „Zurück zum Start“ und blendet Buttons je nach Modus und Rolle aus. Im HTML liegen dafür `#reBtn`,
+  „Nächste Runde“ mitten im Spiel, nach dem Spiel online nur „Zurück in den Warteraum“ (lokal „Revanche“ und
+  „Zurück zum Start“) und blendet Buttons je nach Modus und Rolle aus. Im HTML liegen dafür `#reBtn`,
   `#reVotes`, `#reBack` (siehe Vorlage). Wer eigene Buttons baut oder `UI.rematchStatus()` direkt aufruft,
   bricht im Einzelspielermodus mit einem JS-Fehler ab (dort ist `R()` `null`), und Konfetti und Statistik
   bleiben aus.
@@ -609,7 +608,7 @@ Client-seitig (`app.js`, WS-Message-Handler):
 }
 ```
 
-### Warteraum, Bereit-System und Revanche
+### Warteraum, Bereit-System und der Weg zurück nach jedem Spiel
 
 Ein Raum kann gleichzeitig Leute **im Spiel** und Leute **im Warteraum** haben.
 Die Invariante, auf der alles aufbaut: Während ein Spiel läuft, sind
@@ -620,11 +619,9 @@ jedem Spielstart so um (Spieler nach vorn, Rest dahinter) und zieht Sockets
 und Host mit. Deshalb funktioniert Wiederverbinden per `secret` weiter: Man
 landet auf dem neuen Index.
 
-- **Bereit:** Im Warteraum meldet man sich mit `{t:"ready", on}` bereit
-  (`member.ready`). Sind alle anwesenden Menschen bereit, startet das Spiel von
-  selbst (`autoStart`). Der Host kann mit „Spiel starten“ sofort starten, dann
-  spielen die Bereiten, der Host und die Computer mit, der Rest wartet.
-  Mindestens zwei Spieler, nicht nur Computer.
+- **Bereit:** Im Warteraum meldet man sich mit `{t:"ready", on}` bereit (`member.ready`). Ein Spiel startet **nie von selbst**: nur
+  der Host mit „Starten“ (`{t:"start"}`), dann spielen er, die Bereiten und die Computer mit, der Rest wartet. Mindestens zwei
+  Spieler, nicht nur Computer.
 - **Während ein Spiel läuft**, steht im Warteraum statt „Bereit“ der Knopf
   **„Zuschauen“** (rein clientseitig, `watching = true`). Zusätzlich gibt es
   einen Hinweis „Gerade läuft ein Spiel: …“. Warteraum-Mitglieder bekommen die
@@ -634,29 +631,18 @@ landet auf dem neuen Index.
   eines Spiels beitritt, landet ebenfalls im Warteraum statt abgewiesen zu
   werden; nur bei vollem Raum wird man reiner Zuschauer (Spiele mit
   Zuschauer-Modus).
-- **Nach dem Spiel** (`phase === "roundEnd" && last.over`) wählt jeder selbst:
-  „Revanche“ (`{t:"act", a:{t:"next"}}` zählt als Stimme, `room.rematch`) oder
-  „Zurück in den Warteraum“ (`{t:"lobby"}`). Wer den Tab schließt, gilt als
-  gegangen. `checkRematch(room)` läuft nach jeder Stimme, jedem Wechsel in den
-  Warteraum, jedem Bereit-Melden und jedem Verbindungsabbruch:
-  - noch jemand am Tisch, der online ist und nicht abgestimmt hat → warten
-  - alle abgestimmt → Revanche mit ihnen, den Computern am Tisch und allen,
-    die sich im Warteraum bereit gemeldet haben („Bei der Revanche
-    mitspielen“). Gleiche Besetzung wie vorher → die Spiel-Engine macht ihr
-    eigenes `next`, sonst startet ein neues Spiel in neuer Besetzung.
-  - zu wenige (nur eine Person) → der Knopf sagt „Zu wenige für eine
-    Revanche, warte auf Mitspieler“
-  - niemand mehr am Tisch → alle zurück in den Warteraum (`toLobby`)
-- Der Ergebnis-Bildschirm zeigt eine Statuszeile (`#reVotes`): „Bereit · Aus
-  dem Warteraum dabei · Überlegt noch · Zurück im Warteraum · Gegangen“. „Nächste
-  Runde“ mitten in einem Spiel bleibt ohne Abstimmung, und der Host kann über
-  das Menü weiterhin für alle beenden (`{t:"end"}` → `toLobby`).
+- **Nach dem Spiel** (`phase === "roundEnd" && last.over`) geht es für alle **zurück in den Warteraum**; eine Revanche-Abstimmung gibt
+  es nicht mehr. Jeder tippt auf „Zurück in den Warteraum“ (`{t:"lobby"}`), und der Host startet das nächste Spiel dort wie jedes andere
+  („Bereit“, dann „Starten“). `{t:"act", a:{t:"next"}}` nach dem Ende wird abgelehnt. Sobald niemand (online) mehr das Ergebnis ansieht,
+  ist der Raum von selbst im Warteraum (`settleOver`). Drückt der Host „Starten“, während noch Leute das Ergebnis ansehen, kommen sie
+  in den Warteraum und es spielen nur die Bereiten (`toLobby` behält das „Bereit“ derer, die schon dort sind); ist ein Start nicht
+  möglich (zu wenige Bereite), ändert sich für niemanden etwas. Gegen den Computer (lokal) heißt der Knopf weiter „Revanche“: das
+  ist einfach ein neuer Start. „Nächste Runde“ mitten in einem Spiel bleibt, und der Host kann über das Menü für alle beenden
+  (`{t:"end"}` → `toLobby`).
 
-Die Raum-Nachricht trägt pro Mitglied `lobby` und `ready` sowie
-`rematch: room.rematch || []`. Serverseitig ist das ein gemeinsamer Baustein
-(`inGame`, `seatPlayers`, `readyPlayers`, `startWith`, `autoStart`,
-`toLobby`, `checkRematch` in `shared/room-server.js`), clientseitig `renderReady()` und
-`rematchStatus()` in `shared/room-ui.js`. Beides ist in allen Spielen gleich und nur an den Stellen
+Die Raum-Nachricht trägt pro Mitglied `lobby` und `ready`. Serverseitig ist das ein gemeinsamer Baustein
+(`inGame`, `seatPlayers`, `readyPlayers`, `startWith`, `toLobby`, `settleOver` in `shared/room-server.js`), clientseitig
+`renderReady()` und `roundEndFooter()` in `shared/room-ui.js`. Beides ist in allen Spielen gleich und nur an den Stellen
 angepasst, an denen die Spiele ihren Zustand anlegen. Durchgetestet in
 `maedn/test/lobby.test.js`.
 

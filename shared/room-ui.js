@@ -134,7 +134,7 @@
   //   avatars -> the list to pick from; setAvatar(a) -> remember my new avatar
   //   menu: { open(), local(box), player(box), skip(V) -> may the host skip the current player, standIn }
   // }
-  // returns { send, resume, update, renderLobby, rematchStatus, armed, detectServer(path, flag), roomCode(), ... }; update() runs on every render
+  // returns { send, resume, update, renderLobby, armed, detectServer(path, flag), roomCode(), ... }; update() runs on every render
   window.RoomUI = function (app) {
     const R = () => app.room(), V = () => app.view();
     const store = window.Spieleabend.store, startUrl = window.Spieleabend.startUrl;
@@ -464,18 +464,16 @@
       if (run && !over) { btn.dataset.act = "watch"; btn.textContent = "Zuschauen"; btn.classList.add("btn-primary"); }
       else {
         btn.dataset.act = "ready";
-        btn.textContent = me && me.ready ? (over ? "Bei der Revanche dabei ✓" : "Bereit ✓") : (over ? "Bei der Revanche mitspielen" : "Bereit");
-        btn.classList.toggle("btn-primary", !(me && me.ready) && !(host && !run)); // the host's main button is "Starten"
+        btn.textContent = me && me.ready ? "Bereit ✓" : "Bereit";
+        btn.classList.toggle("btn-primary", !(me && me.ready) && !host); // the host's main button is "Starten"
       }
-      box.hidden = !run;
-      if (run) {
+      box.hidden = !(run && !over);
+      if (run && !over) {
         const names = r.members.filter((m, i) => playing(i)).map((m) => esc(m.name)).join(", ");
-        box.innerHTML = over
-          ? `<b>Das Spiel ist vorbei.</b> ${names} stimmen gerade über eine Revanche ab. Willst du mitspielen, tippe auf „Bei der Revanche mitspielen“.`
-          : `<b>Gerade läuft ein Spiel:</b> ${names}. Du kannst zuschauen. Ist es vorbei, kannst du bei der Revanche einsteigen.`;
+        box.innerHTML = `<b>Gerade läuft ein Spiel:</b> ${names}. Du kannst zuschauen. Ist es vorbei, geht es für alle zurück in den Warteraum.`;
       }
       const go = r.members.filter((m, i) => m.bot || (m.online && (m.ready || i === r.host)));
-      start.hidden = !host || !!run;
+      start.hidden = !host || (!!run && !over);
       start.disabled = go.length < 2;
       start.innerHTML = go.length < 2 ? "Starten" : `Starten<span class="cnt"> (${go.length})</span>`;
       start.title = go.length < 2 ? "Warte, bis jemand bereit ist" : `Spiel mit ${go.length} Spielern starten`;
@@ -483,46 +481,25 @@
       [...document.querySelectorAll("#members > li")].forEach((li, i) => {
         const m = r.members[i];
         if (!m || m.bot) return;
-        const t = run ? (playing(i) ? ["spielt", ""] : m.ready ? ["dabei", "ok"] : ["wartet", "wait"]) : m.ready ? ["bereit", "ok"] : null;
+        const t = run && !over ? (playing(i) ? ["spielt", ""] : m.ready ? ["dabei", "ok"] : ["wartet", "wait"]) : over && playing(i) ? ["schaut das Ergebnis an", ""] : m.ready ? ["bereit", "ok"] : null;
         if (t) li.insertAdjacentHTML("beforeend", `<span class="tag ${t[1]}">${t[0]}</span>`);
       });
-      if (run) for (const el of document.querySelectorAll("#lobby .seg button, #lobby .rules-list input")) el.disabled = true;
+      if (run && !over) for (const el of document.querySelectorAll("#lobby .seg button, #lobby .rules-list input")) el.disabled = true;
       if (!me) return;
       const people = r.members.filter((m) => !m.bot && m.online), ready = people.filter((m) => m.ready).length;
-      $("#lobbyHint").textContent = run
-        ? (over ? "" : "Wer im Warteraum ist, spielt die nächste Runde mit, wenn er sich bereit meldet.")
+      $("#lobbyHint").textContent = run && !over
+        ? "Wer im Warteraum ist, spielt die nächste Runde mit, wenn er sich bereit meldet."
         : host ? `${ready} von ${people.length} bereit. Mit „Starten“ geht es los: Es spielen du und alle, die bereit sind; wer nicht bereit ist, wartet hier.`
         : (me.ready ? `Du bist bereit (${ready} von ${people.length}). Der Host startet das Spiel, sobald es losgehen soll.` : `Tippe auf „Bereit“, wenn du mitspielen willst (${ready} von ${people.length} bereit). Der Host startet das Spiel.`);
     }
-    // after a game: who is in for the rematch, who is still deciding, who went back, who left
-    function rematchStatus(n, votes) {
-      const groups = { in: [], extra: [], wait: [], lobby: [], gone: [] };
-      R().members.forEach((m, i) => {
-        if (m.bot) return;
-        if (i < n && !m.lobby) groups[!m.online ? "gone" : votes.includes(i) ? "in" : "wait"].push(m);
-        else if (m.ready && m.online) groups.extra.push(m);
-        else if (i < n) groups[m.online ? "lobby" : "gone"].push(m);
-      });
-      return [["in", "Bereit"], ["extra", "Aus dem Warteraum dabei"], ["wait", "Überlegt noch"], ["lobby", "Zurück im Warteraum"], ["gone", "Gegangen"]]
-        .filter(([k]) => groups[k].length).map(([k, t]) => `<span><b>${t}:</b> ${groups[k].map((m) => esc(m.name)).join(", ")}</span>`).join(" · ");
-    }
-
-    // buttons of the round-end sheet: next round or rematch (with votes online), back to start / waiting room
+    // buttons of the round-end sheet: the next round (while the game goes on), back to the waiting room after the game (online: the
+    // host starts the next game from there, there is no rematch vote), back to the start (against the computer: "Revanche" = start again)
     function roundEndFooter({ over, next }) {
       const r = R(), v = V(), mode = app.mode(), online = mode === "online" && !!r;
       const btn = $("#reBtn"), votesEl = $("#reVotes"), back = $("#reBack");
       btn.textContent = over ? "Revanche" : next;
-      if (online && over) { // a rematch needs everyone still at the table
-        const n = v.players.length, votes = r.rematch || [];
-        const table = r.members.map((m, i) => i).filter((i) => i < n && !r.members[i].lobby && !r.members[i].bot && r.members[i].online);
-        const yes = table.filter((i) => votes.includes(i)).length;
-        btn.textContent = votes.includes(r.you)
-          ? (yes === table.length ? "Zu wenige für eine Revanche, warte auf Mitspieler" : `Warte auf die anderen (${yes}/${table.length})`)
-          : `Revanche (${yes}/${table.length} bereit)`;
-        votesEl.innerHTML = rematchStatus(n, votes);
-      }
-      votesEl.hidden = !(online && over);
-      btn.hidden = mode === "online" && v.me < 0;
+      votesEl.hidden = true; votesEl.innerHTML = "";
+      btn.hidden = mode === "online" && (v.me < 0 || over);
       let share = $("#reShare");
       if (!share) {
         share = document.createElement("button");
@@ -540,7 +517,7 @@
       share.textContent = navigator.share ? "Ergebnis teilen" : "Ergebnis kopieren";
       share.hidden = !over;
       if (mode === "local") { back.hidden = false; back.textContent = "Zurück zum Start"; }
-      else { back.hidden = over ? !r.members[r.you] : r.host !== v.me; back.textContent = "Zurück in den Warteraum"; } // after a game everyone decides for themselves
+      else { back.hidden = over ? !r.members[r.you] : r.host !== v.me; back.textContent = "Zurück in den Warteraum"; back.classList.toggle("btn-primary", !!over); }
     }
 
     // mid-game leave vote: remaining seated humans choose bot or wait
@@ -878,6 +855,6 @@
             return code;
     }
 
-    return { send, resume, update, renderLobby, renderReady, rematchStatus, roundEndFooter, armed, openMenu, detectServer, roomCode, ICONS };
+    return { send, resume, update, renderLobby, renderReady, roundEndFooter, armed, openMenu, detectServer, roomCode, ICONS };
   };
 })();

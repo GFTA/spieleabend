@@ -111,6 +111,37 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   ok("7: Mitspielen / Bereit brings the waiting member into the running room", !!(await until(() => fpath(K) === "/g/maedn/", 20000)), String(fpath(K)));
   await leave(I); await leave(J); await leave(K);
 
+
+  // ===== 8. after a game everybody goes back to the waiting room; no rematch vote; the host starts again from there
+  const L = await mk("Lea"), M = await mk("Max");
+  const code4 = await create(L); await join(M, code4);
+  await L.p.click('[data-p="ready"]'); await M.p.click('[data-p="ready"]');
+  await until(async () => (await members(L)) === 2);
+  await launch(L, "maedn");
+  await until(() => fpath(L) === "/g/maedn/" && fpath(M) === "/g/maedn/", 20000);
+  await until(async () => /Max/.test(await ftext(L)), 10000);
+  await frameOf(L).evaluate(() => document.querySelector("#startOnline").click());
+  await until(async () => !(await frameOf(L).evaluate(() => { const l = document.querySelector("#lobby"); return !!l && !l.hidden && getComputedStyle(l).display !== "none"; })), 10000);
+  // Max gives up (through a second connection of his own), which ends the game
+  await frameOf(M).evaluate(() => new Promise((res) => {
+    const st = JSON.parse(localStorage.getItem("maedn.online") || "null"); if (!st) return res(false);
+    const w = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + location.pathname + "ws");
+    w.onopen = () => { w.send(JSON.stringify({ t: "resume", code: st.code, secret: st.secret })); setTimeout(() => { w.send(JSON.stringify({ t: "act", a: { t: "giveup" } })); setTimeout(() => { w.close(); res(true); }, 500); }, 400); };
+  }));
+  const vis = (u, sel) => frameOf(u).evaluate((q) => { const e = document.querySelector(q); return !!e && !e.hidden && e.offsetParent !== null; }, sel).catch(() => false);
+  ok("8: the result shows the way back to the waiting room", !!(await until(() => vis(L, "#reBack"), 15000)));
+  ok("8: and offers no rematch", !(await vis(L, "#reBtn")) && !(await vis(M, "#reBtn")));
+  await frameOf(L).evaluate(() => document.querySelector("#reBack").click());
+  await frameOf(M).evaluate(() => document.querySelector("#reBack").click());
+  const lobbyBack = (u) => frameOf(u).evaluate(() => { const l = document.querySelector("#lobby"); return !!l && !l.hidden && getComputedStyle(l).display !== "none"; }).catch(() => false);
+  ok("8: both are in the waiting room again", !!(await until(async () => (await lobbyBack(L)) && (await lobbyBack(M)), 10000)));
+  await frameOf(M).evaluate(() => { const b = document.querySelector("#readyBtn"); if (b && !/✓/.test(b.textContent)) b.click(); });
+  await sleep(1500);
+  ok("8: nothing started by itself", await lobbyBack(L));
+  await frameOf(L).evaluate(() => document.querySelector("#startOnline").click());
+  ok("8: the host starts the next game from the waiting room", !!(await until(async () => !(await lobbyBack(L)) && !(await lobbyBack(M)), 10000)));
+  await leave(L); await leave(M);
+
   ok("no browser errors", errors.length === 0, errors.slice(0, 4).join(" | "));
   console.log(steps.join("\n")); await b.close(); process.exit(failed ? 1 : 0);
 })().catch((e) => { console.log(steps.join("\n")); console.error("CRASH", e); process.exit(2); });

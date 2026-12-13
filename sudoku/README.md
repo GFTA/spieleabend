@@ -16,7 +16,7 @@ bestimmt, wie viele Zahlen vorgegeben sind und wie schnell Computer-Gegner füll
 
 - **Privat**: Im Mehrspieler siehst du nur dein Gitter; die anderen nur deinen Fortschritt.
 - **Computer-Gegner** füllen nach und nach richtige Zellen und geben ab, wenn sie fertig sind.
-- **Wie bei den anderen Spielen**: Warteraum mit Bereit und Revanche, Chat, Reaktionen,
+- **Wie bei den anderen Spielen**: Warteraum mit Bereit (nach jedem Spiel geht es dorthin zurück), Chat, Reaktionen,
   Avatare, Tisch-Designs, Bilanz, Töne, Konfetti.
 
 ## Auf dem Server installieren
