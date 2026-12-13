@@ -50,6 +50,12 @@
   let R = null;           // last online room message
   let watching = false; // in the waiting room, but watching the game that runs
   let V = null;           // view currently on screen
+  let hitMark = null;     // [x, y] of the field where my piece was thrown out, until the next move
+  let lastMoveEv = null, hitMarkRound = 0;
+  function ouch() { // short red flash of the screen edge
+    const d = document.createElement("div"); d.className = "ouch"; document.body.appendChild(d);
+    setTimeout(() => d.remove(), 1000);
+  }
   let anim = null;        // move to animate on the next board render
   let rollAnim = false;   // the die just rolled
   let peek = false;       // round over, looking at the board
@@ -107,9 +113,13 @@
     if (!v) return;
     for (const ev of events || []) {
       if (ev.t === "roll") { rollAnim = true; sfx("roll"); }
-      if (ev.t === "move") { anim = ev; setTimeout(() => sfx("steps", steps(ev)), 80); }
+      if (ev.t === "move") { anim = ev; hitMark = null; lastMoveEv = ev; setTimeout(() => sfx("steps", steps(ev)), 80); }
       if (ev.t === "hit") {
         const me = mode === "online" && ev.victim === v.me;
+        if (me && lastMoveEv) { // only the player who lost the piece: red flash now, the field stays marked until the next move
+          hitMarkRound = v.round; hitMark = cellOf(geoOf(v), v.players[lastMoveEv.o].seat, lastMoveEv.to, lastMoveEv.k);
+          setTimeout(ouch, 300);
+        }
         setTimeout(() => { flash("Rausgeworfen!", me ? `${v.players[ev.pi].name} wirft dich raus` : `${pname2(v, ev.pi)} wirft ${v.players[ev.victim].name} raus`); sfx("hit"); buzz(me ? [60, 40, 120] : 30); }, 250);
       }
       if (ev.t === "goal") setTimeout(() => sfx("goal"), 400);
@@ -265,6 +275,7 @@
     }
     geo.track.forEach((xy, i) => { h += field(xy, i % 10 === 0 ? `start c${i / 10}${used.has(i / 10) ? "" : " off"}` : ""); });
     if (o.extra) h += o.extra;
+    if (o.mark) h += `<span class="hitmark" style="${at(o.mark)}" aria-hidden="true"></span>`;
     if (o.dice != null && o.diceSeat != null) {
       const d = `class="d6${o.canRoll ? " go" : ""}" data-f="${o.dice}" style="${at(DICE_AT[o.diceSeat])}"`;
       h += o.canRoll ? `<button type="button" ${d} data-roll aria-label="Würfeln">${DIE}</button>` : `<span ${d}>${DIE}</span>`;
@@ -434,7 +445,7 @@
     board.innerHTML = boardHTML(V, {
       moves: play && V.need === "move" ? V.moves : null, owner: V.owner, sel, help: moveHelp,
       tip: play && V.need === "move" && tip && tip.key === `${V.round}:${V.turn}` ? tip.k : null,
-      last: lm && V.phase === "play" ? lm : null, extra: "",
+      last: lm && V.phase === "play" ? lm : null, extra: "", mark: V.phase === "play" && hitMarkRound === V.round ? hitMark : null,
       yardOn: V.phase === "play" && V.cur >= 0 ? V.players[V.cur].seat : null
     });
     // the names never sit on the board: beside it on wide screens (by their corner), in two columns under it otherwise
