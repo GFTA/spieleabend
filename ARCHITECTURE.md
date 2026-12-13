@@ -80,6 +80,14 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
 - **Beitritt:** Räume entstehen über die Party. `create` und `join` per Code und Name sind in Produktion aus (`OPEN_ROOMS`, Standard an nur
   ohne `NODE_ENV=production`); in einem Party-Raum geht Beitreten ohnehin nur über die Plätze der Party (nur Zuschauen per Code ist offen).
   Namen werden im Spiel-Server genauso bereinigt wie in der Party (unsichtbare Zeichen raus), ein Name kann also keinen anderen nachahmen.
+- **Spielregeln im Dauerlauf:** `scripts/sim-games.js` lässt Computer ganze Spiele auf dem echten Server jedes Spiels zu Ende spielen, auf einer
+  100-fach schnelleren Uhr (Timer, Fristen und `Date.now` zusammen) mit festem Zufall (`SEED`), je `RUNS` Spiele, `PLAYERS` Spieler. Ein Spiel fällt
+  durch, wenn es hängen bleibt, ohne gültigen Sieger endet, in einem Timer wirft, nie endet oder eine Regel bricht: keine Karte doppelt oder
+  verloren (Uno, Phase 10), NaN/Unendlich im Zustand, Poker-Chips (Summe bleibt), Rummikub-Steine (106, jeder einmal), Catan-Rohstoffe (nie mehr
+  als 19 in den Händen), Monopoly-Häuser/Hotels, Carcassonne-Figuren (7) und Plättchen, Machi-Koro-Karten. Der Mensch am Platz 0 wird dabei
+  wie ein ausgestiegener Spieler durch einen Computer ersetzt. Gefunden damit: Verlässt jemand in **Schiffe** die Aufstellung, platzierte
+  der Stellvertreter nie seine Flotte und alle warteten ewig (`botPlan` in `schiffe/server.js`; ein `botPlan` darf `"default"`
+  zurückgeben und überlässt den Normalfall dem Server). Läuft auch in der CI (`simulate`).
 - Offen/bewusst nicht gemacht: alle Spielserver in einen Prozess zusammenlegen (großer Umbau, kein akuter Nutzen); die Tunnel-Einträge
   und DNS-Records der alten Subdomains bleiben vorerst, solange alte Links in Umlauf sind (sie leiten nur noch um).
 

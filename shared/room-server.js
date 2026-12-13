@@ -12,7 +12,7 @@
 //     newGame(room, players)  -> a fresh game state for these members
 //     // optional:
 //     watchers: 20            -> a full room lets people watch instead of turning them away
-//     botPlan(room, ctx)      -> { key, delay, pi } for the next computer move, or null
+//     botPlan(room, ctx)      -> { key, delay, pi } for the next computer move, or null (or "default": the usual plan, the one whose turn it is)
 //     botMove(room, pi, ctx)  -> make that move, true if it happened (default: Game.botMove)
 //     turnClock(room)         -> key of the running 30 s turn clock (Game.TURN_MS), or null
 //     hostHandover: true      -> when the host goes offline, the next person online becomes host
@@ -229,7 +229,9 @@ module.exports = function roomServer(g) {
     }), ms + 30).unref());
     if (S.phase === "roundEnd") { clearTimer(botTimers, code); clearTimer(turnTimers, code); return; }
     // the next computer move, restarted only when it is a different move than the waiting one
-    const plan = (g.botPlan ? g.botPlan(room, ctx) : defaultBotPlan(room)) || { key: null };
+    let plan = g.botPlan ? g.botPlan(room, ctx) : "default";
+    if (plan === "default") plan = defaultBotPlan(room); // a game's botPlan may hand the ordinary case back
+    plan = plan || { key: null };
     const old = botTimers.get(code);
     if (!old || old.key !== plan.key) {
       clearTimer(botTimers, code);

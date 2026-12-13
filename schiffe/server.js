@@ -21,5 +21,13 @@ module.exports = require("../shared/room-server.js")({
     if (msg.size != null) room.size = Game.normSize(msg.size);
     if (msg.level != null) room.level = Game.normLevel(msg.level);
   },
+  // A computer that stands in for somebody who left while the fleets are being placed places its fleet, too (the engine can, the default plan
+  // only moves in the "play" phase): otherwise everybody waits for a fleet nobody places.
+  botPlan(room) {
+    const S = room.state;
+    if (S.phase !== "place") return "default";
+    const pi = S.players.findIndex((p) => p.bot && !p.ready && !p.out);
+    return pi < 0 ? null : { key: `place:${S.round}:${pi}`, delay: 700, pi };
+  },
   newGame: (room, players) => Game.newGame(players.map((m) => ({ name: m.name, bot: m.bot, avatar: m.avatar })), room.goal, room.size, room.rules, room.level),
 });

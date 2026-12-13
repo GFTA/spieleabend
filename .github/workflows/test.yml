@@ -59,3 +59,15 @@ jobs:
         run: node scripts/fuzz-engines.js
       - name: Rooms stay consistent when people come and go
         run: STEPS=1200 node scripts/fuzz-rooms.js maedn dame schach uno poker hangman
+
+  simulate:
+    # computers play whole games on the real servers, on a fast clock (scripts/sim-games.js): no game may get stuck or break a rule
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies of the games
+        run: for d in */; do [ -f "$d/package-lock.json" ] && (cd "$d" && npm ci --silent); done; true
+      - run: RUNS=2 node scripts/sim-games.js
