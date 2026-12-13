@@ -128,7 +128,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
     const w = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + location.pathname + "ws");
     w.onopen = () => { w.send(JSON.stringify({ t: "resume", code: st.code, secret: st.secret })); setTimeout(() => { w.send(JSON.stringify({ t: "act", a: { t: "giveup" } })); setTimeout(() => { w.close(); res(true); }, 500); }, 400); };
   }));
-  const vis = (u, sel) => frameOf(u).evaluate((q) => { const e = document.querySelector(q); return !!e && !e.hidden && e.offsetParent !== null; }, sel).catch(() => false);
+  const vis = (u, sel) => frameOf(u).evaluate((q) => { const e = document.querySelector(q); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; }, sel).catch(() => false);
   ok("8: the result shows the way back to the waiting room", !!(await until(() => vis(L, "#reBack"), 15000)));
   ok("8: and offers no rematch", !(await vis(L, "#reBtn")) && !(await vis(M, "#reBtn")));
   await frameOf(L).evaluate(() => document.querySelector("#reBack").click());

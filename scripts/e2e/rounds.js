@@ -4,7 +4,10 @@
 "use strict";
 const { chromium } = require("playwright");
 const BASE = (process.env.BASE || "https://games.cool-kidz.net").replace(/\/$/, "");
-const ALL = ["maedn", "viergewinnt", "dame", "schach", "hangman", "sudoku", "schiffe", "skipbo", "rummikub", "carcassonne", "machikoro", "activity"];
+// games where giving up ends the whole game at once. Not in the list: hangman and sudoku (giving up only leaves the round, the others
+// play on), schiffe and activity (a placing / preparation phase comes first), and the games without a give-up (catan, kniffel, uno, ...);
+// they share the round-end code (RoomUI.roundEndFooter, checked by scripts/check-games) and the server's tests.
+const ALL = ["maedn", "viergewinnt", "dame", "schach", "skipbo", "rummikub", "carcassonne", "machikoro"];
 const LIST = process.env.GAMES ? process.env.GAMES.split(",") : ALL;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;) { try { const v = await fn(); if (v) return v; } catch (e) { /* retry */ } if (Date.now() - t > ms) return null; await sleep(step); } }
@@ -23,7 +26,7 @@ const errors = []; let bad = 0;
   await until(() => A.$$eval(".pmembers .tag.ok", (l) => l.length === 2));
 
   const lobbyOn = (p) => { const f = frame(p); return f ? f.evaluate(() => { const l = document.querySelector("#lobby"); return !!l && !l.hidden && getComputedStyle(l).display !== "none"; }).catch(() => false) : false; };
-  const vis = (p, sel) => { const f = frame(p); return f ? f.evaluate((q) => { const e = document.querySelector(q); return !!e && !e.hidden && e.offsetParent !== null; }, sel).catch(() => false) : false; };
+  const vis = (p, sel) => { const f = frame(p); return f ? f.evaluate((q) => { const e = document.querySelector(q); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; }, sel).catch(() => false) : false; };
   const click = (p, sel) => frame(p).evaluate((q) => document.querySelector(q) && document.querySelector(q).click(), sel);
 
   for (const id of LIST) {
@@ -40,7 +43,7 @@ const errors = []; let bad = 0;
       if (!(await until(async () => !(await lobbyOn(A)) && !(await lobbyOn(B)), 15000))) throw new Error("game did not start");
       // Ben gives up through a second connection of his own
       const sent = await frame(B).evaluate(() => new Promise((res) => {
-        const key = Object.keys(localStorage).find((k) => /\.online$/.test(k)), st = key && JSON.parse(localStorage.getItem(key) || "null");
+        const gid = location.pathname.split("/")[2], key = ({ uno: "passuno.online", viergewinnt: "vier.online" })[gid] || gid + ".online", st = key && JSON.parse(localStorage.getItem(key) || "null");
         if (!st || !st.secret) return res(false);
         const w = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + location.pathname + "ws");
         w.onopen = () => { w.send(JSON.stringify({ t: "resume", code: st.code, secret: st.secret })); setTimeout(() => { w.send(JSON.stringify({ t: "act", a: { t: "giveup" } })); setTimeout(() => { w.close(); res(true); }, 600); }, 500); };
