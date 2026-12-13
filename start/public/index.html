@@ -86,36 +86,81 @@ h1 span{color:var(--accent)}
 .join input{flex:1;width:0;min-width:0;border:0;border-radius:14px;padding:10px;font-family:var(--display);font-size:20px;letter-spacing:.18em;text-transform:uppercase;text-align:center;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
 .join input::placeholder{color:var(--muted);letter-spacing:.1em}
 .join .btn{padding:10px 14px;font-size:14px}
-.layout,.side{display:contents}
 footer{order:2}
-@media (min-width:600px){
+/* ---------- shell: on a phone everything is stacked as before; on a wide screen the party sits in a sidebar on the left, "Du" and the
+   settings in one on the right, the games (or the running game) in the middle. Sidebars are reusable (sidebar.js). ---------- */
+#shell{display:flex;flex-direction:column;gap:20px}
+#sbMe{order:1}#sbParty{order:2}#center{order:3;min-width:0}
+#browse{container:centre / inline-size} /* (not on #center: containment would pin the full-screen game of a phone inside it) */
+.sidebar{display:flex;flex-direction:column;gap:14px;min-width:0}
+.sbhead,.sbtab,#sbBack{display:none}
+#stage{position:fixed;inset:0;z-index:50;background:#0b0812}
+#stage[hidden]{display:none}
+.prefs{align-self:center;width:min(100%,560px);display:flex;flex-direction:column;gap:2px;padding:12px 16px;border-radius:20px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;font-weight:700;font-size:14px;border-bottom:1px solid var(--line);cursor:pointer}
+.prow:last-child{border:0}
+.prow input{appearance:none;-webkit-appearance:none;flex:none;width:42px;height:24px;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s}
+.prow input::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:left .15s,background .15s}
+.prow input:checked{background:var(--green)}
+.prow input:checked::after{left:21px;background:#fff}
+.prow input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* the number of columns of the games follows the room the middle has, not the window: a sidebar that opens makes room for fewer */
+@container centre (min-width:600px){
   .section-head{align-items:center;text-align:center}
   .finder{justify-content:center}
-  /* the games are centred rows of equally wide cards: the number of columns grows with the screen, the last row sits in the middle too */
   .games{--cols:2;--gap:18px;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:var(--gap)}
   .games>.game{flex:0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));min-width:0}
   .games>.grouphead,.games>.nogames{flex:0 0 100%}
+  .finder>input{flex:0 1 460px}
 }
+@container centre (min-width:900px){ .games{--cols:3;--gap:22px} .game .art{height:150px} .game .art img{width:108px;height:108px} .game h2{font-size:23px;overflow-wrap:normal;hyphens:manual} }
+@container centre (min-width:1200px){ .games{--cols:4} }
+@container centre (min-width:1560px){ .games{--cols:5} }
+@container centre (min-width:1940px){ .games{--cols:6} }
 @media (min-width:900px){
-  body{padding-top:calc(env(safe-area-inset-top,0px) + 20px)}
-  main{max-width:2300px;gap:26px}
+  body{padding:calc(env(safe-area-inset-top,0px) + 20px) 0 32px}
+  main{max-width:none;gap:20px;padding:0 16px}
   .join{flex:1 1 180px}
   .hero{gap:6px;padding-bottom:4px}
   .hero h1{font-size:72px}
   .hero h1::before{width:1.75em;height:1.6em;margin-top:-.8em}
   .tagline{max-width:none}
-  /* "Du" and the party sit side by side under the title, the list of games below them: everything is centred on the same axis */
-  .layout{display:flex;flex-direction:column;gap:30px}
-  .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;width:100%;max-width:900px;margin:0 auto}
-  .side>.me,.side>.party{width:100%;align-self:start}
-  .layout .finder>input{flex:0 1 460px}
-  .game .art{height:150px}
-  .game .art img{width:108px;height:108px}
+  #shell{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0;align-items:start}
+  #sbParty{grid-column:1;order:0}#center{grid-column:2;order:0;padding:0 22px}#sbMe{grid-column:3;order:0}
+  .sidebar{width:312px;position:sticky;top:16px;max-height:calc(100dvh - 32px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px}
+  .sidebar:not(.is-open){display:none}
+  .sbhead{display:flex;align-items:center;justify-content:flex-end;padding:0 4px}
+  .sbhead b{display:none} /* the cards carry their own headings */
+  .sbx{border:0;background:var(--bg2);color:var(--muted);width:32px;height:32px;border-radius:50%;font-size:20px;line-height:1;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line)}
+  .sbx:hover{color:var(--text)}
+  .sidebar .me,.sidebar .party,.sidebar .prefs{width:100%;max-width:none;align-self:stretch}
+  .sbtab{display:flex;position:fixed;top:50%;z-index:40;transform:translateY(-50%);flex-direction:column;align-items:center;gap:2px;border:0;padding:10px 8px;background:var(--bg2);color:var(--text);font:800 11px var(--ui);cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line),0 6px 18px -8px #000}
+  .sbtab[hidden]{display:none}
+  .sbtab.sb-left{left:0;border-radius:0 14px 14px 0}
+  .sbtab.sb-right{right:0;border-radius:14px 0 0 14px}
+  .sbtab .ico{font-size:20px;line-height:1}
+  .sbtab .bdg{position:absolute;top:-7px;left:50%;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--accent);color:#231a05;font-size:11px;display:grid;place-items:center;transform:translateX(-50%)}
+  .sbtab .bdg[hidden]{display:none}
+  #sbBack{display:block;position:fixed;inset:0;z-index:55;background:rgba(10,7,18,.55);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  #sbBack[hidden]{display:none}
+  /* a running game takes the whole middle; the sidebars stay at the edges (closed at first, opened with their tabs) */
+  body.ingame{overflow:hidden;padding:0}
+  body.ingame .hero{display:none}
+  body.ingame main{padding:0;gap:0}
+  body.ingame #center{padding:0}
+  body.ingame #browse{display:none}
+  #stage{position:relative;inset:auto;height:100dvh;z-index:auto}
+  body.ingame .sidebar{top:0;max-height:100dvh;padding:12px}
 }
-@media (min-width:900px){ .games{--cols:3;--gap:22px} }
-@media (min-width:1350px){ .games{--cols:4} .side{max-width:1060px} .hero h1{font-size:84px} }
-@media (min-width:1800px){ .games{--cols:5} .side{max-width:1200px} .hero h1{font-size:96px} }
-@media (min-width:2300px){ .games{--cols:6} }
+/* between 900 and 1350 px the sidebars slide over the page instead of pushing it aside */
+@media (min-width:900px) and (max-width:1349.98px){
+  .sidebar{display:flex!important;position:fixed;top:0;bottom:0;max-height:none;height:100dvh;z-index:60;width:min(92vw,360px);padding:14px;background:var(--bg);box-shadow:0 0 40px rgba(0,0,0,.6);visibility:hidden;transition:transform .24s ease,visibility .24s}
+  .sidebar.sb-left{left:0;transform:translateX(-104%)}
+  .sidebar.sb-right{right:0;transform:translateX(104%)}
+  .sidebar.is-open{transform:none;visibility:visible}
+}
+@media (min-width:1350px){ .hero h1{font-size:84px} }
+@media (min-width:1800px){ .hero h1{font-size:96px} }
 @media (hover:hover){ .btn:hover{filter:brightness(1.08)} .game:hover{transform:translateY(-3px);box-shadow:0 20px 34px -20px rgba(0,0,0,.65)} .game:hover::after{box-shadow:inset 0 0 0 2px var(--tint)} .game:hover .art img{transform:scale(1.07) rotate(-3deg)} }
 
 
@@ -160,11 +205,11 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 .plink code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:13px;box-shadow:inset 0 0 0 1.5px var(--line)}
 .plink .btn{padding:10px 14px;font-size:14px}
 .pshare{display:flex;align-items:center;justify-content:center;gap:6px}
-#gameBack{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:51;border:0;border-radius:999px;padding:6px 12px;font:700 12px var(--ui);background:rgba(10,7,18,.72);color:#fff;opacity:.55;cursor:pointer}
+#gameBack{position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:3;border:0;border-radius:999px;padding:6px 12px;font:700 12px var(--ui);background:rgba(10,7,18,.72);color:#fff;opacity:.55;cursor:pointer}
 #gameBack:hover,#gameBack:focus-visible{opacity:1}
-#gameFail{position:fixed;inset:0;z-index:52;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:rgba(10,7,18,.92);color:#fff}
+#gameFail{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:rgba(10,7,18,.92);color:#fff}
 #gameFail .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-#gameFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#0b0812}
+#gameFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0b0812}
 .shareback:not(:popover-open){display:none}
 .shareback{margin:0;border:0;max-width:none;max-height:none;width:100%;height:100%;overflow:visible;color:inherit;position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px calc(env(safe-area-inset-bottom,0px) + 20px);background:rgba(10,7,18,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .sharesheet{width:100%;max-width:400px;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:14px;text-align:center;padding:22px 18px;border-radius:24px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line),0 20px 60px rgba(0,0,0,.5)}
@@ -175,10 +220,11 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 .sharecode{font-family:var(--display);font-size:40px;letter-spacing:.12em;line-height:1;color:var(--accent);margin-right:-.12em}
 :root[data-table="light"] .sharecode,:root[data-table="blossom"] .sharecode,:root[data-table="mint"] .sharecode{color:var(--text)}
 .sharesheet .btn{display:flex;align-items:center;justify-content:center;gap:8px}
-.pmembers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.pmembers li{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--surface)}
-.pmembers .av{font-size:21px;line-height:1}
-.pmembers .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+.pmembers{list-style:none;margin:0;padding:2px;display:flex;flex-direction:column;gap:5px;max-height:340px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.pmembers li{display:flex;align-items:center;gap:9px;padding:6px 10px 6px 9px;border-radius:12px;background:var(--surface)}
+.pmembers li.you{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.pmembers .av{font-size:18px;line-height:1;width:28px;height:28px}
+.pmembers .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800;font-size:14px}
 .pmembers .dot{flex:none;width:9px;height:9px;border-radius:50%;background:var(--green)}
 .pmembers .dot.off{background:var(--muted);opacity:.6}
 .tag{flex:none;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--muted)}
@@ -234,7 +280,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
-<main>
+<main id="main">
   <header class="hero">
     <div class="label">cool-kidz.net</div>
     <h1>Spiele<span>abend</span></h1>
@@ -242,11 +288,28 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     <a class="newach" id="newAch" href="profile.html" hidden></a>
   </header>
 
-  <a class="resume" id="resume" hidden></a>
+  <div id="shell">
+    <aside class="sidebar sb-left" id="sbParty" aria-label="Party">
+      <div class="sbhead"><b>Party</b><button class="sbx" type="button" data-sb-close aria-label="Party-Leiste schließen">×</button></div>
+      <section class="party" id="party" aria-label="Party"></section>
+    </aside>
 
-  <div class="layout">
-  <aside class="side">
-  <section class="me" aria-label="Du">
+    <div id="center">
+      <div id="browse">
+        <a class="resume" id="resume" hidden></a>
+        <div class="gamescol">
+  <div class="section-head"><div class="label">Spiele</div><p class="hint">Ohne Party startet ein Spiel allein gegen den Computer.</p></div>
+  <div class="finder" role="search"><input id="q" type="search" placeholder="Spiel suchen (Taste /)" aria-label="Spiel suchen" autocomplete="off" enterkeyhint="search"><button class="chip" id="favOnly" type="button" aria-pressed="false">★ Favoriten</button><button class="chip" id="randomBtn" type="button">🎲 Überrasch mich</button><button class="chip" id="installBtn" type="button" hidden>📲 Als App installieren</button></div>
+  <p class="hint" id="installHint" hidden>Tippe unten im Browser auf „Teilen“ und wähle „Zum Home-Bildschirm“.</p>
+  <section class="games" id="games" aria-label="Spiele" aria-busy="true"><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article></section>
+  </div>
+      </div>
+      <div id="stage" hidden></div>
+    </div>
+
+    <aside class="sidebar sb-right" id="sbMe" aria-label="Du und Einstellungen">
+      <div class="sbhead"><b>Du</b><button class="sbx" type="button" data-sb-close aria-label="Leiste schließen">×</button></div>
+      <section class="me" aria-label="Du">
     <div class="label">Du · gilt in allen Spielen</div>
     <div class="merow">
       <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen" aria-expanded="false"></button>
@@ -256,22 +319,20 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     <p class="streak" id="streak" hidden></p>
     <div class="merow2"><div class="seg" id="tables" role="group" aria-label="Design wählen"></div><a class="profilelink" href="profile.html">Profil &amp; Statistik ›</a></div>
   </section>
-
-  <section class="party" id="party" aria-label="Party"></section>
-
-
-  </aside>
-
-  <div class="gamescol">
-  <div class="section-head"><div class="label">Spiele</div><p class="hint">Ohne Party startet ein Spiel allein gegen den Computer.</p></div>
-  <div class="finder" role="search"><input id="q" type="search" placeholder="Spiel suchen (Taste /)" aria-label="Spiel suchen" autocomplete="off" enterkeyhint="search"><button class="chip" id="favOnly" type="button" aria-pressed="false">★ Favoriten</button><button class="chip" id="randomBtn" type="button">🎲 Überrasch mich</button><button class="chip" id="installBtn" type="button" hidden>📲 Als App installieren</button></div>
-  <p class="hint" id="installHint" hidden>Tippe unten im Browser auf „Teilen“ und wähle „Zum Home-Bildschirm“.</p>
-  <section class="games" id="games" aria-label="Spiele" aria-busy="true"><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article></section>
+  <section class="prefs" aria-label="Einstellungen">
+    <div class="label">Einstellungen</div>
+    <label class="prow" for="pfSound"><span>Ton</span><input type="checkbox" id="pfSound" role="switch"></label>
+    <label class="prow" for="pfCalm"><span>Weniger Bewegung</span><input type="checkbox" id="pfCalm" role="switch"></label>
+    <label class="prow" for="pfContrast"><span>Hoher Kontrast</span><input type="checkbox" id="pfContrast" role="switch"></label>
+    <label class="prow" for="pfHaptic" id="pfHapticRow" hidden><span>Vibration</span><input type="checkbox" id="pfHaptic" role="switch"></label>
+  </section>
+    </aside>
   </div>
-  </div>
-
-
 </main>
+
+<button class="sbtab sb-left" id="tabParty" type="button" aria-controls="sbParty" aria-expanded="false" hidden><span class="ico" aria-hidden="true">👥</span><span class="lbl">Party</span><span class="bdg" hidden></span></button>
+<button class="sbtab sb-right" id="tabMe" type="button" aria-controls="sbMe" aria-expanded="false" hidden><span class="ico" aria-hidden="true">🙂</span><span class="lbl">Du</span></button>
+<div id="sbBack" hidden></div>
 
   <div class="shareback" id="shareSheet" popover="manual" hidden><div class="sharesheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
     <h2 id="shareTitle">Zur Party einladen</h2>
@@ -284,6 +345,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 
 <script src="avatars.js"></script>
 <script src="profile.js"></script>
+<script src="sidebar.js"></script>
 <script src="achievements.js"></script>
 <script>
 (() => {
@@ -297,6 +359,9 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   // whichever game gets opened via a ?table= param on its link (see render() below)
   const TABLES = [["night", "Nacht", "#1a1426"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"]];
   const { AVATARS, COLORS } = window.SAAvatars, P = window.SAProfile;
+  // the two side panels (sidebar.js): the party on the left, "Du" and the settings on the right
+  const sbParty = Sidebars.add($("#sbParty"), { key: "party", tab: $("#tabParty"), home: "auto", game: false });
+  const sbMe = Sidebars.add($("#sbMe"), { key: "me", tab: $("#tabMe"), home: "auto", game: false });
   // the table of the profile (any game or this page), else what this browser stored, else the system's light/dark setting
   let table = "night";
   try { table = JSON.parse(localStorage.getItem("spieleabend.table")) || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "night"); } catch (e) {}
@@ -308,6 +373,21 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (pf.motion === false) root.dataset.motion = "off"; else delete root.dataset.motion;
   }
   applyPrefs();
+
+  // settings in the right sidebar (the same preferences as on the profile page)
+  function renderPrefsBar() {
+    const pf = P.prefs();
+    $("#pfSound").checked = pf.sound !== false;
+    $("#pfCalm").checked = pf.motion === false;
+    $("#pfContrast").checked = !!pf.contrast;
+    $("#pfHaptic").checked = pf.haptic == null ? pf.sound !== false : !!pf.haptic;
+    $("#pfHapticRow").hidden = !navigator.vibrate;
+  }
+  $("#pfSound").addEventListener("change", (e) => { P.setPrefs({ sound: e.target.checked }); renderPrefsBar(); });
+  $("#pfCalm").addEventListener("change", (e) => { P.setPrefs({ motion: e.target.checked ? false : null }); applyPrefs(); renderPrefsBar(); });
+  $("#pfContrast").addEventListener("change", (e) => { P.setPrefs({ contrast: e.target.checked }); applyPrefs(); renderPrefsBar(); });
+  $("#pfHaptic").addEventListener("change", (e) => { P.setPrefs({ haptic: e.target.checked }); if (e.target.checked) try { navigator.vibrate(60); } catch (err) { /* no vibration here */ } });
+  renderPrefsBar();
   function applyTable() {
     const root = document.documentElement;
     if (table === "night") delete root.dataset.table; else root.dataset.table = table;
@@ -612,6 +692,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   }
   // the game runs in a full-screen frame on top of this page, so this page stays connected to the party:
   // when the host picks another game (or a new round), everybody is moved along automatically
+  let openScroll = 0;
   let frame = null, frameKey = null, frameTimer = null, failBox = null, backBtn = null, tries = 0, confirmed = false;
   const WHY = {
     gone: "Der Raum existiert nicht mehr.", watching: "Dein Platz im Spiel konnte nicht belegt werden.", timeout: "Das Spiel hat nicht geantwortet.",
@@ -626,13 +707,14 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       frame.id = "gameFrame";
       frame.setAttribute("allow", "fullscreen; web-share; clipboard-write; clipboard-read; autoplay; vibrate; screen-wake-lock");
       frame.setAttribute("allowfullscreen", "");
-      document.body.appendChild(frame);
+      $("#stage").appendChild(frame);
       // always a way out: a small button, the phone's back button, and an error box when the game does not load
       backBtn = document.createElement("button");
       backBtn.id = "gameBack"; backBtn.type = "button"; backBtn.textContent = "\u2039 Party"; backBtn.setAttribute("aria-label", "Zurück zur Party");
       backBtn.addEventListener("click", leaveGame);
-      document.body.appendChild(backBtn);
+      $("#stage").appendChild(backBtn);
       document.documentElement.style.overflow = "hidden";
+      openScroll = window.scrollY; $("#stage").hidden = false; document.body.classList.add("ingame"); Sidebars.context("game");
       try { history.pushState({ g: 1 }, ""); } catch (e) { /* no history: the button still works */ }
     }
     if (frameKey !== key || force) { if (frameKey !== key) tries = 0; frameKey = key; confirmed = false; clearFail(); frame.src = url; watchLoad(); }
@@ -673,7 +755,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       const b = e.target.closest("[data-f]"); if (!b) return;
       if (b.dataset.f === "back") leaveGame(); else { const k = frameKey; clearFail(); tries = 0; recover("timeout").then(() => { if (!failBox && frame && frameKey === k) watchLoad(); }); }
     });
-    document.body.appendChild(failBox);
+    $("#stage").appendChild(failBox);
   }
   function closeGame() {
     clearFail();
@@ -682,6 +764,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (frame) { frame.remove(); frame = null; frameKey = null; }
     if (backBtn) { backBtn.remove(); backBtn = null; }
     document.documentElement.style.overflow = "";
+    $("#stage").hidden = true; document.body.classList.remove("ingame"); Sidebars.context("home"); window.scrollTo(0, openScroll);
     try { if (history.state && history.state.g) history.replaceState(null, ""); } catch (e) { /* fine */ }
     reportWhere();
   }
@@ -700,10 +783,8 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   // who comes along when the host starts: the host and everybody who pressed "Bereit"
   const comingAlong = () => party ? party.members.filter((m, i) => i === party.host || m.ready).length : 0;
   const overHint = (g) => {
-    const total = party ? party.members.length : 0, n = comingAlong();
-    if (g.max && n > g.max && g.hint !== false) return `${n} sind bereit, ${g.name} hat ${g.max} Plätze: Es spielen der Host und die zuerst Bereiten, die anderen schauen zu.`;
-    if (total > n) return `${n} von ${total} sind bereit. Nur der Host und wer „Bereit“ ist, wird ins Spiel geholt.`;
-    return "";
+    const n = comingAlong();
+    return g.max && n > g.max && g.hint !== false ? `${n} sind bereit, aber ${g.name} hat nur ${g.max} Plätze: Es spielen der Host und die zuerst Bereiten.` : "";
   };
   const refit = () => { if (partyN() !== fitN && games.length) render(); else renderPartyBoxes(); };
   function renderPartyBoxes() {
@@ -720,6 +801,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   }
   const LOC = { menu: "Menü", lobby: "Lobby", game: "Im Spiel", watch: "Zuschauer", away: "Weg" };
   function renderParty() {
+    sbParty.badge(party ? String(party.members.length) : "");
     if (games.length) renderHabits();
     const box = $("#party");
     if (!party) {
@@ -750,10 +832,10 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     box.innerHTML = `<h3>Deine Party</h3>
       <div class="pinvite"><div class="pcode" aria-label="Party-Code">${esc(party.code)}</div>
       <button class="btn pshare" type="button" data-p="share">${SHARE_ICON}<span>Teilen</span></button></div>
-      <ul class="pmembers">${party.members.map((m, i) => `<li><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span class="av avc${i === party.host ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(m.color) ? m.color : "transparent")}">${esc(m.avatar)}</span><span class="nm">${esc(m.name)}</span>${LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${m.ready ? '<span class="tag ok">Bereit</span>' : ""}${i === party.host ? '<span class="tag">Host</span>' : ""}${i === party.you ? '<span class="tag">du</span>' : ""}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
+      <ul class="pmembers">${party.members.map((m, i) => `<li class="${i === party.you ? "you" : ""}"><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span class="av avc${i === party.host ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(m.color) ? m.color : "transparent")}" title="${i === party.host ? "Host" : ""}">${esc(m.avatar)}</span><span class="nm" title="${esc(m.name)}${i === party.you ? " (du)" : ""}">${esc(m.name)}</span>${m.loc !== "menu" && LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${m.ready ? '<span class="tag ok" title="Bereit">✓</span>' : ""}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
       ${!host && party.members[party.host] && !party.members[party.host].online ? '<div class="pgame"><span class="pnote">Der Host ist gerade nicht da.</span><button class="btn" type="button" data-p="takehost">Host übernehmen</button></div>' : ""}
       ${game}
-      <p>${host ? "Du bist der Host: Wähl unten ein Spiel und tippe auf „Spielen“." : "Der Host wählt das Spiel und startet es."} Es spielen nur der Host und alle, die „Bereit“ sind. Das Spiel startet nie von selbst.</p>
+      <p>${comingAlong()} von ${party.members.length} sind dabei (Host und wer „Bereit“ ist). ${host ? "Wähl unten ein Spiel und tippe auf „Spielen“." : "Der Host wählt das Spiel und startet es."}</p>
       <div class="row"><button class="btn${mine.ready ? "" : " btn-primary"}" type="button" data-p="ready">${mine.ready ? "Nicht bereit" : "Bereit"}</button><button class="btn" type="button" data-p="leave">Party verlassen</button></div>
       <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;
   }

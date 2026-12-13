@@ -89,6 +89,15 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   der Stellvertreter nie seine Flotte und alle warteten ewig (`botPlan` in `schiffe/server.js`; ein `botPlan` darf `"default"`
   zurückgeben und überlässt den Normalfall dem Server). Läuft auch in der CI (`simulate`).
 - **Breite Bildschirme:** Die Startbildschirme der Spiele (`#home`) sind ab 1000 px zweispaltig (Titel/Bild links und beim Scrollen stehend, Einstellungen rechts, `shared/kit.css`); die Startseite bekommt mit der Breite mehr Spalten (4 ab 1350 px, 5 ab 1800 px, 6 ab 2300 px, die letzte Reihe bleibt mittig). Schiffe wächst mit dem Fenster (`--appw`/`--dockw`, Boards bis 780 px, bei Gleichstand nebeneinander statt untereinander).
+- **Seitenleisten (`start/public/sidebar.js`, `window.Sidebars`):** Ein wiederverwendbarer Baustein für Seitenleisten, die wie der Chat ein- und
+  ausklappen. `Sidebars.add(aside, { key, tab, home, game })` legt eine Leiste an (`.open()/.close()/.toggle()/.badge(text)`). Handy
+  (< 900 px): nichts passiert, die Leisten sind normale Blöcke in der Seite. Ab 900 px sind sie ein- und ausklappbar, mit Randreiter
+  (`.sbtab`) und Zahl-Abzeichen: ab 1350 px **angedockt** (die Mitte schrumpft), dazwischen **überlagernd** mit Hintergrund, Esc und Klick
+  daneben schließen. Der Zustand wird je Kontext gemerkt (`home` = Übersicht, `game` = laufendes Spiel); ohne eigene Wahl sind sie in der
+  Übersicht offen (wenn Platz ist) und im Spiel zu. Auf der Startseite links die Party, rechts „Du“ und Einstellungen (Ton, weniger
+  Bewegung, Kontrast, Vibration). Weil jedes Spiel im Frame der Startseite läuft (`#stage` in der Mitte), haben **alle Spiele und Lobbys**
+  die Leisten, ohne dass ein Spiel etwas tun muss; die Frame-Breite folgt dem Öffnen und Schließen. Die Spielekacheln richten ihre Spalten
+  nach der Breite der Mitte (`@container centre`), nicht nach dem Fenster. Test: `scripts/e2e/run sidebars.js`.
 - Offen/bewusst nicht gemacht: alle Spielserver in einen Prozess zusammenlegen (großer Umbau, kein akuter Nutzen); die Tunnel-Einträge
   und DNS-Records der alten Subdomains bleiben vorerst, solange alte Links in Umlauf sind (sie leiten nur noch um).
 
