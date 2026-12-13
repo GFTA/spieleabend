@@ -314,7 +314,7 @@ module.exports = function roomServer(g) {
         if (!still) startLeaveVote(room, pid);
       } else if (room.leaveVote && !maybeResolveLeaveVote(room)) { /* voter dropped: maybe everyone else already voted */ }
     }
-    if (!checkRematch(room) && !autoStart(room)) broadcast(room);
+    if (!checkRematch(room)) broadcast(room);
   }
 
   const KICK_BAN_MS = 5 * 60 * 1000;
@@ -462,7 +462,7 @@ module.exports = function roomServer(g) {
         if (!room || ws.pid == null || ws.pid < 0 || inGame(room, ws.pid) || room.members[ws.pid].bot) return;
         room.members[ws.pid].ready = !!msg.on;
         room.touched = Date.now();
-        if (!(room.state ? checkRematch(room) : autoStart(room))) { broadcast(room); saveRooms(); }
+        if (!(room.state && checkRematch(room))) { broadcast(room); saveRooms(); }
         return;
       }
       case "lobby": { // after a game: back to the waiting room instead of a rematch
@@ -659,14 +659,7 @@ module.exports = function roomServer(g) {
     broadcast(room); saveRooms();
     return null;
   }
-  // everyone here in the waiting room is ready: off we go
-  function autoStart(room) {
-    if (room.state) return false;
-    const on = online(room.code);
-    const people = room.members.map((_, i) => i).filter((i) => !room.members[i].bot && on.has(i));
-    if (!people.length || !people.every((i) => room.members[i].ready)) return false;
-    return startWith(room, readyPlayers(room, false)) === null;
-  }
+  // A game never starts by itself because everybody is ready: only the host starts it ("start"), with the ready players.
   // everyone back to the waiting room
   function toLobby(room) {
     room.state = null; room.rematch = null;

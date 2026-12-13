@@ -35,7 +35,11 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   await launch(A, "maedn");
   await until(() => fpath(A) === "/g/maedn/" && fpath(B) === "/g/maedn/", 15000);
   await join(C, code);
-  ok("1: a late member is pulled into the game frame", !!(await until(() => fpath(C) === "/g/maedn/", 20000)), String(fpath(C)));
+  await sleep(3500);
+  ok("1: a late member who is NOT ready is not pulled in", fpath(C) === null, String(fpath(C)));
+  ok("1: and the party page says why", /nicht bereit/.test(await C.p.innerText("#party")));
+  await C.p.click('[data-p="ready"]');
+  ok("1: getting ready pulls him into the game frame", !!(await until(() => fpath(C) === "/g/maedn/", 20000)), String(fpath(C)));
   ok("1: the waiting room lists all three", !!(await until(async () => { const t = await ftext(A); return /Anna/.test(t) && /Ben/.test(t) && /Cem/.test(t); }, 15000)));
   const ct = await ftext(C);
   ok("1: the late member is a player, not a spectator", !/schaust zu|Zuschauer/i.test(ct), ct.replace(/\s+/g, " ").slice(0, 120));
@@ -45,8 +49,8 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   await frameOf(A).evaluate(() => document.querySelector("#startOnline") && document.querySelector("#startOnline").click());
   await sleep(2000);
   const D = await mk("Dora");
-  await join(D, code);
-  ok("2: a member joining a running game is pulled in too", !!(await until(() => fpath(D) === "/g/maedn/", 20000)), String(fpath(D)));
+  await join(D, code); await D.p.click('[data-p="ready"]');
+  ok("2: a member joining a running game and getting ready is pulled in", !!(await until(() => fpath(D) === "/g/maedn/", 20000)), String(fpath(D)));
   const dtxt = await D.p.innerText("#party").catch(() => "");
   ok("2: and the party page says what happens (next round / playing)", !!(await until(async () => /nächsten Runde|Zurück ins Spiel|Läuft gerade/.test(await D.p.innerText("#party").catch(() => "")), 8000)), dtxt.slice(0, 100));
 
@@ -55,7 +59,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // the first time a game page opens with a seat secret, the secret is spoiled before the page reads it (a stale/wrong seat)
   await E.ctx.addInitScript(() => { try { if (/^\/g\//.test(location.pathname) && /[?&]ps=/.test(location.search) && !localStorage.getItem("t.broke")) { localStorage.setItem("t.broke", "1"); history.replaceState(null, "", location.pathname + location.search.replace(/ps=[^&]*/, "ps=kaputt-kaputt")); } } catch (e) { /* frames without storage */ } });
   E.p.on("framenavigated", (f) => { if (f.parentFrame() && /\/g\/maedn\/\?.*ps=/.test(f.url())) broke++; });
-  await join(E, code);
+  await join(E, code); await E.p.click('[data-p="ready"]');
   const inRoom = (u, who) => u.p.$$eval(".pmembers li", (l, n) => l.some((li) => li.textContent.includes(n) && li.querySelector(".tag.loc-lobby, .tag.loc-game")), who).catch(() => false);
   const fixed = await until(async () => fpath(E) === "/g/maedn/" && (await inRoom(A, "Emil")), 30000);
   ok("3: a broken seat is repaired automatically (the game server sees Emil in the room)", !!fixed, String(fpath(E)) + " loads=" + broke + " frame=" + (await ftext(E)).replace(/\s+/g, " ").slice(0, 100));
@@ -77,13 +81,35 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // ===== 6. a full room: the member without a seat watches (or waits) and is told why; the room is never entered by name clash
   const F = await mk("Finn"), G = await mk("Gita"), H = await mk("Hugo");
   const code2 = await create(F); await join(G, code2); await join(H, code2);
-  await F.p.click('[data-p="ready"]'); await G.p.click('[data-p="ready"]');
+  await F.p.click('[data-p="ready"]'); await G.p.click('[data-p="ready"]'); await H.p.click('[data-p="ready"]');
   await until(async () => (await members(F)) === 3);
   await launch(F, "viergewinnt"); // two seats
   ok("6: the two seated players are in the game", !!(await until(() => fpath(F) === "/g/viergewinnt/" && fpath(G) === "/g/viergewinnt/", 20000)));
   const ht = await until(async () => { const t = await H.p.innerText("#party").catch(() => ""); return /voll|schaust zu|Zuschauen|ohne Platz/.test(t) && t; }, 15000);
   ok("6: the third member is told the room is full (not 'unknown')", !!ht, String(ht).replace(/\s+/g, " ").slice(0, 160));
   await leave(F); await leave(G); await leave(H);
+
+
+  // ===== 7. nothing starts by itself when everybody is ready: only the host's "Starten" does, with the ready players
+  const I = await mk("Ida"), J = await mk("Jan"), K = await mk("Kai");
+  const code3 = await create(I); await join(J, code3); await join(K, code3);
+  await J.p.click('[data-p="ready"]'); // Kai is not ready
+  await until(async () => (await members(I)) === 3);
+  ok("7: the start button counts who comes along", !!(await until(async () => /\(2\)/.test(await I.p.$eval('[data-launch="maedn"]', (e) => e.textContent).catch(() => "")), 8000)));
+  await launch(I, "maedn");
+  ok("7: host and the ready member are pulled in", !!(await until(() => fpath(I) === "/g/maedn/" && fpath(J) === "/g/maedn/", 20000)));
+  await sleep(2500);
+  ok("7: the member who is not ready stays in the party", fpath(K) === null);
+  const lobbyShown = (u) => frameOf(u).evaluate(() => { const l = document.querySelector("#lobby"); return !!l && !l.hidden && getComputedStyle(l).display !== "none"; }).catch(() => false);
+  await frameOf(J).evaluate(() => { const b = document.querySelector("#readyBtn"); if (b && !/✓/.test(b.textContent)) b.click(); });
+  await sleep(4000);
+  ok("7: everybody in the room is ready and the game does NOT start by itself", await lobbyShown(I), "lobby visible=" + (await lobbyShown(I)));
+  await frameOf(I).evaluate(() => document.querySelector("#startOnline").click());
+  ok("7: the host's Starten starts it", !!(await until(async () => !(await lobbyShown(I)) && !(await lobbyShown(J)), 10000)));
+  ok("7: a non-host cannot start", await frameOf(J).evaluate(() => { const s = document.querySelector("#startOnline"); return !s || s.hidden || s.offsetParent === null; }).catch(() => true));
+  await K.p.click('[data-p="sit"]').catch(() => K.p.click('[data-p="ready"]'));
+  ok("7: Mitspielen / Bereit brings the waiting member into the running room", !!(await until(() => fpath(K) === "/g/maedn/", 20000)), String(fpath(K)));
+  await leave(I); await leave(J); await leave(K);
 
   ok("no browser errors", errors.length === 0, errors.slice(0, 4).join(" | "));
   console.log(steps.join("\n")); await b.close(); process.exit(failed ? 1 : 0);

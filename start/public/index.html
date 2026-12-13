@@ -689,10 +689,13 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (d === "spieleabend:party" || (d && d.sa === "home")) return leaveGame();
     if (d && d.sa === "game") { if (d.ev === "in") confirmGame(d.role); else if (d.ev === "fail") recover(String(d.why || "error")); }
   });
+  // who comes along when the host starts: the host and everybody who pressed "Bereit"
+  const comingAlong = () => party ? party.members.filter((m, i) => i === party.host || m.ready).length : 0;
   const overHint = (g) => {
-    const n = party ? party.members.length : 0;
-    if (!g.max || n <= g.max || g.hint === false) return "";
-    return `Die Party hat ${n} Leute, ${g.name} hat ${g.max} Plätze. Es spielen der Host und alle, die „Bereit“ gedrückt haben, die anderen schauen zu.`;
+    const total = party ? party.members.length : 0, n = comingAlong();
+    if (g.max && n > g.max && g.hint !== false) return `${n} sind bereit, ${g.name} hat ${g.max} Plätze: Es spielen der Host und die zuerst Bereiten, die anderen schauen zu.`;
+    if (total > n) return `${n} von ${total} sind bereit. Nur der Host und wer „Bereit“ ist, wird ins Spiel geholt.`;
+    return "";
   };
   const refit = () => { if (partyN() !== fitN && games.length) render(); else renderPartyBoxes(); };
   function renderPartyBoxes() {
@@ -704,7 +707,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       if (!party) { box.innerHTML = ""; continue; }
       const host = party.you === party.host, hint = overHint(g), down = !!lastStatus && (lastStatus.find((x) => x.id === g.id) || {}).online === false;
       box.innerHTML = (hint ? `<div class="pnote">${esc(hint)}</div>` : "") +
-        (host ? `<button class="btn btn-primary" type="button" data-launch="${esc(g.id)}"${busy || down ? " disabled" : ""}>${busy ? "Starte …" : down ? "Nicht erreichbar" : "Spielen"}</button>` : "");
+        (host ? `<button class="btn btn-primary" type="button" data-launch="${esc(g.id)}"${busy || down ? " disabled" : ""}>${busy ? "Starte …" : down ? "Nicht erreichbar" : `Spielen <span class="cnt">(${comingAlong()})</span>`}</button>` : "");
     }
   }
   const LOC = { menu: "Menü", lobby: "Lobby", game: "Im Spiel", watch: "Zuschauer", away: "Weg" };
@@ -713,7 +716,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     const box = $("#party");
     if (!party) {
       box.innerHTML = `<h3>Party</h3>
-        <p>Zusammen spielen: Der Host wählt das Spiel, alle landen automatisch im selben Raum.</p>
+        <p>Zusammen spielen: Wer „Bereit“ drückt, spielt mit. Der Host wählt das Spiel und startet es, dann landen alle Bereiten im selben Raum.</p>
         <div class="row"><button class="btn btn-primary" type="button" data-p="create">Party erstellen</button>
         <form class="join" data-p="join"><input id="partyCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Party-Code" value="${esc(prefill)}"><button class="btn" type="submit">Beitreten</button></form></div>
         <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;
@@ -727,6 +730,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       const sit = r.free > 0 ? '<button class="btn" type="button" data-p="sit">Mitspielen</button>' : "";
       let body;
       if (!live) body = `<span class="pnote">${r.alive === false ? "Der Raum wurde geschlossen." : "Die Runde ist beendet."} ${host ? "Wähle unten ein Spiel für die nächste Runde." : "Der Host startet die nächste Runde."}</span>`;
+      else if (r.role === "idle") body = '<span class="pnote">Du bist nicht bereit und spielst in dieser Runde nicht mit.</span><button class="btn btn-primary" type="button" data-p="sit">Mitspielen</button>';
       else if (r.role === "pending") body = '<span class="pnote">Dein Platz im Spiel wird geholt …</span>';
       else if (r.role === "play" && r.params) body = `<button class="btn btn-primary" type="button" data-p="resume">Zurück ins Spiel</button>` + (r.waiting ? '<span class="pnote">Die Runde läuft schon: Du steigst in der nächsten Runde ein.</span>' : "");
       else if (r.role === "watch" && r.params) body = `<button class="btn btn-primary" type="button" data-p="resume">Zuschauen</button><span class="pnote">${r.why === "full" || r.free === 0 ? `Das Spiel ist voll (${r.max} Plätze), du schaust zu.` : "Du schaust zu."}</span>` + sit;
@@ -741,7 +745,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       <ul class="pmembers">${party.members.map((m, i) => `<li><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span class="av avc${i === party.host ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(m.color) ? m.color : "transparent")}">${esc(m.avatar)}</span><span class="nm">${esc(m.name)}</span>${LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${m.ready ? '<span class="tag ok">Bereit</span>' : ""}${i === party.host ? '<span class="tag">Host</span>' : ""}${i === party.you ? '<span class="tag">du</span>' : ""}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
       ${!host && party.members[party.host] && !party.members[party.host].online ? '<div class="pgame"><span class="pnote">Der Host ist gerade nicht da.</span><button class="btn" type="button" data-p="takehost">Host übernehmen</button></div>' : ""}
       ${game}
-      <p>${host ? "Du bist der Host: Wähl unten ein Spiel." : "Der Host wählt das Spiel, dann geht es für alle automatisch los."} „Bereit“ zeigt, wer mitspielen will, falls das Spiel zu wenige Plätze hat.</p>
+      <p>${host ? "Du bist der Host: Wähl unten ein Spiel und tippe auf „Spielen“." : "Der Host wählt das Spiel und startet es."} Es spielen nur der Host und alle, die „Bereit“ sind. Das Spiel startet nie von selbst.</p>
       <div class="row"><button class="btn${mine.ready ? "" : " btn-primary"}" type="button" data-p="ready">${mine.ready ? "Nicht bereit" : "Bereit"}</button><button class="btn" type="button" data-p="leave">Party verlassen</button></div>
       <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;
   }

@@ -78,6 +78,7 @@ test("takeover keeps the seat in a running game", async () => {
   const b = parties.join(code, "Ben", "🐼");
   const sa = stream(), sb = stream();
   parties.attach(code, a.secret, sa); const d = parties.attach(code, b.secret, sb);
+  await parties.act(code, b.secret, { t: "ready", on: true });
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   d(); clock.t += 30 * 1000;
   const b2 = parties.join(code, "Ben", "🐼");
@@ -179,6 +180,7 @@ test("rename: unique, cleaned, shows up for everybody and in the next launch", a
   await assert.rejects(parties.act(code, b.secret, { t: "rename", name: "   " }), /Namen/);
   await parties.act(code, b.secret, { t: "rename", name: "Benny" });
   assert.strictEqual(sa.last().members[1].name, "Benny");
+  await parties.act(code, b.secret, { t: "ready", on: true });
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   assert.deepStrictEqual(calls[0].body.members.map((m) => m.name), ["Anna", "Benny"]);
 });
@@ -223,7 +225,8 @@ test("latecomers get a place from the game server, not a watching link; a day-ol
   const sa = stream(); parties.attach(code, a.secret, sa);
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   const c = parties.join(code, "Cem", "🐸");
-  assert.strictEqual(c.view.game.role, "pending", "no guessing: the place is being fetched");
+  assert.strictEqual(c.view.game.role, "idle", "not ready: not pulled in");
+  await parties.act(code, c.secret, { t: "ready", on: true });
   await new Promise((r) => setImmediate(r));
   const sc = stream(); parties.attach(code, c.secret, sc);
   assert.strictEqual(sc.last().game.role, "play");
@@ -274,4 +277,12 @@ test("a restart keeps the parties: members, host, ready flags and the running ga
   assert.doesNotThrow(() => setup({ store: file }).parties.close());
   fs.writeFileSync(file, JSON.stringify([{ code: "abc", members: [] }, null, { code: "ABCD", members: [{ name: "", secret: "" }] }]));
   assert.doesNotThrow(() => assert.strictEqual(setup({ store: file }).parties.count(), 0));
+});
+
+test("abandoned parties do not use up an address's limit", () => {
+  const { parties, clock } = setup({ limits: { perIp: 2, createMax: 1e9 } });
+  parties.create("A1", "🦊", "", "1.2.3.4"); parties.create("A2", "🦊", "", "1.2.3.4");
+  assert.throws(() => parties.create("A3", "🦊", "", "1.2.3.4"), /Zu viele/, "two live parties: the limit holds");
+  clock.t += 16 * MIN; // nobody is in them any more
+  parties.create("A3", "🦊", "", "1.2.3.4");
 });

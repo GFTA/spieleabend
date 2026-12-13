@@ -7,6 +7,7 @@ const { createParties } = require("../party.js");
 
 const GAMES = [{ id: "uno", name: "Uno", status: "http://uno:8080/info" }];
 const stream = () => { const s = { chunks: [], writeHead() {}, write(c) { s.chunks.push(c); }, end() {} }; s.last = () => JSON.parse([...s.chunks].reverse().find((c) => c.includes('"members"')).split("data: ").pop()); return s; };
+const rdy = (parties, code, ...ms) => Promise.all(ms.map((m) => parties.act(code, m.secret, { t: "ready", on: true })));
 const tick = () => new Promise((r) => setTimeout(r, 15)); // claims are fire-and-forget: give them a few turns
 
 // a fake game server with real rules: MAX seats, names compared case-insensitively, seats given once
@@ -40,7 +41,7 @@ const roleOf = (parties, code, secret) => { const s = stream(); const d = partie
 test("a name the game server spells differently still gets its seat (matched by id)", async () => {
   const game = fakeGame({ rename: (n) => n.toUpperCase() });
   const parties = setup(game), a = parties.create("Anna", "🦊"), code = a.view.code, b = parties.join(code, "Ben", "🐼");
-  parties.attach(code, a.secret, stream()); parties.attach(code, b.secret, stream());
+  parties.attach(code, a.secret, stream()); parties.attach(code, b.secret, stream()); await rdy(parties, code, b);
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   for (const m of [a, b]) { const g = roleOf(parties, code, m.secret); assert.strictEqual(g.role, "play"); assert.ok(g.params.ps); }
   assert.ok(!game.calls.some((c) => /party-seat/.test(c.url)), "nobody needed a second request");
@@ -51,6 +52,8 @@ test("somebody who joins after the launch gets a seat in the waiting room", asyn
   parties.attach(code, a.secret, stream());
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   const c = parties.join(code, "Cem", "🐸"); await tick();
+  assert.strictEqual(roleOf(parties, code, c.secret).role, "idle", "not ready: not pulled in");
+  await rdy(parties, code, c); await tick();
   const g = roleOf(parties, code, c.secret);
   assert.strictEqual(g.role, "play"); assert.strictEqual(g.params.pr, "ABCD"); assert.ok(g.params.ps);
   assert.strictEqual(game.members.length, 2);
@@ -60,7 +63,7 @@ test("a member the launch forgot (not in the answer) is seated by himself", asyn
   const game = fakeGame(), orig = game.fetch;
   game.fetch = async (u, o) => { const r = await orig(u, o); if (/party-room$/.test(u)) { const j = await r.json(); j.seats = j.seats.filter((s) => s.name !== "Ben"); game.members = game.members.filter((m) => m.name !== "Ben"); return { ok: true, json: async () => j }; } return r; };
   const parties = setup(game), a = parties.create("Anna", "🦊"), code = a.view.code, b = parties.join(code, "Ben", "🐼");
-  parties.attach(code, a.secret, stream()); parties.attach(code, b.secret, stream());
+  parties.attach(code, a.secret, stream()); parties.attach(code, b.secret, stream()); await rdy(parties, code, b);
   await parties.act(code, a.secret, { t: "launch", game: "uno" }); await tick(); await tick();
   assert.strictEqual(roleOf(parties, code, b.secret).role, "play");
 });
@@ -70,7 +73,7 @@ test("a game server that is busy leaves the member pending, never 'watch'; the n
   parties.attach(code, a.secret, stream());
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   game.down = true;
-  const c = parties.join(code, "Cem", "🐸"); await tick();
+  const c = parties.join(code, "Cem", "🐸"); await rdy(parties, code, c); await tick();
   assert.strictEqual(roleOf(parties, code, c.secret).role, "pending");
   game.down = false; await new Promise((r) => setTimeout(r, 1600));
   await parties.refresh(); await tick();
@@ -81,7 +84,7 @@ test("a full room: the ones without a seat watch, and take a seat as soon as one
   const game = fakeGame({ max: 2 }), parties = setup(game), a = parties.create("Anna", "🦊"), code = a.view.code;
   const b = parties.join(code, "Ben", "🐼"), c = parties.join(code, "Cem", "🐸");
   for (const m of [a, b, c]) parties.attach(code, m.secret, stream());
-  await parties.act(code, a.secret, { t: "ready", on: true }); await parties.act(code, b.secret, { t: "ready", on: true });
+  await rdy(parties, code, a, b, c);
   await parties.act(code, a.secret, { t: "launch", game: "uno" }); await tick(); await tick();
   assert.strictEqual(roleOf(parties, code, a.secret).role, "play");
   assert.strictEqual(roleOf(parties, code, b.secret).role, "play");
@@ -132,7 +135,7 @@ test("a member who comes back under his name keeps his place (new secret, same s
   const game = fakeGame(), clock = { t: 1e6 };
   const parties = createParties({ games: () => GAMES, secret: "x", fetchImpl: game.fetch, now: () => clock.t });
   const a = parties.create("Anna", "🦊"), code = a.view.code, b = parties.join(code, "Ben", "🐼");
-  parties.attach(code, a.secret, stream()); const d = parties.attach(code, b.secret, stream());
+  parties.attach(code, a.secret, stream()); const d = parties.attach(code, b.secret, stream()); await rdy(parties, code, b);
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   d(); clock.t += 30000;
   const b2 = parties.join(code, "Ben", "🐼");

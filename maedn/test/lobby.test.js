@@ -26,7 +26,7 @@ function client(port) {
     };
     waiter = check; check();
   });
-  return { ws, next, send: (m) => ws.send(JSON.stringify(m)), open: new Promise((r) => ws.on("open", r)) };
+  return { ws, inbox, next, send: (m) => ws.send(JSON.stringify(m)), open: new Promise((r) => ws.on("open", r)) };
 }
 const names = (m) => m.members.map((x) => x.name);
 
@@ -96,10 +96,16 @@ test("ready up, waiting room while a game runs, rematch with the ones who stay",
     if (name === "Cleo") cleo = back; else ben = back;
   }
 
-  // the host ends it: everyone is back in the waiting room, and once all are ready it starts by itself
+  // the host ends it: everyone is back in the waiting room; when all are ready nothing starts by itself, only the host's "start" does
   anna.send({ t: "end" });
   await anna.next((m) => m.t === "room" && !m.view);
   for (const p of [ben, cleo, anna]) p.send({ t: "ready", on: true });
+  await anna.next((m) => m.t === "room" && m.members.every((x) => x.ready));
+  await new Promise((r) => setTimeout(r, 400));
+  assert.ok(!anna.inbox.some((m) => m.t === "room" && m.view && m.view.phase === "play" && m.members.every((x) => x.ready)), "everybody ready does not start the game");
+  ben.send({ t: "start" });
+  assert.ok(/Nur wer/.test((await ben.next((m) => m.t === "error")).msg), "only the host starts");
+  anna.send({ t: "start" });
   v = await anna.next((m) => m.t === "room" && m.view && m.view.phase === "play");
   assert.deepStrictEqual(v.view.players.map((p) => p.name).sort(), ["Anna", "Ben", "Cleo"]);
 
