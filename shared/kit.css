@@ -226,6 +226,16 @@ details.fold[open] summary{margin-bottom:8px}
 /* game home: one centred column, same title treatment everywhere */
 h1{font-family:var(--display);font-weight:400;font-size:var(--h1,38px);letter-spacing:.01em;margin:8px 0 0;line-height:1.02;text-align:center;text-wrap:balance;overflow-wrap:break-word}
 #home>*{width:100%;max-width:560px;align-self:center}
+/* wide screens use their width: title and picture stay on the left (and stay in view while the settings scroll), everything to set up is one column on the right */
+@media (min-width:1000px){
+  #home.screen{max-width:1120px}
+  #home:not([hidden]){display:grid;grid-template-columns:minmax(300px,1fr) minmax(400px,560px);column-gap:64px;row-gap:0;align-content:start;justify-content:center}
+  #home>*{max-width:none;align-self:start}
+  #home>.homebar{grid-column:1/-1}
+  #home>.hero{grid-column:1;grid-row:2/span 99;position:sticky;top:24px;align-self:start;margin:4vh 0 0}
+  #home>:not(.homebar):not(.hero){grid-column:2;margin-bottom:18px}
+  #home>.homebar{margin-bottom:6px}
+}
 @media (min-width:900px) and (min-height:700px){h1{font-size:var(--h1d,44px)}}
 
 /* full-height scrolling screens (home, lobby): one centred column */

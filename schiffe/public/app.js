@@ -60,9 +60,12 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const myTurn = () => !!V && V.phase === "play" && V.cur === V.me && V.me >= 0;
   const isFoe = (i) => !!V && V.me >= 0 && i !== V.me && !(V.teams && V.players[i].team === V.players[V.me].team);
+  const F0 = (i) => V.players[i];
   const isMate = (i) => !!V && V.teams && V.me >= 0 && i !== V.me && V.players[i].team === V.players[V.me].team;
-  const targets = () => V.players.map((_, i) => i).filter((i) => isFoe(i) && !V.players[i].out);
-  const canShoot = (i) => myTurn() && isFoe(i) && !V.players[i].out;
+  const targets = () => V.players.map((_, i) => i).filter((i) => isFoe(i) && !V.players[i].out && (!myTurn() || allowed(i)));
+  // "Abwechselnd zielen": the view lists whom you may shoot at now (never the one you shot at last, while there are two or more)
+  const allowed = (i) => !V.targets || V.targets.includes(i);
+  const canShoot = (i) => myTurn() && isFoe(i) && !V.players[i].out && allowed(i);
   const pname = (i, cap) => (i === V.me && mode === "online" ? (cap ? "Du" : "du") : V.players[i].name);
   const cname = (c) => G.cellName(V.size, c);
   const humans = () => L.players.map((_, i) => i).filter((i) => !L.players[i].bot);
@@ -196,7 +199,7 @@
       return;
     }
     if (!canShoot(focus)) {
-      if (multi()) { toast(focus === V.me || isMate(focus) ? "Auf diese Flotte kannst du nicht schießen." : "Diese Flotte ist schon versenkt."); return; }
+      if (multi()) { toast(focus === V.me || isMate(focus) ? "Auf diese Flotte kannst du nicht schießen." : isFoe(focus) && !V.players[focus].out && !allowed(focus) ? `Abwechselnd zielen: diesmal nicht auf ${V.players[focus].name}.` : "Diese Flotte ist schon versenkt."); return; }
       toast(focus === V.me ? "Das ist deine eigene Flotte. Tippe oben auf einen Gegner." : isMate(focus) ? "Das ist dein Teampartner. Tippe oben auf einen Gegner." : "Tippe oben auf einen Gegner.");
       return;
     }
@@ -478,8 +481,9 @@
     const box = $("#foes"), n = V.players.length, ids = [], ls = V.lastShot;
     for (let k = V.me >= 0 ? 1 : 0; k < n; k++) ids.push(((V.me >= 0 ? V.me : 0) + k) % n);
     box.innerHTML = ids.map((i) => {
-      const F = V.players[i], word = isMate(i) ? "Partner" : F.out ? "Versenkt" : "";
-      const cls = ["foe", V.phase === "play" && i === V.cur ? "active" : "", i === focus ? "sel" : "", F.out ? "out" : ""].join(" ");
+      const rest = myTurn() && isFoe(i) && !F0(i).out && !allowed(i);
+      const F = V.players[i], word = isMate(i) ? "Partner" : F.out ? "Versenkt" : rest ? "Gerade dran gewesen" : "";
+      const cls = ["foe", V.phase === "play" && i === V.cur ? "active" : "", i === focus ? "sel" : "", F.out ? "out" : "", rest ? "rest" : ""].join(" ");
       return `<div class="${cls}" data-seat="${i}"><div class="bhead"><div class="btitle">${word ? `<small>${word}</small>` : ""}${avi(F.avatar)}${esc(F.name)}</div><div class="fleet">${fleetHTML(V.fleet, F.left)}</div></div><div class="board" data-seat="${i}"></div></div>`;
     }).join("");
     for (const i of ids) {
@@ -504,9 +508,10 @@
     const H = arena.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - used;
     const head = (els[0].querySelector(".bhead").offsetHeight || 28) + 4;
     let best = { s: 0, cols: 1 };
+    const cap = desktop.matches ? 780 : 460; // boards grow with the screen
     for (let cols = 1; cols <= k; cols++) {
-      const rows = Math.ceil(k / cols), s = Math.floor(Math.min((W - (cols - 1) * gap) / cols, (H - (rows - 1) * gap) / rows - head, 460));
-      if (s > best.s) best = { s, cols };
+      const rows = Math.ceil(k / cols), s = Math.floor(Math.min((W - (cols - 1) * gap) / cols, (H - (rows - 1) * gap) / rows - head, cap));
+      if (s >= best.s) best = { s, cols }; // equally big: more columns (side by side) beat one below the other
     }
     const s = Math.max(110, best.s);
     box.style.gridTemplateColumns = `repeat(${best.cols}, ${s}px)`;
@@ -528,7 +533,7 @@
     const room = arena.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - used;
     const h = two ? (room - 10 - 32) / 2 : room;
     const cs = parseFloat(LOOK.get().size) || 1;
-    const fit = Math.max(120, Math.min(wrap.clientWidth, h, desktop.matches ? 640 : 480));
+    const fit = Math.max(120, Math.min(wrap.clientWidth, h, desktop.matches ? 780 : 480));
     const maxW = cs > 1 ? arena.clientWidth - 8 : wrap.clientWidth; // big boards may use the side margins
     const s = Math.floor(Math.min(maxW, fit * cs));
     $(".arena > .bhead").style.maxWidth = two && s > 0 ? s + "px" : "";
@@ -750,7 +755,7 @@
       show.resultBtn = peek;
     } else if (myTurn()) {
       who = "Du bist dran";
-      if (!canShoot(focus)) hint = "Tippe oben auf einen Gegner, um auf seine Flotte zu zielen.";
+      if (!canShoot(focus)) hint = isFoe(focus) && !V.players[focus].out && !allowed(focus) ? "Abwechselnd zielen: diesmal ist ein anderer Gegner dran." : "Tippe oben auf einen Gegner, um auf seine Flotte zu zielen.";
       else if (aimCell != null && aimAt === focus) hint = `${WEAPON[weapon].aimed(aimCell)}. Tippe das Feld nochmal an oder drücke Feuer.`;
       else hint = WEAPON[weapon].hint(V.players[focus].name);
       show.fireBtn = aimCell != null && aimAt === focus && canShoot(focus);

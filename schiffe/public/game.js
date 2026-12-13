@@ -44,6 +44,7 @@
   // House rules. Shared with the UI, which renders one switch per entry.
   const RULES = [
     { k: "again", def: true, name: "Treffer = nochmal", desc: "Wer trifft, darf gleich nochmal schießen. Aus: nach jedem Schuss ist der Nächste dran." },
+    { k: "rotate", def: true, name: "Abwechselnd zielen", desc: "Mit mehreren Gegnern muss jeder Schuss auf einen anderen Gegner gehen als dein letzter. So kann niemand einen Einzelnen ausschalten, während die anderen in Ruhe bleiben." },
     { k: "salvo", name: "Salve", desc: "Pro Zug so viele Schüsse, wie du noch Schiffe hast. Treffer bringen dann keinen Extraschuss." },
     { k: "touch", name: "Schiffe dürfen sich berühren", desc: "Aus: zwischen zwei Schiffen muss mindestens ein Feld Wasser sein, auch diagonal. Rund um versenkte Schiffe wird das Wasser dann automatisch aufgedeckt." },
     { k: "weapons", name: "Spezialwaffen", desc: "Jeder hat pro Runde eine Bombe (trifft ein Kreuz aus 5 Feldern) und einen Torpedo (läuft von links durch eine Reihe, bis er auf ein Schiff trifft)." },
@@ -178,6 +179,13 @@
   const shipsLeft = (P) => (P.fleet ? P.fleet.filter((s) => !s.sunk).length : 0);
   const foe = (S, a, b) => a !== b && (!S.teams || S.players[a].team !== S.players[b].team);
   const side = (S, i) => (S.teams ? S.players[i].team : i);
+  // Whom player pi may shoot at right now: every living opponent, except (with "Abwechselnd zielen" and at least two of them) the one
+  // he shot at last, so the shots go around.
+  function targetsFor(S, pi) {
+    const foes = S.players.map((_, i) => i).filter((i) => i !== pi && !S.players[i].out && foe(S, pi, i));
+    const last = S.players[pi] && S.players[pi].lastTarget;
+    return S.rules.rotate && foes.length > 1 && foes.includes(last) ? foes.filter((i) => i !== last) : foes;
+  }
   const clockMs = (S) => (S.size === 5 ? SWIFT_MS : S.rules.clock ? CLOCK_MS : 0);
 
   // players: [{ name, bot, avatar }]; goal: wins needed (1-3); size: a key of FLEETS; level: computer strength 1-3
@@ -198,7 +206,7 @@
     S.teams = S.rules.teams && n === 4;
     S.players.forEach((p, i) => {
       Object.assign(p, {
-        fleet: null, ready: false, out: false, sonar: false, bomb: false, torpedo: false, team: S.teams ? i % 2 : i,
+        fleet: null, ready: false, out: false, sonar: false, bomb: false, torpedo: false, lastTarget: -1, team: S.teams ? i % 2 : i,
         shots: 0, hits: 0, sinks: 0, steals: 0, streak: 0, best: 0, missRun: 0, worstMiss: 0
       });
       p.marks = UNKNOWN.repeat(S.size * S.size);
@@ -384,6 +392,7 @@
         const ti = a.target, T = Number.isInteger(ti) ? S.players[ti] : null, cell = a.cell, n = S.size;
         if (!T || ti === pi || T.out) return fail("Auf diese Flotte kannst du nicht schießen.");
         if (!foe(S, pi, ti)) return fail("Das ist dein Teampartner!");
+        if (!targetsFor(S, pi).includes(ti)) return fail(`Abwechselnd zielen: diesmal nicht auf ${T.name}, sondern auf ${targetsFor(S, pi).map((i) => S.players[i].name).join(" oder ")}.`);
         if (!Number.isInteger(cell) || cell < 0 || cell >= n * n) return fail("Dieses Feld gibt es nicht.");
         const where = cellName(n, cell);
 
@@ -392,7 +401,7 @@
           if (P.sonar) return fail("Dein Sonar ist in dieser Runde schon verbraucht.");
           const area = [cell].concat(around(n, cell, true));
           const cnt = area.filter((c) => T.marks[c] === UNKNOWN && T.fleet.some((s) => s.cells.includes(c))).length;
-          P.sonar = true;
+          P.sonar = true; P.lastTarget = ti;
           S.sonars.push({ by: pi, target: ti, cell, n: cnt, turn: S.turn });
           log(S, `${P.name} lauscht mit dem Sonar bei ${T.name} um ${where}.`);
           events.push({ t: "sonar", pi, target: ti, cell });
@@ -405,7 +414,7 @@
           if (P.bomb) return fail("Deine Bombe ist in dieser Runde schon verbraucht.");
           const area = [cell].concat(around(n, cell, false)).filter((c) => T.marks[c] === UNKNOWN);
           if (!area.length) return fail("Da gibt es nichts mehr zu treffen.");
-          P.bomb = true;
+          P.bomb = true; P.lastTarget = ti;
           events.push({ t: "weapon", kind: "bomb", pi, target: ti, cell });
           const res = area.map((c) => (T.out ? null : fireAt(S, pi, ti, c, events))).filter(Boolean);
           const hits = res.filter((r) => r !== "miss").length, sunk = res.filter((r) => r === "sunk").length;
@@ -419,7 +428,7 @@
           if (!S.rules.weapons) return fail("Spezialwaffen sind in diesem Spiel aus.");
           if (P.torpedo) return fail("Dein Torpedo ist in dieser Runde schon verbraucht.");
           const row = Math.floor(cell / n);
-          P.torpedo = true;
+          P.torpedo = true; P.lastTarget = ti;
           let end = row * n + n - 1, res = "miss";
           for (let c = 0; c < n; c++) {
             const x = row * n + c, ship = T.fleet.find((s) => s.cells.includes(x));
@@ -437,6 +446,7 @@
         const m = T.marks[cell];
         if (m === WATER) return fail("Da ist sicher Wasser, direkt neben einem versenkten Schiff.");
         if (m !== UNKNOWN) return fail("Da wurde schon hingeschossen.");
+        P.lastTarget = ti;
         const res = fireAt(S, pi, ti, cell, events);
         const ship = res === "sunk" ? T.fleet.find((s) => s.cells.includes(cell)) : null;
         log(S, `${P.name} → ${T.name} ${where}: ${res === "miss" ? "Wasser." : res === "hit" ? "Treffer!" : `${shipName(ship.key)} versenkt!`}`);
@@ -453,7 +463,7 @@
     now = now || Date.now();
     if (S.phase !== "play" || !S.deadline || now <= S.deadline + GRACE) return [];
     const pi = S.cur, P = S.players[pi];
-    const foes = S.players.map((_, i) => i).filter((i) => !S.players[i].out && foe(S, pi, i));
+    const foes = targetsFor(S, pi);
     const ti = pick(foes), free = [];
     for (let c = 0; c < S.size * S.size; c++) if (S.players[ti].marks[c] === UNKNOWN) free.push(c);
     log(S, `${P.name} war zu langsam, das Spiel schießt zufällig.`);
@@ -474,7 +484,7 @@
     if (!P) return null;
     if (S.phase === "place") return P.ready ? null : { t: "place", ships: randomFleet(S.size, S.rules.touch) };
     if (S.phase !== "play" || S.cur !== pi) return null;
-    const foes = S.players.map((_, i) => i).filter((i) => !S.players[i].out && foe(S, pi, i));
+    const foes = targetsFor(S, pi);
     if (!foes.length) return null;
     const open = foes.filter((i) => S.players[i].marks.includes(HIT));
     let ti;
@@ -559,7 +569,7 @@
     const P = S.players[pi], me = P ? pi : -1, reveal = S.phase === "roundEnd";
     return {
       me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, size: S.size, level: S.level == null ? 2 : S.level,
-      fleet: FLEETS[S.size], rules: S.rules, teams: !!S.teams, shotsLeft: S.shotsLeft,
+      fleet: FLEETS[S.size], rules: S.rules, teams: !!S.teams, shotsLeft: S.shotsLeft, targets: P && S.phase === "play" ? targetsFor(S, pi) : [],
       clockMs: clockMs(S), clock: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
       players: S.players.map((p, i) => {
         const see = i === me || reveal || (S.teams && P && p.team === P.team);
