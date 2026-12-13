@@ -12,7 +12,7 @@ function ready(S, fleets) {
 const shoot = (S, pi, target, cell) => G.act(S, pi, { t: "shoot", target, cell });
 
 test("rules, sizes and goals are normalised", () => {
-  const off = { again: true, salvo: false, touch: false, weapons: false, sonar: false, flagship: false, clock: false, teams: false };
+  const off = { again: true, rotate: true, salvo: false, touch: false, weapons: false, sonar: false, flagship: false, clock: false, teams: false };
   assert.deepStrictEqual(G.normRules(), off);
   assert.deepStrictEqual(G.normRules({ again: false, salvo: true, bogus: 1, touch: "yes" }), { ...off, again: false, salvo: true });
   assert.strictEqual(G.normSize(5), 5);
@@ -169,7 +169,7 @@ test("sinking the whole fleet wins; goal counts wins; rematch resets", () => {
 });
 
 test("three players: knocked-out players are skipped", () => {
-  const S = G.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 10);
+  const S = G.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 10, { rotate: false });
   ready(S);
   S.cur = 0; // let player 0 start
   for (const ship of FLEET) for (const c of ship) shoot(S, 0, 1, c);
@@ -216,7 +216,7 @@ test("sonar counts hidden ship parts once per round and uses a shot", () => {
 });
 
 test("teams: partners cannot be shot, the team wins together", () => {
-  const S = G.newGame([{ name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }], 1, 10, { teams: true });
+  const S = G.newGame([{ name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }], 1, 10, { teams: true, rotate: false });
   assert.strictEqual(S.teams, true);
   ready(S);
   S.cur = 0;
@@ -279,7 +279,7 @@ test("shot clock: time out fires a random shot, swiftplay always has one", () =>
 });
 
 test("stats count hits, streaks and ships finished off", () => {
-  const S = G.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 10, { again: false });
+  const S = G.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 10, { again: false, rotate: false });
   ready(S);
   S.cur = 0; shoot(S, 0, 2, 80); // A hits C's submarine
   S.cur = 1; shoot(S, 1, 2, 81); // B finishes it off
@@ -418,4 +418,64 @@ test("hostile input is refused without touching the game", () => {
     assert.strictEqual(G.act(S, other, { t, target: cur, cell: 50 }).ok, false, `${t} out of turn`);
   }
   assert.strictEqual(snap(), before);
+});
+
+test("alternating targets: with two or more opponents the next shot must go to a different one", () => {
+  const S = G.newGame([{ name: "Anna" }, { name: "Ben" }, { name: "Cleo" }], 1, 10, { again: true });
+  ready(S);
+  S.cur = 0; S.turn = 1; S.shotsLeft = 1;
+  assert.deepStrictEqual(G.view(S, 0).targets, [1, 2], "at first both are open");
+  assert.ok(shoot(S, 0, 1, 99).ok, "a miss at Ben");
+  S.cur = 0; // (the turn passes to Ben; look at Anna's next shot)
+  assert.deepStrictEqual(G.view(S, 0).targets, [2], "after Ben only Cleo");
+  const again = shoot(S, 0, 1, 98);
+  assert.ok(!again.ok);
+  assert.match(again.error, /Abwechselnd zielen.*Cleo/);
+  assert.strictEqual(S.players[1].marks[98], ".", "the refused shot changed nothing");
+  assert.ok(shoot(S, 0, 2, 99).ok, "Cleo is fine");
+  S.cur = 0;
+  assert.deepStrictEqual(G.view(S, 0).targets, [1], "and now Ben again");
+});
+
+test("alternating targets: a hit that shoots again also has to change the target; one opponent left means no restriction; off means off", () => {
+  const S = G.newGame([{ name: "Anna" }, { name: "Ben" }, { name: "Cleo" }], 1, 10, { again: true });
+  ready(S);
+  S.cur = 0; S.turn = 1; S.shotsLeft = 1;
+  assert.ok(shoot(S, 0, 1, 0).ok, "hit on Ben's ship (shoots again)");
+  assert.strictEqual(S.cur, 0, "still Anna's turn");
+  assert.ok(!shoot(S, 0, 1, 1).ok, "not Ben again in a row");
+  assert.ok(shoot(S, 0, 2, 5).ok);
+  // Cleo is out: only Ben is left, so there is nothing to alternate
+  const T = G.newGame([{ name: "Anna" }, { name: "Ben" }, { name: "Cleo" }], 1, 10, { again: true });
+  ready(T); T.cur = 0; T.turn = 1; T.shotsLeft = 1;
+  T.players[0].lastTarget = 1; T.players[2].out = true;
+  assert.deepStrictEqual(G.view(T, 0).targets, [1]);
+  assert.ok(shoot(T, 0, 1, 50).ok);
+  // the rule can be switched off
+  const U = G.newGame([{ name: "Anna" }, { name: "Ben" }, { name: "Cleo" }], 1, 10, { again: true, rotate: false });
+  ready(U); U.cur = 0; U.turn = 1; U.shotsLeft = 1;
+  assert.ok(shoot(U, 0, 1, 1).ok); U.cur = 0; U.shotsLeft = 1;
+  assert.ok(shoot(U, 0, 1, 2).ok, "same target twice is allowed when the rule is off");
+});
+
+test("alternating targets: computers and the shot clock follow the rule, a new round forgets the last target", () => {
+  for (let run = 0; run < 40; run++) {
+    const S = G.newGame([{ name: "Anna" }, { name: "Ben", bot: true }, { name: "Cleo", bot: true }], 1, 10, { again: true });
+    ready(S);
+    S.cur = 1; S.turn = 1; S.shotsLeft = 1;
+    let last = -1, steps = 0;
+    while (S.phase === "play" && steps++ < 400) {
+      const pi = S.cur, P = S.players[pi];
+      if (!P.bot) { S.deadline = 1; const ev = G.tick(S, Date.now() + 1e6); assert.ok(ev.length, "the clock shot for Anna"); continue; }
+      const a = G.botMove(S, pi), before = P.lastTarget;
+      assert.ok(a, "the computer has a move");
+      if (G.targetsFor && 0) assert.ok(true);
+      const foes = S.players.map((p, i) => i).filter((i) => i !== pi && !S.players[i].out);
+      if (foes.length > 1 && before >= 0) assert.notStrictEqual(a.target, before, "the computer alternates too");
+      assert.ok(G.act(S, pi, a).ok, JSON.stringify(a));
+    }
+    assert.strictEqual(S.phase, "roundEnd");
+  }
+  const R = G.newGame([{ name: "Anna" }, { name: "Ben" }, { name: "Cleo" }], 2, 10, {});
+  assert.ok(R.players.every((p) => p.lastTarget === -1));
 });

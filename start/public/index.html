@@ -59,7 +59,9 @@ h1 span{color:var(--accent)}
 .section-head{display:flex;flex-direction:column;gap:2px;margin:6px 2px 0}
 .section-head .hint{margin:0;font-size:13px;color:var(--muted)}
 /* game tiles: a banner in the game's colour with its icon, then name, who can play, a few words and one big button */
-.game{--tint:var(--accent);position:relative;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line),0 12px 28px -20px rgba(0,0,0,.6);transition:transform .18s ease,box-shadow .18s ease}
+.game{--tint:var(--accent);position:relative;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--bg2);box-shadow:0 12px 28px -20px rgba(0,0,0,.6);transition:transform .18s ease,box-shadow .18s ease}
+/* the frame lies over the whole card (the banner would hide an inset shadow of the card itself) */
+.game::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--line);pointer-events:none;transition:box-shadow .18s ease}
 .game .art{position:relative;height:124px;display:grid;place-items:center;background:radial-gradient(120% 150% at 28% 0%,color-mix(in srgb,var(--tint) 46%,var(--surface)),color-mix(in srgb,var(--tint) 12%,var(--bg2)) 80%)}
 .game .art img{width:88px;height:88px;display:block;filter:drop-shadow(0 8px 10px rgba(0,0,0,.32));transition:transform .25s ease}
 .game .badges{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 64px)}
@@ -89,10 +91,14 @@ footer{order:2}
 @media (min-width:600px){
   .section-head{align-items:center;text-align:center}
   .finder{justify-content:center}
+  /* the games are centred rows of equally wide cards: the number of columns grows with the screen, the last row sits in the middle too */
+  .games{--cols:2;--gap:18px;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:var(--gap)}
+  .games>.game{flex:0 0 calc((100% - (var(--cols) - 1) * var(--gap)) / var(--cols));min-width:0}
+  .games>.grouphead,.games>.nogames{flex:0 0 100%}
 }
 @media (min-width:900px){
   body{padding-top:calc(env(safe-area-inset-top,0px) + 20px)}
-  main{max-width:1240px;gap:26px}
+  main{max-width:2300px;gap:26px}
   .join{flex:1 1 180px}
   .hero{gap:6px;padding-bottom:4px}
   .hero h1{font-size:72px}
@@ -103,11 +109,14 @@ footer{order:2}
   .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start;width:100%;max-width:900px;margin:0 auto}
   .side>.me,.side>.party{width:100%;align-self:start}
   .layout .finder>input{flex:0 1 460px}
-  .games{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:22px;align-content:start}
   .game .art{height:150px}
   .game .art img{width:108px;height:108px}
 }
-@media (hover:hover){ .btn:hover{filter:brightness(1.08)} .game:hover{transform:translateY(-3px);box-shadow:inset 0 0 0 2px var(--tint),0 20px 34px -20px rgba(0,0,0,.65)} .game:hover .art img{transform:scale(1.07) rotate(-3deg)} }
+@media (min-width:900px){ .games{--cols:3;--gap:22px} }
+@media (min-width:1350px){ .games{--cols:4} .side{max-width:1060px} .hero h1{font-size:84px} }
+@media (min-width:1800px){ .games{--cols:5} .side{max-width:1200px} .hero h1{font-size:96px} }
+@media (min-width:2300px){ .games{--cols:6} }
+@media (hover:hover){ .btn:hover{filter:brightness(1.08)} .game:hover{transform:translateY(-3px);box-shadow:0 20px 34px -20px rgba(0,0,0,.65)} .game:hover::after{box-shadow:inset 0 0 0 2px var(--tint)} .game:hover .art img{transform:scale(1.07) rotate(-3deg)} }
 
 
 .topbar{display:flex;justify-content:flex-end}

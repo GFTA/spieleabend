@@ -52,6 +52,7 @@ Schießen: Feld antippen zum Zielen, dann **Feuer!** (oder das Feld nochmal anti
 
 **Hausregeln** (Host im Warteraum, bzw. beim Spiel mit einem Handy aufklappbar):
 Treffer = nochmal (Standard an) · Salve (so viele Schüsse, wie man noch Schiffe hat) ·
+- **Abwechselnd zielen** (Standard an): Mit mehreren Gegnern muss jeder Schuss (auch Bombe, Torpedo, Sonar, Computerzüge und die zufälligen Schüsse der Schussuhr) auf einen anderen Gegner gehen als dein letzter, damit niemand einen Einzelnen ausschalten kann. Bleibt nur ein Gegner, gilt keine Einschränkung; in den Hausregeln abschaltbar.
 Schiffe dürfen sich berühren (sonst wird das Wasser rund um versenkte Schiffe
 automatisch aufgedeckt) · Spezialwaffen (pro Runde eine Bombe, die ein Kreuz aus
 5 Feldern trifft, und ein Torpedo, der von links durch eine Reihe läuft, bis er auf
