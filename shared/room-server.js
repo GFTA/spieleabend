@@ -734,7 +734,7 @@ module.exports = function roomServer(g) {
     // the old public address of this game (<game>.cool-kidz.net): everything lives at HUB_URL/g/<id>/ now
     if (HUB_URL && /\.cool-kidz\.net$/i.test(String(req.headers.host || "").split(":")[0]) && !req.headers["x-hub"] && !/^\/(info|party-room|party-status)$/.test(url.pathname)) {
       const rest = url.pathname === "/index.html" ? "/" : url.pathname;
-      res.writeHead(301, { location: `${HUB_URL}/g/${g.id}${rest}${url.search}`, "cache-control": "public, max-age=3600" });
+      res.writeHead(301, { location: `${HUB_URL}/g/${process.env.HUB_ID || g.id}${rest}${url.search}`, "cache-control": "public, max-age=3600" });
       return res.end();
     }
     if (url.pathname === "/info" || url.pathname === (g.legacyPath || `/${g.id}-server`)) {
