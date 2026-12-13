@@ -7,8 +7,7 @@
     "players": "2–10 Spieler + Zuschauer",
     "url": "/g/uno/",
     "max": 10,
-    "status": "http://pass-uno:8080/info",
-    "tags": ["karten", "familie"]
+    "status": "http://pass-uno:8080/info"
   },
   {
     "id": "schiffe",
@@ -18,8 +17,7 @@
     "players": "2–4 Spieler + Zuschauer",
     "url": "/g/schiffe/",
     "max": 4,
-    "status": "http://schiffe:8080/info",
-    "tags": ["brett", "zwei"]
+    "status": "http://schiffe:8080/info"
   },
   {
     "id": "viergewinnt",
@@ -29,8 +27,7 @@
     "players": "2 Spieler + Zuschauer",
     "url": "/g/viergewinnt/",
     "max": 2,
-    "status": "http://viergewinnt:8080/info",
-    "tags": ["brett", "zwei", "schnell"]
+    "status": "http://viergewinnt:8080/info"
   },
   {
     "id": "wuerfelpoker",
@@ -40,8 +37,7 @@
     "players": "2–8 Spieler + Zuschauer",
     "url": "/g/wuerfelpoker/",
     "max": 8,
-    "status": "http://wuerfelpoker:8080/info",
-    "tags": ["wuerfel", "schnell"]
+    "status": "http://wuerfelpoker:8080/info"
   },
   {
     "id": "kniffel",
@@ -51,8 +47,7 @@
     "players": "2–8 Spieler + Zuschauer",
     "url": "/g/kniffel/",
     "max": 8,
-    "status": "http://kniffel:8080/info",
-    "tags": ["wuerfel", "familie"]
+    "status": "http://kniffel:8080/info"
   },
   {
     "id": "poker",
@@ -62,8 +57,7 @@
     "players": "2–8 Spieler + Zuschauer",
     "url": "/g/poker/",
     "max": 8,
-    "status": "http://poker:8080/info",
-    "tags": ["karten"]
+    "status": "http://poker:8080/info"
   },
   {
     "id": "maedn",
@@ -73,8 +67,7 @@
     "players": "2–8 Spieler + Zuschauer",
     "url": "/g/maedn/",
     "max": 8,
-    "status": "http://maedn:8080/info",
-    "tags": ["brett", "familie"]
+    "status": "http://maedn:8080/info"
   },
   {
     "id": "hangman",
@@ -84,8 +77,7 @@
     "players": "1–8 Spieler + Zuschauer",
     "url": "/g/hangman/",
     "max": 8,
-    "status": "http://hangman:8080/info",
-    "tags": ["denken", "schnell"]
+    "status": "http://hangman:8080/info"
   },
   {
     "id": "phase10",
@@ -95,8 +87,7 @@
     "players": "2–6 Spieler + Zuschauer",
     "url": "/g/phase10/",
     "max": 6,
-    "status": "http://phase10:8080/info",
-    "tags": ["karten"]
+    "status": "http://phase10:8080/info"
   },
   {
     "id": "sudoku",
@@ -106,8 +97,7 @@
     "players": "1–8 Spieler + Zuschauer",
     "url": "/g/sudoku/",
     "max": 8,
-    "status": "http://sudoku:8080/info",
-    "tags": ["denken", "solo"]
+    "status": "http://sudoku:8080/info"
   },
   {
     "id": "machikoro",
@@ -117,8 +107,7 @@
     "players": "2–4 Spieler + Zuschauer",
     "url": "/g/machikoro/",
     "max": 4,
-    "status": "http://machikoro:8080/info",
-    "tags": ["karten", "wuerfel"]
+    "status": "http://machikoro:8080/info"
   },
   {
     "id": "carcassonne",
@@ -128,8 +117,7 @@
     "players": "2–5 Spieler + Zuschauer",
     "url": "/g/carcassonne/",
     "max": 5,
-    "status": "http://carcassonne:8080/info",
-    "tags": ["brett", "strategie"]
+    "status": "http://carcassonne:8080/info"
   },
   {
     "id": "dame",
@@ -139,8 +127,7 @@
     "players": "2 Spieler + Zuschauer",
     "url": "/g/dame/",
     "max": 2,
-    "status": "http://dame:8080/info",
-    "tags": ["brett", "zwei", "strategie"]
+    "status": "http://dame:8080/info"
   },
   {
     "id": "schach",
@@ -150,8 +137,7 @@
     "players": "2 Spieler + Zuschauer",
     "url": "/g/schach/",
     "max": 2,
-    "status": "http://schach:8080/info",
-    "tags": ["brett", "zwei", "strategie", "denken"]
+    "status": "http://schach:8080/info"
   },
   {
     "id": "monopoly",
@@ -161,8 +147,7 @@
     "players": "2–6 Spieler + Zuschauer",
     "url": "/g/monopoly/",
     "max": 6,
-    "status": "http://monopoly:8080/info",
-    "tags": ["brett", "familie", "strategie"]
+    "status": "http://monopoly:8080/info"
   },
   {
     "id": "skipbo",
@@ -172,8 +157,7 @@
     "players": "2–6 Spieler + Zuschauer",
     "url": "/g/skipbo/",
     "max": 6,
-    "status": "http://skipbo:8080/info",
-    "tags": ["karten"]
+    "status": "http://skipbo:8080/info"
   },
   {
     "id": "rummikub",
@@ -183,8 +167,7 @@
     "players": "2–4 Spieler + Zuschauer",
     "url": "/g/rummikub/",
     "max": 4,
-    "status": "http://rummikub:8080/info",
-    "tags": ["brett", "strategie"]
+    "status": "http://rummikub:8080/info"
   },
   {
     "id": "explodingkittens",
@@ -194,8 +177,7 @@
     "players": "2–5 Spieler + Zuschauer",
     "url": "/g/explodingkittens/",
     "max": 5,
-    "status": "http://explodingkittens:8080/info",
-    "tags": ["karten", "party"]
+    "status": "http://explodingkittens:8080/info"
   },
   {
     "id": "activity",
@@ -206,8 +188,7 @@
     "players": "2–8 Spieler + Zuschauer",
     "url": "/g/activity/",
     "max": 8,
-    "status": "http://activity:8080/info",
-    "tags": ["party", "familie"]
+    "status": "http://activity:8080/info"
   },
   {
     "id": "catan",
@@ -218,7 +199,6 @@
     "players": "2–4 Spieler + Zuschauer",
     "url": "/g/catan/",
     "max": 4,
-    "status": "http://catan:8080/info",
-    "tags": ["brett", "strategie"]
+    "status": "http://catan:8080/info"
   }
 ]

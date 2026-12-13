@@ -165,12 +165,15 @@ Scrollen sichtbar bleibt. „Einladen“ öffnet das Sheet `#shareSheet` (QR, Co
 landet man nur auf der Spiel-Startseite; die Einstellungen-Schaltfläche (`.setfab`) belegt
 oben rechts die erste Grid-Zeile (Label-Zeile).
 
-**Startseite (`start/public/index.html`):** eigenständig (kein `shared/`), kompakte Spielkarten
-mit `--tint` je Spiel, „Du“-Karte mit Design-Auswahl, Party-Einladung als eine Zeile.
+**Startseite (`start/public/index.html`):** eigenständig (kein `shared/`). Alles liegt auf einer Mittelachse: Titel, darunter „Du“
+(Design-Auswahl) und Party nebeneinander (ab 900 px, sonst untereinander), darunter Suche und das Raster der Spiele (3 Spalten bei 1240 px).
+Jede Spielkachel ist eine Karte: Banner in der Spielfarbe (`--tint`) mit großem Icon, Marken (Spiel des Tages, Neu, Zuletzt gespielt) und
+Favoriten-Stern darauf, darunter Name, Spielerzahl/Online-Status, Beschreibung und ein breiter „Spielen“-Knopf (in einer Party ersetzt
+von „Spielen (n)“ für den Host), Regeln/Tutorial als Links. Keine Kategorie-Chips mehr (`tags` gibt es in `games.json` nicht mehr).
 Begrüßung mit Statistik-Zeile und „Neuer Erfolg“-Hinweis (`#hello`/`#newAch`, vergleicht mit localStorage `spieleabend.achseen`,
 das `profile.html` beim Öffnen setzt), Party-Größe sortiert passende Spiele nach oben und gruppiert zu kleine/volle darunter (Bereich aus `players` in `games.json`, live bei Beitritt/Austritt), „Neu“-Marke für
 Spiele mit `added` (YYYY-MM-DD) der letzten 14 Tage, solange sie nicht gespielt wurden, Skeleton-Karten bis `games.json`
-geladen ist, die Seitenleiste klebt ab 1000 px Breite (`position:sticky`).
+geladen ist.
 `start/public/achievements.js` (`window.SAAch.list({stats, games, activity})`) ist die einzige Quelle der Erfolge
 (Startseite und Profil); `profile.html` zeigt Übersicht (inkl. 8-Wochen-Kalender), Erfolge, Statistik (ungespielte Spiele
 eingeklappt), Einstellungen (Design, Ton, Lautstärke, Bewegung, Kontrast, Vibration über `SAProfile.setPrefs`).
@@ -340,7 +343,7 @@ ersten `applyLook()`-Aufruf, damit kein falsches Design kurz aufblitzt.
 - **Teilen:** am Rundenende (nur Spielende) `#reShare` (Web Share, sonst Zwischenablage über `Spieleabend.copy`). `beforeunload`-Warnung nur online mit Sitz und weiteren Menschen.
 - **Regeln per Link:** `?rules=1` (Startseiten-Link „Regeln“ je Karte) öffnet das Overlay `#rulesSheet`; das Spielmenü gibt es erst im Spiel.
 - **Hoher Kontrast** folgt standardmäßig `prefers-contrast: more`. `Spieleabend.gameId` (Promise aus `/info`).
-- **Startseite:** Kategorien (`tags` in `games.json`, Chips), Spiel des Tages, Siegbilanz pro Karte, Serie, `?surprise=1` (PWA-Shortcut), `content-visibility`/Lazy-Images.
+- **Startseite:** Spiel des Tages, Siegbilanz pro Karte, Serie, `?surprise=1` (PWA-Shortcut), `content-visibility`/Lazy-Images.
 - `Cards.dnd(...).abort()` bricht einen laufenden Zug ab (Uno nutzt es beim Tab-Wechsel).
 
 ### Interaktives Tutorial (`shared/tutorial.js`, `public/tour.js` je Spiel)
