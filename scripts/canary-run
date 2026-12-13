@@ -1,0 +1,15 @@
+#!/bin/sh
+# For cron: runs scripts/canary.js, keeps the last result in $STATE and tells ntfy ($NTFY_URL, e.g. http://127.0.0.1:8200/<topic>)
+# only when things change: broken (with the failing step) and fixed again. Without NTFY_URL it only logs to $LOG.
+#   */10 * * * * NTFY_URL=http://127.0.0.1:8200/spieleabend ~/apps/spieleabend/scripts/canary-run
+DIR=$(cd "$(dirname "$0")" && pwd)
+STATE=${STATE:-$HOME/.cache/spieleabend-canary.state}; LOG=${LOG:-$HOME/.cache/spieleabend-canary.log}
+mkdir -p "$(dirname "$STATE")"
+OUT=$(node "$DIR/canary.js" 2>&1); RC=$?
+echo "$(date -Is) $OUT" >> "$LOG"; tail -n 500 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
+PREV=$(cat "$STATE" 2>/dev/null || echo ok); NOW=$([ $RC -eq 0 ] && echo ok || echo bad)
+if [ "$NOW" != "$PREV" ] && [ -n "$NTFY_URL" ]; then
+  if [ "$NOW" = bad ]; then curl -s -H "Title: Spieleabend kaputt" -H "Priority: high" -H "Tags: warning" -d "$OUT" "$NTFY_URL" >/dev/null
+  else curl -s -H "Title: Spieleabend läuft wieder" -H "Tags: white_check_mark" -d "$OUT" "$NTFY_URL" >/dev/null; fi
+fi
+echo "$NOW" > "$STATE"; exit $RC
