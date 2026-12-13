@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="room-ui.css">
 <link rel="stylesheet" href="cards.css">
 <style>
-:root{--sea:#1f2350;--felt:#2a2350}
+:root{--game-tint:#f25c3b;--sea:#1f2350;--felt:#2a2350}
 /* table designs; "Nacht" is the default without an attribute */
 :root[data-table="vulkan"]{--sea:#3a1c1a;--felt:#3d1f18}
 :root[data-table="schwarz"]{--sea:#11132c;--felt:#17132c}
@@ -255,6 +255,11 @@ h1{font-family:var(--display);font-weight:400;font-size:36px;letter-spacing:.01e
   .ohead .pname{font-size:15px}
   .lastmove{font-size:14px}
   .table{width:min(100%,680px)}
+}
+@media (min-width:1300px) and (min-height:820px){
+  :root{--cw:calc(clamp(70px,8.6vh,106px) * var(--cs));--mw:calc(clamp(38px,4.6vh,56px) * var(--cs))}
+  .hand{--w:calc(clamp(104px,12.4vh,154px) * var(--cs))}
+  .table{width:min(100%,calc(var(--cw) * 8.6))}
 }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

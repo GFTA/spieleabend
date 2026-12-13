@@ -105,6 +105,10 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   Chat, der dort neben „Du“ als Reiter erscheint, mit Zähler am Randreiter); die Lobby ist eine mittige Spalte mit den Einstellungen, den
   Computer-Gegnern und „Zurück zur Party“. „Bereit“ der Lobby wirkt auch auf den Haken in der Party-Liste, und die Party-Leiste bietet
   kein „Zurück ins Spiel“ an, solange man in diesem Spiel ist. Auf dem Handy bleibt alles im Spiel selbst.
+- **Farbe pro Spiel (`--game-tint`):** Jedes Spiel setzt in seinem `:root` `--game-tint:#rrggbb` (dieselbe Farbe wie die Bannerfarbe seiner Karte,
+  `TINT` in `start/public/index.html`). `shared/kit.css` macht daraus ein weiches Leuchten oben im Spiel und den getönten Banner auf dem Startbildschirm
+  (`#home .hero`). `check-games` verlangt die Variable. Große Fenster: Spiele mit kleiner Spielfläche (Sudoku, Skip-Bo, Rummikub, Exploding Kittens,
+  Galgenmännchen) skalieren ihre Größen ab 1300 × 820 px mit der Fensterhöhe (`vh`).
 - Offen/bewusst nicht gemacht: alle Spielserver in einen Prozess zusammenlegen (großer Umbau, kein akuter Nutzen); die Tunnel-Einträge
   und DNS-Records der alten Subdomains bleiben vorerst, solange alte Links in Umlauf sind (sie leiten nur noch um).
 
