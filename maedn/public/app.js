@@ -349,22 +349,50 @@
 
   // the board fills the room the arena has left; the size setting (--cs) scales it
   const desktop = matchMedia("(min-width:900px) and (min-height:700px)");
+  let badgeList = [], badgeMode = null;
+  // which players stand left and which right of the board: by the corner of their colour, top to bottom
+  function sideSplit() {
+    const idx = V.players.map((_, i) => i);
+    let left = [], right = [];
+    if (V.arms <= 4) {
+      for (const i of idx) (BADGE_AT[V.players[i].seat][0] < 3 ? left : right).push(i);
+      const y = (i) => BADGE_AT[V.players[i].seat][1];
+      left.sort((a, b) => y(a) - y(b)); right.sort((a, b) => y(a) - y(b));
+    }
+    if (!left.length || !right.length) { const h = Math.ceil(idx.length / 2); left = idx.slice(0, h); right = idx.slice(h); }
+    return [left, right];
+  }
+  function placeBadges(side) {
+    const mode2 = side ? "side" : "strip";
+    const L = $("#sideL"), R2 = $("#sideR"), strip = $("#pstrip");
+    if (badgeMode !== mode2) {
+      badgeMode = mode2;
+      L.hidden = R2.hidden = !side; strip.hidden = !!side;
+      if (side) {
+        const [l, r] = sideSplit();
+        L.innerHTML = l.map((i) => badgeList[i]).join(""); R2.innerHTML = r.map((i) => badgeList[i]).join(""); strip.innerHTML = "";
+      } else { strip.innerHTML = badgeList.join(""); L.innerHTML = R2.innerHTML = ""; }
+    }
+  }
   function layoutBoard() {
     const arena = $("#arena"), b = $("#board");
     if (!V || !arena.offsetParent) return;
     const st = getComputedStyle(arena);
     const W0 = arena.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
-    const geo = geoOf(V), strip = $("#pstrip"), side = desktop.matches && !strip.hidden && arena.clientWidth >= 1150;
-    arena.classList.toggle("side", side); // wide screens: the name tags stand beside the board
-    const H = arena.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - $("#lastMove").offsetHeight - (strip.hidden || side ? 0 : strip.offsetHeight + 10) - 10 - 4;
+    const geo = geoOf(V), strip = $("#pstrip"), SIDEW = 2 * (210 + 24);
+    const side = desktop.matches && W0 - SIDEW >= 440;
+    placeBadges(side);
+    arena.classList.toggle("side", side);
+    const H = arena.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - $("#lastMove").offsetHeight - (strip.hidden ? 0 : strip.offsetHeight + 10) - 10 - 4;
     const cs = parseFloat(LOOK.get().size) || 1, bw = geo.w + 0.5, bh = geo.h + 0.5;
-    const W = W0 - (side ? 580 : 0);
+    const W = W0 - (side ? SIDEW : 0);
     const fit = Math.min(W / bw, H / bh, desktop.matches ? 104 : 64);
     const maxW = cs > 1 ? (arena.clientWidth - 4) / bw : W / bw; // a big board may use the side margins
     const cell = Math.max(geo.arms > 4 ? 14 : 18, Math.floor(Math.min(maxW, fit * cs)));
     b.style.setProperty("--cell", cell + "px");
     b.style.setProperty("--bw", bw);
     b.style.setProperty("--bh", bh);
+    for (const c of [$("#sideL"), $("#sideR")]) c.style.height = side ? Math.round(cell * bh) + "px" : "";
   }
   desktop.addEventListener && desktop.addEventListener("change", () => { if (V) render(); });
   window.addEventListener("resize", () => { if (V) layoutBoard(); });
@@ -376,7 +404,7 @@
     const cls = ["badge", "c" + p.seat, V.phase === "play" && V.cur === i ? "on" : "", away || p.out ? "away" : "", p.done ? "done" : ""].join(" ");
     const tag = p.out ? "aufgegeben" : p.done ? `Platz ${p.place}` : away ? "offline" : mode === "online" && i === V.me ? "du" : G.COLORS[p.seat];
     const g = inGoal(p);
-    return `<div class="${cls}" data-seat="${i}" ${V.arms > 4 ? "" : ` style="${at(BADGE_AT[p.seat])}"`}><span class="bav" aria-hidden="true">${p.avatar}</span>` +
+    return `<div class="${cls}" data-seat="${i}"><span class="bav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="binfo"><b>${esc(p.name)}</b><small><span class="pgoal" title="${g} von 4 im Ziel">${[0, 1, 2, 3].map((j) => `<i class="${j < g ? "on" : ""}"></i>`).join("")}</span>${tag}</small></span>` +
       `<span class="bwins" title="Siege">${p.wins}</span></div>`;
   }
@@ -394,13 +422,11 @@
     board.innerHTML = boardHTML(V, {
       moves: play && V.need === "move" ? V.moves : null, owner: V.owner, sel, help: moveHelp,
       tip: play && V.need === "move" && tip && tip.key === `${V.round}:${V.turn}` ? tip.k : null,
-      last: lm && V.phase === "play" ? lm : null, extra: V.arms > 4 ? "" : V.players.map((_, i) => badgeHTML(i)).join(""),
+      last: lm && V.phase === "play" ? lm : null, extra: "",
       yardOn: V.phase === "play" && V.cur >= 0 ? V.players[V.cur].seat : null
     });
-    // a big board has no room for name tags on it: they line up below instead
-    const strip = $("#pstrip");
-    strip.hidden = V.arms <= 4;
-    strip.innerHTML = V.arms > 4 ? V.players.map((_, i) => badgeHTML(i)).join("") : "";
+    // the names never sit on the board: beside it on wide screens (by their corner), in two columns under it otherwise
+    badgeList = V.players.map((_, i) => badgeHTML(i)); badgeMode = null;
     layoutBoard();
     if (anim) { animateMove(anim); anim = null; }
 

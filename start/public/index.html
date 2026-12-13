@@ -148,7 +148,13 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 .plink code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:13px;box-shadow:inset 0 0 0 1.5px var(--line)}
 .plink .btn{padding:10px 14px;font-size:14px}
 .pshare{display:flex;align-items:center;justify-content:center;gap:6px}
-.shareback{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px calc(env(safe-area-inset-bottom,0px) + 20px);background:rgba(10,7,18,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#gameBack{position:fixed;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:51;border:0;border-radius:999px;padding:6px 12px;font:700 12px var(--ui);background:rgba(10,7,18,.72);color:#fff;opacity:.55;cursor:pointer}
+#gameBack:hover,#gameBack:focus-visible{opacity:1}
+#gameFail{position:fixed;inset:0;z-index:52;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:rgba(10,7,18,.92);color:#fff}
+#gameFail .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+#gameFrame{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:50;background:#0b0812}
+.shareback:not(:popover-open){display:none}
+.shareback{margin:0;border:0;max-width:none;max-height:none;width:100%;height:100%;overflow:visible;color:inherit;position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 20px) 16px calc(env(safe-area-inset-bottom,0px) + 20px);background:rgba(10,7,18,.72);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 .sharesheet{width:100%;max-width:400px;max-height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:stretch;gap:14px;text-align:center;padding:22px 18px;border-radius:24px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line),0 20px 60px rgba(0,0,0,.5)}
 .sharesheet h2{margin:0;font-family:var(--display);font-weight:400;font-size:24px;line-height:1.1}
 .sharesheet p{margin:0;color:var(--muted);font-size:13px}
@@ -166,6 +172,10 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 .tag{flex:none;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--muted)}
 .tag.ok{background:var(--green);color:#fff}
 .pmembers .rm{flex:none;border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
+.tag.loc-game{background:var(--accent);color:#231a05}
+.tag.loc-lobby{background:var(--green);color:#fff}
+.tag.loc-watch{background:var(--surface);color:var(--text)}
+.tag.loc-away{opacity:.6}
 .pgame{padding:12px;border-radius:14px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
 .pgame b{font-size:15px}
 .pnote{color:var(--muted);font-size:13px;padding:8px 10px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -242,14 +252,6 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 
   <section class="party" id="party" aria-label="Party"></section>
 
-  <div class="shareback" id="shareSheet" hidden><div class="sharesheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
-    <h2 id="shareTitle">Zur Party einladen</h2>
-    <div class="qr" id="shareQr" hidden></div>
-    <div class="sharecode" id="shareCode" aria-label="Party-Code"></div>
-    <p>Scannt den QR-Code oder öffnet den Link.</p>
-    <button class="btn btn-primary" id="shareGo" type="button"></button>
-    <button class="btn" id="shareClose" type="button">Schließen</button>
-  </div></div>
 
   </aside>
 
@@ -265,12 +267,23 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 
 </main>
 
+  <div class="shareback" id="shareSheet" popover="manual" hidden><div class="sharesheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+    <h2 id="shareTitle">Zur Party einladen</h2>
+    <div class="qr" id="shareQr" hidden></div>
+    <div class="sharecode" id="shareCode" aria-label="Party-Code"></div>
+    <p>Scannt den QR-Code oder öffnet den Link.</p>
+    <button class="btn btn-primary" id="shareGo" type="button"></button>
+    <button class="btn" id="shareClose" type="button">Schließen</button>
+  </div></div>
+
 <script src="avatars.js"></script>
 <script src="profile.js"></script>
 <script src="achievements.js"></script>
 <script>
 (() => {
   "use strict";
+  // opened inside the game frame ("Zurück zur Party" in a game): the outer page takes over again
+  if (window.top !== window.self) { try { window.parent.postMessage("spieleabend:party", "*"); } catch (e) {} document.documentElement.style.background = "#0b0812"; document.body.innerHTML = ""; return; }
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 
@@ -321,9 +334,20 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       COLORS.map((c) => `<button type="button" data-col="${c}" aria-pressed="${c === me.color}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("") + `</div>` +
       AVATARS.map((a) => `<button type="button" data-pick="${a}" aria-pressed="${a === me.avatar}" aria-label="Avatar ${a}">${a}</button>`).join("");
   }
+  // a changed name on this page follows into the party (unique there; a clash is shown, the old name stays)
+  let nameT = null;
+  function syncName() {
+    clearTimeout(nameT);
+    nameT = setTimeout(() => {
+      if (!party || !saved) return;
+      const n = me.name.trim();
+      if (!n || n === party.members[party.you].name) return;
+      act({ t: "rename", name: n }).then(() => say("")).catch(fail);
+    }, 700);
+  }
   const tellParty = () => { if (party && saved) act({ t: "avatar", avatar: me.avatar, color: me.color }).catch(() => {}); };
   $("#myName").value = me.name;
-  $("#myName").addEventListener("input", (e) => { me.name = e.target.value; P.set({ name: me.name.trim() }); updateLinks(); if (games.length) renderHello(); });
+  $("#myName").addEventListener("input", (e) => { me.name = e.target.value; P.set({ name: me.name.trim() }); updateLinks(); if (games.length) renderHello(); syncName(); });
   $("#myAvatar").addEventListener("click", () => {
     const g = $("#avatarGrid");
     g.hidden = !g.hidden;
@@ -341,7 +365,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 
   // without a party "Spielen" opens the game in its single-player tab (?sp=1)
   function gameUrl(base, extra) {
-    const u = new URL(base);
+    const u = new URL(base, location.href);
     for (const [k, v] of Object.entries(extra || {})) u.searchParams.set(k, v);
     if (table !== "night") u.searchParams.set("table", table);
     if (!party) u.searchParams.set("sp", "1");
@@ -430,16 +454,20 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     line.hidden = !(a.streak >= 2 || a.playedToday);
     line.textContent = a.streak >= 2 ? `🔥 ${a.streak} Tage in Folge gespielt${a.playedToday ? "" : ". Heute noch eine Runde?"}` : "Heute schon gespielt.";
     const rooms = Object.entries(P.rooms()).sort((x, y) => y[1].at - x[1].at), box = $("#resume");
-    const hit = rooms.map(([id, r]) => [games.find((g) => g.id === id), r]).find(([g]) => g);
+    const hit = rooms.map(([id, r]) => [games.find((g) => g.id === id), r]).find(([g]) => g && openRooms(g.id));
     box.hidden = !hit || !!party;
     if (box.hidden) return;
-    const [g, r] = hit, u = new URL(g.url);
+    const [g, r] = hit, u = new URL(g.url, location.href);
     if (me.name.trim()) u.searchParams.set("name", me.name.trim());
     if (table !== "night") u.searchParams.set("table", table);
     box.href = u.toString();
     box.innerHTML = `<span>Zurück ins Spiel<small>${esc(g.name)} · Raum ${esc(r.code)}</small></span><span class="go">Weiter</span>`;
   }
   let lastStatus = null;
+  // a game server with no open room at all cannot hold our room any more (rooms close after a few idle minutes)
+  // a room made in the last minutes is alive whatever the (slightly old) room count says
+  const isLive = (pg) => (pg.age != null && pg.age < 10 * 60 * 1000) || openRooms(pg.id);
+  const openRooms = (id) => { const s = (lastStatus || []).find((x) => x.id === id); return !s || !s.online || s.rooms > 0; };
   $("#q").addEventListener("input", (e) => { query = e.target.value; render(); });
   $("#tagRow").addEventListener("click", (e) => { const b = e.target.closest("[data-tag]"); if (!b) return; tag = tag === b.dataset.tag ? "" : b.dataset.tag; for (const c of $("#tagRow").children) c.setAttribute("aria-pressed", String(c.dataset.tag === tag)); render(); });
   $("#favOnly").addEventListener("click", (e) => { favOnly = !favOnly; e.currentTarget.setAttribute("aria-pressed", String(favOnly)); render(); });
@@ -492,6 +520,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       card.className = `pill ${s.online ? "on" : "off"}`;
       card.textContent = s.online ? `Online${s.rooms ? ` · ${s.rooms} ${s.rooms === 1 ? "Raum" : "Räume"} offen` : ""}` : "Gerade nicht erreichbar";
     }
+    if (games.length) { renderHabits(); if (party && party.game) renderParty(); if (party) renderPartyBoxes(); }
   }
   // ---------- party ----------
   const PK = "spieleabend.party", WK = "spieleabend.went"; // stored membership, last game room we were sent into
@@ -515,14 +544,18 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 
   async function api(path, body) {
     let r;
-    try { r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); }
-    catch (e) { throw new Error("Keine Verbindung zum Server."); }
+    const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 15000);
+    try { r = await fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: ctl.signal }); }
+    catch (e) { throw new Error(ctl.signal.aborted ? "Der Server antwortet nicht." : "Keine Verbindung zum Server."); }
+    finally { clearTimeout(timer); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok) throw Object.assign(new Error(j.error || "Das hat nicht geklappt."), { status: r.status });
     return j;
   }
   const act = (body) => api("party/act", Object.assign({ code: saved.code, secret: saved.secret }, body));
   function say(text) { msg = text || ""; const e = $("#partyErr"); if (e) e.textContent = msg; }
+  // one place for the errors of party actions: a 404 means the party (or our seat in it) is gone
+  function fail(err) { if (err && err.status === 404) leaveLocal("Du bist nicht mehr in dieser Party."); else say((err && err.message) || "Das hat nicht geklappt."); }
 
   function leaveLocal(text) {
     if (es) { es.close(); es = null; }
@@ -533,8 +566,8 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (es) es.close();
     if (!saved) return;
     const src = new EventSource(`party/events?code=${encodeURIComponent(saved.code)}&secret=${encodeURIComponent(saved.secret)}`);
-    es = src;
-    src.onmessage = (e) => { if (es !== src) return; party = JSON.parse(e.data); busy = false; renderParty(); refit(); maybeGo(); };
+    es = src; toldWhere = null;
+    src.onmessage = (e) => { if (es !== src) return; let v = null; try { v = JSON.parse(e.data); } catch (x) { /* ignore a broken frame */ } if (!v || !Array.isArray(v.members)) return; party = v; busy = false; if (toldWhere === null) reportWhere(); renderParty(); refit(); maybeGo(); };
     src.addEventListener("kicked", () => { if (es === src) leaveLocal("Du wurdest aus der Party entfernt."); });
     // a closed stream (a dropped one reconnects on its own) may mean the party is gone: ask before forgetting it
     src.onerror = async () => {
@@ -559,12 +592,61 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   // the host started a game: everybody follows into it, once per room
   function maybeGo() {
     const g = party && party.game;
-    if (!g || !g.params || read(WK) === g.room) return;
+    if (!g || !g.params || g.late || read(WK) === g.id + ":" + g.room) return; // a latecomer is only offered the room, never dragged in
     const def = games.find((x) => x.id === g.id);
-    if (!def) return;
-    write(WK, g.room);
-    location.href = gameUrl(def.url, g.params);
+    if (!def || !isLive(g)) return;
+    write(WK, g.id + ":" + g.room);
+    openGame(gameUrl(def.url, g.params), g.id + ":" + g.room);
   }
+  // the game runs in a full-screen frame on top of this page, so this page stays connected to the party:
+  // when the host picks another game (or a new round), everybody is moved along automatically
+  let frame = null, frameKey = null, frameTimer = null, failBox = null, backBtn = null;
+  function clearFail() { clearTimeout(frameTimer); frameTimer = null; if (failBox) { failBox.remove(); failBox = null; } }
+  function watchLoad(url) { clearFail(); frameTimer = setTimeout(() => showFail(url), 12000); }
+  function openGame(url, key, force) {
+    if (!frame) {
+      frame = document.createElement("iframe");
+      frame.id = "gameFrame";
+      frame.setAttribute("allow", "fullscreen; web-share; clipboard-write; clipboard-read; autoplay; vibrate; screen-wake-lock");
+      frame.setAttribute("allowfullscreen", "");
+      frame.addEventListener("load", clearFail);
+      document.body.appendChild(frame);
+      // always a way out: a small button, the phone's back button, and an error box when the game does not load
+      backBtn = document.createElement("button");
+      backBtn.id = "gameBack"; backBtn.type = "button"; backBtn.textContent = "\u2039 Party"; backBtn.setAttribute("aria-label", "Zurück zur Party");
+      backBtn.addEventListener("click", leaveGame);
+      document.body.appendChild(backBtn);
+      document.documentElement.style.overflow = "hidden";
+      try { history.pushState({ g: 1 }, ""); } catch (e) { /* no history: the button still works */ }
+    }
+    if (frameKey !== key || force) { frameKey = key; frame.src = url; watchLoad(url); }
+    reportWhere();
+  }
+  function showFail(url) {
+    if (!frame || failBox) return;
+    failBox = document.createElement("div"); failBox.id = "gameFail";
+    failBox.innerHTML = '<p>Das Spiel lädt nicht.</p><div class="row"><button class="btn btn-primary" type="button" data-f="retry">Nochmal versuchen</button><button class="btn" type="button" data-f="back">Zur Party</button></div>';
+    failBox.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-f]"); if (!b) return;
+      if (b.dataset.f === "back") leaveGame(); else { frame.src = url; watchLoad(url); }
+    });
+    document.body.appendChild(failBox);
+  }
+  function closeGame() {
+    clearFail();
+    if (frame) { frame.remove(); frame = null; frameKey = null; }
+    if (backBtn) { backBtn.remove(); backBtn = null; }
+    document.documentElement.style.overflow = "";
+    try { if (history.state && history.state.g) history.replaceState(null, ""); } catch (e) { /* fine */ }
+    reportWhere();
+  }
+  let toldWhere = null;
+  function reportWhere() { const w = frame ? "game" : "menu"; if (saved && toldWhere !== w) { toldWhere = w; act({ t: "where", where: w }).catch(() => {}); } }
+  // closing is direct: history.back() would walk the frame's own history (games navigate inside it), not ours
+  const leaveGame = closeGame;
+  // the phone's back button: once the frame has no history left, the marker entry goes and the frame closes with it
+  addEventListener("popstate", () => { if (frame && !(history.state && history.state.g)) closeGame(); });
+  addEventListener("message", (e) => { if (frame && e.source === frame.contentWindow && e.data === "spieleabend:party") leaveGame(); });
   const overHint = (g) => {
     const n = party ? party.members.length : 0;
     if (!g.max || n <= g.max || g.hint === false) return "";
@@ -578,11 +660,12 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       const g = games.find((x) => x.id === box.dataset.for);
       if (!g) { box.innerHTML = ""; continue; }
       if (!party) { box.innerHTML = ""; continue; }
-      const host = party.you === party.host, hint = overHint(g);
+      const host = party.you === party.host, hint = overHint(g), down = !!lastStatus && (lastStatus.find((x) => x.id === g.id) || {}).online === false;
       box.innerHTML = (hint ? `<div class="pnote">${esc(hint)}</div>` : "") +
-        (host ? `<button class="btn btn-primary" type="button" data-launch="${esc(g.id)}"${busy ? " disabled" : ""}>${busy ? "Starte …" : "Spielen"}</button>` : "");
+        (host ? `<button class="btn btn-primary" type="button" data-launch="${esc(g.id)}"${busy || down ? " disabled" : ""}>${busy ? "Starte …" : down ? "Nicht erreichbar" : "Spielen"}</button>` : "");
     }
   }
+  const LOC = { menu: "Menü", lobby: "Lobby", game: "Im Spiel", watch: "Zuschauer", away: "Weg" };
   function renderParty() {
     if (games.length) renderHabits();
     const box = $("#party");
@@ -598,8 +681,10 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     let game = "";
     if (g) {
       const r = party.game;
-      game = `<div class="pgame"><b>Läuft gerade: ${esc(g.name)}</b>` +
-        (r.params ? `<a class="btn btn-primary" href="${esc(gameUrl(g.url, r.params))}">${r.role === "watch" ? "Zuschauen" : "Zurück ins Spiel"}</a>`
+      const live = isLive(r);
+      game = `<div class="pgame"><b>${live ? "Läuft gerade" : "Zuletzt gespielt"}: ${esc(g.name)}</b>` +
+        (!live ? `<span class="pnote">Die Runde ist beendet. ${host ? "Wähle unten ein Spiel für die nächste Runde." : "Der Host startet die nächste Runde."}</span>`
+          : r.params ? `<button class="btn btn-primary" type="button" data-p="resume">${r.role === "watch" ? "Zuschauen" : "Zurück ins Spiel"}</button>`
           : r.role === "out" ? `<span class="pnote">Für dich war kein Platz frei, und ${esc(g.name)} hat keine Zuschauer.</span>`
           : `<span class="pnote">Du bist erst nach dem Start dazugekommen.</span>`) +
         (r.watching || r.out ? `<span class="pnote">${r.playing} spielen${r.watching ? `, ${r.watching} schauen zu` : ""}${r.out ? `, ${r.out} ohne Platz` : ""}.</span>` : "") + `</div>`;
@@ -607,7 +692,8 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     box.innerHTML = `<h3>Deine Party</h3>
       <div class="pinvite"><div class="pcode" aria-label="Party-Code">${esc(party.code)}</div>
       <button class="btn pshare" type="button" data-p="share">${SHARE_ICON}<span>Teilen</span></button></div>
-      <ul class="pmembers">${party.members.map((m, i) => `<li><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span class="av avc${i === party.host ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(m.color) ? m.color : "transparent")}">${esc(m.avatar)}</span><span class="nm">${esc(m.name)}</span>${m.ready ? '<span class="tag ok">Bereit</span>' : ""}${i === party.host ? '<span class="tag">Host</span>' : ""}${i === party.you ? '<span class="tag">du</span>' : ""}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${i}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
+      <ul class="pmembers">${party.members.map((m, i) => `<li><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span class="av avc${i === party.host ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(m.color) ? m.color : "transparent")}">${esc(m.avatar)}</span><span class="nm">${esc(m.name)}</span>${LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${m.ready ? '<span class="tag ok">Bereit</span>' : ""}${i === party.host ? '<span class="tag">Host</span>' : ""}${i === party.you ? '<span class="tag">du</span>' : ""}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
+      ${!host && party.members[party.host] && !party.members[party.host].online ? '<div class="pgame"><span class="pnote">Der Host ist gerade nicht da.</span><button class="btn" type="button" data-p="takehost">Host übernehmen</button></div>' : ""}
       ${game}
       <p>${host ? "Du bist der Host: Wähl unten ein Spiel." : "Der Host wählt das Spiel, dann geht es für alle automatisch los."} „Bereit“ zeigt, wer mitspielen will, falls das Spiel zu wenige Plätze hat.</p>
       <div class="row"><button class="btn${mine.ready ? "" : " btn-primary"}" type="button" data-p="ready">${mine.ready ? "Nicht bereit" : "Bereit"}</button><button class="btn" type="button" data-p="leave">Party verlassen</button></div>
@@ -616,7 +702,10 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   function needName() { if (me.name.trim()) return false; say("Trag oben deinen Namen ein."); $("#myName").focus(); return true; }
   async function enter(path, body) {
     try {
+      if (saved && path === "party/join" && saved.code === body.code) { say(""); connectParty(); return; } // already in this party
+      const old = saved;
       const r = await api(path, body);
+      if (old && old.code !== r.view.code) api("party/act", { code: old.code, secret: old.secret, t: "leave" }).catch(() => {}); // no ghost in the old party
       saved = { code: r.view.code, secret: r.secret }; write(PK, saved); party = r.view; prefill = ""; say("");
       renderParty(); refit(); connectParty();
     } catch (e) { say(e.message); }
@@ -624,14 +713,16 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   $("#party").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-p],[data-kick]"); if (!b) return;
     try {
-      if (b.dataset.kick) return void await act({ t: "kick", index: +b.dataset.kick });
+      if (b.dataset.kick) return void await act({ t: "kick", id: b.dataset.kick });
       switch (b.dataset.p) {
         case "create": if (needName()) return; await enter("party/create", { name: me.name.trim(), avatar: me.avatar, color: me.color }); break;
         case "ready": await act({ t: "ready", on: !party.members[party.you].ready }); break;
         case "leave": await act({ t: "leave" }); leaveLocal(""); break;
         case "share": openShare(); break;
+        case "resume": { const pg = party.game, def = pg && games.find((x) => x.id === pg.id); if (pg && pg.params && def) openGame(gameUrl(def.url, pg.params), pg.id + ":" + pg.room, true); break; }
+        case "takehost": await act({ t: "takehost" }); break;
       }
-    } catch (err) { say(err.message); }
+    } catch (err) { fail(err); }
   });
   // invite sheet: QR code of the party link, below it the button for the system share menu
   let qrLoad = null;
@@ -646,10 +737,10 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     $("#shareGo").innerHTML = navigator.share ? `${SHARE_ICON}<span>Teilen</span>` : "<span>Link kopieren</span>";
     box.hidden = true;
     loadQr().then(() => { const q = window.qrcode(0, "M"); q.addData(url); q.make(); box.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); box.hidden = false; }).catch(() => {});
-    $("#shareSheet").hidden = false;
+    { const sh = $("#shareSheet"); sh.hidden = false; try { if (sh.showPopover && !sh.matches(":popover-open")) sh.showPopover(); } catch (e) {} }
     $("#shareGo").focus();
   }
-  const closeShare = () => { $("#shareSheet").hidden = true; };
+  const closeShare = () => { const sh = $("#shareSheet"); try { if (sh.hidePopover && sh.matches(":popover-open")) sh.hidePopover(); } catch (e) {} sh.hidden = true; };
   $("#shareClose").addEventListener("click", closeShare);
   $("#shareSheet").addEventListener("click", (e) => { if (e.target.id === "shareSheet") closeShare(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#shareSheet").hidden) closeShare(); });
@@ -671,8 +762,8 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   $("#games").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-launch]"); if (!b || busy) return;
     busy = true; say(""); renderPartyBoxes();
-    try { await act({ t: "launch", game: b.dataset.launch }); }
-    catch (err) { busy = false; renderPartyBoxes(); say(err.message); const p = $("#party"); p.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    try { await act({ t: "launch", game: b.dataset.launch }); setTimeout(() => { if (busy) { busy = false; renderPartyBoxes(); } }, 8000); }
+    catch (err) { busy = false; renderPartyBoxes(); fail(err); const p = $("#party"); p.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
   });
 
   // a ?party=CODE link (a friend's invitation, or "back to the party" from a game)
