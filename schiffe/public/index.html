@@ -127,6 +127,14 @@ button.cell{cursor:crosshair}
 .btitle small{font-family:var(--ui);font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-right:6px}
 .board-wrap{flex:1 0 auto;min-height:120px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 /* desktop with two players: both seas on top of each other, like the board game */
+.foes{display:grid;gap:10px;justify-content:center;align-content:center;flex:1 0 auto;width:100%}
+.foe{display:flex;flex-direction:column;align-items:center;gap:4px}
+.foe .bhead{max-width:none;flex-direction:column;align-items:flex-start;gap:3px;min-height:0}
+.foe .bhead .btitle{max-width:100%;font-size:16px}
+.foe .bhead .fleet{max-width:100%;justify-content:flex-start}
+.foe.active .btitle{color:var(--accent)}
+.foe.sel .board{box-shadow:0 0 0 2px #fff}
+.foe.out{opacity:.55}
 .duo-own{display:flex;flex-direction:column;align-items:center;gap:6px}
 .duo-own .bhead{width:var(--bs)}
 .duo-own .board{box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -330,6 +338,7 @@ button.cell{cursor:crosshair}
       <div class="board-wrap" id="boardWrap"><div class="board" id="board"></div>
         <div class="duo-own" id="duoOwn" hidden><div class="bhead"><div class="btitle"><small>Du</small>Deine Flotte</div><div class="fleet" id="duoFleet"></div></div><div class="board" id="board2"></div></div>
       </div>
+      <div class="foes" id="foes" hidden></div>
       <div class="weapons" id="weapons" role="group" aria-label="Waffe" hidden></div>
       <div class="harbor" id="harbor" hidden></div>
       <div class="placebar" id="placeBar" hidden>

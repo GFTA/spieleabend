@@ -78,7 +78,7 @@
     clearTimeout(flash.t); flash.t = setTimeout(() => { f.hidden = true; }, 900);
   }
   function shakeBoard() {
-    const b = $("#board"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
+    const b = (multi() && $(`#foes .board[data-seat="${focus}"]`)) || $("#board"); b.classList.remove("shake"); void b.offsetWidth; b.classList.add("shake");
   }
   const { sfx, buzz, wake } = Spieleabend.sound({
     key: K.sound,
@@ -177,13 +177,14 @@
   }
 
   function fire() {
-    if (!myTurn()) return;
-    if (aimCell == null || !canShoot(aimAt)) { toast("Tippe zuerst auf ein Feld, um zu zielen."); return; }
-    if (inflight) return;
-    if (weapon === "shot" && V.players[aimAt].marks[aimCell] !== ".") { toast("Da wurde schon hingeschossen."); shakeBoard(); return; }
+    if (!myTurn()) return false;
+    if (aimCell == null || !canShoot(aimAt)) { toast("Tippe zuerst auf ein Feld, um zu zielen."); return false; }
+    if (inflight) return false;
+    if (weapon === "shot" && V.players[aimAt].marks[aimCell] !== ".") { toast("Da wurde schon hingeschossen."); shakeBoard(); return false; }
     const a = { t: weapon === "shot" ? "shoot" : weapon, target: aimAt, cell: aimCell };
     if (mode === "online") { inflight = true; setTimeout(() => { inflight = false; }, 3000); }
     if (doAct(a) && mode === "online") { aimCell = null; weapon = "shot"; }
+    return true;
   }
 
   function tapBoard(c) {
@@ -195,6 +196,7 @@
       return;
     }
     if (!canShoot(focus)) {
+      if (multi()) { toast(focus === V.me || isMate(focus) ? "Auf diese Flotte kannst du nicht schießen." : "Diese Flotte ist schon versenkt."); return; }
       toast(focus === V.me ? "Das ist deine eigene Flotte. Tippe oben auf einen Gegner." : isMate(focus) ? "Das ist dein Teampartner. Tippe oben auf einen Gegner." : "Tippe oben auf einen Gegner.");
       return;
     }
@@ -204,10 +206,10 @@
       toast(m === "~" ? "Da ist sicher Wasser, direkt neben einem versenkten Schiff." : "Da wurde schon hingeschossen.");
       return;
     }
-    if (aimCell === c && aimAt === focus) { fire(); return; }
+    // one tap shoots: no aiming step, nothing to confirm (the Feuer button only shows for a Tipp or keyboard aim)
     aimCell = c; aimAt = focus;
     buzz(8);
-    renderGame();
+    if (!fire()) renderGame();
   }
 
   // ---------- placing the fleet ----------
@@ -470,12 +472,54 @@
     el.innerHTML = boardHTML(o);
   }
 
+  // three or four players: every other fleet is on screen at once, each its own board, one tap shoots
+  const multi = () => !!V && V.players.length >= 3 && V.phase !== "place";
+  function renderFoes() {
+    const box = $("#foes"), n = V.players.length, ids = [], ls = V.lastShot;
+    for (let k = V.me >= 0 ? 1 : 0; k < n; k++) ids.push(((V.me >= 0 ? V.me : 0) + k) % n);
+    box.innerHTML = ids.map((i) => {
+      const F = V.players[i], word = isMate(i) ? "Partner" : F.out ? "Versenkt" : "";
+      const cls = ["foe", V.phase === "play" && i === V.cur ? "active" : "", i === focus ? "sel" : "", F.out ? "out" : ""].join(" ");
+      return `<div class="${cls}" data-seat="${i}"><div class="bhead"><div class="btitle">${word ? `<small>${word}</small>` : ""}${avi(F.avatar)}${esc(F.name)}</div><div class="fleet">${fleetHTML(V.fleet, F.left)}</div></div><div class="board" data-seat="${i}"></div></div>`;
+    }).join("");
+    for (const i of ids) {
+      const F = V.players[i], el = box.querySelector(`.board[data-seat="${i}"]`);
+      const shoot = V.phase === "play" && canShoot(i), aim = shoot && aimAt === i ? aimCell : null;
+      paintBoard(el, {
+        size: V.size, marks: F.marks, ships: F.ships, labels: true, buttons: true, aim, area: aim != null ? weaponArea(aim) : null,
+        sonars: V.sonars.filter((s) => s.target === i), last: ls && ls.target === i && V.phase === "play" ? ls.cell : null,
+        anim: anim && anim.target === i ? anim : null, nope: aimHelp && V.phase === "play" && !isMate(i) && !F.out ? impossible(F) : null
+      });
+      el.classList.toggle("locked", !shoot);
+    }
+  }
+  // the boards share the room the arena has left: the arrangement (1, 2 or 3 columns) with the biggest boards wins
+  function layoutFoes() {
+    const arena = $(".arena"), box = $("#foes"), els = [...box.children];
+    if (!els.length || !arena.offsetParent) return;
+    const st = getComputedStyle(arena), gap = 10, k = els.length;
+    const kids = [...arena.children].filter((el) => el !== box && el.offsetParent !== null);
+    const used = kids.reduce((h, el) => h + el.offsetHeight, 0) + kids.length * (parseFloat(st.rowGap) || 8);
+    const W = arena.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
+    const H = arena.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - used;
+    const head = (els[0].querySelector(".bhead").offsetHeight || 28) + 4;
+    let best = { s: 0, cols: 1 };
+    for (let cols = 1; cols <= k; cols++) {
+      const rows = Math.ceil(k / cols), s = Math.floor(Math.min((W - (cols - 1) * gap) / cols, (H - (rows - 1) * gap) / rows - head, 460));
+      if (s > best.s) best = { s, cols };
+    }
+    const s = Math.max(110, best.s);
+    box.style.gridTemplateColumns = `repeat(${best.cols}, ${s}px)`;
+    for (const b of box.querySelectorAll(".board")) b.style.setProperty("--bs", s + "px");
+    for (const h of box.querySelectorAll(".bhead")) h.style.width = s + "px";
+  }
   const desktop = matchMedia("(min-width:900px) and (min-height:700px)");
   // desktop, two players: the opponent's sea on top, your own fleet underneath
   const duo = () => !!V && desktop.matches && V.players.length === 2 && V.me >= 0 && V.phase !== "place";
   // The board fills the room the arena has left; the size setting (--cs) scales that,
   // and a board bigger than the room makes the arena scroll.
   function layoutBoard() {
+    if (multi()) return layoutFoes();
     const wrap = $("#boardWrap"), b = $("#board"), arena = $(".arena");
     if (!wrap.offsetParent) return;
     const two = !$("#duoOwn").hidden;
@@ -504,7 +548,7 @@
 
   // special weapons: what they hit, what the buttons say
   const WEAPON = {
-    shot: { label: "Schuss", key: "", idle: "Feuer!", fire: (c) => `Feuer auf ${cname(c)}!`, aimed: (c) => `Ziel ${cname(c)}`, hint: (n) => `Tippe auf ein Feld bei ${n}, um zu zielen.` },
+    shot: { label: "Schuss", key: "", idle: "Feuer!", fire: (c) => `Feuer auf ${cname(c)}!`, aimed: (c) => `Ziel ${cname(c)}`, hint: () => "Tippe auf ein Feld, um zu schießen." },
     bomb: { label: "Bombe", key: "b", idle: "Bombe", fire: (c) => `Bombe auf ${cname(c)}!`, aimed: (c) => `Bombe: Kreuz um ${cname(c)}`, hint: () => "Wähle die Mitte des Kreuzes für die Bombe." },
     torpedo: { label: "Torpedo", key: "t", idle: "Torpedo", fire: (c) => `Torpedo durch Reihe ${Math.floor(c / V.size) + 1}!`, aimed: (c) => `Torpedo: Reihe ${Math.floor(c / V.size) + 1} von links`, hint: () => "Tippe in die Reihe, durch die der Torpedo laufen soll." },
     sonar: { label: "Sonar", key: "s", idle: "Sonar", fire: (c) => `Sonar über ${cname(c)}`, aimed: (c) => `Sonar über ${cname(c)}`, hint: () => "Wähle die Mitte des 3×3-Felds fürs Sonar." }
@@ -609,6 +653,8 @@
 
     // arena
     const board = $("#board");
+    const M = multi();
+    $("#foes").hidden = !M; $("#boardWrap").hidden = M; $(".arena > .bhead").hidden = M;
     $("#harbor").hidden = !placing;
     $("#placeBar").hidden = !placing;
     $("#lastMove").hidden = V.phase === "place";
@@ -626,6 +672,8 @@
       $("#boardFleet").innerHTML = "";
       paintBoard(board, { size: V.size, labels: true, buttons: true });
       board.classList.add("locked");
+    } else if (M) {
+      renderFoes();
     } else {
       const f = V.phase === "place" ? me : focus, F = V.players[f];
       if (f === me) $("#boardTitle").innerHTML = `<small>${V.phase === "place" ? "Bereit" : "Du"}</small>${avi(F.avatar)}Deine Flotte`;
@@ -703,9 +751,9 @@
     } else if (myTurn()) {
       who = "Du bist dran";
       if (!canShoot(focus)) hint = "Tippe oben auf einen Gegner, um auf seine Flotte zu zielen.";
-      else if (aimCell != null && aimAt === focus) hint = `${WEAPON[weapon].aimed(aimCell)}. Nochmal antippen zum Feuern.`;
+      else if (aimCell != null && aimAt === focus) hint = `${WEAPON[weapon].aimed(aimCell)}. Tippe das Feld nochmal an oder drücke Feuer.`;
       else hint = WEAPON[weapon].hint(V.players[focus].name);
-      show.fireBtn = true;
+      show.fireBtn = aimCell != null && aimAt === focus && canShoot(focus);
       show.hintBtn = canShoot(focus) && weapon === "shot";
       const avail = weapons();
       if (!avail.includes(weapon)) weapon = "shot";
@@ -762,6 +810,13 @@
     }
   }
 
+  $("#foes").addEventListener("click", (e) => {
+    const c = e.target.closest("[data-c]"), board = e.target.closest(".board[data-seat]");
+    if (!c || !board || !V) return;
+    focus = +board.dataset.seat;
+    if (isFoe(focus) && !V.players[focus].out) pref = focus;
+    tapBoard(+c.dataset.c);
+  });
   $("#board").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (b && !dragged) tapBoard(+b.dataset.c); });
 
   // desktop: while placing, the held ship follows the mouse; right click turns it

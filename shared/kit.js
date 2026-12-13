@@ -105,7 +105,7 @@
 
   // which game this page is (the id its server reports), for the activity log and the "back to your room" hint
   const gameId = !/^https?:$/.test(location.protocol) ? Promise.resolve(null)
-    : fetch("/info", { cache: "no-store" }).then((r) => r.json()).then((j) => Object.keys(j || {}).find((k) => j[k] === true && /^[a-z0-9]{2,20}$/.test(k)) || null).catch(() => null);
+    : fetch("info", { cache: "no-store" }).then((r) => r.json()).then((j) => Object.keys(j || {}).find((k) => j[k] === true && /^[a-z0-9]{2,20}$/.test(k)) || null).catch(() => null);
 
   // minutes spent on a game page (only while it is visible) go into the profile's activity log
   (function playtime() {
@@ -233,8 +233,10 @@
 
   // back to the Spieleabend start page: games.cool-kidz.net behind the tunnel, port 8090 of the
   // same box in the LAN (after all scripts ran, so the menu's link exists too)
+  // the page lives under /g/<game>/ of the Spieleabend site: the start page is the site root
   const startUrl = (search = "") =>
-    (/^https?:$/.test(location.protocol) && !/(^|\.)cool-kidz\.net$/.test(location.hostname)
+    (/^\/g\//.test(location.pathname) ? "/"
+      : /^https?:$/.test(location.protocol) && !/(^|\.)cool-kidz\.net$/.test(location.hostname)
       ? `${location.protocol}//${location.hostname}:8090/` : "https://games.cool-kidz.net/") + search;
   document.addEventListener("DOMContentLoaded", () => {
     if (/^https?:$/.test(location.protocol) && !/(^|\.)cool-kidz\.net$/.test(location.hostname))

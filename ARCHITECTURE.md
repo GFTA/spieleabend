@@ -16,6 +16,23 @@ von der Startseite, oder die 5-Minuten-Leerlauf-Regel für Räume), gehört sie
 **in allen Spielen gleichzeitig** nachgezogen und **hier ergänzt** — sonst
 driftet das System wieder auseinander.
 
+## Eine Adresse für alles (Hub, seit Phase 1 der Grundüberarbeitung)
+
+Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`start/server.js`) ist zugleich der Hub:
+
+- `/g/<id>/…` wird per Reverse-Proxy (HTTP **und** WebSocket) an den Container des Spiels weitergereicht (Ziel = Host aus
+  `status` in `games.json`; das Spiel sieht den Pfad ohne `/g/<id>`). Der Proxy setzt `x-hub: 1`; `/party-room` und
+  `/party-status` sind von außen nicht erreichbar.
+- Weil alles eine Origin ist, teilen sich Startseite und Spiele `localStorage` (Profil, Einstellungen), und die Party-Übergabe
+  ist ein normaler Link innerhalb der Seite statt Domainwechsel. Cookies bleiben auf `.cool-kidz.net`.
+- `games.json` → `url` ist darum ein Pfad (`/g/uno/`), nie eine volle Adresse.
+- **Regel für Client-Code:** keine absoluten Pfade (`/info`, `/ws`, `/vendor/…`), nur relative (`info`, `ws`, `vendor/qrcode.js`);
+  die WebSocket-Adresse wird aus `location.pathname` gebildet (`room-ui.js`). Service Worker prüfen Pfade mit `endsWith`-Muster.
+- Die alten Subdomains (`<spiel>.cool-kidz.net`) leiten per 301 auf `HUB_URL/g/<id>/…` um (`HUB_URL` in jeder compose-Datei,
+  Standard `https://games.cool-kidz.net`). Direktzugriff über IP:Port im LAN bleibt unverändert möglich.
+- Plan: Phase 2 Lobby/Party-Wechsel ohne Seitenwechsel (Hub-Oberfläche, Spiel als eingebettete Ansicht), Phase 3 optional alle
+  Spielserver in einen Prozess, Phase 4 Aufräumen (alte Hostnamen/Tunnel-Regeln entfernen, .bak, Doku).
+
 ## Grundprinzip
 
 Jedes Spiel läuft auf zwei Arten, ohne Kontowechsel dazwischen:

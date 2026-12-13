@@ -358,6 +358,7 @@ module.exports = function roomServer(g) {
       watch: watch.map((m) => m.name), out: rest.filter((m) => !watch.includes(m)).map((m) => m.name) };
   }
   const PARTY_SECRET = process.env.PARTY_SECRET || "";
+  const HUB_URL = (process.env.HUB_URL || "").replace(/\/$/, ""); // e.g. https://games.cool-kidz.net: the one public address
   const sameSecret = (a) => {
     const h = (x) => crypto.createHash("sha256").update(String(x || "")).digest();
     return !!PARTY_SECRET && crypto.timingSafeEqual(h(a), h(PARTY_SECRET));
@@ -730,6 +731,12 @@ module.exports = function roomServer(g) {
     res.setHeader("referrer-policy", "same-origin");
     res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=()");
     const url = new URL(req.url, "http://x");
+    // the old public address of this game (<game>.cool-kidz.net): everything lives at HUB_URL/g/<id>/ now
+    if (HUB_URL && /\.cool-kidz\.net$/i.test(String(req.headers.host || "").split(":")[0]) && !req.headers["x-hub"] && !/^\/(info|party-room|party-status)$/.test(url.pathname)) {
+      const rest = url.pathname === "/index.html" ? "/" : url.pathname;
+      res.writeHead(301, { location: `${HUB_URL}/g/${g.id}${rest}${url.search}`, "cache-control": "public, max-age=3600" });
+      return res.end();
+    }
     if (url.pathname === "/info" || url.pathname === (g.legacyPath || `/${g.id}-server`)) {
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
       return res.end(JSON.stringify({ [g.id]: true, version: VERSION, ips: lanIps(), port: PORT, rooms: rooms.size }));
@@ -746,6 +753,26 @@ module.exports = function roomServer(g) {
         try { body = JSON.parse(raw); } catch (e) { return reply(400, { error: "Kein JSON." }); }
         const out = partyRoom(body || {});
         reply(out.error ? 400 : 200, out);
+      });
+      return;
+    }
+    if (url.pathname === "/party-status") { // the party server asks where the members of a party room are: waiting room, in the game, watching
+      const reply = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
+      if (req.method !== "POST") return reply(405, { error: "POST" });
+      if (!PARTY_SECRET || !sameSecret(req.headers["x-party-secret"])) return reply(403, { error: "Nicht erlaubt." });
+      let raw = "";
+      req.on("data", (c) => { raw += c; if (raw.length > 1024) req.destroy(); });
+      req.on("end", () => {
+        let body;
+        try { body = JSON.parse(raw); } catch (e) { return reply(400, { error: "Kein JSON." }); }
+        const room = rooms.get(String((body && body.code) || "").toUpperCase());
+        if (!room) return reply(200, { exists: false });
+        const on = online(room.code);
+        reply(200, {
+          exists: true, started: !!room.state,
+          members: room.members.map((m, i) => ({ name: m.name, online: on.has(i), state: inGame(room, i) ? "game" : "lobby" })),
+          watchers: watchers(room.code)
+        });
       });
       return;
     }

@@ -8,10 +8,12 @@ services:
     restart: unless-stopped
     environment:
       PARTY_SECRET: ${PARTY_SECRET:-}
+      PARTY_STORE: /app/data/parties.json
     ports:
       - "${START_PORT:-8090}:8080"
     # read live from the repo: after `git pull` a new game shows up without a rebuild
     volumes:
       - ./games.json:/app/games.json:ro
       - ./public:/app/public:ro
+      - ./data:/app/data
       - ../shared:/app/shared:ro
