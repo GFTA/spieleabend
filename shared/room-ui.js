@@ -491,8 +491,8 @@
       const people = r.members.filter((m) => !m.bot && m.online), ready = people.filter((m) => m.ready).length;
       $("#lobbyHint").textContent = run
         ? (over ? "" : "Wer im Warteraum ist, spielt die nächste Runde mit, wenn er sich bereit meldet.")
-        : (me.ready ? `Du bist bereit (${ready} von ${people.length}). Sind alle bereit, geht es los.` : `Tippe auf „Bereit“, wenn du mitspielen willst (${ready} von ${people.length} bereit).`) +
-          (host ? " Mit „Spiel starten“ geht es sofort los, wer nicht bereit ist, wartet dann hier." : "");
+        : host ? `${ready} von ${people.length} bereit. Mit „Starten“ geht es los: Es spielen du und alle, die bereit sind; wer nicht bereit ist, wartet hier.`
+        : (me.ready ? `Du bist bereit (${ready} von ${people.length}). Der Host startet das Spiel, sobald es losgehen soll.` : `Tippe auf „Bereit“, wenn du mitspielen willst (${ready} von ${people.length} bereit). Der Host startet das Spiel.`);
     }
     // after a game: who is in for the rematch, who is still deciding, who went back, who left
     function rematchStatus(n, votes) {

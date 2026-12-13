@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1426">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mensch ärgere dich nicht">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<!-- ARTIFACT-START -->
+<title>Mensch ärgere dich nicht</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Figtree:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="room-ui.css">
+<style>
+:root{--h1:32px;--h1d:40px;--board:#c2ad80;--board2:#a08a5c;--spot:#fffaf0;--spotline:#4a3b22;--path:#5f4d2c;--ring:#fff;--sea:#1f2350;--c0:#e0393e;--c1:#2d6fd6;--c2:#2fa35b;--c3:#f2c230;--c4:#8a4fd0;--c5:#1fb5c9;--c6:#f28a1f;--c7:#ec6fb2}
+.c0{--sc:var(--c0);--st:#fff}.c1{--sc:var(--c1);--st:#fff}.c2{--sc:var(--c2);--st:#fff}.c3{--sc:var(--c3);--st:#231a05}
+.c4{--sc:var(--c4);--st:#fff}.c5{--sc:var(--c5);--st:#0b2a30}.c6{--sc:var(--c6);--st:#2a1603}.c7{--sc:var(--c7);--st:#3a0f27}
+/* table designs; "Nacht" is the default without an attribute */
+:root[data-table="vulkan"]{--sea:#3a1c1a;--board:#c9a984;--board2:#a8875f}
+:root[data-table="mint"]{--ring:#12352a;--sea:#cfe9e0;--board:#9dbfa9;--board2:#7fa38d}
+:root[data-table="felt"]{--sea:#10363a;--board:#aaa47a;--board2:#8b855d}
+:root[data-table="ocean"]{--sea:#123057;--board:#8299b8;--board2:#647d9f;--spotline:#26344a;--path:#3d5273}
+:root[data-table="light"]{--ring:#1b2030;--sea:#cfe0f3;--board:#d0bf92;--board2:#b09e70}
+:root[data-table="blossom"]{--ring:#3a1a2b;--sea:#e6d9f4;--board:#dfb0c4;--board2:#c68fa8}
+/* The page itself never scrolls: iOS Safari ignores overflow:hidden on body and would
+   otherwise slide the whole page and pull its toolbar over the board. Only inner
+   areas (start screen, waiting room) scroll. */
+/* ---------- buttons & fields ---------- */
+
+/* ---------- home ---------- */
+.hero .board{--cell:15px;transform:rotate(-6deg);box-shadow:0 14px 30px rgba(0,0,0,.45)}
+
+
+.prow .seat[class*=" c"]{background:var(--sc);color:var(--st)}
+
+/* ---------- lobby ---------- */
+/* the lobby buttons stay reachable at the bottom on an opaque bar, never over the rules */
+.members .dot[class*=" c"]{background:var(--sc)}
+/* ---------- game ---------- */
+
+.roundinfo{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
+.arena{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:10px 16px}
+
+@keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:.85}}
+/* the board: 11×11 fields on a cream plate, the track as a ring of white spots */
+.board{--cell:32px;--bw:11.5;--bh:11.5;flex:none;position:relative;width:calc(var(--cell) * var(--bw));height:calc(var(--cell) * var(--bh));padding:calc(var(--cell) * .25);
+  border-radius:calc(var(--cell) * .45);background:var(--board);box-shadow:inset 0 calc(var(--cell) * -.12) 0 var(--board2),0 14px 30px rgba(0,0,0,.35);touch-action:manipulation;color:#1b1325}
+.board .in{position:relative;width:100%;height:100%}
+.board svg.path{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.board svg.path polygon{fill:none;stroke:var(--path);stroke-width:.09;stroke-linejoin:round}
+.spot{position:absolute;left:calc(var(--x) * var(--cell));top:calc(var(--y) * var(--cell));width:var(--cell);height:var(--cell);display:grid;place-items:center;border:0;padding:0;margin:0;background:none}
+.spot::before{content:"";width:80%;height:80%;border-radius:50%;background:var(--spot);box-shadow:inset 0 0 0 calc(var(--cell) * .055) var(--spotline),inset 0 calc(var(--cell) * -.06) 0 rgba(0,0,0,.08)}
+.spot[class*=" c"]::before{background:color-mix(in srgb,var(--sc) 35%,#fff)} .spot.c3::before,.spot.c6::before,.spot.c7::before{background:color-mix(in srgb,var(--sc) 45%,#fff)}
+.spot.start[class*=" c"]::before{background:var(--sc)}
+.spot.start::after{content:"";position:absolute;width:34%;height:34%;border-radius:50%;background:rgba(255,255,255,.7)}
+.spot.off::before{opacity:.35}
+.spot.target{cursor:pointer;z-index:1}
+.spot .rk{position:absolute;right:-6%;top:-6%;width:38%;height:38%;border-radius:50%;z-index:2;pointer-events:none;box-shadow:0 0 0 calc(var(--cell) * .04) #1b1325;font:800 calc(var(--cell) * .26)/calc(var(--cell) * .38) var(--ui);text-align:center;color:#1b1325;animation:pop .25s ease-out}
+.spot .rk.safe{background:#3fbf6b} .spot .rk.warn{background:#f2c230} .spot .rk.risk{background:#e0393e;color:#fff} .spot .rk.hit{background:#fff} .spot .rk.goal{background:#f2c230}
+@keyframes pop{from{transform:scale(0)}}
+.piece.tip::before{animation:tipglow .7s ease-in-out infinite alternate}
+@keyframes tipglow{to{box-shadow:0 0 0 calc(var(--cell) * .07) #1b1325,0 0 0 calc(var(--cell) * .16) #f2c230,0 0 calc(var(--cell) * .6) calc(var(--cell) * .2) rgba(242,194,48,.9)}}
+.spot.target::after{content:"";position:absolute;width:92%;height:92%;border-radius:50%;box-sizing:border-box;border:calc(var(--cell) * .08) dashed #1b1325;animation:spin 3s linear infinite;background:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.yard{position:absolute;left:calc(var(--x) * var(--cell) - var(--cell) * .12);top:calc(var(--y) * var(--cell) - var(--cell) * .12);width:calc(var(--cell) * 2.24);height:calc(var(--cell) * 2.24);border-radius:calc(var(--cell) * .5);opacity:.42}
+.yard[class*=" c"]{background:var(--sc)}
+.yard.on{opacity:.8;box-shadow:0 0 0 calc(var(--cell) * .06) var(--ring)}
+/* name tags next to the yards, the die lies with whoever is on */
+.badge{position:absolute;z-index:1;left:calc(var(--x) * var(--cell));top:calc(var(--y) * var(--cell));width:calc(var(--cell) * 3.84);height:calc(var(--cell) * 1.62);
+  display:flex;align-items:center;gap:calc(var(--cell) * .14);padding:0 calc(var(--cell) * .18) 0 calc(var(--cell) * .26);border-radius:calc(var(--cell) * .36);
+  background:rgba(255,255,255,.5);box-shadow:inset calc(var(--cell) * .12) 0 0 var(--pc);color:#1b1325;transition:box-shadow .25s,background .25s}
+.badge[class*=" c"]{--pc:var(--sc)}
+.badge.on{background:#fff;box-shadow:inset calc(var(--cell) * .12) 0 0 var(--pc),0 0 0 calc(var(--cell) * .09) var(--pc),0 calc(var(--cell) * .12) calc(var(--cell) * .35) rgba(0,0,0,.28)}
+.badge.away{opacity:.5}
+.badge.done{background:rgba(255,255,255,.8)}
+.bav{font-size:calc(var(--cell) * .72);line-height:1;flex:none}
+.binfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:calc(var(--cell) * .06)}
+.binfo b{font-size:max(12px,calc(var(--cell) * .38));font-weight:800;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.binfo small{display:flex;align-items:center;gap:calc(var(--cell) * .14);font-size:max(10px,calc(var(--cell) * .28));font-weight:700;color:#6b5a3e;white-space:nowrap;overflow:hidden}
+.binfo .pgoal{display:flex;gap:2px;flex:none}
+.binfo .pgoal i{width:max(5px,calc(var(--cell) * .17));height:max(5px,calc(var(--cell) * .17));border-radius:50%;background:rgba(0,0,0,.16)}
+.binfo .pgoal i.on{background:var(--green)}
+.bwins{position:absolute;top:calc(var(--cell) * -.22);right:calc(var(--cell) * -.14);min-width:calc(var(--cell) * .62);height:calc(var(--cell) * .62);padding:0 4px;border-radius:99px;
+  background:var(--pc);color:#fff;font:800 max(10px,calc(var(--cell) * .34))/calc(var(--cell) * .62) var(--ui);text-align:center;box-shadow:0 0 0 2px var(--board)}
+.badge[class*=" c"] .bwins{color:var(--st)}
+/* name tags of a big board: two columns under it */
+.pstrip{--cell:26px;flex:none;width:min(100%,460px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--cell) * .3) calc(var(--cell) * .5)}
+.pstrip[hidden]{display:none}
+.arena.side{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:30px}
+.arena.side .board{grid-column:2;grid-row:1}
+.arena.side .lastmove{grid-column:2;grid-row:2;justify-self:center}
+.arena.side .pstrip{grid-column:3;grid-row:1;grid-template-columns:1fr;width:min(260px,100%);align-self:center;justify-self:start}
+.pstrip .badge{position:relative;left:auto;top:auto;width:auto;height:calc(var(--cell) * 1.62);min-width:0}
+.board .d6{position:absolute;z-index:4;left:calc(var(--x) * var(--cell));top:calc(var(--y) * var(--cell));--ds:calc(var(--cell) * 1.48)}
+/* pawns: a round body with a head, in the player's color */
+.piece{position:absolute;z-index:2;left:calc(var(--x) * var(--cell));top:calc(var(--y) * var(--cell));width:var(--cell);height:var(--cell);border:0;padding:0;margin:0;background:none;pointer-events:none;display:block}
+.piece i{position:absolute;left:18%;right:18%;bottom:14%;height:52%;border-radius:50% 50% 42% 42%;background:radial-gradient(circle at 38% 30%,rgba(255,255,255,.55) 0 14%,transparent 15%),var(--pc);
+  box-shadow:inset 0 calc(var(--cell) * -.07) 0 rgba(0,0,0,.28),0 calc(var(--cell) * .05) calc(var(--cell) * .06) rgba(0,0,0,.4)}
+.piece i::after{content:"";position:absolute;left:24%;right:24%;top:-46%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 38% 34%,rgba(255,255,255,.6) 0 16%,transparent 17%),var(--pc);box-shadow:inset 0 calc(var(--cell) * -.05) 0 rgba(0,0,0,.25)}
+.piece.p0{--pc:var(--c0)} .piece.p1{--pc:var(--c1)} .piece.p2{--pc:var(--c2)} .piece.p3{--pc:var(--c3)} .piece.p4{--pc:var(--c4)} .piece.p5{--pc:var(--c5)} .piece.p6{--pc:var(--c6)} .piece.p7{--pc:var(--c7)}
+.piece.can{pointer-events:auto;cursor:pointer;z-index:3}
+.piece.can i{animation:bob .8s ease-in-out infinite}
+.piece.can.hint{animation:hint .35s ease-in-out 3}
+@keyframes hint{50%{transform:scale(1.25)}}
+.piece.can::before{content:"";position:absolute;inset:4%;border-radius:50%;box-shadow:0 0 0 calc(var(--cell) * .07) #1b1325,0 0 0 calc(var(--cell) * .13) #fff,0 0 calc(var(--cell) * .4) calc(var(--cell) * .1) rgba(255,255,255,.8)}
+.piece.sel::before{box-shadow:0 0 0 calc(var(--cell) * .07) #1b1325,0 0 0 calc(var(--cell) * .15) var(--accent)}
+.piece.last i{outline:calc(var(--cell) * .05) solid rgba(255,255,255,.85);outline-offset:1px}
+.piece .n{position:absolute;right:0;top:0;min-width:calc(var(--cell) * .42);height:calc(var(--cell) * .42);border-radius:50%;background:#1b1325;color:#fff;font:800 calc(var(--cell) * .28)/calc(var(--cell) * .42) var(--ui);text-align:center;display:none}
+@media (hover:hover) and (pointer:fine){.piece.can .n{display:block}}
+@keyframes bob{50%{transform:translateY(calc(var(--cell) * -.12))}}
+.board.shake{animation:shake .35s}
+@keyframes shake{25%{translate:-5px 0}50%{translate:5px 0}75%{translate:-3px 0}}
+.tries{display:flex;gap:4px;justify-content:center}
+.tries i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.tries i.on{background:var(--accent)}
+
+/* ---------- overlays ---------- */
+
+#roundEnd .sheet{max-width:560px}
+
+.toggle.na{opacity:.55}
+
+/* avatars */
+
+/* look: table design and size */
+
+/* ---------- desktop ---------- */
+@media (hover:hover) and (pointer:fine){
+  .piece.can:hover i{filter:brightness(1.15)}
+  
+}
+@media (min-width:900px) and (min-height:700px){
+  .topbar{padding:14px 0 4px;gap:12px;width:100%;max-width:980px;align-self:center}
+  .roundinfo{font-size:14px}
+  .arena{padding:6px 0 0}
+  .lastmove{font-size:14px}
+}
+
+/* back to the Spieleabend start page, and the game rules in the waiting room */
+/* waiting room: ready up, watch a running game, rematch status */
+/* waiting room actions in one row: main buttons, then small icon buttons */
+/* in-game menu: one bottom row (continue, leave, start page), host actions folded */
+</style>
+<!-- ARTIFACT-HEAD-END -->
+</head>
+<body>
+<!-- ARTIFACT-BODY-START -->
+<div id="app">
+
+  <!-- ===== start ===== -->
+  <section id="home" class="screen" aria-label="Start">
+    <div class="homebar"><a class="homelink" href="https://games.cool-kidz.net/" data-start-link>‹ Spieleabend</a></div>
+    <div class="hero">
+      <div class="board" id="heroBoard" aria-hidden="true"></div>
+      <h1>Mensch <span>ärgere dich nicht</span></h1>
+      <p class="tagline">Für 2 bis 8 Spieler, jeder mit dem eigenen Handy, oder allein gegen den Computer. Mit Hausregeln.</p>
+    </div>
+
+    <div class="panel" id="whoPanel">
+    <label class="label" for="myName">Dein Name</label>
+    <div class="row">
+    <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
+    <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
+    </div>
+    <div class="avgrid" id="avatarGrid" hidden></div>
+    </div>
+
+    <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
+      <button type="button" data-tab="online" aria-pressed="true">Mehrspieler</button>
+      <button type="button" data-tab="local" aria-pressed="false">Einzelspieler</button>
+    </div>
+
+    <!-- online -->
+    <div class="panel" id="onlinePanel">
+      <p class="hint" id="serverHint" hidden></p>
+      <div class="label">Mehrspieler</div>
+      <p class="hint">Mehrspieler läuft über eine Party: Der Host wählt das Spiel, alle landen im selben Raum.</p>
+      <a class="btn btn-primary btn-block" href="https://games.cool-kidz.net/" data-start-link>Zur Party</a>
+    </div>
+    <div class="panel" id="onlineOff" hidden>
+      <p class="hint">Für „Mehrspieler“ muss das Spiel auf einem Server laufen, zum Beispiel auf deinem eigenen Server. Öffne dann dessen Adresse, etwa <b>http://192.168.1.50:8084</b>. Hier geht nur „Einzelspieler“.</p>
+    </div>
+
+    <!-- local -->
+    <div class="panel" id="localPanel" hidden>
+      <div class="panel" id="resumePanel" hidden>
+        <button class="btn btn-primary btn-block" id="resumeBtn" type="button">Spiel fortsetzen</button>
+        <p class="hint" id="resumeHint"></p>
+      </div>
+      <div class="panel" id="oppBox"></div>
+      <div class="label">Spielziel</div>
+      <div class="seg two" id="goalLocal" role="group" aria-label="Spielziel"></div>
+      <div class="label">Computer-Gegner</div>
+      <div class="seg" id="levelLocal" role="group" aria-label="Stärke des Computer-Gegners"></div>
+      <details class="houserules">
+        <summary><span class="label">Hausregeln</span><span class="rules-sum" id="rulesLocalSum"></span></summary>
+        <div class="rules-list" id="rulesLocal"></div>
+      </details>
+      <button class="btn btn-primary btn-block" id="startLocal" type="button">Neues Spiel starten</button>
+    </div>
+    <a class="btn btn-ghost" href="https://games.cool-kidz.net/profile.html" data-start-link="profile.html">Profil &amp; Statistik</a>
+    <p class="hint">Mit einer 6 kommst du aus dem Haus, dann geht es einmal ums Brett und in dein Ziel. Wer auf einer fremden Figur landet, wirft sie raus. Wer zuerst alle vier Figuren im Ziel hat, gewinnt.</p>
+  </section>
+
+  <!-- ===== lobby ===== -->
+  <section id="lobby" class="screen" hidden aria-label="Warteraum">
+    <template data-slot="settings">
+    <div class="panel">
+      <div class="label">Spielziel</div>
+      <div class="seg two" id="goalOnline" role="group" aria-label="Spielziel"></div>
+      <div class="label">Computer-Gegner</div>
+      <div class="seg" id="levelOnline" role="group" aria-label="Stärke des Computer-Gegners"></div>
+    </div>
+    </template>
+  </section>
+
+  <!-- ===== table ===== -->
+  <section id="game" hidden aria-label="Spieltisch">
+    <div class="topbar">
+      <div class="roundinfo" id="roundInfo"></div>
+      <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg>
+      </button>
+      <button class="iconbtn" id="menuBtn" type="button" aria-label="Menü">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+
+    <div class="arena" id="arena">
+      <div class="board" id="board"></div>
+      <div class="pstrip" id="pstrip" hidden></div>
+      <div class="lastmove" id="lastMove" aria-live="polite"></div>
+    </div>
+
+    <div class="dock tdock" id="dock">
+      <div class="who"><span class="wav" id="whoAv"></span><div><b id="whoName"></b><small id="whoHint"></small></div>
+        <button class="d6" id="dieBtn" type="button" data-f="0" aria-label="Würfeln" disabled><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></button>
+      </div>
+      <div class="tries" id="tries" hidden></div>
+      <div class="clock" id="clock" hidden><span class="track"><i id="clockBar"></i></span><span id="clockSec"></span></div>
+      <div class="acts">
+        <button class="btn" id="tipBtn" type="button" hidden>Tipp</button>
+        <button class="btn" id="resultBtn" type="button" hidden>Ergebnis zeigen</button>
+      </div>
+      <div class="keys" id="keys"></div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="roundEnd" hidden>
+  <div class="sheet">
+    <div class="label" id="reLabel"></div>
+    <h2 id="reTitle"></h2>
+    <p class="hint" id="reText"></p>
+    <ol class="scores" id="reScores"></ol>
+    <button class="btn btn-primary btn-block" id="reBtn" type="button"></button>
+    <p class="hint revotes" id="reVotes" hidden></p>
+    <button class="btn btn-block" id="reLook" type="button">Brett ansehen</button>
+    <button class="btn btn-ghost btn-block" id="reBack" type="button"></button>
+  </div>
+</div>
+
+<div class="overlay" id="menu" hidden>
+  <template data-slot="settings"><label class="toggle" for="moveHelp"><input type="checkbox" id="moveHelp"><span>Zughilfe<small>Zeigt am Zielring, ob die Figur dort sicher steht, bedroht ist, schlägt oder ins Ziel kommt.</small></span></label></template>
+  <template data-slot="rules">
+        <ul>
+          <li>Tippe auf den Würfel. Mit einer <b>6</b> kommt eine Figur aus dem Haus auf dein Startfeld. Rauskommen ist Pflicht, und das Startfeld muss danach frei gemacht werden.</li>
+          <li>Nach einer 6 würfelst du nochmal. Tippe auf eine leuchtende Figur, um sie zu ziehen; der Ring zeigt, wo sie landet.</li>
+          <li>Landest du auf einer fremden Figur, fliegt sie zurück ins Haus. Auf eigene Figuren darfst du nicht ziehen, springen darfst du über alle.</li>
+          <li>Nach einer Runde ums Brett geht es in dein Ziel, dort musst du genau treffen und darfst nicht über eigene Figuren springen.</li>
+          <li>Wer zuerst alle vier Figuren im Ziel hat, gewinnt. Mit „Alle Plätze ausspielen“ geht es weiter bis zum letzten Platz.</li>
+          <li>Am Computer: <b>Leertaste</b> würfelt, <b>1</b>–<b>4</b> oder <b>←</b>/<b>→</b> + <b>Enter</b> zieht, <b>Esc</b> schließt Fenster.</li>
+        </ul>
+  </template>
+</div>
+
+<div id="reactBar" hidden>
+  <button type="button" data-e="👍">👍</button><button type="button" data-e="😂">😂</button><button type="button" data-e="😱">😱</button>
+  <button type="button" data-e="😡">😡</button><button type="button" data-e="🎉">🎉</button><button type="button" data-e="🙈">🙈</button>
+  <div class="says"><button type="button" data-e="Na warte!">Na warte!</button><button type="button" data-e="Glück gehabt!">Glück gehabt!</button>
+  <button type="button" data-e="Ärger dich nicht!">Ärger dich nicht!</button><button type="button" data-e="Gut gespielt!">Gut gespielt!</button></div>
+</div>
+<canvas id="confetti" hidden></canvas>
+
+<div id="flash" hidden><span id="flashText"></span></div>
+<div id="net" hidden>Verbindung weg, verbinde neu …</div>
+<div id="toast" class="off" role="status" aria-live="polite"></div>
+
+<script src="avatars.js"></script>
+<script src="profile.js"></script>
+<script src="kit.js"></script>
+<script src="room-ui.js"></script>
+<script src="home-ui.js"></script>
+<script src="game.js"></script>
+<script src="board.js"></script>
+<script src="app.js"></script>
+<!-- ARTIFACT-BODY-END -->
+</body>
+</html>
