@@ -19,17 +19,17 @@ test("the classic 4-arm board is the familiar 11×11 cross", () => {
 });
 
 for (const arms of [4, 6, 8]) {
-  test(`${arms} arms: a closed track of ${arms * 10} fields, one step apart, goal lanes lead from the tip at the end of the lap`, () => {
+  test(`${arms} arms: a closed track, one step apart, goal lanes lead from the tip at the end of the lap`, () => {
     const g = geometry(arms);
-    assert.strictEqual(g.track.length, arms * 10);
+    assert.strictEqual(g.track.length, g.per * arms);
     assert.strictEqual(g.goal.length, arms);
     assert.strictEqual(g.yard.length, arms);
     for (let i = 0; i < g.track.length; i++) assert.ok(near(dist(g.track[i], g.track[(i + 1) % g.track.length]), 1), "step " + i);
     for (let s = 0; s < arms; s++) {
       // the last field of a lap is the tip of an arm; the goal lane starts right behind it
-      const tip = g.track[(s * 10 + g.lap - 1) % g.track.length];
+      const tip = g.track[(s * g.per + g.lap - 1) % g.track.length];
       assert.ok(near(dist(tip, g.goal[s][0]), 1), "goal of seat " + s);
-      for (let i = 1; i < 4; i++) assert.ok(near(dist(g.goal[s][i - 1], g.goal[s][i]), 1));
+      for (let i = 1; i < 4; i++) assert.ok(Math.abs(dist(g.goal[s][i - 1], g.goal[s][i]) - 1) < 0.05);
     }
   });
 

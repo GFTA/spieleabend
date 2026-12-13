@@ -32,7 +32,7 @@ test("seats: two players sit opposite, teams only with four", () => {
   assert.strictEqual(game(4, { teams: true }).rules.teams, true);
 });
 
-test("big boards: 5-6 players get 6 arms, 7-8 get 8, a lap is 30 steps on 8 arms and 60 on 6, everybody has an own start and colour", () => {
+test("big boards: 5-6 players get 6 arms, 7-8 get 8, a lap is 30 steps on 8 arms and 48 on 6, everybody has an own start and colour", () => {
   assert.strictEqual(G.MAX_PLAYERS, 8);
   assert.strictEqual(G.COLORS.length, 8);
   for (const [n, arms] of [[2, 4], [4, 4], [5, 6], [6, 6], [7, 8], [8, 8]]) {
@@ -51,20 +51,20 @@ test("big boards: 5-6 players get 6 arms, 7-8 get 8, a lap is 30 steps on 8 arms
   assert.strictEqual(G.BOT_NAMES.length, 7);
 });
 
-test("on the 6-arm board a lap is 60 steps, then the piece enters the goal", () => {
+test("on the 6-arm board a lap is 48 steps, then the piece enters the goal", () => {
   const S = game(6);
-  setup(S, [[57, -1, -1, -1], [10, -1, -1, -1]]);
+  setup(S, [[45, -1, -1, -1], [10, -1, -1, -1]]);
   roll(S, 3);
-  assert.deepStrictEqual(G.view(S, 0).moves.map((m) => [m.k, m.from, m.to]), [[0, 57, 60]], "step 60 is the first goal field");
+  assert.deepStrictEqual(G.view(S, 0).moves.map((m) => [m.k, m.from, m.to]), [[0, 45, 48]], "step 48 is the first goal field");
   move(S, 0);
-  assert.strictEqual(S.players[0].pieces[0], 60);
+  assert.strictEqual(S.players[0].pieces[0], 48);
   // a piece on the last track field needs exactly 4 to reach the last goal field, 5 is too far
-  setup(S, [[59, -1, -1, -1]]);
+  setup(S, [[47, -1, -1, -1]]);
   S.cur = 0; S.need = "roll"; S.dice = 0;
   roll(S, 4);
-  assert.deepStrictEqual(G.view(S, 0).moves.map((m) => m.to), [63]);
+  assert.deepStrictEqual(G.view(S, 0).moves.map((m) => m.to), [51]);
   const T = game(6);
-  setup(T, [[59, -1, -1, -1]]);
+  setup(T, [[47, -1, -1, -1]]);
   roll(T, 5);
   assert.deepStrictEqual(G.view(T, 0).moves, []);
 });

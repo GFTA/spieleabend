@@ -19,8 +19,9 @@
   const CLOCK_MS = 20000, GRACE = 600;
   const OUT = -2; // piece: -1 in the yard, 0..track-1 steps from its start, track..track+3 goal, -2 gave up (the track has 10 fields per arm: 40, 60 or 80)
   const trk = (S) => S.track || 40; // steps from the start field to the goal lane
-  const lapFor = (arms) => (arms === 4 ? 40 : arms === 6 ? 60 : 30); // 4 and 6 arms: one whole round; the 8-arm board is cut short, its goal lane sits on the arm 3 arms ahead
-  const ring = (S) => (S.arms || 4) * 10; // fields on the track
+  const lapFor = (arms) => (arms === 4 ? 40 : arms === 6 ? 48 : 30); // 4 and 6 arms: one whole round; the 8-arm board is cut short, its goal lane sits on the arm 3 arms ahead
+  const perArm = (arms) => (arms === 6 ? 8 : 10); // fields per seat on the track
+  const ring = (S) => (S.arms || 4) * perArm(S.arms || 4); // fields on the track
 
   // House rules. Shared with the UI, which renders one switch per entry.
   const RULES = [
@@ -58,7 +59,7 @@
   // whose pieces player pi moves: in teams a finished player plays for the partner
   const owner = (S, pi) => (S.rules.teams && S.players[pi].done ? partner(S, pi) : pi);
   // absolute track field of a piece that is on the track
-  const abs = (S, o, rel) => (S.players[o].seat * 10 + rel) % ring(S);
+  const abs = (S, o, rel) => (S.players[o].seat * perArm(S.arms || 4) + rel) % ring(S);
   const color = (S, i) => COLORS[S.players[i].seat];
 
   function occupant(S, field) {
@@ -353,7 +354,7 @@
       if (i === o || i === partner(S, o) || P.out) return;
       P.pieces.forEach((r, k) => {
         if (ignore && ignore.pi === i && ignore.k === k) return;
-        if (r === -1) { if (P.seat * 10 === f) n += 0.5; return; }
+        if (r === -1) { if (P.seat * perArm(S.arms || 4) === f) n += 0.5; return; }
         if (r < 0 || r >= TRACK) return;
         const dist = (f - abs(S, i, r) + ring(S)) % ring(S);
         if (dist >= 1 && dist <= 6 && r + dist < TRACK) n++;
@@ -422,6 +423,6 @@
 
   return {
     MAX_PLAYERS, COLORS, SEATS, armsFor, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, RULES, DEFAULT_RULES,
-    lapFor, normRules, normGoal, normLevel, newGame, startRound, act, legalMoves, suggest, tick, nextDeadline, resetClock, botMove, view
+    lapFor, perArm, normRules, normGoal, normLevel, newGame, startRound, act, legalMoves, suggest, tick, nextDeadline, resetClock, botMove, view
   };
 });

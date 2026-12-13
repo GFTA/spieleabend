@@ -42,7 +42,7 @@
   function cellOf(geo, seat, rel, k) {
     if (rel < 0) return geo.yard[seat][k];
     if (rel >= geo.lap) return geo.goal[seat][rel - geo.lap];
-    return geo.track[(seat * 10 + rel) % geo.track.length];
+    return geo.track[(seat * geo.per + rel) % geo.track.length];
   }
 
   let mode = null;        // "local" | "online" | null
@@ -273,7 +273,7 @@
       for (const xy of geo.yard[s]) h += field(xy, `c${s}${off}`);
       for (const xy of geo.goal[s]) h += field(xy, `c${s}${off}`);
     }
-    geo.track.forEach((xy, i) => { h += field(xy, i % 10 === 0 ? `start c${i / 10}${used.has(i / 10) ? "" : " off"}` : ""); });
+    geo.track.forEach((xy, i) => { h += field(xy, i % geo.per === 0 ? `start c${i / geo.per}${used.has(i / geo.per) ? "" : " off"}` : ""); });
     if (o.extra) h += o.extra;
     if (o.mark) h += `<span class="hitmark" style="${at(o.mark)}" aria-hidden="true"></span>`;
     if (o.dice != null && o.diceSeat != null) {

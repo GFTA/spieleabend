@@ -12,26 +12,28 @@
 
   function build(arms) {
     const phi = (2 * Math.PI) / arms, dc = 1 / Math.tan(phi / 2); // distance of the inner corner along an arm
-    const dt = dc + 4; // the arm tip
+    const A = arms === 6 ? 3 : 4, per = 2 * A + 2; // fields of an arm beside the inner corner; fields per seat (10, on the 6-arm board 8)
+    const dt = dc + A; // the arm tip
     const ang = (s) => Math.PI + s * phi; // seat 0 is the left arm, then clockwise (screen y points down)
     const u = (s) => [Math.cos(ang(s)), Math.sin(ang(s))];
     const w = (s) => [-Math.sin(ang(s)), Math.cos(ang(s))]; // clockwise side of the arm
     const pt = (s, d, off) => [u(s)[0] * d + w(s)[0] * off, u(s)[1] * d + w(s)[1] * off];
 
-    // 10 fields per seat, starting with the start field on the arm of the seat
+    // `per` fields per seat, starting with the start field on the arm of the seat
     const track = [];
     for (let s = 0; s < arms; s++) {
       const n = (s + 1) % arms;
-      for (let i = 0; i <= 4; i++) track.push(pt(s, dt - i, 1)); // outer end -> inner corner
-      for (let i = 1; i <= 4; i++) track.push(pt(n, dc + i, -1)); // up the next arm
+      for (let i = 0; i <= A; i++) track.push(pt(s, dt - i, 1)); // outer end -> inner corner
+      for (let i = 1; i <= A; i++) track.push(pt(n, dc + i, -1)); // up the next arm
       track.push(pt(n, dt, 0)); // its tip
     }
-    // a lap is one whole round (40 steps on 4 arms, 60 on 6, goal lane on the own arm); the 8-arm board is cut short to 30 steps.
-    // Goal lane `s` is the one player `s` walks into, it lies on arm (s + lap/10) % arms.
-    const lap = arms === 4 ? 40 : arms === 6 ? 60 : 30, lane = (s) => (s + lap / 10) % arms;
+    // a lap is one whole round (40 steps on 4 arms, 48 on 6, goal lane on the own arm); the 8-arm board is cut short to 30 steps.
+    // Goal lane `s` is the one player `s` walks into, it lies on arm (s + lap/per) % arms.
+    const lap = arms === 4 ? 40 : arms === 6 ? 6 * per : 30, lane = (s) => (s + lap / per) % arms;
     const goal = [], yard = [];
     for (let s = 0; s < arms; s++) {
-      goal.push([0, 1, 2, 3].map((i) => pt(lane(s), dt - 1 - i, 0)));
+      // on the short 6-arm arms the lanes meet in the middle: the last field sits a hair closer than a full step so that the six do not touch
+      goal.push([0, 1, 2, 3].map((i) => pt(lane(s), Math.max(dt - 1 - i, arms === 6 ? 0.76 : 0), 0)));
     }
 
     // yards sit in the gap between an arm and the next; close to the middle, but clear of all arms and each other
@@ -71,7 +73,7 @@
     const maxx = Math.max(...all.map((p) => p[0])) + 1, maxy = Math.max(...all.map((p) => p[1])) + 1;
     const tl = (p, dx) => [r6(p[0] - minx + (dx || 0)), r6(p[1] - miny + (dx || 0))];
     return {
-      arms, lap, w: r6(maxx - minx), h: r6(maxy - miny), dc: r6(dc),
+      arms, lap, per, w: r6(maxx - minx), h: r6(maxy - miny), dc: r6(dc),
       track: track.map((p) => tl(p, -0.5)),
       goal: goal.map((g) => g.map((p) => tl(p, -0.5))),
       yard: yard.map((y) => y.map((p) => tl(p, 0))),
