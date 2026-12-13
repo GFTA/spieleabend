@@ -106,6 +106,29 @@ footer{order:2}
 .prow input:checked{background:var(--green)}
 .prow input:checked::after{left:21px;background:#fff}
 .prow input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* right sidebar: "Chat" (while a game room is open) or "Du" and the settings */
+.sbtabs{display:flex;gap:6px;background:var(--bg2);padding:4px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.sbtabs[hidden]{display:none}
+.sbtabs button{flex:1;position:relative;border:0;border-radius:10px;padding:9px 6px;background:transparent;color:var(--muted);font:800 14px var(--ui);cursor:pointer}
+.sbtabs button[aria-selected="true"]{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.sbtabs .bdg{position:absolute;top:-6px;right:4px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--accent);color:#231a05;font-size:11px;display:grid;place-items:center}
+.sbtabs .bdg[hidden]{display:none}
+#meBox{display:flex;flex-direction:column;gap:14px}
+#meBox[hidden],.chatbox[hidden]{display:none}
+.chatbox{display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:20px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);min-height:240px}
+.hubchat{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;height:min(52vh,520px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.hubchat li{display:flex;gap:8px;align-items:flex-start;max-width:92%}
+.hubchat li.me{align-self:flex-end;flex-direction:row-reverse}
+.hubchat li.empty{align-self:center;color:var(--muted);font-size:13px;padding:30px 0}
+.hubchat .cav{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--avc,var(--surface));font-size:16px}
+.hubchat .bub{padding:7px 11px;border-radius:14px;background:var(--surface);min-width:0;overflow-wrap:anywhere}
+.hubchat li.me .bub{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.hubchat .bub b{display:block;font-size:11.5px;color:var(--muted);font-weight:800}
+.hubchat .bub span{font-size:14px}
+.hubchatform{display:flex;gap:8px}
+.hubchatform input{flex:1;min-width:0;border:0;border-radius:14px;padding:11px 12px;font:600 15px var(--ui);background:var(--bg);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line)}
+.hubchatform .btn{padding:10px 14px;font-size:14px}
 /* the number of columns of the games follows the room the middle has, not the window: a sidebar that opens makes room for fewer */
 @container centre (min-width:600px){
   .section-head{align-items:center;text-align:center}
@@ -311,6 +334,8 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 
     <aside class="sidebar sb-right" id="sbMe" aria-label="Du und Einstellungen">
       <div class="sbhead"><b>Du</b><button class="sbx" type="button" data-sb-close aria-label="Leiste schließen">×</button></div>
+      <div class="sbtabs" id="meTabs" role="tablist" hidden><button type="button" role="tab" data-v="chat" aria-selected="false">💬 Chat<span class="bdg" id="chatBdg" hidden></span></button><button type="button" role="tab" data-v="me" aria-selected="true">🙂 Du</button></div>
+      <div id="meBox">
       <section class="me" aria-label="Du">
     <div class="label">Du · gilt in allen Spielen</div>
     <div class="merow">
@@ -328,12 +353,17 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     <label class="prow" for="pfContrast"><span>Hoher Kontrast</span><input type="checkbox" id="pfContrast" role="switch"></label>
     <label class="prow" for="pfHaptic" id="pfHapticRow" hidden><span>Vibration</span><input type="checkbox" id="pfHaptic" role="switch"></label>
   </section>
+      </div>
+      <section class="chatbox" id="chatBox" aria-label="Chat" hidden>
+        <ol class="hubchat" id="hubChat" aria-live="polite"></ol>
+        <form class="hubchatform" id="hubChatForm" autocomplete="off"><input id="hubChatInput" maxlength="200" placeholder="Nachricht …" aria-label="Chat-Nachricht" enterkeyhint="send"><button class="btn btn-primary" type="submit">Senden</button></form>
+      </section>
     </aside>
   </div>
 </main>
 
 <button class="sbtab sb-left" id="tabParty" type="button" aria-controls="sbParty" aria-expanded="false" hidden><span class="ico" aria-hidden="true">👥</span><span class="lbl">Party</span><span class="bdg" hidden></span></button>
-<button class="sbtab sb-right" id="tabMe" type="button" aria-controls="sbMe" aria-expanded="false" hidden><span class="ico" aria-hidden="true">🙂</span><span class="lbl">Du</span></button>
+<button class="sbtab sb-right" id="tabMe" type="button" aria-controls="sbMe" aria-expanded="false" hidden><span class="ico" aria-hidden="true">🙂</span><span class="lbl">Du</span><span class="bdg" hidden></span></button>
 <div id="sbBack" hidden></div>
 
   <div class="shareback" id="shareSheet" popover="manual" hidden><div class="sharesheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
@@ -363,7 +393,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   const { AVATARS, COLORS } = window.SAAvatars, P = window.SAProfile;
   // the two side panels (sidebar.js): the party on the left, "Du" and the settings on the right
   const sbParty = Sidebars.add($("#sbParty"), { key: "party", tab: $("#tabParty"), home: "auto", game: false });
-  const sbMe = Sidebars.add($("#sbMe"), { key: "me", tab: $("#tabMe"), home: "auto", game: false });
+  const sbMe = Sidebars.add($("#sbMe"), { key: "me", tab: $("#tabMe"), home: "auto", game: false, onChange: () => chatSeenNow() });
   // the table of the profile (any game or this page), else what this browser stored, else the system's light/dark setting
   let table = "night";
   try { table = JSON.parse(localStorage.getItem("spieleabend.table")) || (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "night"); } catch (e) {}
@@ -721,6 +751,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     }
     if (frameKey !== key || force) { if (frameKey !== key) tries = 0; frameKey = key; confirmed = false; clearFail(); frame.src = url; watchLoad(); }
     reportWhere();
+    renderParty();
   }
   // the game page reported: the seat works
   function confirmGame(role) {
@@ -767,6 +798,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (backBtn) { backBtn.remove(); backBtn = null; }
     document.documentElement.style.overflow = "";
     $("#stage").hidden = true; document.body.classList.remove("ingame"); Sidebars.context("home"); window.scrollTo(0, openScroll);
+    roomInfo = null; chatList = []; chatStarted = false; chatSeenId = null; setRight("me"); renderParty();
     try { if (history.state && history.state.g) history.replaceState(null, ""); } catch (e) { /* fine */ }
     reportWhere();
   }
@@ -802,6 +834,68 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     }
   }
   const LOC = { menu: "Menü", lobby: "Lobby", game: "Im Spiel", watch: "Zuschauer", away: "Weg" };
+
+  // ---------- the game room as the game reports it (room-ui.js): the chat lives in the right sidebar, ready marks in the people list ----------
+  let roomInfo = null, chatList = [], chatSeenId = null, chatStarted = false, rightView = "me";
+  const sbWide = () => matchMedia("(min-width:900px)").matches;
+  const postFrame = (o) => { try { if (frame && frame.contentWindow) frame.contentWindow.postMessage(Object.assign({ sa: "hub" }, o), location.origin); } catch (e) { /* the game is gone */ } };
+  const chatAvail = () => !!(frame && roomInfo);
+  const chatVisible = () => chatAvail() && rightView === "chat" && sbMe.isOpen();
+  const unreadChat = () => {
+    const i = chatSeenId == null ? -1 : chatList.findIndex((l) => l.id === chatSeenId);
+    return chatList.slice(i + 1).filter((l) => !l.me).length;
+  };
+  function chatSeenNow() { if (chatVisible() && chatList.length) chatSeenId = chatList[chatList.length - 1].id; paintRight(); }
+  function paintRight() {
+    const avail = chatAvail();
+    $("#meTabs").hidden = !avail;
+    const chat = avail && rightView === "chat";
+    $("#meBox").hidden = chat;
+    $("#chatBox").hidden = !chat;
+    for (const b of $("#meTabs").querySelectorAll("button")) b.setAttribute("aria-selected", String(b.dataset.v === rightView));
+    $("#tabMe .ico").textContent = chat ? "💬" : "🙂";
+    $("#tabMe .lbl").textContent = chat ? "Chat" : "Du";
+    const n = avail && !chatVisible() ? unreadChat() : 0;
+    $("#chatBdg").hidden = !(avail && rightView !== "chat" && n); $("#chatBdg").textContent = n > 9 ? "9+" : String(n);
+    sbMe.badge(n ? (n > 9 ? "9+" : String(n)) : "");
+  }
+  function setRight(v) { rightView = v; paintRight(); if (v === "chat") { renderChatList(); chatSeenNow(); } }
+  function renderChatList() {
+    const box = $("#hubChat");
+    box.innerHTML = chatList.length ? chatList.map((l) => `<li class="${l.me ? "me" : ""}"><span class="cav" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(l.color) ? l.color : "transparent")}" aria-hidden="true">${esc(l.avatar || "")}</span><div class="bub"><b>${esc(l.name || "?")}</b><span>${esc(l.text)}</span></div></li>`).join("") : '<li class="empty">Noch keine Nachrichten.</li>';
+    box.scrollTop = box.scrollHeight;
+  }
+  function onChat(list) {
+    chatList = (Array.isArray(list) ? list : []).slice(-100).filter((l) => l && typeof l.text === "string");
+    if (!chatStarted) { chatStarted = true; if (chatList.length) chatSeenId = chatList[chatList.length - 1].id; } // what was said before we looked does not count as new
+    if (rightView === "chat") renderChatList();
+    chatSeenNow();
+  }
+  function onRoom(room) {
+    const had = !!roomInfo;
+    roomInfo = room && Array.isArray(room.members) ? Object.assign({}, room, { byName: new Map(room.members.filter((m) => !m.bot).map((m) => [String(m.name).toLowerCase(), m])) }) : null;
+    if (roomInfo && !had) setRight("chat"); else if (!roomInfo) { chatList = []; chatStarted = false; chatSeenId = null; setRight("me"); } else paintRight();
+    renderParty();
+  }
+  // somebody in the game room is ready (the room's own "Bereit") as far as the people list is concerned
+  const readyOf = (m) => (roomInfo && roomInfo.byName.has(String(m.name).toLowerCase()) ? !!roomInfo.byName.get(String(m.name).toLowerCase()).ready : !!m.ready);
+  $("#meTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) setRight(b.dataset.v); });
+  $("#hubChatForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const input = $("#hubChatInput"), text = input.value.trim();
+    if (!text) return;
+    postFrame({ cmd: "chat", text }); input.value = "";
+  });
+  addEventListener("message", (e) => {
+    if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || !e.data || e.data.sa !== "game") return;
+    const d = e.data;
+    if (d.ev === "hi") { postFrame({ cmd: "mode", sidebars: sbWide() }); postFrame({ cmd: "sync" }); }
+    else if (d.ev === "chat") onChat(d.list);
+    else if (d.ev === "room") onRoom(d.room);
+    else if (d.ev === "ready" && saved) act({ t: "ready", on: !!d.on }).catch(() => {});
+  });
+  matchMedia("(min-width:900px)").addEventListener("change", () => postFrame({ cmd: "mode", sidebars: sbWide() }));
+
   function renderParty() {
     sbParty.badge(party ? String(party.members.length) : "");
     if (games.length) renderHabits();
@@ -824,8 +918,9 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       if (!live) body = `<span class="pnote">${r.alive === false ? "Der Raum wurde geschlossen." : "Die Runde ist beendet."} ${host ? "Wähle unten ein Spiel für die nächste Runde." : "Der Host startet die nächste Runde."}</span>`;
       else if (r.role === "idle") body = '<span class="pnote">Du bist nicht bereit und spielst in dieser Runde nicht mit.</span><button class="btn btn-primary" type="button" data-p="sit">Mitspielen</button>';
       else if (r.role === "pending") body = '<span class="pnote">Dein Platz im Spiel wird geholt …</span>';
+      else if (r.role === "play" && r.params && frame && frameKey === g.id + ":" + r.room) body = '<span class="pnote">Du bist in diesem Spiel.</span>'
       else if (r.role === "play" && r.params) body = `<button class="btn btn-primary" type="button" data-p="resume">Zurück ins Spiel</button>` + (r.waiting ? '<span class="pnote">Die Runde läuft schon: Du steigst in der nächsten Runde ein.</span>' : "");
-      else if (r.role === "watch" && r.params) body = `<button class="btn btn-primary" type="button" data-p="resume">Zuschauen</button><span class="pnote">${r.why === "full" || r.free === 0 ? `Das Spiel ist voll (${r.max} Plätze), du schaust zu.` : "Du schaust zu."}</span>` + sit;
+      else if (r.role === "watch" && r.params) body = `${frame && frameKey === g.id + ":" + r.room ? "" : '<button class="btn btn-primary" type="button" data-p="resume">Zuschauen</button>'}<span class="pnote">${r.why === "full" || r.free === 0 ? `Das Spiel ist voll (${r.max} Plätze), du schaust zu.` : "Du schaust zu."}</span>` + sit;
       else if (r.role === "out") body = `<span class="pnote">${r.why === "name" ? "Der Name ist im Spiel schon vergeben." : `Das Spiel ist voll (${r.max} Plätze) und hat keine Zuschauer.`}${r.free > 0 ? " Es ist gerade ein Platz frei." : ""}</span>` + sit;
       else body = '<span class="pnote">Dein Platz im Spiel wird geholt …</span>';
       game = `<div class="pgame"><b>${live ? "Läuft gerade" : "Zuletzt gespielt"}: ${esc(g.name)}</b>${body}` +
@@ -834,11 +929,11 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     box.innerHTML = `<h3>Deine Party</h3>
       <div class="pinvite"><div class="pcode" aria-label="Party-Code">${esc(party.code)}</div>
       <button class="btn pshare" type="button" data-p="share">${SHARE_ICON}<span>Teilen</span></button></div>
-      <ul class="pmembers">${party.members.map((m, i) => `<li class="${i === party.you ? "you" : ""}"><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span class="av avc${i === party.host ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(m.color) ? m.color : "transparent")}" title="${i === party.host ? "Host" : ""}">${esc(m.avatar)}</span><span class="nm" title="${esc(m.name)}${i === party.you ? " (du)" : ""}">${esc(m.name)}</span>${m.loc !== "menu" && LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${m.ready ? '<span class="tag ok" title="Bereit">✓</span>' : ""}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
+      <ul class="pmembers">${party.members.map((m, i) => `<li class="${i === party.you ? "you" : ""}"><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span class="av avc${i === party.host ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(m.color) ? m.color : "transparent")}" title="${i === party.host ? "Host" : ""}">${esc(m.avatar)}</span><span class="nm" title="${esc(m.name)}${i === party.you ? " (du)" : ""}">${esc(m.name)}</span>${m.loc !== "menu" && LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${readyOf(m) ? '<span class="tag ok" title="Bereit">✓</span>' : ""}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
       ${!host && party.members[party.host] && !party.members[party.host].online ? '<div class="pgame"><span class="pnote">Der Host ist gerade nicht da.</span><button class="btn" type="button" data-p="takehost">Host übernehmen</button></div>' : ""}
       ${game}
       <p>${comingAlong()} von ${party.members.length} sind dabei (Host und wer „Bereit“ ist). ${host ? "Wähl unten ein Spiel und tippe auf „Spielen“." : "Der Host wählt das Spiel und startet es."}</p>
-      <div class="row"><button class="btn${mine.ready ? "" : " btn-primary"}" type="button" data-p="ready">${mine.ready ? "Nicht bereit" : "Bereit"}</button><button class="btn" type="button" data-p="leave">Party verlassen</button></div>
+      <div class="row">${chatAvail() ? "" : `<button class="btn${mine.ready ? "" : " btn-primary"}" type="button" data-p="ready">${mine.ready ? "Nicht bereit" : "Bereit"}</button>`}<button class="btn" type="button" data-p="leave">Party verlassen</button></div>
       <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;
   }
   function needName() { if (me.name.trim()) return false; say("Trag oben deinen Namen ein."); $("#myName").focus(); return true; }

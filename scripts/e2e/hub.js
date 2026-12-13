@@ -60,7 +60,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   // --- a reload keeps the party; the game can be resumed
   await B.p.reload();
   ok("B reload keeps the party", !!(await until(() => B.p.$(".pcode"), 8000)));
-  ok("B offered the running room", !!(await until(() => B.p.$('[data-p="resume"]').then((x) => x) || frameUrl(B), 10000)));
+  ok("B offered the running room", !!(await until(async () => (await B.p.$('[data-p="resume"]')) || frameUrl(B), 10000)));
 
   // --- a direct game URL (bookmark, old link) works on its own and knows the way back
   const solo = await mk("S");

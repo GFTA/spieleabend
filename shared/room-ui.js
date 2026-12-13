@@ -241,6 +241,7 @@
         if (m.t === "watching") app.toast(wanted === "watch" || !wanted ? "Du schaust zu." : "Dein Platz wird geholt …");
       } else if (m.t === "room") {
         app.on.room(m);
+        tellRoom();
         presence(m); timerWarn(m);
         trackRoom(R() && R().code);
       } else if (m.t === "react") {
@@ -269,6 +270,7 @@
         trackRoom(null);
         if (booting) { booting = null; tellHub({ ev: "fail", why: m.t === "gone" ? "gone" : "left", reason: m.reason || "" }); }
         seenOn = null; clearTimeout(warnT);
+        tellHub({ ev: "room", room: null });
         chat = []; unread = 0; renderChat();
         app.on.left();
         if (m.reason === "kicked") app.toast("Der Host hat dich aus dem Raum entfernt.");
@@ -364,6 +366,7 @@
         : '<li class="empty">Noch keine Nachrichten.</li>';
       for (const id of ["#chatLobbyLog", "#chatLog"]) { const el = $(id); el.innerHTML = html; el.scrollTop = el.scrollHeight; }
       renderBadge();
+      tellHub({ ev: "chat", list: chat.slice(-60).map((l) => ({ id: l.id, name: l.name, avatar: l.avatar || "", color: l.color || "", text: l.text, t: l.t, me: mine(l) })) });
     }
     function renderBadge() {
       const b = $("#chatBadge");
@@ -397,6 +400,27 @@
         send({ t: "chat", text: chatWait.shift() });
         if (chatWait.length) setTimeout(next, 1100);
       })();
+    }
+    // ---------- the hub (start page) shows the chat and the player list in its sidebars when it has them ----------
+    // it says so ("mode"), reads the chat and the room from here and writes into the chat; the panels it replaces are hidden by css (.in-sidebars)
+    function tellRoom() {
+      const r = R();
+      tellHub({ ev: "room", room: r ? { code: r.code, phase: r.view ? "game" : "lobby", you: r.you, host: r.host, members: r.members.map((x) => ({ name: x.name, online: !!x.online, bot: !!x.bot, ready: !!x.ready, lobby: !!x.lobby })) } : null });
+    }
+    if (inFrame) {
+      window.addEventListener("message", (e) => {
+        if (e.source !== window.parent || e.origin !== location.origin) return;
+        const d = e.data;
+        if (!d || d.sa !== "hub") return;
+        if (d.cmd === "mode") document.documentElement.classList.toggle("in-sidebars", !!d.sidebars);
+        else if (d.cmd === "sync") { renderChat(); tellRoom(); }
+        else if (d.cmd === "chat" && typeof d.text === "string") {
+          const text = d.text.trim().slice(0, 200);
+          if (!text) return;
+          if (ws && ws.readyState === 1) sendChat(text); else app.toast("Keine Verbindung, die Nachricht wurde nicht gesendet.");
+        }
+      });
+      tellHub({ ev: "hi" });
     }
     for (const f of document.querySelectorAll("form[data-chat]")) f.addEventListener("submit", (e) => {
       e.preventDefault();
@@ -548,7 +572,7 @@
     $("#readyBtn").addEventListener("click", () => {
       if ($("#readyBtn").dataset.act === "watch") { app.watching(true); app.render(); return; }
       const r = R(), me = r && r.members[r.you];
-      if (me) send({ t: "ready", on: !me.ready });
+      if (me) { send({ t: "ready", on: !me.ready }); tellHub({ ev: "ready", on: !me.ready }); }
     });
     $("#startOnline").addEventListener("click", () => send({ t: "start" }));
     $("#leaveLobby").addEventListener("click", () => send({ t: "leave" }));
