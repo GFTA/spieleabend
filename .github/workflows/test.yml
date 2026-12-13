@@ -44,3 +44,18 @@ jobs:
           node-version: 22
       - name: Every game follows the shared conventions (ARCHITECTURE.md / AGENTS.md)
         run: node scripts/check-games.js
+
+  fuzz:
+    # hostile inputs against every game engine and the room lifecycle (scripts/fuzz-engines.js, scripts/fuzz-rooms.js)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies of the games
+        run: for d in */; do [ -f "$d/package-lock.json" ] && (cd "$d" && npm ci --silent); done; true
+      - name: Every engine survives broken actions
+        run: node scripts/fuzz-engines.js
+      - name: Rooms stay consistent when people come and go
+        run: STEPS=1200 node scripts/fuzz-rooms.js maedn dame schach uno poker hangman

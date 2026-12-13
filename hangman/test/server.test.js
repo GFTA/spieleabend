@@ -242,3 +242,38 @@ test("party-seat: a member who comes late gets a seat, asking again gives the sa
   assert.ok(last.role === "watch" || last.role === "out", "room full: " + last.role);
   assert.strictEqual(rooms.get(made.code).members.length <= 8, true);
 });
+
+test("a party's room cannot be entered by code and name (no stolen seats), names cannot imitate each other", async () => {
+  await new Promise((r) => (server.listening ? r() : server.once("listening", r)));
+  const port = server.address().port;
+  const made = await (await fetch(`http://127.0.0.1:${port}/party-room`, { method: "POST", headers: { "x-party-secret": "test-geheim", "content-type": "application/json" }, body: JSON.stringify({ party: "ROOM", members: [{ id: "a", name: "Anna" }, { id: "b", name: "Ben" }] }) })).json();
+  const c = client(port); await c.open;
+  c.send({ t: "join", code: made.code, name: "Ben" }); // Ben is offline: before, anybody could take his seat this way
+  assert.match((await c.next((m) => m.t === "error")).msg, /Party/);
+  c.send({ t: "join", code: made.code, name: "Zoe" });
+  assert.match((await c.next((m) => m.t === "error")).msg, /Party/, "and no new seat either");
+  c.send({ t: "join", code: made.code, name: "Zoe", watch: true });
+  assert.strictEqual((await c.next((m) => m.t === "watching")).name, "Zoe", "watching stays possible");
+  c.send({ t: "join", code: made.code, name: "Ben​", watch: true });
+  c.ws.close();
+  assert.strictEqual(rooms.get(made.code).members.length, 2);
+  // a name with hidden characters is the same name
+  const d = client(port); await d.open;
+  d.send({ t: "create", name: "An​na‮" });
+  const j = await d.next((m) => m.t === "room");
+  assert.strictEqual(j.members[0].name, "Anna");
+  d.ws.close();
+});
+
+test("in production nobody can open a room by hand over the socket (only the party makes rooms)", async () => {
+  const { spawn } = require("child_process");
+  const port = 30000 + Math.floor(Math.random() * 20000);
+  const child = spawn(process.execPath, ["server.js"], { cwd: path.join(__dirname, ".."), env: { ...process.env, PORT: String(port), NODE_ENV: "production", DATA_DIR: fs.mkdtempSync(path.join(os.tmpdir(), "prod-")), NO_SIGNAL_HANDLERS: "" } });
+  try {
+    await new Promise((res, rej) => { const t = setTimeout(() => rej(new Error("no start")), 8000); child.stdout.on("data", (d) => { if (/läuft auf/.test(String(d))) { clearTimeout(t); res(); } }); child.on("exit", () => rej(new Error("exited"))); });
+    const c = client(port); await c.open;
+    c.send({ t: "create", name: "Eve" });
+    assert.match((await c.next((m) => m.t === "error")).msg, /Party/);
+    c.ws.close();
+  } finally { child.kill(); }
+});
