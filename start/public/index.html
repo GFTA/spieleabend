@@ -62,7 +62,7 @@ h1 span{color:var(--accent)}
 .game{--tint:var(--accent);position:relative;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--bg2);box-shadow:0 12px 28px -20px rgba(0,0,0,.6);transition:transform .18s ease,box-shadow .18s ease}
 /* the frame lies over the whole card (the banner would hide an inset shadow of the card itself) */
 .game::after{content:"";position:absolute;inset:0;z-index:3;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--line);pointer-events:none;transition:box-shadow .18s ease}
-.game .art{position:relative;height:124px;display:grid;place-items:center;background:radial-gradient(120% 150% at 28% 0%,color-mix(in srgb,var(--tint) 46%,var(--surface)),color-mix(in srgb,var(--tint) 12%,var(--bg2)) 80%)}
+.game .art{position:relative;height:124px;display:grid;place-items:center;background:radial-gradient(120% 150% at 28% 0%,color-mix(in srgb,var(--tint) 60%,var(--surface)),color-mix(in srgb,var(--tint) 16%,var(--bg2)) 82%)}
 .game .art img{width:88px;height:88px;display:block;filter:drop-shadow(0 8px 10px rgba(0,0,0,.32));transition:transform .25s ease}
 .game .badges{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 64px)}
 .game .body{display:flex;flex-direction:column;gap:10px;padding:16px 18px 18px;flex:1}
@@ -384,7 +384,9 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     for (const a of document.querySelectorAll(".game a[data-url]")) a.href = gameUrl(a.dataset.url, a.dataset.extra ? { [a.dataset.extra]: 1 } : undefined);
   }
 
-  const TINT = { uno: "#e0393e", schiffe: "#2d6fd6", viergewinnt: "#f2c230", wuerfelpoker: "#f28a1f", kniffel: "#2fa35b", poker: "#8a4fd0", maedn: "#1fb5c9", hangman: "#b98a5a", phase10: "#ec6fb2" };
+  const TINT = { uno: "#e0393e", schiffe: "#2d6fd6", viergewinnt: "#f2c230", wuerfelpoker: "#f28a1f", kniffel: "#2fa35b", poker: "#8a4fd0", maedn: "#1fb5c9", hangman: "#b98a5a", phase10: "#ec6fb2",
+    carcassonne: "#4f9d46", dame: "#d9622b", monopoly: "#17a398", skipbo: "#5865d6", rummikub: "#e4a11b", explodingkittens: "#f25c3b",
+    activity: "#6c8cff", catan: "#d98a2b", schach: "#607d8b", sudoku: "#19a974", machikoro: "#f27d52" };
   let games = [];
   // favourites (starred) first, then the games played last, then the rest in the usual order
   let favs = [], recent = [], favOnly = false, query = "";
