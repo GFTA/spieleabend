@@ -32,8 +32,9 @@
     const lap = arms === 4 ? 40 : arms === 6 ? 6 * per : 30, lane = (s) => (s + lap / per) % arms;
     const goal = [], yard = [];
     for (let s = 0; s < arms; s++) {
-      // on the short 6-arm arms the lanes meet in the middle: the last field sits a hair closer than a full step so that the six do not touch
-      goal.push([0, 1, 2, 3].map((i) => pt(lane(s), Math.max(dt - 1 - i, arms === 6 ? 0.76 : 0), 0)));
+      // on the 6-arm board the goal fields stand a little closer together, so the six lanes do not crowd the middle
+      const gs = arms === 6 ? 0.9 : 1;
+      goal.push([0, 1, 2, 3].map((i) => pt(lane(s), dt - 1 - i * gs, 0)));
     }
 
     // yards sit in the gap between an arm and the next; close to the middle, but clear of all arms and each other

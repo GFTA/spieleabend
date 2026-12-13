@@ -29,7 +29,7 @@ for (const arms of [4, 6, 8]) {
       // the last field of a lap is the tip of an arm; the goal lane starts right behind it
       const tip = g.track[(s * g.per + g.lap - 1) % g.track.length];
       assert.ok(near(dist(tip, g.goal[s][0]), 1), "goal of seat " + s);
-      for (let i = 1; i < 4; i++) assert.ok(Math.abs(dist(g.goal[s][i - 1], g.goal[s][i]) - 1) < 0.05);
+      for (let i = 1; i < 4; i++) assert.ok(Math.abs(dist(g.goal[s][i - 1], g.goal[s][i]) - 1) < 0.11);
     }
   });
 

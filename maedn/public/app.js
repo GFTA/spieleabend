@@ -50,7 +50,7 @@
   let R = null;           // last online room message
   let watching = false; // in the waiting room, but watching the game that runs
   let V = null;           // view currently on screen
-  let hitMark = null;     // [x, y] of the field where my piece was thrown out, until the next move
+  let hitMark = null;     // { cell: [x, y], mine, seat, t } of the field where my piece was thrown out, until the next move
   let lastMoveEv = null, hitMarkRound = 0;
   function ouch() { // short red flash of the screen edge
     const d = document.createElement("div"); d.className = "ouch"; document.body.appendChild(d);
@@ -116,9 +116,10 @@
       if (ev.t === "move") { anim = ev; hitMark = null; lastMoveEv = ev; setTimeout(() => sfx("steps", steps(ev)), 80); }
       if (ev.t === "hit") {
         const me = mode === "online" && ev.victim === v.me;
-        if (me && lastMoveEv) { // only the player who lost the piece: red flash now, the field stays marked until the next move
-          hitMarkRound = v.round; hitMark = cellOf(geoOf(v), v.players[lastMoveEv.o].seat, lastMoveEv.to, lastMoveEv.k);
-          setTimeout(ouch, 300);
+        if (lastMoveEv) { // the field stays marked until the next move: red for the player who lost the piece (plus a flash), a short ring in the victim's colour for everybody else
+          hitMarkRound = v.round;
+          hitMark = { cell: cellOf(geoOf(v), v.players[lastMoveEv.o].seat, lastMoveEv.to, lastMoveEv.k), mine: me, seat: v.players[ev.victim].seat, t: Date.now() };
+          if (me) setTimeout(ouch, 300);
         }
         setTimeout(() => { flash("Rausgeworfen!", me ? `${v.players[ev.pi].name} wirft dich raus` : `${pname2(v, ev.pi)} wirft ${v.players[ev.victim].name} raus`); sfx("hit"); buzz(me ? [60, 40, 120] : 30); }, 250);
       }
@@ -275,7 +276,9 @@
     }
     geo.track.forEach((xy, i) => { h += field(xy, i % geo.per === 0 ? `start c${i / geo.per}${used.has(i / geo.per) ? "" : " off"}` : ""); });
     if (o.extra) h += o.extra;
-    if (o.mark) h += `<span class="hitmark" style="${at(o.mark)}" aria-hidden="true"></span>`;
+    if (o.mark && (o.mark.mine || Date.now() - o.mark.t < 2600)) {
+      h += `<span class="hitmark${o.mark.mine ? "" : " other c" + o.mark.seat}" style="${at(o.mark.cell)}${o.mark.mine ? "" : `;animation-delay:-${Date.now() - o.mark.t}ms`}" aria-hidden="true"></span>`;
+    }
     if (o.dice != null && o.diceSeat != null) {
       const d = `class="d6${o.canRoll ? " go" : ""}" data-f="${o.dice}" style="${at(DICE_AT[o.diceSeat])}"`;
       h += o.canRoll ? `<button type="button" ${d} data-roll aria-label="Würfeln">${DIE}</button>` : `<span ${d}>${DIE}</span>`;
