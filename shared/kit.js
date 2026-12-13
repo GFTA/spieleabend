@@ -467,6 +467,19 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", dialogs); else dialogs();
 
+  // holding Space/Enter must not spam actions (dice, draw, call ...): auto-repeat is dropped and presses are spaced out a little
+  {
+    let lastKey = 0;
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== " " && e.key !== "Enter") return;
+      const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+      if (typing) return;
+      const now = Date.now();
+      if (e.repeat || now - lastKey < 350) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      lastKey = now;
+    }, true);
+  }
+
   // a strip at the top while the device has no network (the games reconnect on their own afterwards)
   function netBar() {
     let bar = null;
