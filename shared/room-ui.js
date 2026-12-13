@@ -160,7 +160,7 @@
     function connect() {
       if (ws && ws.readyState <= 1) return;
       // each socket only ever touches itself: a late close of an old socket must not wipe out the new one
-      const sock = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws");
+      const sock = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + location.pathname.replace(/[^/]*$/, "") + "ws");
       ws = sock;
       sock.onopen = () => {
         if (ws !== sock) { sock.close(); return; }
@@ -823,7 +823,7 @@
         if (shown || dismissed || document.visibilityState !== "visible" || Date.now() - last < 60000) return;
         last = Date.now();
         try {
-          const j = await (await fetch("/info", { cache: "no-store" })).json();
+          const j = await (await fetch("info", { cache: "no-store" })).json();
           if (!j || !j.version || j.version === meta.content) return;
           shown = true;
           document.body.insertAdjacentHTML("beforeend", `<div id="updateBar" role="status"><span>Neue Version verfügbar</span><button type="button" data-reload>Jetzt laden</button><button type="button" class="x" data-close aria-label="Später">✕</button></div>`);
@@ -844,7 +844,7 @@
     async function getJson(path, flag, ms) {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
       try {
-        const r = await fetch(path, { cache: "no-store", signal: ctl.signal });
+        const r = await fetch(path.replace(/^\//, ""), { cache: "no-store", signal: ctl.signal });
         const j = await r.json();
         return j && j[flag] ? j : null;
       } catch (e) { return null; } finally { clearTimeout(t); }
@@ -852,7 +852,7 @@
     function probeSocket(ms) {
       return new Promise((res) => {
         let w;
-        try { w = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws"); } catch (e) { return res(false); }
+        try { w = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + location.pathname.replace(/[^/]*$/, "") + "ws"); } catch (e) { return res(false); }
         const t = setTimeout(() => { w.close(); res(false); }, ms);
         w.onopen = () => { clearTimeout(t); w.close(); res(true); };
         w.onerror = () => { clearTimeout(t); res(false); };
@@ -860,7 +860,7 @@
     }
     async function detectServer(path, flag) {
       if (!/^https?:$/.test(location.protocol)) return null;
-      return (await getJson(path, flag, 6000)) || (await getJson("/info", flag, 4000)) || ((await probeSocket(6000)) ? {} : null);
+      return (await getJson(path, flag, 6000)) || (await getJson("info", flag, 4000)) || ((await probeSocket(6000)) ? {} : null);
     }
     function roomCode() {
       const code = new URLSearchParams(location.search).get("r");

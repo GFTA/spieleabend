@@ -10,6 +10,7 @@ services:
     restart: unless-stopped
     environment:
       PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
     ports:
       - "${EXPLODINGKITTENS_PORT:-8099}:8080"
     volumes:

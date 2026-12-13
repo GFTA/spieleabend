@@ -6,6 +6,7 @@
 
 const http = require("http");
 const zlib = require("zlib");
+const net = require("net");
 const fs = require("fs");
 const path = require("path");
 const { createParties, PartyError } = require("./party.js");
@@ -40,7 +41,10 @@ async function status() {
   return data;
 }
 
-const parties = createParties({ games, secret: process.env.PARTY_SECRET || "" });
+// PARTY_STORE (a file) keeps the parties over a restart; without it they live in memory only
+const parties = createParties({ games, secret: process.env.PARTY_SECRET || "", store: process.env.PARTY_STORE || null });
+// the client address behind the tunnel / proxy, only used for rate limits
+const clientIp = (req) => String(req.headers["cf-connecting-ip"] || String(req.headers["x-forwarded-for"] || "").split(",")[0] || req.socket.remoteAddress || "").trim().slice(0, 64);
 
 // link preview tags: a plain link says what Spieleabend is, a party link names the party
 function embed(req, url) {
@@ -86,7 +90,7 @@ function readJson(req) {
   return new Promise((resolve, reject) => {
     let raw = "";
     req.on("data", (c) => { raw += c; if (raw.length > 4096) { reject(new PartyError("Zu viele Daten.")); req.destroy(); } });
-    req.on("end", () => { try { resolve(JSON.parse(raw || "{}")); } catch (e) { reject(new PartyError("Kein JSON.")); } });
+    req.on("end", () => { try { const o = JSON.parse(raw || "{}"); resolve(o && typeof o === "object" && !Array.isArray(o) ? o : {}); } catch (e) { reject(new PartyError("Kein JSON.")); } });
     req.on("error", reject);
   });
 }
@@ -94,14 +98,14 @@ async function partyRoute(req, res, url) {
   try {
     if (url.pathname === "/party/events" && req.method === "GET") {
       const detach = parties.attach(url.searchParams.get("code"), url.searchParams.get("secret"), res);
-      const beat = setInterval(() => res.write(": ping\n\n"), 20000);
+      const beat = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) { /* closed */ } }, 20000);
       req.on("close", () => { clearInterval(beat); detach(); });
       return;
     }
     if (req.method !== "POST") return json(res, 405, { error: "POST" });
     const b = await readJson(req);
-    if (url.pathname === "/party/create") return json(res, 200, parties.create(b.name, b.avatar, b.color));
-    if (url.pathname === "/party/join") return json(res, 200, parties.join(b.code, b.name, b.avatar, b.color));
+    if (url.pathname === "/party/create") return json(res, 200, parties.create(b.name, b.avatar, b.color, clientIp(req)));
+    if (url.pathname === "/party/join") return json(res, 200, parties.join(b.code, b.name, b.avatar, b.color, clientIp(req)));
     if (url.pathname === "/party/act") return json(res, 200, await parties.act(b.code, b.secret, b));
     return json(res, 404, { error: "Nicht gefunden" });
   } catch (e) {
@@ -110,8 +114,52 @@ async function partyRoute(req, res, url) {
   }
 }
 
+
+// ---------- one address for everything: /g/<game>/... goes to that game's container ----------
+// The browser only ever talks to this server (same origin: one profile, one set of settings, no redirects).
+// The game server keeps running as before; it just sees the path without the /g/<id> prefix.
+const GAME_PATH = /^\/g\/([a-z0-9]{2,24})(\/.*)?$/;
+function gameTarget(id) {
+  const g = games().find((x) => x.id === id);
+  if (!g || !g.status) return null;
+  const u = new URL(g.status);
+  return { host: u.hostname, port: +u.port || 80 };
+}
+const hubHeaders = (req) => Object.assign({}, req.headers, { "x-hub": "1", "x-forwarded-host": req.headers["x-forwarded-host"] || req.headers.host || "" });
+function proxyHttp(req, res, url, m) {
+  const t = gameTarget(m[1]);
+  if (!t) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); return res.end("Dieses Spiel gibt es nicht."); }
+  if (!m[2]) { res.writeHead(301, { location: `/g/${m[1]}/${url.search}` }); return res.end(); }
+  // the game-internal party endpoints are not for the outside world
+  if (/^\/(party-room|party-status)$/.test(m[2])) { res.writeHead(404); return res.end(); }
+  const up = http.request({ host: t.host, port: t.port, method: req.method, path: m[2] + url.search, headers: hubHeaders(req) }, (r) => {
+    res.writeHead(r.statusCode, r.headers);
+    r.pipe(res);
+  });
+  up.setTimeout(30000, () => up.destroy(new Error("timeout")));
+  up.on("error", () => { if (!res.headersSent) { res.writeHead(502, { "content-type": "text/plain; charset=utf-8" }); res.end("Das Spiel ist gerade nicht erreichbar."); } else res.destroy(); });
+  req.on("aborted", () => up.destroy());
+  req.pipe(up);
+}
+function proxyUpgrade(req, socket, head) {
+  const url = new URL(req.url, "http://x"), m = GAME_PATH.exec(url.pathname), t = m && m[2] === "/ws" && gameTarget(m[1]);
+  if (!t) return socket.destroy();
+  const up = net.connect(t.port, t.host, () => {
+    const h = hubHeaders(req);
+    let raw = `${req.method} /ws${url.search} HTTP/1.1\r\n`;
+    for (const [k, v] of Object.entries(h)) raw += `${k}: ${Array.isArray(v) ? v.join(", ") : v}\r\n`;
+    up.write(raw + "\r\n");
+    if (head && head.length) up.write(head);
+    socket.pipe(up); up.pipe(socket);
+  });
+  const end = () => { socket.destroy(); up.destroy(); };
+  up.on("error", end); socket.on("error", end); up.on("close", end); socket.on("close", end);
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
+  const gm = GAME_PATH.exec(url.pathname);
+  if (gm) return proxyHttp(req, res, url, gm);
   if (url.pathname.startsWith("/party/")) return partyRoute(req, res, url);
   if (url.pathname === "/status.json") {
     res.writeHead(200, { "content-type": TYPES[".json"], "cache-control": "no-store" });
@@ -136,5 +184,8 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
+server.on("upgrade", proxyUpgrade);
 server.listen(PORT, HOST, () => console.log(`Spieleabend-Startseite läuft auf Port ${server.address().port}`));
-module.exports = { server };
+// a deploy (docker stop) must not lose the parties: write them out, then leave
+if (require.main === module) for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { try { parties.close(); } catch (e) { /* leaving anyway */ } process.exit(0); });
+module.exports = { server, parties };

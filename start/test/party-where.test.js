@@ -1,0 +1,53 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert");
+const { createParties } = require("../party.js");
+
+function stream() {
+  const s = { chunks: [], writeHead() {}, write(c) { s.chunks.push(c); }, end() {} };
+  s.last = () => JSON.parse([...s.chunks].reverse().find((c) => c.includes("\"members\"")).split("data: ").pop());
+  return s;
+}
+const GAMES = [{ id: "uno", name: "Uno", status: "http://uno:8080/info" }];
+function setup() {
+  const room = { status: null };
+  const fetchImpl = async (url, o) => {
+    if (url.endsWith("/party-room")) { const b = JSON.parse(o.body); return { ok: true, json: async () => ({ code: "ABCD", max: 6, seats: b.members.map((m) => ({ name: m.name, secret: "s-" + m.name })), watch: [], out: [] }) }; }
+    if (url.endsWith("/party-status")) { if (room.down) throw new Error("down"); return { ok: true, json: async () => room.status }; }
+    throw new Error("unexpected " + url);
+  };
+  return { room, parties: createParties({ games: () => GAMES, secret: "x", fetchImpl }) };
+}
+
+test("where everybody is: menu, lobby, in the game, watching, away", async () => {
+  const { parties, room } = setup();
+  const a = parties.create("Anna", "🦊"), code = a.view.code;
+  const b = parties.join(code, "Ben", "🐼"), c = parties.join(code, "Cem", "🐸"), d = parties.join(code, "Dora", "🐙");
+  const sa = stream(), sb = stream(), sc = stream(); parties.attach(code, a.secret, sa); parties.attach(code, b.secret, sb); parties.attach(code, c.secret, sc);
+  const locs = () => Object.fromEntries(sa.last().members.map((m) => [m.name, m.loc]));
+  assert.deepStrictEqual(locs(), { Anna: "menu", Ben: "menu", Cem: "menu", Dora: "away" }, "no game yet: menu or away");
+  await parties.act(code, a.secret, { t: "launch", game: "uno" });
+  await parties.act(code, a.secret, { t: "where", where: "game" });
+  assert.strictEqual(locs().Anna, "game", "frame open, game has not reported yet: in game");
+  room.status = { exists: true, started: false, members: [{ name: "Anna", online: true, state: "lobby" }, { name: "Ben", online: true, state: "game" }, { name: "Cem", online: false, state: "lobby" }], watchers: ["Dora"] };
+  await parties.refresh();
+  assert.deepStrictEqual(locs(), { Anna: "lobby", Ben: "game", Cem: "menu", Dora: "watch" }, "game server says where they are; Cem is only on the menu");
+  room.status = { exists: false };
+  await parties.refresh();
+  assert.strictEqual(locs().Ben, "menu", "room gone: back to the menu");
+  assert.strictEqual(locs().Anna, "game", "but Anna's frame is still open");
+  room.down = true; room.status = { exists: true, members: [], watchers: [] };
+  await parties.refresh(); // game server unreachable: nothing breaks
+  await parties.act(code, a.secret, { t: "where", where: "menu" });
+  assert.strictEqual(locs().Anna, "menu");
+});
+
+test("a member in the game room whose start page is closed is not 'away'", async () => {
+  const { parties, room } = setup();
+  const a = parties.create("Anna", "🦊"), code = a.view.code;
+  const b = parties.join(code, "Ben", "🐼"), sa = stream(); parties.attach(code, a.secret, sa);
+  await parties.act(code, a.secret, { t: "launch", game: "uno" });
+  room.status = { exists: true, members: [{ name: "Ben", online: true, state: "game" }], watchers: [] };
+  await parties.refresh();
+  assert.strictEqual(sa.last().members[1].loc, "game");
+});
