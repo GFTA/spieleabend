@@ -99,7 +99,18 @@ module.exports = function roomServer(g) {
       if (!rooms.has(c)) return c;
     }
   }
-  const cleanName = (n) => String(n || "").replace(/\s+/g, " ").trim().slice(0, 18);
+  // the same cleaning as the party server (invisible and control characters out, emoji not cut in half): a name cannot imitate another one
+  const NAME_JUNK = new RegExp("[" + [[0, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x61c, 0x61c], [0x180e, 0x180e], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x206f], [0xfeff, 0xfeff], [0xfff9, 0xfffb]].map(([a, b]) => String.fromCharCode(a) + "-" + String.fromCharCode(b)).join("") + "]", "g");
+  const cleanName = (n) => {
+    let t = typeof n === "string" || typeof n === "number" ? String(n) : "";
+    try { t = t.normalize("NFC"); } catch (e) { /* keep as is */ }
+    t = t.replace(NAME_JUNK, "").replace(/\s+/g, " ").trim().slice(0, 18);
+    if (/[\ud800-\udbff]$/.test(t)) t = t.slice(0, -1);
+    return t.trim();
+  };
+  // Rooms are made by the party (hub). Opening one by hand over the socket (create / join by code) is for tests and local development:
+  // in production it is off, so nobody can fill the server with rooms or take a seat by guessing a code and a name.
+  const OPEN_ROOMS = process.env.OPEN_ROOMS ? process.env.OPEN_ROOMS !== "0" : process.env.NODE_ENV !== "production";
 
   function online(code) {
     const on = new Set();
@@ -263,7 +274,12 @@ module.exports = function roomServer(g) {
   function broadcast(room, events) {
     const on = online(room.code);
     // the host went away: the next person who is still here takes over (games with hostHandover)
-    if (g.hostHandover && !on.has(room.host)) { const h = room.members.findIndex((m, i) => !m.bot && on.has(i)); if (h >= 0) room.host = h; }
+    // a computer standing in for the host cannot start, kick or close anything: a person who is here takes over (else the room would be stuck)
+    if (room.members[room.host] && room.members[room.host].bot) {
+      const h = room.members.findIndex((m, i) => !m.bot && on.has(i));
+      if (h >= 0) room.host = h;
+    }
+        if (g.hostHandover && !on.has(room.host)) { const h = room.members.findIndex((m, i) => !m.bot && on.has(i)); if (h >= 0) room.host = h; }
     schedule(room);
     const clock = turnTimers.get(room.code);
     const members = room.members.map((m, i) => ({
@@ -328,6 +344,9 @@ module.exports = function roomServer(g) {
 
   // take a seat out of the waiting room and shift everyone behind it
   function removeMember(room, pid) {
+    // While a game exists, member i is seat i. Somebody who went back to the waiting room after the game still holds a seat of the
+    // finished game: taking him out would slide everybody behind him onto the wrong seat, so the finished table is closed first.
+    if (room.state && pid < room.state.players.length) toLobby(room);
     room.members.splice(pid, 1);
     for (const s of sockets.get(room.code) || []) if (s.pid > pid) s.pid--;
     if (room.host > pid) room.host--;
@@ -404,6 +423,7 @@ module.exports = function roomServer(g) {
     switch (msg.t) {
       case "ping": return send(ws, { t: "pong" }); // clients check that a socket that looks open is still alive
       case "create": {
+        if (!OPEN_ROOMS) return err("Räume entstehen über die Spieleabend-Party.");
         const name = cleanName(msg.name);
         if (!name) return err("Bitte gib deinen Namen ein.");
         if (rooms.size >= MAX_ROOMS) return err("Der Server ist voll. Versuch es später nochmal.");
@@ -420,6 +440,8 @@ module.exports = function roomServer(g) {
         const name = cleanName(msg.name);
         if (!r) return err("Diesen Raum gibt es nicht. Prüf den Code.");
         if (!name) return err("Bitte gib deinen Namen ein.");
+        // a party's room is entered through the party (its seats and secrets); by code and name one can only watch
+        if (!msg.watch && (r.party || !OPEN_ROOMS)) return err("Dieser Raum gehört zu einer Party. Tritt über die Party bei.");
         if (banned(r, name)) return err("Der Host hat dich aus diesem Raum entfernt. Versuch es in ein paar Minuten noch einmal.");
         const same = r.members.findIndex((m) => m.name.toLowerCase() === name.toLowerCase());
         if (same >= 0) {
@@ -487,7 +509,7 @@ module.exports = function roomServer(g) {
         else removeMember(room, pid);
         send(ws, { t: "left" });
         detach(ws);
-        if (!room.members.some((m) => !m.bot)) { rooms.delete(room.code); clearTimers(room.code); }
+        if (!room.members.some((m) => !m.bot)) closeRoom(room.code, "closed"); // the last person went: whoever still watches is told, nothing stays attached to a dead room
         else if (!room.leaveVote || !maybeResolveLeaveVote(room)) broadcast(room);
         saveRooms();
         return;
@@ -848,8 +870,12 @@ module.exports = function roomServer(g) {
         try { handle(ws, msg); } catch (e) { console.error(e); send(ws, { t: "error", msg: "Serverfehler." }); }
       }
     });
+    // a broken or oversized frame makes the library emit "error" (and close the socket): without a listener that would take the whole
+    // server down, with every room on it
+    ws.on("error", () => { try { ws.terminate(); } catch (e) { /* gone */ } });
     ws.on("close", () => detach(ws));
   });
+  wss.on("error", (e) => console.error(`${g.id}: WebSocket-Server:`, e.message));
 
   // keep connections alive through phones' sleep and home routers; drop dead ones;
   // close rooms nobody has done anything in for IDLE_TTL

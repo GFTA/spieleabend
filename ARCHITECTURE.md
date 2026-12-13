@@ -67,6 +67,19 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   Weiterleitung einer alten Subdomain, Party anlegen/beitreten/bereit/starten, Plätze, WebSocket ins Spiel, Nachzügler) und gibt eine
   JSON-Zeile aus, Exit 1 bei einem Fehler (mit dem Schritt). `scripts/canary-run` ist die Cron-Hülle: meldet nur beim Wechsel ok ↔ kaputt
   per ntfy (`NTFY_URL`), sonst nur Log. Beispiel: `*/10 * * * * NTFY_URL=http://127.0.0.1:8200/<thema> ~/apps/spieleabend/scripts/canary-run`.
+- **Robustheit gegen kaputte Eingaben und wildes Kommen und Gehen:** `scripts/fuzz-engines.js` wirft für jede Engine (über den echten
+  Server des Spiels) tausende kaputte Aktionen (falsche Typen, `__proto__`, riesige Zahlen, unbekannte Aktionen, falsche Spieler) und
+  Müll-Nachrichten auf den Socket: `act`/`view`/`tick` dürfen nie werfen, eine abgelehnte Aktion darf nichts Bestehendes ändern, der
+  Zustand bleibt speicherbar und für jeden Platz darstellbar, der Computer kann weiterspielen, der Server antwortet weiter.
+  `scripts/fuzz-rooms.js` lässt mehrere Verbindungen zufällig erstellen, beitreten, wiederverbinden, gehen, kicken, aufgeben, zurück
+  in den Warteraum, abbrechen und prüft nach jedem Schritt die Raum-Invarianten (Namen eindeutig, Host ist ein Mensch, Mitglied i = Platz i
+  solange ein Spiel existiert, keine Verbindung an einem toten Raum). Beide laufen in der CI (`fuzz`); `SEED=…` und `FUZZ_ITER=…`/`STEPS=…`.
+  Gefunden und behoben damit: eine WebSocket-Nachricht über 8 KB brachte den ganzen Spiel-Server zum Absturz (kein `error`-Handler);
+  wer nach dem Spielende zurück in den Warteraum ging und dann ging, verschob die Plätze der anderen; ein Computer als Stellvertreter des
+  Hosts blieb Host (Raum ohne Starter); Zuschauer hingen an einem Raum, dessen letzte Person gegangen war.
+- **Beitritt:** Räume entstehen über die Party. `create` und `join` per Code und Name sind in Produktion aus (`OPEN_ROOMS`, Standard an nur
+  ohne `NODE_ENV=production`); in einem Party-Raum geht Beitreten ohnehin nur über die Plätze der Party (nur Zuschauen per Code ist offen).
+  Namen werden im Spiel-Server genauso bereinigt wie in der Party (unsichtbare Zeichen raus), ein Name kann also keinen anderen nachahmen.
 - Offen/bewusst nicht gemacht: alle Spielserver in einen Prozess zusammenlegen (großer Umbau, kein akuter Nutzen); die Tunnel-Einträge
   und DNS-Records der alten Subdomains bleiben vorerst, solange alte Links in Umlauf sind (sie leiten nur noch um).
 
