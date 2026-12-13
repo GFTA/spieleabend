@@ -17,9 +17,9 @@ window.Sidebars = (function () {
   const overlay = () => wide.matches && !pin.matches;
 
   function add(el, opts) {
-    const o = Object.assign({ key: el.id, tab: null, home: "auto", game: false }, opts);
+    const o = Object.assign({ key: el.id, tab: null, home: "auto", game: false, onChange: null }, opts);
     const sb = {
-      el, key: o.key, tab: o.tab,
+      el, key: o.key, tab: o.tab, shown: null, onChange: o.onChange,
       isOpen() {
         if (!wide.matches) return true; // phones: always part of the page
         const saved = read(o.key);
@@ -54,6 +54,7 @@ window.Sidebars = (function () {
     for (const sb of all) {
       const open = sb.isOpen();
       sb.el.classList.toggle("is-open", open);
+      if (sb.shown !== open) { const first = sb.shown === null; sb.shown = open; if (!first && sb.onChange) sb.onChange(open); }
       // a closed panel that slides over the page must not take focus
       sb.el.inert = wide.matches && !open;
       sb.el.setAttribute("aria-hidden", wide.matches && !open ? "true" : "false");

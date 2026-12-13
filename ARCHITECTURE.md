@@ -98,6 +98,13 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   Bewegung, Kontrast, Vibration). Weil jedes Spiel im Frame der Startseite läuft (`#stage` in der Mitte), haben **alle Spiele und Lobbys**
   die Leisten, ohne dass ein Spiel etwas tun muss; die Frame-Breite folgt dem Öffnen und Schließen. Die Spielekacheln richten ihre Spalten
   nach der Breite der Mitte (`@container centre`), nicht nach dem Fenster. Test: `scripts/e2e/run sidebars.js`.
+- **Lobby im Hub (Brücke Spiel ↔ Startseite):** Läuft ein Spiel im Frame der Startseite, sprechen beide per `postMessage` (`shared/room-ui.js` ↔
+  `start/public/index.html`). Das Spiel meldet `hi`, `room` (Phase Warteraum/Spiel, Mitglieder mit Bereit), `chat` (die letzten Zeilen) und `ready`;
+  die Startseite antwortet mit `mode` (Seitenleisten ja/nein), `sync` und `chat` (Text senden). Mit Seitenleisten (`.in-sidebars` auf `<html>`)
+  entfallen in der Lobby die Spielerliste, der Party-Code-Kasten und das eigene Chatfeld (sie stecken links in der Party-Leiste und rechts im
+  Chat, der dort neben „Du“ als Reiter erscheint, mit Zähler am Randreiter); die Lobby ist eine mittige Spalte mit den Einstellungen, den
+  Computer-Gegnern und „Zurück zur Party“. „Bereit“ der Lobby wirkt auch auf den Haken in der Party-Liste, und die Party-Leiste bietet
+  kein „Zurück ins Spiel“ an, solange man in diesem Spiel ist. Auf dem Handy bleibt alles im Spiel selbst.
 - Offen/bewusst nicht gemacht: alle Spielserver in einen Prozess zusammenlegen (großer Umbau, kein akuter Nutzen); die Tunnel-Einträge
   und DNS-Records der alten Subdomains bleiben vorerst, solange alte Links in Umlauf sind (sie leiten nur noch um).
 
