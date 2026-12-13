@@ -19,7 +19,7 @@
   const CLOCK_MS = 20000, GRACE = 600;
   const OUT = -2; // piece: -1 in the yard, 0..track-1 steps from its start, track..track+3 goal, -2 gave up (the track has 10 fields per arm: 40, 60 or 80)
   const trk = (S) => S.track || 40; // steps from the start field to the goal lane
-  const lapFor = (arms) => (arms === 4 ? 40 : 30); // the big boards are cut short, the goal lane sits on the arm 3 (or 4) arms ahead
+  const lapFor = (arms) => (arms === 4 ? 40 : arms === 6 ? 60 : 30); // 4 and 6 arms: one whole round; the 8-arm board is cut short, its goal lane sits on the arm 3 arms ahead
   const ring = (S) => (S.arms || 4) * 10; // fields on the track
 
   // House rules. Shared with the UI, which renders one switch per entry.
