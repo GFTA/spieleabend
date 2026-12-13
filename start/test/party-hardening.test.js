@@ -18,6 +18,7 @@ function setup(opts = {}) {
   const clock = { t: 1000000 }, calls = [];
   const fetchImpl = async (url, o) => {
     const body = JSON.parse(o.body); calls.push({ url, body });
+    if (/\/party-seat$/.test(url)) return opts.seat ? opts.seat(body) : { ok: true, json: async () => ({ exists: true, role: "play", secret: "s-" + body.name }) };
     if (opts.reply) return opts.reply(body);
     return { ok: true, json: async () => ({ code: "ABCD", max: 6, seats: body.members.map((m) => ({ name: m.name, secret: "s-" + m.name })), watch: [], out: [] }) };
   };
@@ -81,7 +82,6 @@ test("takeover keeps the seat in a running game", async () => {
   d(); clock.t += 30 * 1000;
   const b2 = parties.join(code, "Ben", "🐼");
   assert.deepStrictEqual(b2.view.game.params, { pr: "ABCD", ps: "s-Ben" });
-  assert.strictEqual(b2.view.game.late, false);
 });
 
 test("a host who is offline for a while can be replaced; takehost only works when the host is really gone", async () => {
@@ -217,20 +217,19 @@ test("launch twice at once is refused, and the flag is released afterwards", asy
   release(); await second;
 });
 
-test("latecomers: offered a watch link, flagged late so the page does not drag them in; later, nothing; a new round seats them", async () => {
-  const { parties, clock } = setup();
+test("latecomers get a place from the game server, not a watching link; a day-old game is forgotten", async () => {
+  const { parties, clock, calls } = setup();
   const a = parties.create("Anna", "🦊"), code = a.view.code;
   const sa = stream(); parties.attach(code, a.secret, sa);
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   const c = parties.join(code, "Cem", "🐸");
-  assert.strictEqual(c.view.game.role, "watch");
-  assert.strictEqual(c.view.game.late, true);
-  assert.deepStrictEqual(c.view.game.params, { pr: "ABCD", pw: "Cem" });
-  assert.strictEqual(sa.last().game.late, false);
-  clock.t += 61 * MIN;
+  assert.strictEqual(c.view.game.role, "pending", "no guessing: the place is being fetched");
+  await new Promise((r) => setImmediate(r));
   const sc = stream(); parties.attach(code, c.secret, sc);
-  assert.strictEqual(sc.last().game.params, null, "after an hour the room is not offered any more");
-  clock.t += 12 * 60 * MIN; parties.sweep();
+  assert.strictEqual(sc.last().game.role, "play");
+  assert.deepStrictEqual(sc.last().game.params, { pr: "ABCD", ps: "s-Cem" });
+  assert.ok(calls.some((x) => /party-seat$/.test(x.url) && x.body.name === "Cem"));
+  clock.t += 12 * 60 * MIN + 1; parties.sweep();
   assert.strictEqual(parties.peek(code).game, null, "a day-old game is forgotten");
   await parties.act(code, a.secret, { t: "launch", game: "kniffel" });
 });

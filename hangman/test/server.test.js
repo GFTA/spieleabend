@@ -212,3 +212,33 @@ test("saveNow writes the rooms to disk at once", async () => {
   assert.ok(saved.some((r) => r.code === j.code));
   c.ws.close();
 });
+
+test("party-seat: a member who comes late gets a seat, asking again gives the same seat, a full room says watch, secrets are checked", async () => {
+  await new Promise((r) => (server.listening ? r() : server.once("listening", r)));
+  const port = server.address().port, seat = `http://127.0.0.1:${port}/party-seat`, room = `http://127.0.0.1:${port}/party-room`;
+  const post = (url, secret, body) => fetch(url, { method: "POST", headers: { "x-party-secret": secret, "content-type": "application/json" }, body: JSON.stringify(body) });
+  assert.strictEqual((await fetch(seat)).status, 405);
+  assert.strictEqual((await post(seat, "falsch", { code: "AAAA", name: "X" })).status, 403);
+  const made = await (await post(room, "test-geheim", { party: "SEAT", members: [{ id: "i1", name: "Anna" }, { id: "i2", name: "Ben" }] })).json();
+  assert.deepStrictEqual(made.seats.map((s) => s.id), ["i1", "i2"], "the ids come back");
+  assert.strictEqual((await (await post(seat, "test-geheim", { code: "ZZZZ", name: "Cem" })).json()).exists, false);
+
+  const late = await (await post(seat, "test-geheim", { code: made.code, id: "i3", name: "Cem", avatar: "🐸" })).json();
+  assert.strictEqual(late.role, "play"); assert.ok(late.secret); assert.strictEqual(late.started, false);
+  const again = await (await post(seat, "test-geheim", { code: made.code, name: "cem" })).json();
+  assert.strictEqual(again.secret, late.secret, "same person (any spelling of the case), same seat");
+  const anna = await (await post(seat, "test-geheim", { code: made.code, name: "Anna" })).json();
+  assert.strictEqual(anna.secret, made.seats[0].secret, "an existing member gets his own seat, no second one");
+
+  const c = client(port); await c.open;
+  c.send({ t: "resume", code: made.code, secret: late.secret });
+  const r = await c.next((m) => m.t === "room");
+  assert.strictEqual(r.members.length, 3); assert.strictEqual(r.members[r.you].name, "Cem");
+  c.ws.close();
+
+  // fill the room, the next one only watches (hangman has watchers) and takes no seat
+  let last;
+  for (let i = 0; i < 12; i++) last = await (await post(seat, "test-geheim", { code: made.code, name: "N" + i })).json();
+  assert.ok(last.role === "watch" || last.role === "out", "room full: " + last.role);
+  assert.strictEqual(rooms.get(made.code).members.length <= 8, true);
+});

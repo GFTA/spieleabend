@@ -466,7 +466,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   let lastStatus = null;
   // a game server with no open room at all cannot hold our room any more (rooms close after a few idle minutes)
   // a room made in the last minutes is alive whatever the (slightly old) room count says
-  const isLive = (pg) => (pg.age != null && pg.age < 10 * 60 * 1000) || openRooms(pg.id);
+  const isLive = (pg) => pg.alive !== false && ((pg.age != null && pg.age < 10 * 60 * 1000) || openRooms(pg.id));
   const openRooms = (id) => { const s = (lastStatus || []).find((x) => x.id === id); return !s || !s.online || s.rooms > 0; };
   $("#q").addEventListener("input", (e) => { query = e.target.value; render(); });
   $("#tagRow").addEventListener("click", (e) => { const b = e.target.closest("[data-tag]"); if (!b) return; tag = tag === b.dataset.tag ? "" : b.dataset.tag; for (const c of $("#tagRow").children) c.setAttribute("aria-pressed", String(c.dataset.tag === tag)); render(); });
@@ -589,27 +589,35 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   });
   addEventListener("online", wake);
   addEventListener("pageshow", (e) => { if (e.persisted) { unloading = false; wake(); } });
-  // the host started a game: everybody follows into it, once per room
+  // the host started a game: everybody follows into it, once per room (a member who closed the game on purpose is not dragged back;
+  // a page that was reloaded while the game was open goes straight back into it)
+  const FK = "spieleabend.frame"; // sessionStorage: the game frame this tab had open
+  const framed = () => { try { return sessionStorage.getItem(FK); } catch (e) { return null; } };
   function maybeGo() {
     const g = party && party.game;
-    if (!g || !g.params || g.late || read(WK) === g.id + ":" + g.room) return; // a latecomer is only offered the room, never dragged in
+    if (!g || !g.params || g.alive === false) return;
+    const key = g.id + ":" + g.room;
+    if (read(WK) === key && framed() !== key) return;
     const def = games.find((x) => x.id === g.id);
     if (!def || !isLive(g)) return;
-    write(WK, g.id + ":" + g.room);
-    openGame(gameUrl(def.url, g.params), g.id + ":" + g.room);
+    openGame(gameUrl(def.url, g.params), key);
   }
   // the game runs in a full-screen frame on top of this page, so this page stays connected to the party:
   // when the host picks another game (or a new round), everybody is moved along automatically
-  let frame = null, frameKey = null, frameTimer = null, failBox = null, backBtn = null;
+  let frame = null, frameKey = null, frameTimer = null, failBox = null, backBtn = null, tries = 0, confirmed = false;
+  const WHY = {
+    gone: "Der Raum existiert nicht mehr.", watching: "Dein Platz im Spiel konnte nicht belegt werden.", timeout: "Das Spiel hat nicht geantwortet.",
+    left: "Du wurdest aus dem Raum entfernt.", error: "Das Spiel hat den Beitritt abgelehnt.", full: "Das Spiel ist voll."
+  };
   function clearFail() { clearTimeout(frameTimer); frameTimer = null; if (failBox) { failBox.remove(); failBox = null; } }
-  function watchLoad(url) { clearFail(); frameTimer = setTimeout(() => showFail(url), 12000); }
+  // the game tells us it took the seat ("in"); without that message in time something went wrong and we try again
+  function watchLoad() { clearTimeout(frameTimer); frameTimer = setTimeout(() => recover("timeout"), 15000); }
   function openGame(url, key, force) {
     if (!frame) {
       frame = document.createElement("iframe");
       frame.id = "gameFrame";
       frame.setAttribute("allow", "fullscreen; web-share; clipboard-write; clipboard-read; autoplay; vibrate; screen-wake-lock");
       frame.setAttribute("allowfullscreen", "");
-      frame.addEventListener("load", clearFail);
       document.body.appendChild(frame);
       // always a way out: a small button, the phone's back button, and an error box when the game does not load
       backBtn = document.createElement("button");
@@ -619,21 +627,50 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       document.documentElement.style.overflow = "hidden";
       try { history.pushState({ g: 1 }, ""); } catch (e) { /* no history: the button still works */ }
     }
-    if (frameKey !== key || force) { frameKey = key; frame.src = url; watchLoad(url); }
+    if (frameKey !== key || force) { if (frameKey !== key) tries = 0; frameKey = key; confirmed = false; clearFail(); frame.src = url; watchLoad(); }
     reportWhere();
   }
-  function showFail(url) {
+  // the game page reported: the seat works
+  function confirmGame(role) {
+    clearFail(); confirmed = true; tries = 0;
+    if (frameKey) { write(WK, frameKey); try { sessionStorage.setItem(FK, frameKey); } catch (e) { /* private mode */ } }
+    reportWhere();
+  }
+  // the seat did not work: ask the party server for a fresh place and load the game again (3 times), then say what is wrong
+  let recovering = false;
+  async function recover(why) {
+    if (recovering) return;
+    recovering = true;
+    try { await recoverNow(why); } finally { recovering = false; }
+  }
+  async function recoverNow(why) {
+    if (!frame || confirmed || !party || !party.game) return;
+    clearTimeout(frameTimer); frameTimer = null;
+    const key = frameKey;
+    if (tries >= 3) return showFail(WHY[why] || "Das Spiel lädt nicht.");
+    tries++;
+    try { await act({ t: "reseat", play: party.game.role === "play" || party.game.role === "pending" }); } catch (e) { if (e.status === 404) return; }
+    await new Promise((r) => setTimeout(r, tries === 1 ? 300 : tries * 1500));
+    if (!frame || frameKey !== key || confirmed) return;
+    const g = party && party.game, def = g && games.find((x) => x.id === g.id);
+    if (!g || g.alive === false || !g.params || !def) return showFail(WHY.gone);
+    openGame(gameUrl(def.url, g.params), key, true);
+  }
+  function showFail(text) {
     if (!frame || failBox) return;
-    failBox = document.createElement("div"); failBox.id = "gameFail";
-    failBox.innerHTML = '<p>Das Spiel lädt nicht.</p><div class="row"><button class="btn btn-primary" type="button" data-f="retry">Nochmal versuchen</button><button class="btn" type="button" data-f="back">Zur Party</button></div>';
+    clearTimeout(frameTimer); frameTimer = null;
+    failBox = document.createElement("div"); failBox.id = "gameFail"; failBox.setAttribute("role", "alert");
+    failBox.innerHTML = `<p>${esc(text || "Das Spiel lädt nicht.")}</p><div class="row"><button class="btn btn-primary" type="button" data-f="retry">Nochmal versuchen</button><button class="btn" type="button" data-f="back">Zur Party</button></div>`;
     failBox.addEventListener("click", (e) => {
       const b = e.target.closest("[data-f]"); if (!b) return;
-      if (b.dataset.f === "back") leaveGame(); else { frame.src = url; watchLoad(url); }
+      if (b.dataset.f === "back") leaveGame(); else { const k = frameKey; clearFail(); tries = 0; recover("timeout").then(() => { if (!failBox && frame && frameKey === k) watchLoad(); }); }
     });
     document.body.appendChild(failBox);
   }
   function closeGame() {
     clearFail();
+    if (frameKey) write(WK, frameKey); // left on purpose: not dragged back in by the next update
+    try { sessionStorage.removeItem(FK); } catch (e) { /* fine */ }
     if (frame) { frame.remove(); frame = null; frameKey = null; }
     if (backBtn) { backBtn.remove(); backBtn = null; }
     document.documentElement.style.overflow = "";
@@ -646,7 +683,12 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   const leaveGame = closeGame;
   // the phone's back button: once the frame has no history left, the marker entry goes and the frame closes with it
   addEventListener("popstate", () => { if (frame && !(history.state && history.state.g)) closeGame(); });
-  addEventListener("message", (e) => { if (frame && e.source === frame.contentWindow && e.origin === location.origin && (e.data === "spieleabend:party" || (e.data && e.data.sa === "home"))) leaveGame(); });
+  addEventListener("message", (e) => {
+    if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;
+    const d = e.data;
+    if (d === "spieleabend:party" || (d && d.sa === "home")) return leaveGame();
+    if (d && d.sa === "game") { if (d.ev === "in") confirmGame(d.role); else if (d.ev === "fail") recover(String(d.why || "error")); }
+  });
   const overHint = (g) => {
     const n = party ? party.members.length : 0;
     if (!g.max || n <= g.max || g.hint === false) return "";
@@ -681,13 +723,17 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     let game = "";
     if (g) {
       const r = party.game;
-      const live = isLive(r);
-      game = `<div class="pgame"><b>${live ? "Läuft gerade" : "Zuletzt gespielt"}: ${esc(g.name)}</b>` +
-        (!live ? `<span class="pnote">Die Runde ist beendet. ${host ? "Wähle unten ein Spiel für die nächste Runde." : "Der Host startet die nächste Runde."}</span>`
-          : r.params ? `<button class="btn btn-primary" type="button" data-p="resume">${r.role === "watch" ? "Zuschauen" : "Zurück ins Spiel"}</button>`
-          : r.role === "out" ? `<span class="pnote">Für dich war kein Platz frei, und ${esc(g.name)} hat keine Zuschauer.</span>`
-          : `<span class="pnote">Du bist erst nach dem Start dazugekommen.</span>`) +
-        (r.watching || r.out ? `<span class="pnote">${r.playing} spielen${r.watching ? `, ${r.watching} schauen zu` : ""}${r.out ? `, ${r.out} ohne Platz` : ""}.</span>` : "") + `</div>`;
+      const live = isLive(r) && r.alive !== false;
+      const sit = r.free > 0 ? '<button class="btn" type="button" data-p="sit">Mitspielen</button>' : "";
+      let body;
+      if (!live) body = `<span class="pnote">${r.alive === false ? "Der Raum wurde geschlossen." : "Die Runde ist beendet."} ${host ? "Wähle unten ein Spiel für die nächste Runde." : "Der Host startet die nächste Runde."}</span>`;
+      else if (r.role === "pending") body = '<span class="pnote">Dein Platz im Spiel wird geholt …</span>';
+      else if (r.role === "play" && r.params) body = `<button class="btn btn-primary" type="button" data-p="resume">Zurück ins Spiel</button>` + (r.waiting ? '<span class="pnote">Die Runde läuft schon: Du steigst in der nächsten Runde ein.</span>' : "");
+      else if (r.role === "watch" && r.params) body = `<button class="btn btn-primary" type="button" data-p="resume">Zuschauen</button><span class="pnote">${r.why === "full" || r.free === 0 ? `Das Spiel ist voll (${r.max} Plätze), du schaust zu.` : "Du schaust zu."}</span>` + sit;
+      else if (r.role === "out") body = `<span class="pnote">${r.why === "name" ? "Der Name ist im Spiel schon vergeben." : `Das Spiel ist voll (${r.max} Plätze) und hat keine Zuschauer.`}${r.free > 0 ? " Es ist gerade ein Platz frei." : ""}</span>` + sit;
+      else body = '<span class="pnote">Dein Platz im Spiel wird geholt …</span>';
+      game = `<div class="pgame"><b>${live ? "Läuft gerade" : "Zuletzt gespielt"}: ${esc(g.name)}</b>${body}` +
+        (live && (r.watching || r.out) ? `<span class="pnote">${r.playing} spielen${r.watching ? `, ${r.watching} schauen zu` : ""}${r.out ? `, ${r.out} ohne Platz` : ""}.</span>` : "") + `</div>`;
     }
     box.innerHTML = `<h3>Deine Party</h3>
       <div class="pinvite"><div class="pcode" aria-label="Party-Code">${esc(party.code)}</div>
@@ -721,6 +767,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
         case "share": openShare(); break;
         case "resume": { const pg = party.game, def = pg && games.find((x) => x.id === pg.id); if (pg && pg.params && def) openGame(gameUrl(def.url, pg.params), pg.id + ":" + pg.room, true); break; }
         case "takehost": await act({ t: "takehost" }); break;
+        case "sit": await act({ t: "reseat", play: true }); break;
       }
     } catch (err) { fail(err); }
   });

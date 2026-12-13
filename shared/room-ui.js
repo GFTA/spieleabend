@@ -141,9 +141,15 @@
 
     // ---------- party hand-off: the start page opens the game with ?pr=ROOM and ?ps=SEAT-SECRET (or ?pw=NAME to watch) ----------
     // it lands in the same place a reload would: the stored room, which the game's own start code resumes
+    // The hub shows this page in a frame and wants to know whether the seat worked: "in" (with the role we really got) or
+    // "fail" (and why), so it can fetch a new place instead of leaving somebody sitting in an empty start screen.
+    const inFrame = window.top !== window.self;
+    const tellHub = (o) => { if (inFrame) try { window.parent.postMessage(Object.assign({ sa: "game" }, o), location.origin); } catch (e) { /* no hub around */ } };
+    let booting = null; // "play" | "watch" while the party's seat is still being taken
     (function partyBoot() {
       const q = new URLSearchParams(location.search), code = (q.get("pr") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
       if (!code || !(q.get("ps") || q.get("pw"))) return;
+      booting = q.get("ps") ? "play" : "watch";
       store.set(app.onlineKey, q.get("ps") ? { code, secret: q.get("ps") } : { code, watch: q.get("pw").slice(0, 18) });
       for (const n of ["pr", "ps", "pw", "r"]) q.delete(n);
       history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : ""));
@@ -229,7 +235,10 @@
         wantOnline = true;
         if (location.search) history.replaceState(null, "", location.pathname);
         app.on.joined(m);
-        if (m.t === "watching") app.toast("Das Spiel läuft schon oder der Raum ist voll: Du schaust zu.");
+        const wanted = booting; booting = null;
+        tellHub({ ev: "in", role: m.t === "watching" ? "watch" : "play", code: m.code });
+        if (m.t === "watching" && wanted === "play") tellHub({ ev: "fail", why: "watching" }); // a seat was meant: the hub gets us one
+        if (m.t === "watching") app.toast(wanted === "watch" || !wanted ? "Du schaust zu." : "Dein Platz wird geholt …");
       } else if (m.t === "room") {
         app.on.room(m);
         presence(m); timerWarn(m);
@@ -251,12 +260,14 @@
       } else if (m.t === "nudged") {
         app.toast(`${m.name} wurde angestupst.`);
       } else if (m.t === "error") {
+        if (booting) tellHub({ ev: "fail", why: "error", msg: String(m.msg || "").slice(0, 120) });
         if (app.on.error) app.on.error(m);
         app.toast(m.msg);
       } else if (m.t === "gone" || m.t === "left") {
         // keep the socket: a join or create sent a moment ago is answered on it
         store.del(app.onlineKey);
         trackRoom(null);
+        if (booting) { booting = null; tellHub({ ev: "fail", why: m.t === "gone" ? "gone" : "left", reason: m.reason || "" }); }
         seenOn = null; clearTimeout(warnT);
         chat = []; unread = 0; renderChat();
         app.on.left();

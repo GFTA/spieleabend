@@ -343,7 +343,7 @@ module.exports = function roomServer(g) {
       const name = cleanName(m && m.name);
       if (!name || seen.has(name.toLowerCase())) continue;
       seen.add(name.toLowerCase());
-      list.push({ name, avatar: avatarOf(m.avatar), color: colorOf(m.color), ready: !!m.ready });
+      list.push({ id: String((m && m.id) || "").slice(0, 24), name, avatar: avatarOf(m.avatar), color: colorOf(m.color), ready: !!m.ready });
     }
     if (!list.length) return { error: "Die Party ist leer." };
     if (rooms.size >= MAX_ROOMS) return { error: "Der Server ist voll." };
@@ -354,8 +354,37 @@ module.exports = function roomServer(g) {
       members: seated.map((m) => ({ name: m.name, secret: crypto.randomUUID(), avatar: m.avatar, color: m.color, ready: m.ready })), state: null, touched: Date.now()
     });
     rooms.set(r.code, r); saveRooms();
-    return { code: r.code, max: MAX_PLAYERS, seats: r.members.map((m) => ({ name: m.name, secret: m.secret })),
-      watch: watch.map((m) => m.name), out: rest.filter((m) => !watch.includes(m)).map((m) => m.name) };
+    // the party matches people by id (names may be cleaned differently on the two sides), the names stay for older callers
+    const idOf = new Map(list.map((m) => [m.name.toLowerCase(), m.id]));
+    const out = rest.filter((m) => !watch.includes(m));
+    return { code: r.code, max: MAX_PLAYERS, seats: r.members.map((m) => ({ name: m.name, secret: m.secret, id: idOf.get(m.name.toLowerCase()) || "" })),
+      watch: watch.map((m) => m.name), watchIds: watch.map((m) => m.id), out: out.map((m) => m.name), outIds: out.map((m) => m.id) };
+  }
+  // The party asks for a place in a room that exists already (somebody joined the party after the launch, a seat
+  // went wrong, a seat became free). Always answers with what the person gets and never leaves them without an answer:
+  // same name -> the seat they have; free seat -> a new one (waiting for the next round while a game runs); else watch / out.
+  function partySeat(body) {
+    const room = rooms.get(String(body.code || "").toUpperCase());
+    if (!room) return { exists: false };
+    const name = cleanName(body.name);
+    if (!name) return { error: "Kein Name." };
+    const low = name.toLowerCase();
+    const mine = room.members.find((m) => m.name.toLowerCase() === low);
+    const started = !!room.state;
+    if (mine) {
+      if (mine.bot && !mine.standIn) return { exists: true, role: "out", reason: "name", started };
+      room.touched = Date.now();
+      return { exists: true, role: "play", secret: mine.secret, name: mine.name, started, waiting: !!mine.lobby };
+    }
+    if (room.members.length < MAX_PLAYERS && !body.watchOnly) {
+      room.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(body.avatar), color: colorOf(body.color), ready: !!body.ready, lobby: started });
+      room.touched = Date.now();
+      broadcast(room); saveRooms();
+      const m = room.members[room.members.length - 1];
+      return { exists: true, role: "play", secret: m.secret, name, started, waiting: started };
+    }
+    if (MAX_WATCHERS) return { exists: true, role: "watch", name, started, full: room.members.length >= MAX_PLAYERS };
+    return { exists: true, role: "out", reason: "full", started };
   }
   const PARTY_SECRET = process.env.PARTY_SECRET || "";
   const HUB_URL = (process.env.HUB_URL || "").replace(/\/$/, ""); // e.g. https://games.cool-kidz.net: the one public address
@@ -732,7 +761,7 @@ module.exports = function roomServer(g) {
     res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=()");
     const url = new URL(req.url, "http://x");
     // the old public address of this game (<game>.cool-kidz.net): everything lives at HUB_URL/g/<id>/ now
-    if (HUB_URL && /\.cool-kidz\.net$/i.test(String(req.headers.host || "").split(":")[0]) && !req.headers["x-hub"] && !/^\/(info|party-room|party-status)$/.test(url.pathname)) {
+    if (HUB_URL && /\.cool-kidz\.net$/i.test(String(req.headers.host || "").split(":")[0]) && !req.headers["x-hub"] && !/^\/(info|party-room|party-status|party-seat)$/.test(url.pathname)) {
       const rest = url.pathname === "/index.html" ? "/" : url.pathname;
       res.writeHead(301, { location: `${HUB_URL}/g/${process.env.HUB_ID || g.id}${rest}${url.search}`, "cache-control": "public, max-age=3600" });
       return res.end();
@@ -756,6 +785,20 @@ module.exports = function roomServer(g) {
       });
       return;
     }
+    if (url.pathname === "/party-seat") { // the party server wants a place for one member (see partySeat)
+      const reply = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
+      if (req.method !== "POST") return reply(405, { error: "POST" });
+      if (!PARTY_SECRET || !sameSecret(req.headers["x-party-secret"])) return reply(403, { error: "Nicht erlaubt." });
+      let raw = "";
+      req.on("data", (c) => { raw += c; if (raw.length > 2048) req.destroy(); });
+      req.on("end", () => {
+        let body;
+        try { body = JSON.parse(raw); } catch (e) { return reply(400, { error: "Kein JSON." }); }
+        const out = partySeat(body || {});
+        reply(out.error ? 400 : 200, out);
+      });
+      return;
+    }
     if (url.pathname === "/party-status") { // the party server asks where the members of a party room are: waiting room, in the game, watching
       const reply = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
       if (req.method !== "POST") return reply(405, { error: "POST" });
@@ -769,7 +812,7 @@ module.exports = function roomServer(g) {
         if (!room) return reply(200, { exists: false });
         const on = online(room.code);
         reply(200, {
-          exists: true, started: !!room.state,
+          exists: true, started: !!room.state, free: Math.max(0, MAX_PLAYERS - room.members.length), max: MAX_PLAYERS,
           members: room.members.map((m, i) => ({ name: m.name, online: on.has(i), state: inGame(room, i) ? "game" : "lobby" })),
           watchers: watchers(room.code)
         });
