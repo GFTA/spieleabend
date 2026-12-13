@@ -26,9 +26,9 @@
       for (let i = 1; i <= 4; i++) track.push(pt(n, dc + i, -1)); // up the next arm
       track.push(pt(n, dt, 0)); // its tip
     }
-    // a lap is 40 steps; on the big boards it ends 3 arms ahead (30 steps), so the games stay as short as on 4 arms.
+    // a lap is one whole round (40 steps on 4 arms, 60 on 6, goal lane on the own arm); the 8-arm board is cut short to 30 steps.
     // Goal lane `s` is the one player `s` walks into, it lies on arm (s + lap/10) % arms.
-    const lap = arms === 4 ? 40 : 30, lane = (s) => (s + lap / 10) % arms;
+    const lap = arms === 4 ? 40 : arms === 6 ? 60 : 30, lane = (s) => (s + lap / 10) % arms;
     const goal = [], yard = [];
     for (let s = 0; s < arms; s++) {
       goal.push([0, 1, 2, 3].map((i) => pt(lane(s), dt - 1 - i, 0)));

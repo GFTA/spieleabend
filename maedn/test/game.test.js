@@ -32,39 +32,39 @@ test("seats: two players sit opposite, teams only with four", () => {
   assert.strictEqual(game(4, { teams: true }).rules.teams, true);
 });
 
-test("big boards: 5-6 players get 6 arms, 7-8 get 8, a lap is 30 steps there, everybody has an own start and colour", () => {
+test("big boards: 5-6 players get 6 arms, 7-8 get 8, a lap is 30 steps on 8 arms and 60 on 6, everybody has an own start and colour", () => {
   assert.strictEqual(G.MAX_PLAYERS, 8);
   assert.strictEqual(G.COLORS.length, 8);
   for (const [n, arms] of [[2, 4], [4, 4], [5, 6], [6, 6], [7, 8], [8, 8]]) {
     const S = game(n);
     assert.strictEqual(S.arms, arms, n + " players");
-    assert.strictEqual(S.track, arms === 4 ? 40 : 30);
+    assert.strictEqual(S.track, G.lapFor(arms));
     assert.strictEqual(G.armsFor(n), arms);
     assert.strictEqual(new Set(S.players.map((p) => p.seat)).size, n);
     assert.ok(S.players.every((p) => p.seat < arms));
     const v = G.view(S, 0);
     assert.strictEqual(v.arms, arms);
-    assert.strictEqual(v.track, arms === 4 ? 40 : 30);
+    assert.strictEqual(v.track, G.lapFor(arms));
   }
   assert.strictEqual(G.newGame(names(8).concat([{ name: "Extra" }]), 1).players.length, 8);
   assert.strictEqual(game(6, { teams: true }).rules.teams, false);
   assert.strictEqual(G.BOT_NAMES.length, 7);
 });
 
-test("on the 6-arm board a lap is 30 steps, then the piece enters the goal", () => {
+test("on the 6-arm board a lap is 60 steps, then the piece enters the goal", () => {
   const S = game(6);
-  setup(S, [[27, -1, -1, -1], [10, -1, -1, -1]]);
+  setup(S, [[57, -1, -1, -1], [10, -1, -1, -1]]);
   roll(S, 3);
-  assert.deepStrictEqual(G.view(S, 0).moves.map((m) => [m.k, m.from, m.to]), [[0, 27, 30]], "step 30 is the first goal field");
+  assert.deepStrictEqual(G.view(S, 0).moves.map((m) => [m.k, m.from, m.to]), [[0, 57, 60]], "step 60 is the first goal field");
   move(S, 0);
-  assert.strictEqual(S.players[0].pieces[0], 30);
+  assert.strictEqual(S.players[0].pieces[0], 60);
   // a piece on the last track field needs exactly 4 to reach the last goal field, 5 is too far
-  setup(S, [[29, -1, -1, -1]]);
+  setup(S, [[59, -1, -1, -1]]);
   S.cur = 0; S.need = "roll"; S.dice = 0;
   roll(S, 4);
-  assert.deepStrictEqual(G.view(S, 0).moves.map((m) => m.to), [33]);
+  assert.deepStrictEqual(G.view(S, 0).moves.map((m) => m.to), [63]);
   const T = game(6);
-  setup(T, [[29, -1, -1, -1]]);
+  setup(T, [[59, -1, -1, -1]]);
   roll(T, 5);
   assert.deepStrictEqual(G.view(T, 0).moves, []);
 });
