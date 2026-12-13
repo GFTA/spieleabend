@@ -10,7 +10,7 @@ self.addEventListener("activate", (e) => {
 });
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.pathname === "/info" || url.pathname === "/hangman-server" || url.pathname === "/ws") return;
+  if (e.request.method !== "GET" || /\/(info|ws|hangman-server)$/.test(url.pathname)) return;
   // network first so updates arrive; cache as fallback (also keeps Google Fonts)
   e.respondWith(
     fetch(e.request).then((res) => {

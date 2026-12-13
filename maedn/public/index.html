@@ -93,11 +93,16 @@
 /* name tags of a big board: two columns under it */
 .pstrip{--cell:26px;flex:none;width:min(100%,460px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--cell) * .3) calc(var(--cell) * .5)}
 .pstrip[hidden]{display:none}
-.arena.side{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:30px}
+.arena.side{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);grid-template-rows:auto auto;align-content:center;column-gap:24px}
 .arena.side .board{grid-column:2;grid-row:1}
 .arena.side .lastmove{grid-column:2;grid-row:2;justify-self:center}
-.arena.side .pstrip{grid-column:3;grid-row:1;grid-template-columns:1fr;width:min(260px,100%);align-self:center;justify-self:start}
-.pstrip .badge{position:relative;left:auto;top:auto;width:auto;height:calc(var(--cell) * 1.62);min-width:0}
+.sidecol{--cell:30px;display:flex;flex-direction:column;justify-content:space-between;grid-row:1;align-self:center;min-width:0}
+.sidecol[hidden]{display:none}
+.sidecol.left{grid-column:1;align-items:flex-end}
+.sidecol.right{grid-column:3;align-items:flex-start}
+.sidecol .badge{width:min(210px,100%)}
+.pstrip .badge,.sidecol .badge{position:relative;left:auto;top:auto;height:calc(var(--cell) * 1.62);min-width:0}
+.pstrip .badge{width:auto}
 .board .d6{position:absolute;z-index:4;left:calc(var(--x) * var(--cell));top:calc(var(--y) * var(--cell));--ds:calc(var(--cell) * 1.48)}
 /* pawns: a round body with a head, in the player's color */
 .piece{position:absolute;z-index:2;left:calc(var(--x) * var(--cell));top:calc(var(--y) * var(--cell));width:var(--cell);height:var(--cell);border:0;padding:0;margin:0;background:none;pointer-events:none;display:block}
@@ -234,7 +239,9 @@
     </div>
 
     <div class="arena" id="arena">
+      <div class="sidecol left" id="sideL" hidden></div>
       <div class="board" id="board"></div>
+      <div class="sidecol right" id="sideR" hidden></div>
       <div class="pstrip" id="pstrip" hidden></div>
       <div class="lastmove" id="lastMove" aria-live="polite"></div>
     </div>

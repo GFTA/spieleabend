@@ -5,7 +5,7 @@
     "title": "Uno",
     "desc": "Karten auf den Stapel ziehen, UNO rufen, Hausregeln nach Wahl. Mit Computer-Gegnern und Avataren.",
     "players": "2–10 Spieler + Zuschauer",
-    "url": "https://uno.cool-kidz.net/",
+    "url": "/g/uno/",
     "max": 10,
     "status": "http://pass-uno:8080/info",
     "tags": ["karten", "familie"]
@@ -16,7 +16,7 @@
     "title": "Schiffe versenken",
     "desc": "Flotte verstecken, Koordinaten raten, versenken. Verschiedene Kartengrößen, Waffen und Computer-Gegner.",
     "players": "2–4 Spieler + Zuschauer",
-    "url": "https://schiffe.cool-kidz.net/",
+    "url": "/g/schiffe/",
     "max": 4,
     "status": "http://schiffe:8080/info",
     "tags": ["brett", "zwei"]
@@ -27,7 +27,7 @@
     "title": "Vier gewinnt",
     "desc": "Scheiben einwerfen, vier in eine Reihe bringen. Pop Out, 5 gewinnt und ein Computer-Gegner in drei Stufen.",
     "players": "2 Spieler + Zuschauer",
-    "url": "https://vier.cool-kidz.net/",
+    "url": "/g/viergewinnt/",
     "max": 2,
     "status": "http://viergewinnt:8080/info",
     "tags": ["brett", "zwei", "schnell"]
@@ -38,7 +38,7 @@
     "title": "Würfelpoker",
     "desc": "Fünf Würfel, drei Würfe, die beste Hand gewinnt. Alle sehen live, welche Würfel behalten werden.",
     "players": "2–8 Spieler + Zuschauer",
-    "url": "https://wuerfelpoker.cool-kidz.net/",
+    "url": "/g/wuerfelpoker/",
     "max": 8,
     "status": "http://wuerfelpoker:8080/info",
     "tags": ["wuerfel", "schnell"]
@@ -49,7 +49,7 @@
     "title": "Kniffel",
     "desc": "Fünf Würfel, drei Würfe, 13 Felder im Block. Mit Bonus, optionalem Joker und Computer-Gegnern in drei Stufen.",
     "players": "2–8 Spieler + Zuschauer",
-    "url": "https://kniffel.cool-kidz.net/",
+    "url": "/g/kniffel/",
     "max": 8,
     "status": "http://kniffel:8080/info",
     "tags": ["wuerfel", "familie"]
@@ -60,7 +60,7 @@
     "title": "Poker (Texas Hold’em)",
     "desc": "Zwei Karten auf die Hand, fünf auf den Tisch, No Limit. Turnier bis einer alle Chips hat, mit Blinds, Side Pots und Computer-Gegnern in drei Stufen.",
     "players": "2–8 Spieler + Zuschauer",
-    "url": "https://poker.cool-kidz.net/",
+    "url": "/g/poker/",
     "max": 8,
     "status": "http://poker:8080/info",
     "tags": ["karten"]
@@ -71,7 +71,7 @@
     "title": "Mensch ärgere dich nicht",
     "desc": "Würfeln, rauskommen, rauswerfen. Elf Hausregeln von Schlagpflicht bis Teams, dazu Computer-Gegner in drei Stufen.",
     "players": "2–8 Spieler + Zuschauer",
-    "url": "https://mensch.cool-kidz.net/",
+    "url": "/g/maedn/",
     "max": 8,
     "status": "http://maedn:8080/info",
     "tags": ["brett", "familie"]
@@ -82,7 +82,7 @@
     "title": "Galgenmännchen",
     "desc": "Deutsche Wörter Buchstabe für Buchstabe erraten, bevor das Männchen hängt. Zufallswörter oder einer denkt sich eins aus.",
     "players": "1–8 Spieler + Zuschauer",
-    "url": "https://hangman.cool-kidz.net/",
+    "url": "/g/hangman/",
     "max": 8,
     "status": "http://hangman:8080/info",
     "tags": ["denken", "schnell"]
@@ -93,7 +93,7 @@
     "title": "Phase 10",
     "desc": "Zehn Phasen, eine nach der anderen: Drillinge, Folgen, eine Farbe. Mit Jokern, Aussetzen, Anlegen und Computer-Gegnern.",
     "players": "2–6 Spieler + Zuschauer",
-    "url": "https://phase10.cool-kidz.net/",
+    "url": "/g/phase10/",
     "max": 6,
     "status": "http://phase10:8080/info",
     "tags": ["karten"]
@@ -104,7 +104,7 @@
     "title": "Sudoku",
     "desc": "Klassisches Sudoku allein oder im Wettrennen: alle bekommen dasselbe Rätsel, wer zuerst richtig fertig ist, gewinnt. Drei Schwierigkeitsstufen und Computer-Gegner.",
     "players": "1–8 Spieler + Zuschauer",
-    "url": "https://sudoku.cool-kidz.net/",
+    "url": "/g/sudoku/",
     "max": 8,
     "status": "http://sudoku:8080/info",
     "tags": ["denken", "solo"]
@@ -115,7 +115,7 @@
     "title": "Machi Koro",
     "desc": "Bau deine Stadt mit Würfeln und Gebäuden — wer zuerst alle Wahrzeichen fertig hat, gewinnt. Allein gegen den Computer oder online mit Freunden.",
     "players": "2–4 Spieler + Zuschauer",
-    "url": "https://machikoro.cool-kidz.net/",
+    "url": "/g/machikoro/",
     "max": 4,
     "status": "http://machikoro:8080/info",
     "tags": ["karten", "wuerfel"]
@@ -126,7 +126,7 @@
     "title": "Carcassonne",
     "desc": "Landschaft legen, Gefolgsleute setzen, Punkte sammeln",
     "players": "2–5 Spieler + Zuschauer",
-    "url": "https://carcassonne.cool-kidz.net/",
+    "url": "/g/carcassonne/",
     "max": 5,
     "status": "http://carcassonne:8080/info",
     "tags": ["brett", "strategie"]
@@ -137,7 +137,7 @@
     "title": "Dame",
     "desc": "Dame mit deutschen Regeln: Schlagzwang, Mehrfachsprünge und fliegende Damen. Allein gegen den Computer oder zu zweit online.",
     "players": "2 Spieler + Zuschauer",
-    "url": "https://dame.cool-kidz.net/",
+    "url": "/g/dame/",
     "max": 2,
     "status": "http://dame:8080/info",
     "tags": ["brett", "zwei", "strategie"]
@@ -148,7 +148,7 @@
     "title": "Schach",
     "desc": "Schach mit allen Regeln: Rochade, en passant, Umwandlung, Matt und Patt. Allein gegen den Computer oder zu zweit online.",
     "players": "2 Spieler + Zuschauer",
-    "url": "https://schach.cool-kidz.net/",
+    "url": "/g/schach/",
     "max": 2,
     "status": "http://schach:8080/info",
     "tags": ["brett", "zwei", "strategie", "denken"]
@@ -159,7 +159,7 @@
     "title": "Monopoly",
     "desc": "Würfeln, kaufen, bauen, pleite machen: der Brettspiel-Klassiker mit Hausregeln und Computer-Gegnern.",
     "players": "2–6 Spieler + Zuschauer",
-    "url": "https://monopoly.cool-kidz.net/",
+    "url": "/g/monopoly/",
     "max": 6,
     "status": "http://monopoly:8080/info",
     "tags": ["brett", "familie", "strategie"]
@@ -170,7 +170,7 @@
     "title": "Skip-Bo",
     "desc": "Vorratsstapel leer spielen: Karten von 1 bis 12 auf die Bauhaufen legen, Skip-Bo-Joker nutzen. Mit Computer-Gegnern.",
     "players": "2–6 Spieler + Zuschauer",
-    "url": "https://skipbo.cool-kidz.net/",
+    "url": "/g/skipbo/",
     "max": 6,
     "status": "http://skipbo:8080/info",
     "tags": ["karten"]
@@ -181,7 +181,7 @@
     "title": "Rummikub",
     "desc": "Zahlenplättchen zu Reihen und Gruppen legen, den Tisch umbauen und als Erster den Ständer leeren.",
     "players": "2–4 Spieler + Zuschauer",
-    "url": "https://rummikub.cool-kidz.net/",
+    "url": "/g/rummikub/",
     "max": 4,
     "status": "http://rummikub:8080/info",
     "tags": ["brett", "strategie"]
@@ -192,7 +192,7 @@
     "title": "Exploding Kittens",
     "desc": "Kartenspiel: Katzen verstecken, „Nö!“ sagen und nicht explodieren",
     "players": "2–5 Spieler + Zuschauer",
-    "url": "https://kittens.cool-kidz.net/",
+    "url": "/g/explodingkittens/",
     "max": 5,
     "status": "http://explodingkittens:8080/info",
     "tags": ["karten", "party"]
@@ -204,7 +204,7 @@
     "title": "Activity",
     "desc": "Zeichnen, Erklären, Pantomime: errate die Begriffe der anderen.",
     "players": "2–8 Spieler + Zuschauer",
-    "url": "https://activity.cool-kidz.net/",
+    "url": "/g/activity/",
     "max": 8,
     "status": "http://activity:8080/info",
     "tags": ["party", "familie"]
@@ -216,7 +216,7 @@
     "title": "Catan",
     "desc": "Siedeln, handeln, bauen: Wer zuerst 10 Siegpunkte hat, gewinnt.",
     "players": "2–4 Spieler + Zuschauer",
-    "url": "https://catan.cool-kidz.net/",
+    "url": "/g/catan/",
     "max": 4,
     "status": "http://catan:8080/info",
     "tags": ["brett", "strategie"]
