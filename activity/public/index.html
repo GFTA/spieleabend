@@ -115,7 +115,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .toggles button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--accent);font-weight:800}
 .toggles button:disabled{cursor:default}
 .toggles button:disabled:not([aria-pressed="true"]){opacity:.5}
-.stage{width:100%;max-width:min(100%,max(300px,calc((100dvh - 380px) * 1.3333)),760px);display:flex;flex-direction:column;gap:10px;align-items:stretch;margin:auto 0}
+.stage{width:100%;max-width:min(100%,max(300px,calc((100dvh - 340px) * 1.3333)),1240px);display:flex;flex-direction:column;gap:10px;align-items:stretch;margin:auto 0}
 .chipbar{display:flex;align-items:center;gap:10px}
 .chip{flex:none;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:800;font-size:14px;white-space:nowrap}
 .timer{flex:1;height:12px;border-radius:6px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden;position:relative}
@@ -131,6 +131,28 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .wordline.got{color:var(--green)}
 .wordsub{min-height:1.3em;text-align:center;font-size:13px;color:var(--muted);text-wrap:balance}
 .stars{color:var(--accent);letter-spacing:.1em}
+/* ---------- emojis: a big row for everybody, a pad for the one who builds it ---------- */
+.emojistage{width:100%;aspect-ratio:4/3;max-height:calc(100dvh - 380px);min-height:140px;border-radius:18px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px 6px;padding:14px;overflow:hidden;container-type:size}
+.emojistage .em{font-size:clamp(34px,13cqw,110px);line-height:1.1;display:inline-block}
+.emojistage[data-n="1"] .em{font-size:clamp(60px,34cqw,260px)}
+.emojistage[data-n="2"] .em,.emojistage[data-n="3"] .em{font-size:clamp(52px,26cqw,200px)}
+.emojistage[data-n="4"] .em,.emojistage[data-n="5"] .em,.emojistage[data-n="6"] .em{font-size:clamp(44px,19cqw,150px)}
+.emojistage[data-n="7"] .em,.emojistage[data-n="8"] .em,.emojistage[data-n="9"] .em,.emojistage[data-n="10"] .em{font-size:clamp(38px,14.5cqw,110px)}
+.emojistage[data-n="11"] .em,.emojistage[data-n="12"] .em,.emojistage[data-n="13"] .em,.emojistage[data-n="14"] .em{font-size:clamp(32px,11.5cqw,90px)}
+.emojistage .em.pop{animation:empop .32s cubic-bezier(.2,.9,.3,1.3)}
+@keyframes empop{from{transform:scale(.2) rotate(-18deg);opacity:0}}
+.emojistage .emhint{color:var(--muted);font-weight:700;font-size:17px;text-align:center;max-width:26ch}
+.emojipad{display:flex;flex-direction:column;gap:6px;width:100%}
+.emtabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.emtabs::-webkit-scrollbar{display:none}
+.emtabs button{flex:none;border:0;border-radius:12px;padding:5px 9px;background:var(--bg2);color:var(--muted);font-size:18px;display:flex;align-items:center;gap:5px;box-shadow:inset 0 0 0 1.5px var(--line)}
+.emtabs button span{font-size:12px;font-weight:800}
+.emtabs button[aria-selected="true"]{color:var(--text);box-shadow:inset 0 0 0 2px var(--accent)}
+.emgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px;max-height:156px;overflow-y:auto;overscroll-behavior:contain;padding:4px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.emgrid button{border:0;background:transparent;border-radius:10px;font-size:28px;line-height:1;padding:5px 0;cursor:pointer}
+.emgrid button:active{transform:scale(.88);background:var(--surface)}
+.emacts{display:flex;gap:6px;justify-content:center}
+
 .canvaswrap{position:relative;width:100%;aspect-ratio:4/3;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 12px 30px rgba(0,0,0,.35),inset 0 0 0 2px rgba(0,0,0,.08)}
 .canvaswrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .canvaswrap.watch canvas{cursor:default}
@@ -200,7 +222,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <div class="hero">
       <div class="logo" aria-hidden="true"><span>✏️</span><span>🗣️</span><span>🎭</span></div>
       <h1>Activity</h1>
-      <p class="tagline">Zeichnen, Erklären, Pantomime: errate die Begriffe der anderen.</p>
+      <p class="tagline">Zeichnen, Erklären, Emojis: errate die Begriffe der anderen.</p>
     </div>
 
     <div class="panel" id="whoPanel">
@@ -290,6 +312,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
         <div class="wordline" id="wordLine" aria-live="polite"></div>
         <div class="wordsub" id="wordSub"></div>
         <div class="canvaswrap" id="canvasWrap" hidden><canvas id="board" aria-label="Zeichnung"></canvas></div>
+        <div class="emojistage" id="emojiStage" hidden aria-live="polite" aria-label="Emojis"></div>
         <div class="card" id="card" hidden><div class="big" id="cardBig"></div><b class="bigw" id="cardTitle"></b><span class="help" id="cardHelp"></span></div>
         <div class="feed" id="feed" aria-live="polite"></div>
       </div>
@@ -298,6 +321,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <div class="dock" id="dock">
       <div class="who"><span class="wav" id="whoAv"></span><div><b id="whoName"></b><small id="whoHint"></small></div></div>
       <div class="tools" id="tools" hidden></div>
+      <div class="emojipad" id="emojiPad" hidden></div>
       <form class="guessform" id="guessForm" hidden autocomplete="off">
         <input class="field" id="guessInput" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Dein Tipp …" aria-label="Dein Tipp">
         <button class="btn btn-primary" type="submit">Raten</button>

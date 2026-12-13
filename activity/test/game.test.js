@@ -24,7 +24,7 @@ test("settings are normalised", () => {
   assert.strictEqual(Game.normModes(0), 7);
   assert.strictEqual(Game.normModes(2), 2);
   assert.strictEqual(Game.normModes("x"), 7);
-  assert.deepStrictEqual(Game.modeList(5), ["draw", "mime"]);
+  assert.deepStrictEqual(Game.modeList(5), ["draw", "emoji"]);
   assert.strictEqual(Game.normTime(7), 2);
   assert.strictEqual(Game.normLevel(3), 3);
   assert.strictEqual(Game.normLevel("constructor"), 2);
@@ -346,4 +346,43 @@ test("the feed keeps the latest 30 guesses and the view carries what the table n
   assert.strictEqual(v.me, o);
   assert.strictEqual(Game.view(S, -1).me, -1);
   assert.ok(v.left > 0 && v.total === S.total);
+});
+
+test("emoji mode: only the one who acts builds the row, only known emoji, at most MAX_EMOJIS, undo and clear, everybody sees it", () => {
+  const S = Game.newGame([{ name: "Anna" }, { name: "Ben" }, { name: "Cleo" }], 1, 4, 2, 2); // modes: only emoji
+  assert.strictEqual(S.mode, "emoji");
+  const actor = S.cur, guesser = other(S);
+  assert.ok(!Game.act(S, actor, { t: "emoji", op: "add", e: "🍕" }).ok, "not while preparing");
+  start(S);
+  assert.ok(Game.act(S, actor, { t: "emoji", op: "add", e: "🍕" }).ok);
+  assert.ok(Game.act(S, actor, { t: "emoji", op: "add", e: "🌈" }).ok);
+  assert.match(Game.act(S, guesser, { t: "emoji", op: "add", e: "🍕" }).error, /ist dran/, "guessers cannot build");
+  for (const e of ["A", "🍕🍕", "", 5, null, undefined, "😀x", "constructor", "<b>", "‮"]) assert.ok(!Game.act(S, actor, { t: "emoji", op: "add", e }).ok, JSON.stringify(e));
+  assert.ok(!Game.act(S, actor, { t: "emoji", op: "bogus" }).ok);
+  assert.deepStrictEqual(Game.view(S, guesser).emojis, ["🍕", "🌈"], "the guessers see the row at once");
+  assert.deepStrictEqual(Game.view(S, -1).emojis, ["🍕", "🌈"], "so do spectators");
+  assert.ok(Game.act(S, actor, { t: "emoji", op: "undo" }).ok);
+  assert.deepStrictEqual(S.emojis, ["🍕"]);
+  for (let i = 0; i < 40; i++) Game.act(S, actor, { t: "emoji", op: "add", e: "⭐" });
+  assert.strictEqual(S.emojis.length, Game.MAX_EMOJIS);
+  assert.match(Game.act(S, actor, { t: "emoji", op: "add", e: "⭐" }).error, /Mehr als/);
+  assert.ok(Game.act(S, actor, { t: "emoji", op: "clear" }).ok);
+  assert.deepStrictEqual(S.emojis, []);
+  // a draw-mode game does not accept emoji
+  const D = Game.newGame([{ name: "Anna" }, { name: "Ben" }], 1, 1, 2, 2); start(D);
+  assert.ok(!Game.act(D, D.cur, { t: "emoji", op: "add", e: "🍕" }).ok);
+});
+
+test("emoji mode: the palette only holds single emoji, the words are playable, a new turn starts with an empty row", () => {
+  for (const [name, list] of Game.EMOJI_GROUPS) { assert.ok(list.length >= 15, name); for (const e of list) assert.strictEqual(Array.from(e).length, 1, e); }
+  assert.strictEqual(Game.WORDS.emoji.length, 3);
+  assert.ok(Game.WORDS.emoji.every((l) => l.length >= 15));
+  const S = Game.newGame([{ name: "Anna" }, { name: "Ben" }], 1, 4, 2, 2); start(S);
+  Game.act(S, S.cur, { t: "emoji", op: "add", e: "🍕" });
+  const word = S.word.text, g = other(S);
+  assert.ok(Game.act(S, g, { t: "guess", text: word }).ok);
+  assert.strictEqual(S.phase, "reveal");
+  assert.deepStrictEqual(Game.view(S, g).emojis, ["🍕"], "the row stays visible while the answer is shown");
+  S.until = Date.now() - 1; Game.tick(S);
+  assert.deepStrictEqual(S.emojis, [], "the next turn starts empty");
 });

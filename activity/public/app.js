@@ -24,8 +24,8 @@
   let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
-  const ICON = { draw: "✏️", explain: "🗣️", mime: "🎭" };
-  const VERB = { draw: ["zeichnest", "zeichnet"], explain: ["erklärst", "erklärt"], mime: ["spielst vor", "spielt vor"] };
+  const ICON = { draw: "✏️", explain: "🗣️", emoji: "😎" };
+  const VERB = { draw: ["zeichnest", "zeichnet"], explain: ["erklärst", "erklärt"], emoji: ["baust Emojis", "baut Emojis"] };
   const MODE_LIST = Object.entries(G.MODES).map(([k, name]) => [G.MODE_BIT[k], `${ICON[k]} ${name}`]);
   const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
   const TIMES = Object.entries(G.TIME_LABELS).map(([v, name]) => [+v, name, `${G.TIMES[v] / 1000} s`]);
@@ -53,6 +53,7 @@
   const pname = (i) => (i === V.me ? "Du" : V.players[i].name);
   const isActor = () => !!V && V.me >= 0 && V.cur === V.me && (V.phase === "prep" || V.phase === "play");
   const canDraw = () => !!V && isActor() && V.phase === "play" && V.mode === "draw";
+  const canEmoji = () => !!V && isActor() && V.phase === "play" && V.mode === "emoji";
   const canGuess = () => !!V && V.me >= 0 && V.phase === "play" && V.cur !== V.me && V.players[V.me].solved == null;
   const { toast, confetti, showBubble } = Spieleabend;
 
@@ -231,8 +232,11 @@
 
     // the picture or a card for explaining and acting
     $("#canvasWrap").hidden = !showCanvas;
+    const showEmoji = m === "emoji" && (play || reveal);
+    $("#emojiStage").hidden = !showEmoji;
+    if (showEmoji) renderEmojiStage(act && play);
     const card = $("#card");
-    card.hidden = showCanvas || over;
+    card.hidden = showCanvas || showEmoji || over;
     card.classList.toggle("go", play);
     if (!card.hidden) {
       const who = V.players[V.cur] ? V.players[V.cur].name : "";
@@ -289,6 +293,8 @@
     $("#dock").classList.toggle("myturn", act);
 
     $("#tools").hidden = !canDraw();
+    $("#emojiPad").hidden = !canEmoji();
+    if (canEmoji()) buildEmojiPad();
     const gf = $("#guessForm"), showForm = canGuess();
     if (gf.hidden && showForm && matchMedia("(hover:hover)").matches) setTimeout(() => $("#guessInput").focus(), 0);
     gf.hidden = !showForm;
@@ -435,6 +441,35 @@
   cv.addEventListener("pointerup", up);
   cv.addEventListener("pointercancel", up);
   cv.addEventListener("contextmenu", (e) => e.preventDefault());
+
+
+  // ---------- emojis: the one who acts taps emoji, everybody sees the row ----------
+  let emTab = 0, emSeen = 0, emKey = "";
+  function renderEmojiStage(mine) {
+    const box = $("#emojiStage"), list = V.emojis || [], key = `${V.round}:${V.turn}`;
+    if (key !== emKey) { emKey = key; emSeen = 0; }
+    const fresh = (i) => i >= emSeen && !(emSeen === 0 && list.length > 1); // only the newest ones pop in
+    box.classList.toggle("empty", !list.length);
+    box.dataset.n = String(Math.min(list.length, 14));
+    box.innerHTML = list.length ? list.map((e, i) => `<span class="em${fresh(i) ? " pop" : ""}">${e}</span>`).join("")
+      : `<span class="emhint">${mine ? "Tippe unten Emojis an, aus ihnen wird dein Begriff." : "Gleich erscheinen hier Emojis."}</span>`;
+    emSeen = list.length;
+  }
+  function buildEmojiPad() {
+    const pad = $("#emojiPad");
+    if (pad.dataset.built === String(emTab)) return;
+    pad.dataset.built = String(emTab);
+    pad.innerHTML = `<div class="emtabs" role="tablist">${G.EMOJI_GROUPS.map((g, i) => `<button type="button" role="tab" data-t="${i}" aria-selected="${i === emTab}">${g[1][0]}<span>${g[0]}</span></button>`).join("")}</div>` +
+      `<div class="emgrid">${G.EMOJI_GROUPS[emTab][1].map((e) => `<button type="button" data-e="${e}" aria-label="${e}">${e}</button>`).join("")}</div>` +
+      `<div class="emacts"><button type="button" class="tool" data-u="1">↶ Zurück</button><button type="button" class="tool" data-x="1">Löschen</button></div>`;
+  }
+  $("#emojiPad").addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || !canEmoji()) return;
+    if (b.dataset.t != null) { emTab = +b.dataset.t; $("#emojiPad").dataset.built = ""; buildEmojiPad(); }
+    else if (b.dataset.e) doAct({ t: "emoji", op: "add", e: b.dataset.e });
+    else if (b.dataset.u) doAct({ t: "emoji", op: "undo" });
+    else if (b.dataset.x) doAct({ t: "emoji", op: "clear" });
+  });
 
   function buildTools() {
     const t = $("#tools");

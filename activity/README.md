@@ -1,10 +1,10 @@
 # Activity
 
-Zeichnen, Erklären, Pantomime: errate die Begriffe der anderen. Ein Spieleabend-Spiel: Warteraum, Raum-Code mit QR, Zuschauer, Chat,
+Zeichnen, Erklären, Emojis: errate die Begriffe der anderen. Ein Spieleabend-Spiel: Warteraum, Raum-Code mit QR, Zuschauer, Chat,
 Computer-Gegner, Avatare und Tisch-Designs kommen aus `../shared/`, siehe
 [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-Reihum bekommt jemand einen Begriff und stellt ihn **zeichnend**, **erklärend** oder **pantomimisch** dar (die Spielart
+Reihum bekommt jemand einen Begriff und stellt ihn **zeichnend**, **erklärend** oder **nur mit Emojis** dar (die Spielart
 wird ausgelost, im Warteraum lassen sich Spielarten, Zeit pro Begriff, Länge und Computer-Stärke einstellen). Alle anderen
 tippen ihre Ideen; Umlaute, Groß-/Kleinschreibung, Artikel und kleine Tippfehler sind egal. Punkte gibt es nach Schwierigkeit
 und Tempo, wer darstellt, bekommt Punkte für jeden Rater. Nach 50 % und 75 % der Zeit wird je ein Buchstabe verraten.

@@ -16,13 +16,27 @@
   const GOALS = { 1: "1 Durchgang", 2: "2 Durchgänge", 3: "3 Durchgänge" };
   const TIMES = { 1: 50000, 2: 75000, 3: 100000 };
   const TIME_LABELS = { 1: "Kurz", 2: "Normal", 3: "Lang" };
-  const MODES = { draw: "Zeichnen", explain: "Erklären", mime: "Pantomime" };
-  const MODE_BIT = { draw: 1, explain: 2, mime: 4 };
+  const MODES = { draw: "Zeichnen", explain: "Erklären", emoji: "Emojis" };
+  const MODE_BIT = { draw: 1, explain: 2, emoji: 4 };
   const MODE_HELP = {
     draw: "Zeichne den Begriff. Keine Buchstaben oder Zahlen, und nicht sprechen.",
     explain: "Erkläre den Begriff mit Worten. Den Begriff selbst und Teile davon darfst du nicht sagen.",
-    mime: "Stelle den Begriff dar. Nicht sprechen und nicht auf Dinge zeigen."
+    emoji: "Stelle den Begriff nur mit Emojis dar: tippe sie an, die anderen sehen die Reihe sofort. Keine Buchstaben und nicht sprechen."
   };
+
+  // The emoji pad of the "Emojis" mode: groups of single emoji. Only these can be placed (a free text field would let people spell the word).
+  const EMOJI_GROUPS = [
+    ["Gesichter", Array.from("😀😂😍😎😱😭😡🤔😴🤢🥶🥵🤯😇😈👻💀🤖👽🤠🥳🤩😬🙄")],
+    ["Menschen", Array.from("👶🧒👨👩👴👵👮👷🧙🧛🧜🦸🎅🤴👸💃🕺🙏👀👂👃👄🦷🧠💪👍👋🙌")],
+    ["Tiere", Array.from("🐶🐱🐭🐰🦊🐻🐼🐨🐯🦁🐮🐷🐸🐵🐔🐧🦆🦉🐺🐴🦄🐝🦋🐢🐍🐙🦀🐠🐬🐳🦈🐊🦖🐘🦒🐜")],
+    ["Essen", Array.from("🍎🍌🍇🍓🍉🍕🍔🍟🌭🍿🍩🍪🎂🍫🍦☕🍺🍷🥐🥕🌽🥦🍄🍞🧀🥚🍳🍣🍜")],
+    ["Orte", Array.from("🏠🏰⛪🏫🏥🏨🏭🗼🗽🌉🌋🎡🎢🚗🚕🚌🚓🚒🚀🚁⛵🚢🚲🚂🛸⛽🛫🛬")],
+    ["Natur", Array.from("🌙⭐🌈🔥💧🌊🌳🌴🌵🌸🌻🍀🍂🌍🪐🌞🌝⛄⚡☔")],
+    ["Dinge", Array.from("⚽🏀🎾🎲🎮🎸🎤🎬📷📱💻⌚🔑🔒💡📖🔨🧲💰💎🎁🎈🎩👑👓👟🧳🪄🚪🔔📞📺🎧🏆🥇")],
+    ["Zeichen", Array.from("💖💔✅❌❓❗💤💥💬⏰➕➖🔄🚫🏁🎵💯🆘⭕")]
+  ];
+  const EMOJI_OK = new Set(EMOJI_GROUPS.flatMap((g) => g[1]));
+  const MAX_EMOJIS = 14;
   const PREP_MS = 20000, REVEAL_MS = 5500;
   const CANVAS_W = 1000, CANVAS_H = 750;
   const PALETTE = ["#1a1426", "#e0393e", "#f4a31b", "#f2d13a", "#3fb86b", "#2f8fe0", "#7a4fd0", "#c98a5b", "#ffffff"];
@@ -42,10 +56,10 @@
       split("Bewerbungsgespräch,Steuererklärung,Fernbedienung,Navigationsgerät,Wochenende,Kreuzworträtsel,Einkaufswagen,Schlüsseldienst,Rettungsgasse,Reisepass,Waschsalon,Lieferdienst,Sonnenbrand,Notausgang,Wohngemeinschaft,Speisekarte,Vorfahrt,Gartenzwerg,Mikrowelle,Raumfahrt,Wasserwaage,Schlussverkauf,Hausaufgaben,Kontoauszug,Sonnenaufgang"),
       split("Inflation,Demokratie,Nachhaltigkeit,Gerechtigkeit,Schnapsidee,Fernweh,Ironie,Lampenfieber,Kompromiss,Datenschutz,Gewohnheit,Kopfkino,Prokrastination,Schwarzarbeit,Zeitverschwendung,Nostalgie,Selbstvertrauen,Bürokratie,Aberglaube,Eigentor,Perspektive,Klimawandel,Wettbewerb,Gleichgewicht,Glückskeks")
     ],
-    mime: [
-      split("Schlafen,Duschen,Angeln,Gitarre spielen|Gitarre,Zähne putzen|Zähneputzen,Tanzen,Schwimmen,Telefonieren,Kochen,Fußball spielen|Fußball,Lesen,Singen,Radfahren|Fahrrad fahren,Weinen,Niesen,Joggen|Laufen,Skifahren|Ski fahren,Fotografieren,Essen,Husten,Lachen,Klatschen"),
-      split("Zelt aufbauen,Baby wickeln,Bungeejumping|Bungee-Jumping,Tauchen,Rasenmähen|Rasen mähen,Luftballon aufblasen,Auto waschen,Pizza backen,Surfen,Bowling spielen|Bowling,Geschenk auspacken,Haare schneiden,Marathon laufen|Marathon,Hula-Hoop,Staubsaugen,Schneemann bauen,Seilspringen,Fenster putzen,Zirkusdirektor,Kellner,Jongleur,Cowboy,Angeln gehen"),
-      split("Weltraumspaziergang,Kuh melken,Vorstellungsgespräch,Verkehrspolizist,Dirigent,Zauberer|Magier,Bauchtanz,Zeitlupe,Schiffbruch,Roboter,Pinguin,Dornröschen,Rotkäppchen,Schlafwandeln,Schluckauf,Briefmarke lecken,Schnecke,Superheld,Zahnarztbesuch,Gewichtheber,Torwart,Opernsänger")
+    emoji: [
+      split("Pizza,Regenbogen,Weihnachten,Schneemann,Piratenschiff|Piraten,Raumschiff|Rakete,Geburtstag,Strand,Zirkus,Vampir,Hochzeit,Camping,Zahnarzt,Schule,Feuerwehr,Eisdiele|Eis,Gespenst|Geist,Hexe,Bauernhof,Zoo,Kino,Weltraum,Gewitter,Erdbeere,Drache,Fußball,Roboter,Cowboy,Picknick,Aquarium"),
+      split("Titanic,Harry Potter,Schatzsuche,Wanderurlaub|Wandern,Skiurlaub|Skifahren,Gruselfilm,Flughafen,Silvester,Oktoberfest,Dschungel,Sushi,Karneval,Marsmission,Kochshow,Waldbrand,Eiszeit,Wilder Westen,Schneeballschlacht,Zeitreise,Königin,Detektiv,Romeo und Julia,Aschenputtel,Rotkäppchen,Der Hobbit,Gartenparty,Kreuzfahrt,Fliegender Teppich"),
+      split("Bermudadreieck,Jetlag,Schlaraffenland,Fernweh,Liebeskummer,Mondfinsternis,Klimawandel,Wettervorhersage,Heimweh,Weltmeisterschaft,Krimidinner,Das Dschungelbuch,Der Herr der Ringe,Star Wars,Findet Nemo,Die Eiskönigin,Fluch der Karibik,Wüstensturm,Vulkanausbruch,Schiffbruch,Bergsteigen,Weltraumspaziergang")
     ]
   };
 
@@ -119,7 +133,7 @@
   }
 
   // ---------- setup ----------
-  // players: [{ name, bot, avatar }]; goal: how often each human is on; modes: bit mask 1 draw, 2 explain, 4 mime;
+  // players: [{ name, bot, avatar }]; goal: how often each human is on; modes: bit mask 1 draw, 2 explain, 4 emoji;
   // time: 1..3 seconds per turn; level: how well the computers guess
   function newGame(players, goal, modes, time, level) {
     const S = {
@@ -161,7 +175,7 @@
     S.swapped = false;
     S.phase = "prep";
     S.until = Date.now() + PREP_MS;
-    S.solved = {}; S.feed = []; S.fn = 0; S.draw = []; S.dn = 0; S.hints = 0; S.hintOrder = []; S.bots = {}; S.lastTurn = null;
+    S.solved = {}; S.feed = []; S.fn = 0; S.draw = []; S.dn = 0; S.emojis = []; S.hints = 0; S.hintOrder = []; S.bots = {}; S.lastTurn = null;
     events.push({ t: "turn", pi, mode });
   }
 
@@ -292,6 +306,18 @@
       startPlay(S, events);
       return ok();
     }
+    if (a.t === "emoji") { // the "Emojis" mode: {t:"emoji", op:"add", e} | {op:"undo"} | {op:"clear"}
+      if (S.mode !== "emoji" || S.phase !== "play") return fail("Gerade kannst du keine Emojis setzen.");
+      if (a.op === "undo") S.emojis.pop();
+      else if (a.op === "clear") S.emojis.length = 0;
+      else if (a.op === "add") {
+        if (typeof a.e !== "string" || !EMOJI_OK.has(a.e)) return fail("Dieses Emoji gibt es nicht.");
+        if (S.emojis.length >= MAX_EMOJIS) return fail(`Mehr als ${MAX_EMOJIS} Emojis gehen nicht. Nimm eins zurück.`);
+        S.emojis.push(a.e);
+      } else return fail("Unbekannte Aktion.");
+      S.en = (S.en || 0) + 1;
+      return ok();
+    }
     if (a.t === "swap") {
       if (S.phase !== "prep") return fail("Tauschen geht nur vor dem Start.");
       if (S.swapped) return fail("Du hast schon getauscht.");
@@ -385,7 +411,7 @@
     const showWord = playing && S.word && (pi === S.cur || S.solved[pi] != null);
     return {
       me, phase: S.phase, cur: S.cur, turn: S.turn, turns: S.turns, round: S.round, goal: S.goal, modes: S.modes, time: S.time, level: S.level || 2,
-      mode: S.mode, help: S.mode ? MODE_HELP[S.mode] : "",
+      mode: S.mode === "mime" ? "emoji" : S.mode, help: S.mode ? MODE_HELP[S.mode === "mime" ? "emoji" : S.mode] || "" : "", emojis: playing || S.phase === "reveal" ? (S.emojis || []).slice() : [],
       left: S.until && S.phase !== "roundEnd" ? Math.max(0, S.until - Date.now()) : 0, total: S.phase === "play" ? S.total : S.phase === "prep" ? PREP_MS : REVEAL_MS,
       word: showWord ? S.word.text : null, d: showWord ? S.word.d : 0,
       pattern: playing && S.word && S.phase === "play" ? pattern(S) : null, swapped: !!S.swapped, hints: S.hints || 0,
@@ -396,7 +422,7 @@
   }
 
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, TIMES, TIME_LABELS, MODES, MODE_BIT, MODE_HELP, WORDS, PALETTE, WIDTHS,
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, TIMES, TIME_LABELS, MODES, MODE_BIT, MODE_HELP, WORDS, PALETTE, WIDTHS, EMOJI_GROUPS, MAX_EMOJIS,
     PREP_MS, REVEAL_MS, CANVAS_W, CANVAS_H, normGoal, normTime, normLevel, normModes, modeList, norm, match,
     newGame, startRound, act, tick, nextDeadline, draw, drawFull, botPlan, botMove, view
   };
