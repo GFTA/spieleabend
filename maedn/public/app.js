@@ -351,16 +351,27 @@
   const desktop = matchMedia("(min-width:900px) and (min-height:700px)");
   let badgeList = [], badgeMode = null;
   // which players stand left and which right of the board: by the corner of their colour, top to bottom
+  function homeOf(i) { const g = geoOf(V), s = V.players[i].seat, [x, y] = cellOf(g, s, 0, 0); return [x + 0.5, y + 0.5, g]; }
   function sideSplit() {
-    const idx = V.players.map((_, i) => i);
-    let left = [], right = [];
-    if (V.arms <= 4) {
-      for (const i of idx) (BADGE_AT[V.players[i].seat][0] < 3 ? left : right).push(i);
-      const y = (i) => BADGE_AT[V.players[i].seat][1];
-      left.sort((a, b) => y(a) - y(b)); right.sort((a, b) => y(a) - y(b));
-    }
-    if (!left.length || !right.length) { const h = Math.ceil(idx.length / 2); left = idx.slice(0, h); right = idx.slice(h); }
+    const left = [], right = [];
+    V.players.forEach((_, i) => {
+      const [x, y, g] = homeOf(i), dx = x - g.w / 2;
+      (Math.abs(dx) > 0.75 ? dx < 0 : y < g.h / 2) ? left.push(i) : right.push(i);
+    });
+    const y = (i) => homeOf(i)[1];
+    left.sort((a, b) => y(a) - y(b)); right.sort((a, b) => y(a) - y(b));
     return [left, right];
+  }
+  // every plate stands level with the arm of its colour; plates that would overlap are pushed apart
+  function alignBadges(cell) {
+    for (const col of [$("#sideL"), $("#sideR")]) {
+      const els = [...col.children], H = col.clientHeight, bh = els.length ? els[0].offsetHeight : 0;
+      const idx = els.map((e) => +e.dataset.seat);
+      let ys = idx.map((i) => homeOf(i)[1] * cell - bh / 2);
+      for (let k = 0; k < ys.length; k++) ys[k] = Math.max(ys[k], k ? ys[k - 1] + bh + 6 : 0);
+      for (let k = ys.length - 1; k >= 0; k--) ys[k] = Math.min(ys[k], k < ys.length - 1 ? ys[k + 1] - bh - 6 : H - bh);
+      els.forEach((e, k) => { e.style.position = "absolute"; e.style.left = e.style.right = "auto"; e.style[col.id === "sideL" ? "right" : "left"] = "0"; e.style.top = Math.max(0, ys[k]) + "px"; });
+    }
   }
   function placeBadges(side) {
     const mode2 = side ? "side" : "strip";
@@ -393,6 +404,7 @@
     b.style.setProperty("--bw", bw);
     b.style.setProperty("--bh", bh);
     for (const c of [$("#sideL"), $("#sideR")]) c.style.height = side ? Math.round(cell * bh) + "px" : "";
+    if (side) alignBadges(cell);
   }
   desktop.addEventListener && desktop.addEventListener("change", () => { if (V) render(); });
   window.addEventListener("resize", () => { if (V) layoutBoard(); });
