@@ -283,7 +283,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 (() => {
   "use strict";
   // opened inside the game frame ("Zurück zur Party" in a game): the outer page takes over again
-  if (window.top !== window.self) { try { window.parent.postMessage("spieleabend:party", "*"); } catch (e) {} document.documentElement.style.background = "#0b0812"; document.body.innerHTML = ""; return; }
+  if (window.top !== window.self) { try { window.parent.postMessage("spieleabend:party", location.origin); } catch (e) {} document.documentElement.style.background = "#0b0812"; document.body.innerHTML = ""; return; }
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
 
@@ -646,7 +646,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   const leaveGame = closeGame;
   // the phone's back button: once the frame has no history left, the marker entry goes and the frame closes with it
   addEventListener("popstate", () => { if (frame && !(history.state && history.state.g)) closeGame(); });
-  addEventListener("message", (e) => { if (frame && e.source === frame.contentWindow && e.data === "spieleabend:party") leaveGame(); });
+  addEventListener("message", (e) => { if (frame && e.source === frame.contentWindow && e.origin === location.origin && (e.data === "spieleabend:party" || (e.data && e.data.sa === "home"))) leaveGame(); });
   const overHint = (g) => {
     const n = party ? party.members.length : 0;
     if (!g.max || n <= g.max || g.hint === false) return "";

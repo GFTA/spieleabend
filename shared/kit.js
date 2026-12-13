@@ -238,10 +238,26 @@
     (/^\/g\//.test(location.pathname) ? "/"
       : /^https?:$/.test(location.protocol) && !/(^|\.)cool-kidz\.net$/.test(location.hostname)
       ? `${location.protocol}//${location.hostname}:8090/` : "https://games.cool-kidz.net/") + search;
+  const underHub = () => /^\/g\//.test(location.pathname);
   document.addEventListener("DOMContentLoaded", () => {
-    if (/^https?:$/.test(location.protocol) && !/(^|\.)cool-kidz\.net$/.test(location.hostname))
+    if (underHub() || (/^https?:$/.test(location.protocol) && !/(^|\.)cool-kidz\.net$/.test(location.hostname)))
       for (const a of document.querySelectorAll("[data-start-link]")) a.href = startUrl(a.dataset.startLink);
   });
+  // The hub shows a running game in a frame on top of the party page. Links back to the Spieleabend site must not load the
+  // site inside that frame: the start page ("back to the party") is just a message that makes the hub close the frame,
+  // any other page of the site (profile) replaces the whole window.
+  if (window.top !== window.self) {
+    document.addEventListener("click", (e) => {
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const a = e.target.closest && e.target.closest("a[href]");
+      if (!a) return;
+      let u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+      if (u.origin !== location.origin || /^\/g\//.test(u.pathname)) return;
+      e.preventDefault();
+      if (u.pathname === "/" || u.pathname === "/index.html") { try { window.parent.postMessage({ sa: "home" }, location.origin); return; } catch (x) { /* fall through */ } }
+      try { window.top.location.href = u.href; } catch (x) { location.href = u.href; }
+    }, true);
+  }
 
   // ---------- your turn: breathing screen edge, blinking tab title ----------
   const desktop = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
