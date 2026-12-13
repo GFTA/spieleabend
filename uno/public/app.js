@@ -353,11 +353,10 @@
     const html = { tl: "", t: "", tr: "", l: "", r: "", bl: "", br: "" };
     for (let k = first; k < n; k++) {
       const i = (from + k) % n, p = V.players[i], slot = slots[k - first];
-      const vertical = slot === "l" || slot === "r";
+      const vertical = false; // every hand is laid out horizontally, also the ones at the sides
       // room for the fan: cards stay countable, they just overlap more when there are many
-      const room = Math.max(40, vertical ? Math.min(big ? 260 : 190, H * 0.42)
-        : slot === "t" ? Math.min(big ? 300 : 230, (W * 0.5) / perSlot.t - 14)
-        : Math.min(big ? 220 : 160, W * 0.22 - 14));
+      const room = Math.max(40, slot === "t" ? Math.min(big ? 300 : 230, (W * 0.5) / perSlot.t - 14)
+        : Math.min(big ? 240 : 160, W * 0.22 - 14));
       const cnt = p.count;
       const step = cnt > 1 ? Math.max(2.5, Math.min(maxStep, (room - cardLen) / (cnt - 1))) : 0;
       const away = members && !members[i].online;
