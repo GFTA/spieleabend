@@ -70,7 +70,7 @@ test("unknown game: 404, game server down: 502, neither crashes the hub", async 
 });
 test("the internal party endpoints of a game are not reachable from outside", async () => {
   const before = seen.length;
-  for (const p of ["/g/uno/party-room", "/g/uno/party-status"]) {
+  for (const p of ["/g/uno/party-room", "/g/uno/party-status", "/g/uno/party-seat"]) {
     const r = await fetch(base + p, { method: "POST", headers: { "x-party-secret": "x" }, body: "{}" });
     assert.strictEqual(r.status, 404, p);
   }

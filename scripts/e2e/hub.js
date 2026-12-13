@@ -71,6 +71,8 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   ok("/g/uno redirects to /g/uno/", redir);
 
   // --- leaving
+  ok("B's reload took him straight back into the game", !!(await until(() => frameUrl(B), 15000)));
+  await B.p.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
   await B.p.click('[data-p="leave"]').catch(() => {});
   ok("B leaves; A sees one member", !!(await until(() => A.p.$$eval(".pmembers li", (l) => l.length === 1), 8000)));
 

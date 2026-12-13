@@ -87,11 +87,12 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     let game = null;
     const pg = liveGame(p);
     if (pg) {
-      let role = pg.roles.get(me.secret) || null, late = false;
-      // who joined after the launch has no seat: they may watch that room (offered, never forced), the next round seats everybody present
-      if (!role && now() - pg.at < LATE_MS) { role = { role: "watch", params: { pr: pg.room, pw: me.name } }; late = true; }
+      // everybody gets a place from the game server (claim): a seat, or a watching place when the room is full.
+      // Until that answer is here the member is "pending" (the page shows it and waits, it never guesses "watch").
+      const role = pg.roles.get(me.secret) || null, st = pg.status;
       game = { id: pg.id, room: pg.room, max: pg.max, at: pg.at, age: now() - pg.at, playing: pg.playing, watching: pg.watching, out: pg.out,
-        role: role && role.role, params: role && role.params, late };
+        role: role ? role.role : "pending", params: role ? role.params : null, waiting: !!(role && role.waiting), why: role && role.why || undefined,
+        alive: !(st && st.exists === false), started: st && st.exists ? !!st.started : undefined, free: st && st.exists ? st.free : undefined };
     }
     return {
       code: p.code, you: p.members.indexOf(me), host: p.members.indexOf(p.host), game,
@@ -176,12 +177,12 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       if (color !== undefined) same.color = cleanColor(color) || same.color;
       const pg = p.game;
       if (pg && pg.roles.has(old)) { pg.roles.set(same.secret, pg.roles.get(old)); pg.roles.delete(old); }
-      touch(p); push(p);
+      touch(p); push(p); claim(p, same);
       return { secret: same.secret, view: view(p, same) };
     }
     if (p.members.length >= MAX_MEMBERS) throw new PartyError("Die Party ist voll.");
     const me = member(name, avatar, color);
-    p.members.push(me); touch(p); push(p);
+    p.members.push(me); touch(p); push(p); claim(p, me);
     return { secret: me.secret, view: view(p, me) };
   }
   function auth(code, secret) {
@@ -199,6 +200,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     me.streams.add(res); me.seen = now();
     send(me, res, `retry: 2500\ndata: ${JSON.stringify(view(p, me))}\n\n`);
     push(p); // the others see you come online
+    { const pg = liveGame(p); if (pg && !pg.roles.has(me.secret)) claim(p, me); }
     let closed = false;
     return () => { if (closed) return; closed = true; me.streams.delete(res); me.seen = now(); if (parties.get(p.code) === p) { reassignHost(p); push(p); } };
   }
@@ -220,6 +222,37 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     push(p);
   }
 
+  const tally = (pg) => { let a = 0, w = 0, o = 0; for (const r of pg.roles.values()) { if (r.role === "play") a++; else if (r.role === "watch") w++; else o++; } pg.playing = a; pg.watching = w; pg.out = o; };
+  // ask a game server something (party-room / party-seat); always answers with an object or throws a PartyError
+  async function ask(g, route, body, ms = 5000) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetchImpl(new URL(g.status).origin + route, { method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-party-secret": secret }, body: JSON.stringify(body) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) throw new PartyError(String((out && out.error) || "Fehler").slice(0, 200), 502);
+      return out || {};
+    } catch (e) { if (e instanceof PartyError) throw e; throw new PartyError(`${g.name} ist gerade nicht erreichbar.`, 502); } finally { clearTimeout(t); }
+  }
+  // Get (or fix) one member's place in the running room: a seat if there is one, else watching. Safe to call any number of
+  // times: the game server gives the same member the same seat again. Used for people who joined after the launch, whose
+  // seat did not work, or whose place was "out" while a seat has become free.
+  async function claim(p, me) {
+    const pg = liveGame(p);
+    if (!pg || me.claiming || now() - (me.claimAt || 0) < 1500) return;
+    const g = games().find((x) => x.id === pg.id);
+    if (!g || !g.status) return;
+    me.claiming = true; me.claimAt = now();
+    try {
+      const out = await ask(g, "/party-seat", { code: pg.room, id: me.id, name: me.name, avatar: me.avatar, color: me.color, ready: me.ready });
+      if (parties.get(p.code) !== p || p.game !== pg || !p.members.includes(me)) return;
+      if (out.exists === false) { pg.status = { exists: false }; pg.statusKey = JSON.stringify(pg.status); push(p); return; }
+      const role = out.role === "play" && out.secret ? { role: "play", params: { pr: pg.room, ps: String(out.secret) }, waiting: !!out.waiting }
+        : out.role === "watch" ? { role: "watch", params: { pr: pg.room, pw: me.name }, why: out.full ? "full" : undefined }
+        : { role: "out", params: null, why: out.reason || "full" };
+      pg.roles.set(me.secret, role); tally(pg); push(p);
+    } catch (e) { /* the game server is busy: the next poll tries again */ } finally { me.claiming = false; }
+  }
+
   async function launch(p, me, gameId) {
     if (p.host !== me) throw new PartyError("Nur der Host wählt das Spiel.", 403);
     const g = games().find((x) => x.id === gameId);
@@ -235,7 +268,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         const r = await fetchImpl(base + "/party-room", {
           method: "POST", signal: ctl.signal,
           headers: { "content-type": "application/json", "x-party-secret": secret },
-          body: JSON.stringify({ party: p.code, members: people.map((m) => ({ name: m.name, avatar: m.avatar, color: m.color, ready: m.ready })) })
+          body: JSON.stringify({ party: p.code, members: people.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, ready: m.ready })) })
         });
         out = await r.json().catch(() => ({}));
         if (!r.ok) throw new PartyError(String((out && out.error) || `${g.name} kann gerade keinen Raum anlegen.`).slice(0, 200), 502);
@@ -247,12 +280,17 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       // the host may have left, or been removed, while the game server was working
       if (parties.get(p.code) !== p || !p.members.includes(me)) throw new PartyError("Die Party gibt es nicht mehr.", 404);
       const roles = new Map();
-      const byName = new Map(people.map((m) => [m.name.toLowerCase(), m]));
+      const byId = new Map(people.map((m) => [m.id, m])), byName = new Map(people.map((m) => [m.name.toLowerCase(), m]));
       const list = (v) => (Array.isArray(v) ? v : []);
-      for (const s of out.seats) { const m = s && byName.get(String(s.name).toLowerCase()); if (m && s.secret) roles.set(m.secret, { role: "play", params: { pr: out.code, ps: String(s.secret) } }); }
-      for (const n of list(out.watch)) { const m = byName.get(String(n).toLowerCase()); if (m) roles.set(m.secret, { role: "watch", params: { pr: out.code, pw: m.name } }); }
-      for (const n of list(out.out)) { const m = byName.get(String(n).toLowerCase()); if (m) roles.set(m.secret, { role: "out", params: null }); }
-      p.game = { id: g.id, room: out.code, max: out.max, at: now(), roles, playing: out.seats.length, watching: list(out.watch).length, out: list(out.out).length };
+      // match by id (the names may be cleaned differently by the two servers), by name only for an answer without ids
+      const who = (id, name) => (id && byId.get(String(id))) || byName.get(String(name || "").toLowerCase());
+      for (const s of out.seats) { const m = s && who(s.id, s.name); if (m && s.secret) roles.set(m.secret, { role: "play", params: { pr: out.code, ps: String(s.secret) } }); }
+      list(out.watch).forEach((n, i) => { const m = who(list(out.watchIds)[i], n); if (m) roles.set(m.secret, { role: "watch", params: { pr: out.code, pw: m.name }, why: "full" }); });
+      list(out.out).forEach((n, i) => { const m = who(list(out.outIds)[i], n); if (m) roles.set(m.secret, { role: "out", params: null, why: "full" }); });
+      p.game = { id: g.id, room: out.code, max: out.max, at: now(), roles, playing: 0, watching: 0, out: 0 };
+      tally(p.game);
+      // somebody the answer did not mention is not left without a place: they ask for one right away
+      for (const m of people) if (!roles.has(m.secret)) claim(p, m);
       touch(p); push(p);
     } finally { p.launching = false; }
   }
@@ -287,6 +325,15 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         remove(p, who, "kicked"); break;
       }
       case "ping": break;
+      case "reseat": { // the game page could not take the seat (or the member wants to play instead of watching): fetch a fresh place
+        const pg = liveGame(p);
+        if (!pg) throw new PartyError("Es läuft gerade kein Spiel.");
+        me.claimAt = 0;
+        const before = pg.roles.get(me.secret);
+        if (body.play && before && before.role !== "play") pg.roles.delete(me.secret); // wants a seat: ask again from scratch
+        await claim(p, me);
+        break;
+      }
       default: throw new PartyError("Unbekannte Aktion.");
     }
     return {};
@@ -327,10 +374,17 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
             method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-party-secret": secret }, body: JSON.stringify({ code: pg.room })
           });
           const j = r.ok ? await r.json().catch(() => null) : null;
-          if (j && typeof j.exists === "boolean") st = j.exists ? { exists: true, members: Array.isArray(j.members) ? j.members : [], watchers: Array.isArray(j.watchers) ? j.watchers : [] } : { exists: false };
+          if (j && typeof j.exists === "boolean") st = j.exists ? { exists: true, started: !!j.started, free: Math.max(0, +j.free || 0), members: Array.isArray(j.members) ? j.members : [], watchers: Array.isArray(j.watchers) ? j.watchers : [] } : { exists: false };
         } catch (e) { /* the game server is busy or old: no status, the page falls back to its own idea */ } finally { clearTimeout(t); }
         const key = JSON.stringify(st);
         if (p.game === pg && pg.statusKey !== key) { pg.status = st; pg.statusKey = key; push(p); }
+        // nobody stays without a place: members still waiting for an answer try again, and "out" gets a seat as soon as one is free
+        if (p.game === pg && st && st.exists) {
+          for (const m of p.members) {
+            const r = pg.roles.get(m.secret);
+            if (!r || (r.role === "out" && st.free > 0)) claim(p, m);
+          }
+        }
       }
     } finally { polling = false; }
   }

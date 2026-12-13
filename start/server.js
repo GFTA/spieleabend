@@ -139,7 +139,7 @@ function proxyHttp(req, res, url, m) {
   if (!t) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); return res.end("Dieses Spiel gibt es nicht."); }
   if (!m[2]) { res.writeHead(301, { location: `/g/${m[1]}/${url.search}` }); return res.end(); }
   // the game-internal party endpoints are not for the outside world
-  if (/^\/(party-room|party-status)$/.test(m[2])) { res.writeHead(404); return res.end(); }
+  if (/^\/party-/.test(m[2])) { res.writeHead(404); return res.end(); }
   const up = http.request({ host: t.host, port: t.port, method: req.method, path: m[2] + url.search, headers: hubHeaders(req) }, (r) => {
     res.writeHead(r.statusCode, r.headers);
     r.pipe(res);
