@@ -92,7 +92,7 @@ Privat bleibt privat: keine IPs, Hostnamen des eigenen Servers oder Secrets im R
   Spaß machen, erlaubt `HomeUI({ min: 0 })` null Gegner.
 - **Jede Bewegung ist sichtbar animiert**, auch Bot-Züge und Züge der anderen. `prefers-reduced-motion` schaltet global ab.
 - **Nicht ändern**: `Dockerfile` (in allen Spielen identisch), `shared/*` ohne Not, andere Spielordner.
-- Design: die sieben Tisch-Designs, Schriften und Farben aus `kit.css`, keine eigenen Themes oder Buttons erfinden.
+- Design: die acht Tisch-Designs, Schriften und Farben aus `kit.css`, keine eigenen Themes oder Buttons erfinden.
   Die Hauptaktion sitzt fest unten in der Dock-Leiste.
 
 ## Typische Fehler (alle schon passiert)
