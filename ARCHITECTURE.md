@@ -56,7 +56,15 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   Platz). Wer später bereit wird (oder „Mitspielen“ drückt), wird nachgeholt (`ensurePlace`). Im Warteraum des Spiels startet nichts
   von selbst, auch nicht, wenn alle bereit sind oder jemand die Verbindung verliert: nur „Starten“ des Hosts (`start`, mit den
   Bereiten und dem Host; `autoStart` gibt es nicht mehr). Eine Revanche-Abstimmung gibt es nicht mehr: nach dem Spiel geht es zurück in den Warteraum (s. dort). Test: `scripts/e2e/run seats.js` (Szenarien 1, 7).
-- Plan: Phase 3 optional alle Spielserver in einen Prozess, Phase 4 Aufräumen (alte Tunnel-Regeln, .bak, Doku).
+- **Deploy ohne Rauswurf:** `scripts/deploy-all` (auch `~/deploy-all.sh`) baut alle Spiele aus `start/games.json` und zuletzt den Hub neu.
+  Ein Spiel-Server mit Leuten im Raum (`/info` → `active`) wird erst neu gestartet, wenn die Räume leer sind (`WAIT`, Standard 600 s;
+  `WAIT=0` sofort), damit niemand mitten in einer Runde rausfliegt. Einzelne Spiele: `scripts/deploy-all uno maedn`.
+- **Weitere Tests gegen die echte Seite:** `scripts/e2e/run rounds.js` (Rundenende in 8 Spielen, bei denen Aufgeben das Spiel beendet),
+  `scripts/e2e/run mobile.js` (Handy-Emulation: Verbindungsabbruch, eingefrorener Tab, Zurück-Taste, Querformat). Hangman, Sudoku,
+  Schiffe, Activity und die Spiele ohne Aufgeben-Funktion sind dort nicht dabei; für alle gilt die statische Prüfung in `check-games`
+  (Weg zurück in den Warteraum). Vor E2E-Läufen `docker restart spiele-start` (Limit: 6 neue Partys pro 10 Minuten und Adresse).
+- Offen/bewusst nicht gemacht: alle Spielserver in einen Prozess zusammenlegen (großer Umbau, kein akuter Nutzen); die Tunnel-Einträge
+  und DNS-Records der alten Subdomains bleiben vorerst, solange alte Links in Umlauf sind (sie leiten nur noch um).
 
 ## Grundprinzip
 
