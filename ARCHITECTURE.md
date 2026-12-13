@@ -63,6 +63,10 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   `scripts/e2e/run mobile.js` (Handy-Emulation: Verbindungsabbruch, eingefrorener Tab, Zurück-Taste, Querformat). Hangman, Sudoku,
   Schiffe, Activity und die Spiele ohne Aufgeben-Funktion sind dort nicht dabei; für alle gilt die statische Prüfung in `check-games`
   (Weg zurück in den Warteraum). Vor E2E-Läufen `docker restart spiele-start` (Limit: 6 neue Partys pro 10 Minuten und Adresse).
+- **Wächter:** `scripts/canary.js` prüft in rund einer Sekunde den ganzen Weg (Hub, alle 20 Spiele durch den Proxy, öffentliche Adresse,
+  Weiterleitung einer alten Subdomain, Party anlegen/beitreten/bereit/starten, Plätze, WebSocket ins Spiel, Nachzügler) und gibt eine
+  JSON-Zeile aus, Exit 1 bei einem Fehler (mit dem Schritt). `scripts/canary-run` ist die Cron-Hülle: meldet nur beim Wechsel ok ↔ kaputt
+  per ntfy (`NTFY_URL`), sonst nur Log. Beispiel: `*/10 * * * * NTFY_URL=http://127.0.0.1:8200/<thema> ~/apps/spieleabend/scripts/canary-run`.
 - Offen/bewusst nicht gemacht: alle Spielserver in einen Prozess zusammenlegen (großer Umbau, kein akuter Nutzen); die Tunnel-Einträge
   und DNS-Records der alten Subdomains bleiben vorerst, solange alte Links in Umlauf sind (sie leiten nur noch um).
 
