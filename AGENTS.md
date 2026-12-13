@@ -80,10 +80,10 @@ Privat bleibt privat: keine IPs, Hostnamen des eigenen Servers oder Secrets im R
 - **Server (`server.js`)**: nur ein dünner Adapter um `../shared/room-server.js` (Hooks `newRoom`, `roomFields`,
   `settings`, `newGame`, optional `botPlan`, `botMove`, `turnClock`, `handlers`). Kein eigener `ws`/`express`-Code,
   keine eigene Raumverwaltung.
-- **Oberfläche (`public/app.js`)**: nutzt `RoomUI` (Verbindung, Lobby, Bereit, Revanche), `HomeUI` (Gegner-Auswahl),
+- **Oberfläche (`public/app.js`)**: nutzt `RoomUI` (Verbindung, Lobby, Bereit, Weg zurück in den Warteraum), `HomeUI` (Gegner-Auswahl),
   `Spieleabend.look/identity/profile/sound/followTurn` aus `shared/kit.js`. Keine eigenen WebSockets, keine eigenen
   Lobby-, Avatar- oder Profil-Bausteine.
-- **Rundenende immer mit `UI.roundEndFooter({ over, next })`**, darin stecken Revanche, „Zurück zum Start“ und die
+- **Rundenende immer mit `UI.roundEndFooter({ over, next })`**, darin stecken „Zurück in den Warteraum“ (online), „Revanche“/„Zurück zum Start“ (lokal) und die
   Abstimmung. Danach `Spieleabend.profile.result(...)` und bei Sieg `confetti()`, genau einmal pro Runde.
 - **Skriptreihenfolge in `index.html`**: `kit.css`, `room-ui.css`, `avatars.js`, `profile.js`, `kit.js`, `room-ui.js`,
   `home-ui.js`, `game.js`, `app.js` (Kartenspiele laden zusätzlich `cards.css` nach `room-ui.css` und `cards.js` nach `home-ui.js`). Gemeinsames liegt in `shared/`. Wird dort etwas geändert, betrifft es alle Spiele gleichzeitig:
@@ -126,6 +126,6 @@ Privat bleibt privat: keine IPs, Hostnamen des eigenen Servers oder Secrets im R
 - [ ] `scripts/check-games` ist grün
 - [ ] `npm test` im Spielordner ist grün, Engine-Tests decken Regeln, Bots und Rundenende ab
 - [ ] Einzelspieler bis zum Rundenende gespielt, keine Fehler in der Konsole
-- [ ] Mehrspieler mit zwei Tabs gespielt (Lobby, Start, Zug, Rundenende, Revanche)
+- [ ] Mehrspieler mit zwei Tabs gespielt (Lobby, Start, Zug, Rundenende, zurück in den Warteraum, neu starten)
 - [ ] Handy (390 px) und Desktop angesehen
 - [ ] Nichts Privates im Diff (IPs, Hostnamen des eigenen Servers, `.env`, Secrets)

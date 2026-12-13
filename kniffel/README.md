@@ -20,7 +20,7 @@ Ab **63 Punkten** oben gibt es **35 Bonus**. Im Block zeigt ein Chip neben der o
 vor oder hinter „dreimal jede Zahl“ liegt, und „Bonus weg“, sobald die 63 nicht mehr zu schaffen sind.
 Wer dran ist, sieht unter den Würfeln live die Chancen, mit dem nächsten Wurf der losen Würfel Kniffel,
 Straßen, Full House oder Viererpasch zu treffen (exakt gezählt). Nach dem 13. Zug gewinnt, wer die meisten Punkte hat
-(Gleichstand: alle mit den meisten). Danach Revanche oder zurück in den Warteraum.
+(Gleichstand: alle mit den meisten). Danach zurück in den Warteraum.
 
 **Hausregeln**: Vier Würfe (viermal statt dreimal pro Zug) · Kniffel-Bonus und Joker (jeder weitere Kniffel gibt 100, wenn im Kniffel-Feld 50
 stehen; er muss zuerst ins obere Feld seiner Zahl, dann in ein freies unteres Feld, Full House und

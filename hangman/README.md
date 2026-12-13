@@ -30,7 +30,7 @@ ausgesucht hat, bekommt 5 Punkte. Nach 3, 5 oder 8 Runden gewinnt, wer die meist
   in welcher Reihenfolge getippt hat, grün für Treffer und rot für Fehler.
 - **Computer-Gegner** in drei Stufen. Sie sehen nur, was alle sehen, raten erst die häufigsten
   Buchstaben und erkennen das Wort erst, wenn ein guter Teil davon steht (Profi früher).
-- **Wie bei den anderen Spielen**: Warteraum mit Bereit und Revanche, Chat, Reaktionen,
+- **Wie bei den anderen Spielen**: Warteraum mit Bereit (nach jedem Spiel geht es dorthin zurück), Chat, Reaktionen,
   Avatare, Tisch-Designs, Bilanz, Töne, Konfetti. Am Computer einfach Buchstaben tippen,
   Enter öffnet „Wort lösen“.
 

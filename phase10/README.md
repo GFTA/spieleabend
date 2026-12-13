@@ -37,7 +37,7 @@ Die Phasen: 2 Drillinge · Drilling + 4er-Folge · Vierling + 4er-Folge · 7er-F
   aufleuchten (Ziehen, Auslegen, Anlegen oder Abwerfen, wie der Profi-Computer es spielen würde).
   Über den Phasen-Feldern zeigt eine Leiste, wie viele Karten für die Phase schon in deiner Hand sind.
 - **Computer-Gegner** in drei Stufen; sie sehen nur ihre eigene Hand.
-- **Wie bei den anderen Spielen**: Warteraum mit Bereit und Revanche, Chat, Reaktionen,
+- **Wie bei den anderen Spielen**: Warteraum mit Bereit (nach jedem Spiel geht es dorthin zurück), Chat, Reaktionen,
   Avatare, Tisch-Designs, Bilanz, Spielverlauf mit Punkten pro Runde, Töne, Konfetti.
 - **Am Computer**: D zieht vom Stapel, A von der Ablage, ←/→ wählt eine Karte, Enter
   wirft sie ab, P legt die Phase aus, S sortiert.

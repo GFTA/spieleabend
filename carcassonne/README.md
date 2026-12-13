@@ -16,7 +16,7 @@ von Hans im Glück** — dies ist keine offizielle Version.
 - Keine Wertungsleiste als physisches Brett — Punkte stehen bei den Spielernamen.
 - Plättchen-Grafiken sind vereinfachte SVG-Darstellungen (keine Original-Illustrationen).
 - Computer-Gegner nutzen eine Heuristik, keine vollständige Baumsuche.
-- Mehrere Tisch-Designs und Revanche wie bei den anderen Spielen im Repo.
+- Mehrere Tisch-Designs wie bei den anderen Spielen im Repo.
 - Offizielle Plättchenverteilung (72 inkl. Start); Kontrollsummen in den Tests.
 
 ## Entwicklung

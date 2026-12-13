@@ -1,5 +1,5 @@
 // Shared server for every Spieleabend game: serves the web app and runs the online rooms
-// over WebSockets. Rooms, waiting room and ready-up, rematch, reconnecting, computer
+// over WebSockets. Rooms, waiting room and ready-up, back to the waiting room after a game, reconnecting, computer
 // players, the turn clock, closing a room and idle cleanup all live here, once. A game's
 // own server.js only hands over its engine (public/game.js) and a few game-specific hooks:
 //
@@ -62,7 +62,7 @@ module.exports = function roomServer(g) {
   };
 
   // ---------- rooms ----------
-  /** code -> { code, host, ...settings, members: [{ name, secret, avatar, bot, standIn, lobby, ready }], state, rematch, touched } */
+  /** code -> { code, host, ...settings, members: [{ name, secret, avatar, bot, standIn, lobby, ready }], state, touched } */
   const rooms = new Map();
   /** code -> Set<ws> */
   const sockets = new Map();
@@ -274,7 +274,7 @@ module.exports = function roomServer(g) {
     for (const ws of sockets.get(room.code) || []) {
       if (ws.pid == null) continue;
       send(ws, Object.assign({ t: "room", code: room.code, you: ws.pid, host: room.host, party: room.party || null }, fields, {
-        members, rematch: room.rematch || [], watchers: seen, leaveVote: publicLeaveVote(room.leaveVote),
+        members, watchers: seen, leaveVote: publicLeaveVote(room.leaveVote),
         turnLeft: clock ? Math.max(0, clock.ends - Date.now()) : 0, turnPid: clock && room.state ? room.state.cur : -1,
         view: room.state ? Game.view(room.state, ws.pid >= 0 && ws.pid < room.state.players.length ? ws.pid : -1) : null, events: events || []
       }));
@@ -314,7 +314,7 @@ module.exports = function roomServer(g) {
         if (!still) startLeaveVote(room, pid);
       } else if (room.leaveVote && !maybeResolveLeaveVote(room)) { /* voter dropped: maybe everyone else already voted */ }
     }
-    if (!checkRematch(room)) broadcast(room);
+    if (!settleOver(room)) broadcast(room);
   }
 
   const KICK_BAN_MS = 5 * 60 * 1000;
@@ -458,20 +458,19 @@ module.exports = function roomServer(g) {
         broadcast(room); saveRooms();
         return;
       }
-      case "ready": { // waiting room: ready for the next game (or to join the rematch)
+      case "ready": { // waiting room: ready for the next game
         if (!room || ws.pid == null || ws.pid < 0 || inGame(room, ws.pid) || room.members[ws.pid].bot) return;
         room.members[ws.pid].ready = !!msg.on;
         room.touched = Date.now();
-        if (!(room.state && checkRematch(room))) { broadcast(room); saveRooms(); }
+        broadcast(room); saveRooms();
         return;
       }
-      case "lobby": { // after a game: back to the waiting room instead of a rematch
+      case "lobby": { // after a game: back to the waiting room (the only way on; the host starts the next game from there)
         if (!room || !room.state || !inGame(room, ws.pid)) return;
         if (!gameOver(room.state)) return;
         room.members[ws.pid].lobby = true; room.members[ws.pid].ready = false;
-        room.rematch = (room.rematch || []).filter((i) => i !== ws.pid);
         room.touched = Date.now();
-        if (!checkRematch(room)) { broadcast(room); saveRooms(); }
+        if (!settleOver(room)) { broadcast(room); saveRooms(); }
         return;
       }
       case "close": { // host closes the room for everyone
@@ -555,8 +554,13 @@ module.exports = function roomServer(g) {
       case "start": {
         if (!room) return;
         if (!isHost) return err("Nur wer den Raum erstellt hat, kann starten.");
-        if (room.state) return;
-        const e = startWith(room, readyPlayers(room, true));
+        const play = readyPlayers(room, true);
+        if (room.state) {
+          if (!gameOver(room.state)) return;
+          if (startError(room, play)) return err(startError(room, play)); // nothing changes for anybody when the start is not possible
+          toLobby(room); // the round is over: whoever is still looking at the result goes to the waiting room, the next game starts from there
+        }
+        const e = startWith(room, play);
         if (e) err(e);
         return;
       }
@@ -564,12 +568,7 @@ module.exports = function roomServer(g) {
         if (!room || !room.state) return;
         const a = msg.a || {};
         if (ws.pid == null || !inGame(room, ws.pid)) return err("Du bist gerade nicht im Spiel.");
-        if (a.t === "next" && gameOver(room.state)) { // rematch: a vote
-          room.rematch = (room.rematch || []).filter((i) => i !== ws.pid).concat(ws.pid);
-          room.touched = Date.now();
-          if (!checkRematch(room)) { broadcast(room); saveRooms(); }
-          return;
-        }
+        if (a.t === "next" && gameOver(room.state)) return err("Das Spiel ist zu Ende: Zurück in den Warteraum, dort startet der Host das nächste.");
         if (a.t === "skip" && !isHost) return err("Nur der Host kann Spieler überspringen.");
         if (a.t === "timeout") return; // only the server's clock may do that
         const res = apply(room, ws.pid, a);
@@ -626,7 +625,7 @@ module.exports = function roomServer(g) {
     }
   }
 
-  // ---------- waiting room: ready up, sit out, rematch ----------
+  // ---------- waiting room: ready up, sit out, back here after every game ----------
   // While a game runs, room.members[0..n) are its players (member index = seat, n =
   // state.players.length). Everyone behind them, and anyone marked .lobby, is in the
   // waiting room and may watch. Waiting-room members mark themselves .ready for the next game.
@@ -641,7 +640,6 @@ module.exports = function roomServer(g) {
     for (const ws of sockets.get(room.code) || []) if (ws.pid != null && ws.pid >= 0) ws.pid = to.get(ws.pid);
     room.host = to.get(room.host);
     room.members.forEach((m, i) => { m.lobby = i >= play.length; m.ready = false; });
-    room.rematch = null;
   }
   // who plays next: the computers, and whoever is here and ready (the host too when starting by hand)
   function readyPlayers(room, withHost) {
@@ -649,9 +647,11 @@ module.exports = function roomServer(g) {
     return room.members.map((_, i) => i).filter((i) => room.members[i].bot || (on.has(i) && (room.members[i].ready || (withHost && i === room.host))));
   }
   // start a new game with these members; returns an error text if that isn't possible
+  const startError = (room, play) => (play.length < 2 || play.every((i) => room.members[i].bot) ? "Es braucht mindestens 2 Spieler, die bereit sind." : null);
   function startWith(room, play) {
     play = play.slice(0, MAX_PLAYERS);
-    if (play.length < 2 || play.every((i) => room.members[i].bot)) return "Es braucht mindestens 2 Spieler, die bereit sind.";
+    const bad = startError(room, play);
+    if (bad) return bad;
     seatPlayers(room, play);
     room.state = g.newGame(room, room.members.slice(0, play.length));
     room.touched = Date.now();
@@ -660,34 +660,23 @@ module.exports = function roomServer(g) {
     return null;
   }
   // A game never starts by itself because everybody is ready: only the host starts it ("start"), with the ready players.
-  // everyone back to the waiting room
+  // everyone back to the waiting room (somebody who is back there already keeps being ready)
   function toLobby(room) {
-    room.state = null; room.rematch = null;
+    room.state = null;
     clearLeaveVote(room);
-    room.members.forEach((m) => { m.lobby = false; m.ready = false; });
+    room.members.forEach((m) => { if (!m.lobby) m.ready = false; m.lobby = false; });
     schedule(room);
   }
-  // after a game: the rematch starts once everyone still at the table (and online) has voted,
-  // with them, the computers and whoever got ready in the waiting room; if no one is left at
-  // the table, everybody goes back to the waiting room. Returns true if it acted.
-  function checkRematch(room) {
+  // After a game everybody goes back to the waiting room and the host starts the next game from there: there is no rematch vote.
+  // Once nobody (online) is left looking at the result, the room is back in the waiting room by itself. Returns true if it acted.
+  function settleOver(room) {
     const S = room.state;
     if (!S || !gameOver(S)) return false;
-    const on = online(room.code), votes = room.rematch || [];
-    const table = room.members.map((_, i) => i).filter((i) => inGame(room, i));
-    const people = table.filter((i) => !room.members[i].bot && on.has(i));
-    if (!people.length) { toLobby(room); broadcast(room); saveRooms(); return true; }
-    if (!people.every((i) => votes.includes(i))) return false;
-    const play = room.members.map((_, i) => i).filter((i) => inGame(room, i)
-      ? room.members[i].bot || votes.includes(i)
-      : !room.members[i].bot && room.members[i].ready && on.has(i));
-    if (play.length === S.players.length && play.every((x, i) => x === i)) { // same table: the engine's own rematch
-      room.rematch = null;
-      room.members.forEach((m, i) => { if (i < play.length) { m.lobby = false; m.ready = false; } });
-      apply(room, play.find((i) => !room.members[i].bot), { t: "next" });
-      return true;
-    }
-    return startWith(room, play) === null;
+    const on = online(room.code);
+    const still = room.members.map((_, i) => i).filter((i) => inGame(room, i) && !room.members[i].bot && on.has(i));
+    if (still.length) return false;
+    toLobby(room); broadcast(room); saveRooms();
+    return true;
   }
 
   // close a room for good and tell everyone still in it why ("idle" or "closed" by the host)
