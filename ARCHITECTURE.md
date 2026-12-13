@@ -30,8 +30,17 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   die WebSocket-Adresse wird aus `location.pathname` gebildet (`room-ui.js`). Service Worker prüfen Pfade mit `endsWith`-Muster.
 - Die alten Subdomains (`<spiel>.cool-kidz.net`) leiten per 301 auf `HUB_URL/g/<id>/…` um (`HUB_URL` in jeder compose-Datei,
   Standard `https://games.cool-kidz.net`). Direktzugriff über IP:Port im LAN bleibt unverändert möglich.
-- Plan: Phase 2 Lobby/Party-Wechsel ohne Seitenwechsel (Hub-Oberfläche, Spiel als eingebettete Ansicht), Phase 3 optional alle
-  Spielserver in einen Prozess, Phase 4 Aufräumen (alte Hostnamen/Tunnel-Regeln entfernen, .bak, Doku).
+- **Party und Wechsel zwischen Spielen (Phase 2):** Die Startseite hält die Party-Verbindung (SSE) die ganze Zeit; das laufende Spiel
+  steckt in einem Vollbild-Frame (`#gameFrame`, gleiche Origin) darüber. Der Host startet ein Spiel, alle Frames wechseln mit.
+  Links aus dem Frame zurück zur Seite (`a[data-start-link]`, „Zurück zur Party“) laden die Seite **nie** im Frame, sondern senden
+  `postMessage({sa:"home"})` an die Startseite (schließt den Frame); andere Seiten der Site (Profil) ersetzen das ganze Fenster
+  (`shared/kit.js`). Spiel-Server und Startseite dürfen jederzeit neu starten: Clients verbinden sich neu, Parteien liegen in
+  `PARTY_STORE`.
+- **Absicherung:** `start/test/proxy.test.js` (Proxy: Pfade, Header, interne Endpunkte gesperrt, WebSocket nur `/ws` laufender Spiele,
+  kaputte/abgebrochene Verbindungen), `scripts/e2e/run` (zwei Browser durch den ganzen Party-Ablauf, läuft gegen die echte Seite oder
+  `BASE=…`) und `scripts/e2e/run-chaos` (Neustart von Spiel-Server und Startseite mitten in der Party). `scripts/check-games` meldet
+  absolute Pfade, falsche `games.json`-`url` und fehlendes `HUB_URL`.
+- Plan: Phase 3 optional alle Spielserver in einen Prozess, Phase 4 Aufräumen (alte Tunnel-Regeln, .bak, Doku).
 
 ## Grundprinzip
 
@@ -793,14 +802,14 @@ networks:
 
 Start: `docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build`
 
-**`container_name` muss exakt dem Hostnamen entsprechen, den der
-Cloudflare-Tunnel-Ingress-Eintrag erwartet** (`http://<container_name>:8080`)
-— Tunnel-Ingress und DNS-Record `<spielid>.cool-kidz.net` werden außerhalb dieses Repos verwaltet, der Container muss dazu passen.
+**`container_name` muss dem Hostnamen in `status` (`games.json`) entsprechen** (`http://<container_name>:8080/info`): die Startseite
+reicht `/g/<spielid>/` genau dorthin weiter (Proxy). Ein Tunnel-Ingress oder DNS-Eintrag pro Spiel ist nicht mehr nötig; die alten
+Subdomains `<spielid>.cool-kidz.net` gibt es nur noch als Weiterleitung auf den Hub.
 
 ## Repo-Integration
 
 - Eintrag in `start/games.json`: `id`, `name`, `title`, `desc`, `players`,
-  `url` (`https://<spielid>.cool-kidz.net/`), `status`
+  `url` (`/g/<spielid>/`), `status`
   (`http://<container_name>:8080/info`) — daraus baut `spiele-start` sowohl
   die Startseiten-Kachel als auch den `?table=`-Link automatisch, ohne dass
   `start/public/index.html` angefasst werden muss
@@ -828,6 +837,5 @@ Die einzelnen Schritte, falls man ohne Generator arbeitet:
    Client: „Raum für alle schließen“ (Host, Warteraum + Spielmenü), `gone`-Meldung je nach `reason`
 4. `start/games.json` + `start/public/<id>.svg` + Root-`README.md` ergänzen
 5. Freien Port wählen, `docker-compose.yml`/`.tunnel.yml` nach obigem Muster
-6. Auf dem Server: `.env` mit `TUNNEL_NETWORK`, Tunnel-Ingress +
-  DNS-Eintrag für `<spielid>.cool-kidz.net` beim Nutzer erfragen (das ist
-  remote verwaltet, nicht Teil dieses Repos)
+6. Auf dem Server: `.env` mit `TUNNEL_NETWORK` (Container im Tunnel-Netz), kein Cloudflare-Eintrag nötig; danach
+  `docker restart spiele-start` (liest `games.json` neu) und `scripts/e2e/run` gegen die Seite laufen lassen

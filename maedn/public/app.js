@@ -777,7 +777,7 @@
   const code = UI.roomCode();
   render();
   if (webHost && (store.get(K.online) && !code)) UI.resume();
-  UI.detectServer("/maedn-server", "maedn").then((info) => {
+  UI.detectServer("maedn-server", "maedn").then((info) => {
     if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
     else if (serverState !== "ok") { serverState = "none"; if (!tabTouched && !code) tab = "local"; }
     render();

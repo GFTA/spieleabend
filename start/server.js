@@ -21,7 +21,13 @@ const SHARED = [process.env.SHARED_DIR, path.join(__dirname, "shared"), path.joi
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json" };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-const games = () => JSON.parse(fs.readFileSync(GAMES_FILE, "utf8"));
+// the list is read again only when the file changed (every proxied request asks for it)
+let gamesCache = { key: "", list: [] };
+const games = () => {
+  const st = fs.statSync(GAMES_FILE), key = st.mtimeMs + ":" + st.size;
+  if (gamesCache.key !== key) gamesCache = { key, list: JSON.parse(fs.readFileSync(GAMES_FILE, "utf8")) };
+  return gamesCache.list;
+};
 
 // status of all games, cached for a few seconds so a busy page does not hammer the servers
 let cache = { at: 0, data: null };
@@ -120,10 +126,12 @@ async function partyRoute(req, res, url) {
 // The game server keeps running as before; it just sees the path without the /g/<id> prefix.
 const GAME_PATH = /^\/g\/([a-z0-9]{2,24})(\/.*)?$/;
 function gameTarget(id) {
-  const g = games().find((x) => x.id === id);
-  if (!g || !g.status) return null;
-  const u = new URL(g.status);
-  return { host: u.hostname, port: +u.port || 80 };
+  try {
+    const g = games().find((x) => x.id === id);
+    if (!g || !g.status) return null;
+    const u = new URL(g.status);
+    return { host: u.hostname, port: +u.port || 80 };
+  } catch (e) { return null; }
 }
 const hubHeaders = (req) => Object.assign({}, req.headers, { "x-hub": "1", "x-forwarded-host": req.headers["x-forwarded-host"] || req.headers.host || "" });
 function proxyHttp(req, res, url, m) {

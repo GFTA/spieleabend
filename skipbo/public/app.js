@@ -682,7 +682,7 @@
   const code = UI.roomCode();
   render();
   if (webHost && (store.get(K.online) && !code)) UI.resume();
-  UI.detectServer("/skipbo-server", "skipbo").then((info) => {
+  UI.detectServer("skipbo-server", "skipbo").then((info) => {
     if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
     else if (serverState !== "ok") { serverState = "none"; if (!tabTouched && !code) tab = "local"; }
     render();

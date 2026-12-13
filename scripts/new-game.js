@@ -79,10 +79,10 @@ const startIcon = path.join(repo, "start", "public", id + ".svg");
 const entry = {
   id, name: vars.TITLE, title: vars.TITLE, desc: vars.DESC,
   players: `2${max > 2 ? "–" + max : ""} Spieler + Zuschauer`,
-  url: `https://${sub}.cool-kidz.net/`, max, status: `http://${id}:8080/info`
+  url: `/g/${id}/`, max, status: `http://${id}:8080/info`
 };
 
-console.log(`Neues Spiel: ${vars.TITLE} (${id})  Port ${port}  bis ${max} Spieler  https://${sub}.cool-kidz.net/`);
+console.log(`Neues Spiel: ${vars.TITLE} (${id})  Port ${port}  bis ${max} Spieler  /g/${id}/`);
 if (opt.dry) {
   for (const r of plan) console.log("  + " + id + "/" + destName(r));
   console.log("  + start/public/" + id + ".svg\n  ~ start/games.json\n  ~ README.md\n(--dry-run: nichts geschrieben)");
@@ -129,7 +129,7 @@ Als Nächstes:
   1. Regeln in ${id}/public/game.js (Engine) und ${id}/public/app.js + index.html (Oberfläche) ersetzen.
      Dabei AGENTS.md befolgen. Tests: ${id}/test/ anpassen, dann  cd ${id} && npm ci && npm test
      Zum Schluss:  scripts/check-games ${id}   (prüft die gemeinsamen Konventionen, läuft auch in der CI)
-  2. Cloudflare: Tunnel-Ingress und DNS für ${sub}.cool-kidz.net auf http://${id}:8080 anlegen.
+  2. Kein Cloudflare-Eintrag nötig: das Spiel erscheint über die Startseite unter /g/${id}/ (Proxy).
   3. Starten:  cd ${id} && docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
   4. Startseite aktualisieren:  docker restart spiele-start
   5. Committen und pushen.`);

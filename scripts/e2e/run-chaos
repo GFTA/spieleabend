@@ -1,0 +1,11 @@
+#!/bin/sh
+# Runs chaos.js; this driver (on the host) performs the restarts it asks for.
+HERE=$(cd "$(dirname "$0")" && pwd); MOD=${E2E_MOD:-/tmp/pwt/mod}; CTL=$(mktemp -d); REPO=$(cd "$HERE/../.." && pwd)
+docker run --rm --ipc=host -e BASE="${BASE:-https://games.cool-kidz.net}" -v "$HERE":/t -v "$MOD":/m -v "$CTL":/ctl -e NODE_PATH=/m/node_modules mcr.microsoft.com/playwright:v1.48.0-jammy node /t/chaos.js &
+PID=$!
+while kill -0 $PID 2>/dev/null; do
+  [ -f "$CTL/restart-game.req" ] && [ ! -f "$CTL/restart-game.done" ] && { docker restart viergewinnt >/dev/null; touch "$CTL/restart-game.done"; }
+  [ -f "$CTL/restart-hub.req" ] && [ ! -f "$CTL/restart-hub.done" ] && { docker restart spiele-start >/dev/null; touch "$CTL/restart-hub.done"; }
+  sleep 1
+done
+wait $PID; RC=$?; rm -rf "$CTL"; exit $RC

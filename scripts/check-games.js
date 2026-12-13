@@ -80,6 +80,14 @@ for (const id of ids) {
   if (!/Spieleabend\.look|\bK\.look\(|\.look\(/.test(app)) bad(id, "app.js must call Spieleabend.look() (table design + avatar)");
 
   const cardGame = /class="card\b|\.card\b|cardHTML/.test(app);
+  // one address for everything (ARCHITECTURE.md "Eine Adresse"): the game lives under /g/<id>/, so no absolute paths in the client
+  { const files = ["public/app.js", "public/game.js", "public/sw.js", "public/tour.js", "public/index.html", "public/manifest.webmanifest"];
+    for (const f of files) {
+      const src = (read(id, f) || "").split("\n");
+      src.forEach((line, i) => { if (/(["'`(])\/(info|ws|vendor\/|party-|[a-z0-9]+-server|sw\.js|manifest)/.test(line.replace(/^\s*\/\/.*$/, ""))) bad(id, `${f}:${i + 1} absolute path: the game runs under /g/${id}/, use a relative one ("info", "ws", "vendor/qrcode.js")`); });
+    }
+    if (entry && !/^\/g\/[a-z0-9]+\/$/.test(entry.url)) bad(id, `start/games.json url must be "/g/${id}/" (one address for everything), is "${entry.url}"`);
+    if (!/HUB_URL/.test(read(id, "docker-compose.yml") || "")) bad(id, "docker-compose.yml: environment HUB_URL is missing (old subdomain redirect)"); }
   if (cardGame && /pointerdown/.test(app) && /(^|[^-\w])ghost\b/i.test(app) && !/\bCards\.dnd\s*\(/.test(app)) warn(id, "app.js drags cards by hand (pointerdown + ghost): use Cards.dnd(...) from shared/cards.js");
   if (cardGame && /\.animate\(/.test(app) && /(^|[^-\w])ghost\b/i.test(app) && !/\bCards\.(flights|fly)\s*\(/.test(app)) warn(id, "app.js flies cards by hand (ghost + animate): use Cards.flights(...) or Cards.fly(...) from shared/cards.js");
 
