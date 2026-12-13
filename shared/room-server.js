@@ -750,7 +750,7 @@ module.exports = function roomServer(g) {
     }
     if (url.pathname === "/info" || url.pathname === (g.legacyPath || `/${g.id}-server`)) {
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
-      return res.end(JSON.stringify({ [g.id]: true, version: VERSION, ips: lanIps(), port: PORT, rooms: rooms.size }));
+      return res.end(JSON.stringify({ [g.id]: true, version: VERSION, ips: lanIps(), port: PORT, rooms: rooms.size, active: [...rooms.keys()].filter((c) => (sockets.get(c) || new Set()).size > 0).length }));
     }
     if (url.pathname === "/party-room") { // only for the start page's party server, which knows PARTY_SECRET
       const reply = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };

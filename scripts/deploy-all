@@ -1,0 +1,25 @@
+#!/bin/sh
+# Rebuild and restart the game containers (all of them, or the ones named). A game server that has people in a room right now
+# is not restarted at once: the script waits (WAIT seconds, default 600) for the rooms to empty, so nobody is thrown out of a
+# round by a deploy. WAIT=0 deploys at once.
+#   scripts/deploy-all              all games from start/games.json, then the hub (start)
+#   scripts/deploy-all uno maedn    only these (add "start" for the hub)
+cd "$(dirname "$0")/.." || exit 1
+WAIT=${WAIT:-600}
+if [ $# -gt 0 ]; then LIST="$*"; else LIST="$(sed -n 's/.*"id": *"\([a-z0-9]*\)".*/\1/p' start/games.json) start"; fi
+active() { # number of rooms with somebody connected, 0 when the server does not answer
+  docker exec "$1" wget -qO- http://127.0.0.1:8080/info 2>/dev/null | sed -n 's/.*"active":\([0-9]*\).*/\1/p' | grep . || echo 0
+}
+for g in $LIST; do
+  name=$(grep -m1 container_name "$g/docker-compose.yml" 2>/dev/null | awk '{print $2}'); name=${name:-$g}
+  if [ "$g" != start ]; then
+    waited=0
+    while [ "$(active "$name")" != 0 ] && [ "$waited" -lt "$WAIT" ]; do
+      [ "$waited" = 0 ] && echo "== $g: $(active "$name") room(s) in use, waiting up to ${WAIT}s"
+      sleep 20; waited=$((waited + 20))
+    done
+    [ "$(active "$name")" != 0 ] && echo "== $g: still in use after ${WAIT}s, deploying anyway"
+  fi
+  echo "== $g"; (cd "$g" && docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build 2>&1 | tail -2)
+done
+echo DONE
