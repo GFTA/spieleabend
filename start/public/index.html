@@ -601,6 +601,9 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (f) { const id = f.dataset.fav; favs = favs.includes(id) ? favs.filter((x) => x !== id) : favs.concat(id); keep("spieleabend.fav", favs); render(); return; }
     const a = e.target.closest(".game a[data-url]:not([data-extra])");
     if (a) { const id = a.closest(".game").dataset.id; recent = [id].concat(recent.filter((x) => x !== id)).slice(0, 4); keep("spieleabend.recent", recent); }
+    // on a wide screen a game picked here also runs in the frame, so it has the sidebars (settings, chat, party) like a party game
+    const link = e.target.closest(".game a[data-url]");
+    if (link && wideFrame() && e.button === 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) { e.preventDefault(); openSolo(link.href); }
   });
   // a game picked at random from the ones that are reachable (not the one played last, when there is a choice)
   $("#randomBtn").addEventListener("click", () => {
@@ -610,7 +613,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (!pool.length) return;
     const g = pool[Math.floor(Math.random() * pool.length)];
     recent = [g.id].concat(recent.filter((x) => x !== g.id)).slice(0, 4); keep("spieleabend.recent", recent);
-    location.href = gameUrl(g.url);
+    if (wideFrame()) openSolo(gameUrl(g.url)); else location.href = gameUrl(g.url);
   });
   // installable as an app: the browser's own prompt where there is one, a hint on iPhone and iPad
   let installEv = null;
@@ -721,6 +724,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   function maybeGo() {
     const g = party && party.game;
     if (!g || !g.params || g.alive === false) return;
+    if (isSolo(frameKey)) return; // somebody plays on their own: a party update does not pull them away
     const key = g.id + ":" + g.room;
     if (read(WK) === key && framed() !== key) return;
     const def = games.find((x) => x.id === g.id);
@@ -739,6 +743,10 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   function clearFail() { clearTimeout(frameTimer); frameTimer = null; if (failBox) { failBox.remove(); failBox = null; } }
   // the game tells us it took the seat ("in"); without that message in time something went wrong and we try again
   function watchLoad() { clearTimeout(frameTimer); frameTimer = setTimeout(() => recover("timeout"), 15000); }
+  // a game played alone (or on its own): the same frame, but not tied to a party room
+  const wideFrame = () => matchMedia("(min-width:900px)").matches;
+  const isSolo = (k) => typeof k === "string" && k.startsWith("solo:");
+  function openSolo(url) { openGame(url, "solo:" + Date.now(), true); }
   function openGame(url, key, force) {
     if (!frame) {
       frame = document.createElement("iframe");
@@ -748,14 +756,15 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       $("#stage").appendChild(frame);
       // always a way out: a small button, the phone's back button, and an error box when the game does not load
       backBtn = document.createElement("button");
-      backBtn.id = "gameBack"; backBtn.type = "button"; backBtn.textContent = "\u2039 Party"; backBtn.setAttribute("aria-label", "Zurück zur Party");
+      backBtn.id = "gameBack"; backBtn.type = "button"; backBtn.textContent = "\u2039 Party"; backBtn.setAttribute("aria-label", "Zurück");
       backBtn.addEventListener("click", leaveGame);
       $("#stage").appendChild(backBtn);
       document.documentElement.style.overflow = "hidden";
       openScroll = window.scrollY; $("#stage").hidden = false; document.body.classList.add("ingame"); Sidebars.context("game");
       try { history.pushState({ g: 1 }, ""); } catch (e) { /* no history: the button still works */ }
     }
-    if (frameKey !== key || force) { if (frameKey !== key) tries = 0; frameKey = key; confirmed = false; clearFail(); frame.src = url; watchLoad(); }
+    backBtn.textContent = isSolo(key) ? "\u2039 Spiele" : "\u2039 Party";
+    if (frameKey !== key || force) { if (frameKey !== key) tries = 0; frameKey = key; confirmed = false; clearFail(); frame.src = url; if (!isSolo(key)) watchLoad(); }
     reportWhere();
     renderParty();
   }
@@ -774,7 +783,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     try { await recoverNow(why); } finally { recovering = false; }
   }
   async function recoverNow(why) {
-    if (!frame || confirmed || !party || !party.game) return;
+    if (!frame || confirmed || !party || !party.game || isSolo(frameKey)) return;
     clearTimeout(frameTimer); frameTimer = null;
     const key = frameKey;
     if (tries >= 3) return showFail(WHY[why] || "Das Spiel lädt nicht.");
@@ -799,7 +808,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   }
   function closeGame() {
     clearFail();
-    if (frameKey) write(WK, frameKey); // left on purpose: not dragged back in by the next update
+    if (frameKey && !isSolo(frameKey)) write(WK, frameKey); // left on purpose: not dragged back in by the next update
     try { sessionStorage.removeItem(FK); } catch (e) { /* fine */ }
     if (frame) { frame.remove(); frame = null; frameKey = null; }
     if (backBtn) { backBtn.remove(); backBtn = null; }
