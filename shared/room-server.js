@@ -66,6 +66,8 @@ module.exports = function roomServer(g) {
   const rooms = new Map();
   /** code -> Set<ws> */
   const sockets = new Map();
+  const LOADING_MS = 30 * 1000;
+  const loadTimers = new Map(); // code -> timer that re-announces the room when the "still loading" grace period ends
 
   function loadRooms() {
     try {
@@ -286,13 +288,17 @@ module.exports = function roomServer(g) {
     const clock = turnTimers.get(room.code);
     const members = room.members.map((m, i) => ({
       name: m.name, online: !!m.bot || on.has(i), bot: !!m.bot, avatar: m.bot && !m.standIn ? BOT_AVATAR : avatarOf(m.avatar), color: m.bot ? "" : colorOf(m.color),
-      lobby: !!room.state && !inGame(room, i), ready: !!m.ready
+      lobby: !!room.state && !inGame(room, i), ready: !!m.ready,
+      // seated by the party but the page is still loading: the host waits a moment for them instead of starting without them
+      ...(!m.bot && !m.connected && !on.has(i) && room.partyAt && Date.now() - room.partyAt < LOADING_MS ? { loading: true } : {})
     }));
     const seen = watchers(room.code), fields = g.roomFields(room);
+    const loadLeft = members.some((m) => m.loading) ? Math.max(0, LOADING_MS - (Date.now() - room.partyAt)) : 0;
+    if (loadLeft) { clearTimeout(loadTimers.get(room.code)); const t = setTimeout(() => { if (rooms.get(room.code) === room) broadcast(room); }, loadLeft + 100); if (t.unref) t.unref(); loadTimers.set(room.code, t); }
     for (const ws of sockets.get(room.code) || []) {
       if (ws.pid == null) continue;
       send(ws, Object.assign({ t: "room", code: room.code, you: ws.pid, host: room.host, party: room.party || null }, fields, {
-        members, watchers: seen, leaveVote: publicLeaveVote(room.leaveVote),
+        members, loadLeft, watchers: seen, leaveVote: publicLeaveVote(room.leaveVote),
         turnLeft: clock ? Math.max(0, clock.ends - Date.now()) : 0, turnPid: clock && room.state ? room.state.cur : -1,
         view: room.state ? Game.view(room.state, ws.pid >= 0 && ws.pid < room.state.players.length ? ws.pid : -1) : null, events: events || []
       }));
@@ -313,6 +319,7 @@ module.exports = function roomServer(g) {
       m.bot = false; delete m.standIn;
       if (room.state && room.state.players[pid]) room.state.players[pid].bot = false;
     }
+    m.connected = true;
     send(ws, { t: "joined", code: room.code, pid, secret: m.secret });
     send(ws, { t: "chatlog", list: room.chat || [] });
   }
@@ -364,15 +371,15 @@ module.exports = function roomServer(g) {
       const name = cleanName(m && m.name);
       if (!name || seen.has(name.toLowerCase())) continue;
       seen.add(name.toLowerCase());
-      list.push({ id: String((m && m.id) || "").slice(0, 24), name, avatar: avatarOf(m.avatar), color: colorOf(m.color), ready: !!m.ready });
+      list.push({ id: String((m && m.id) || "").slice(0, 24), name, avatar: avatarOf(m.avatar), color: colorOf(m.color) });
     }
     if (!list.length) return { error: "Die Party ist leer." };
     if (rooms.size >= MAX_ROOMS) return { error: "Der Server ist voll." };
-    const seated = list.length <= MAX_PLAYERS ? list : list.filter((m, i) => i === 0 || m.ready).slice(0, MAX_PLAYERS);
+    const seated = list.slice(0, MAX_PLAYERS); // host first, then in the order of the party
     const rest = list.filter((m) => !seated.includes(m));
     const watch = MAX_WATCHERS ? rest.slice(0, MAX_WATCHERS) : [];
     const r = Object.assign({ code: newCode(), host: 0, party: String(body.party || "").replace(/[^A-Z]/g, "").slice(0, 8) || null }, g.newRoom({}), {
-      members: seated.map((m) => ({ name: m.name, secret: crypto.randomUUID(), avatar: m.avatar, color: m.color, ready: m.ready })), state: null, touched: Date.now()
+      members: seated.map((m) => ({ name: m.name, secret: crypto.randomUUID(), avatar: m.avatar, color: m.color, ready: false })), state: null, touched: Date.now(), partyAt: Date.now()
     });
     rooms.set(r.code, r); saveRooms();
     // the party matches people by id (names may be cleaned differently on the two sides), the names stay for older callers
@@ -398,7 +405,7 @@ module.exports = function roomServer(g) {
       return { exists: true, role: "play", secret: mine.secret, name: mine.name, started, waiting: !!mine.lobby };
     }
     if (room.members.length < MAX_PLAYERS && !body.watchOnly) {
-      room.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(body.avatar), color: colorOf(body.color), ready: !!body.ready, lobby: started });
+      room.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(body.avatar), color: colorOf(body.color), ready: false, lobby: started });
       room.touched = Date.now();
       broadcast(room); saveRooms();
       const m = room.members[room.members.length - 1];

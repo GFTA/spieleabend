@@ -71,6 +71,7 @@
     </div></div>
     <div class="lobby-actions">
       <button class="btn btn-primary" id="readyBtn" type="button" hidden>Bereit</button>
+      <button class="btn" id="watchBtn" type="button" hidden>Zuschauen</button>
       <button class="btn btn-primary" id="startOnline" type="button">Starten</button>
       <button class="btn iconact" id="leaveLobby" type="button" aria-label="Raum verlassen" title="Raum verlassen">${ICONS.leave}</button>
       <button class="btn iconact" id="closeLobby" type="button" hidden aria-label="Raum für alle schließen" title="Raum für alle schließen">${ICONS.close}</button>
@@ -405,7 +406,7 @@
     // it says so ("mode"), reads the chat and the room from here and writes into the chat; the panels it replaces are hidden by css (.in-sidebars)
     function tellRoom() {
       const r = R();
-      tellHub({ ev: "room", room: r ? { code: r.code, phase: r.view ? "game" : "lobby", you: r.you, host: r.host, members: r.members.map((x) => ({ name: x.name, online: !!x.online, bot: !!x.bot, ready: !!x.ready, lobby: !!x.lobby })) } : null });
+      tellHub({ ev: "room", room: r ? { code: r.code, phase: r.view ? "game" : "lobby", you: r.you, host: r.host, members: r.members.map((x) => ({ name: x.name, online: !!x.online, bot: !!x.bot, ready: !!x.ready, lobby: !!x.lobby, loading: !!x.loading })) } : null });
     }
     if (inFrame) {
       window.addEventListener("message", (e) => {
@@ -485,12 +486,11 @@
       const n = run ? run.players.length : 0, playing = (i) => !!run && i < n && !r.members[i].lobby;
       const btn = $("#readyBtn"), start = $("#startOnline"), box = $("#nowPlaying");
       btn.hidden = !me || me.bot;
-      if (run && !over) { btn.dataset.act = "watch"; btn.textContent = "Zuschauen"; btn.classList.add("btn-primary"); }
-      else {
-        btn.dataset.act = "ready";
-        btn.textContent = me && me.ready ? "Bereit ✓" : "Bereit";
-        btn.classList.toggle("btn-primary", !(me && me.ready) && !host); // the host's main button is "Starten"
-      }
+      // while a round runs, somebody in the waiting room can still get ready for the next one AND watch the running game
+      btn.dataset.act = "ready";
+      btn.textContent = me && me.ready ? "Bereit ✓" : "Bereit";
+      btn.classList.toggle("btn-primary", !(me && me.ready) && !host); // the host's main button is "Starten"
+      $("#watchBtn").hidden = !(run && !over);
       box.hidden = !(run && !over);
       if (run && !over) {
         const names = r.members.filter((m, i) => playing(i)).map((m) => esc(m.name)).join(", ");
@@ -498,20 +498,22 @@
       }
       const go = r.members.filter((m, i) => m.bot || (m.online && (m.ready || i === r.host)));
       start.hidden = !host || (!!run && !over);
-      start.disabled = go.length < 2;
-      start.innerHTML = go.length < 2 ? "Starten" : `Starten<span class="cnt"> (${go.length})</span>`;
-      start.title = go.length < 2 ? "Warte, bis jemand bereit ist" : `Spiel mit ${go.length} Spielern starten`;
+      const loading = r.members.filter((m) => m.loading && !m.bot), wait = loading.length > 0;
+      start.disabled = go.length < 2 || wait;
+      start.innerHTML = wait ? "Starten" : go.length < 2 ? "Starten" : `Starten<span class="cnt"> (${go.length})</span>`;
+      start.title = wait ? `Warte auf ${loading.map((m) => m.name).join(", ")} (lädt noch)` : go.length < 2 ? "Warte, bis jemand bereit ist" : `Spiel mit ${go.length} Spielern starten`;
       // who is ready, who plays, who waits
       [...document.querySelectorAll("#members > li")].forEach((li, i) => {
         const m = r.members[i];
         if (!m || m.bot) return;
-        const t = run && !over ? (playing(i) ? ["spielt", ""] : m.ready ? ["dabei", "ok"] : ["wartet", "wait"]) : over && playing(i) ? ["schaut das Ergebnis an", ""] : m.ready ? ["bereit", "ok"] : null;
+        const t = m.loading ? ["lädt …", "wait"] : run && !over ? (playing(i) ? ["spielt", ""] : m.ready ? ["dabei", "ok"] : ["wartet", "wait"]) : over && playing(i) ? ["schaut das Ergebnis an", ""] : m.ready ? ["bereit", "ok"] : null;
         if (t) li.insertAdjacentHTML("beforeend", `<span class="tag ${t[1]}">${t[0]}</span>`);
       });
       if (run && !over) for (const el of document.querySelectorAll("#lobby .seg button, #lobby .rules-list input")) el.disabled = true;
       if (!me) return;
       const people = r.members.filter((m) => !m.bot && m.online), ready = people.filter((m) => m.ready).length;
-      $("#lobbyHint").textContent = run && !over
+      $("#lobbyHint").textContent = loading.length && !run ? `Einen Moment: ${loading.map((m) => m.name).join(", ")} ${loading.length > 1 ? "laden" : "lädt"} noch. Der Host kann gleich starten.`
+        : run && !over
         ? "Wer im Warteraum ist, spielt die nächste Runde mit, wenn er sich bereit meldet."
         : host ? `${ready} von ${people.length} bereit. Mit „Starten“ geht es los: Es spielen du und alle, die bereit sind; wer nicht bereit ist, wartet hier.`
         : (me.ready ? `Du bist bereit (${ready} von ${people.length}). Der Host startet das Spiel, sobald es losgehen soll.` : `Tippe auf „Bereit“, wenn du mitspielen willst (${ready} von ${people.length} bereit). Der Host startet das Spiel.`);
@@ -570,10 +572,10 @@
 
     // waiting room buttons
     $("#readyBtn").addEventListener("click", () => {
-      if ($("#readyBtn").dataset.act === "watch") { app.watching(true); app.render(); return; }
       const r = R(), me = r && r.members[r.you];
       if (me) { send({ t: "ready", on: !me.ready }); tellHub({ ev: "ready", on: !me.ready }); }
     });
+    $("#watchBtn").addEventListener("click", () => { app.watching(true); app.render(); });
     $("#startOnline").addEventListener("click", () => send({ t: "start" }));
     $("#leaveLobby").addEventListener("click", () => send({ t: "leave" }));
     // host closes the room for everyone; tap twice, like the menu actions
