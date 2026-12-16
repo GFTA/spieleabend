@@ -644,7 +644,11 @@
         $("#hapticOn").checked = K.pref("haptic", K.sounds ? K.sounds.isOn() : true);
         $("#fsBtn").textContent = document.fullscreenElement ? "Vollbild beenden" : "Vollbild";
       };
-      const open = () => { syncPrefs(); $("#settings").hidden = false; };
+      // in the hub's frame with sidebars the settings live in the hub's right sidebar, not in a window of their own
+      const open = () => {
+        if (inFrame && document.documentElement.classList.contains("in-sidebars")) { tellHub({ ev: "settings" }); return; }
+        syncPrefs(); $("#settings").hidden = false;
+      };
       $("#calmOn").addEventListener("change", (e) => P.setPrefs({ motion: e.target.checked ? false : null }));
       $("#contrastOn").addEventListener("change", (e) => P.setPrefs({ contrast: e.target.checked }));
       $("#cbOn").addEventListener("change", (e) => P.setPrefs({ cb: e.target.checked }));
