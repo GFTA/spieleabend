@@ -67,7 +67,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     throw new PartyError("Gerade sind zu viele Partys offen. Versuch es später nochmal.");
   }
   function member(name, avatar, color) {
-    return { id: id8(), name, avatar: cleanAvatar(avatar), color: cleanColor(color), secret: crypto.randomUUID(), ready: false, streams: new Set(), seen: now() };
+    return { id: id8(), name, avatar: cleanAvatar(avatar), color: cleanColor(color), secret: crypto.randomUUID(), streams: new Set(), seen: now() };
   }
   const liveGame = (p) => (p.game && now() - p.game.at < GAME_TTL ? p.game : null);
 
@@ -91,12 +91,12 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       // Until that answer is here the member is "pending" (the page shows it and waits, it never guesses "watch").
       const role = pg.roles.get(me.secret) || null, st = pg.status;
       game = { id: pg.id, room: pg.room, max: pg.max, at: pg.at, age: now() - pg.at, playing: pg.playing, watching: pg.watching, out: pg.out,
-        role: role ? role.role : me.ready ? "pending" : "idle", params: role ? role.params : null, waiting: !!(role && role.waiting), why: role && role.why || undefined,
+        role: role ? role.role : "pending", params: role ? role.params : null, waiting: !!(role && role.waiting), why: role && role.why || undefined,
         alive: !(st && st.exists === false), started: st && st.exists ? !!st.started : undefined, free: st && st.exists ? st.free : undefined };
     }
     return {
       code: p.code, you: p.members.indexOf(me), host: p.members.indexOf(p.host), game,
-      members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, ready: m.ready, online: online(m), loc: whereIs(p, m) }))
+      members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, online: online(m), loc: whereIs(p, m) }))
     };
   }
   // a dead stream must never break the others
@@ -120,7 +120,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     try {
       const data = [...parties.values()].map((p) => ({
         code: p.code, ip: p.ip || "", touched: p.touched, host: p.members.indexOf(p.host),
-        members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, secret: m.secret, ready: m.ready, seen: m.seen })),
+        members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, secret: m.secret, seen: m.seen })),
         game: p.game && { id: p.game.id, room: p.game.room, max: p.game.max, at: p.game.at, playing: p.game.playing, watching: p.game.watching, out: p.game.out, roles: [...p.game.roles] }
       }));
       fs.mkdirSync(path.dirname(store), { recursive: true });
@@ -137,7 +137,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       try {
         if (!d || !/^[A-Z]{4}$/.test(d.code) || !Array.isArray(d.members) || !d.members.length || now() - d.touched > EXPIRE_MS) continue;
         const members = d.members.map((m) => ({ id: String(m.id || id8()), name: clean(m.name), avatar: cleanAvatar(m.avatar), color: cleanColor(m.color),
-          secret: String(m.secret), ready: !!m.ready, streams: new Set(), seen: now() })).filter((m) => m.name && m.secret);
+          secret: String(m.secret), streams: new Set(), seen: now() })).filter((m) => m.name && m.secret);
         if (!members.length) continue;
         const p = { code: d.code, ip: String(d.ip || ""), members, host: members[d.host] || members[0], game: null, launching: false, touched: now() };
         if (d.game && d.game.id && d.game.room) p.game = { id: String(d.game.id), room: String(d.game.room), max: d.game.max, at: +d.game.at || now(),
@@ -184,7 +184,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     }
     if (p.members.length >= MAX_MEMBERS) throw new PartyError("Die Party ist voll.");
     const me = member(name, avatar, color);
-    p.members.push(me); touch(p); push(p);
+    p.members.push(me); touch(p); push(p); ensurePlace(p, me); // joining a party with a running game: a place is fetched at once
     return { secret: me.secret, view: view(p, me) };
   }
   function auth(code, secret) {
@@ -245,7 +245,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     if (!g || !g.status) return;
     me.claiming = true; me.claimAt = now();
     try {
-      const out = await ask(g, "/party-seat", { code: pg.room, id: me.id, name: me.name, avatar: me.avatar, color: me.color, ready: me.ready });
+      const out = await ask(g, "/party-seat", { code: pg.room, id: me.id, name: me.name, avatar: me.avatar, color: me.color });
       if (parties.get(p.code) !== p || p.game !== pg || !p.members.includes(me)) return;
       if (out.exists === false) { pg.status = { exists: false }; pg.statusKey = JSON.stringify(pg.status); push(p); return; }
       const role = out.role === "play" && out.secret ? { role: "play", params: { pr: pg.room, ps: String(out.secret) }, waiting: !!out.waiting }
@@ -255,10 +255,10 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     } catch (e) { /* the game server is busy: the next poll tries again */ } finally { me.claiming = false; }
   }
 
-  // a ready member of a party with a running game must have a place; somebody who is not ready is not brought in
+  // every member of a party with a running game must have a place (the waiting room of the game is where people get "Bereit")
   function ensurePlace(p, m) {
     const pg = liveGame(p);
-    if (!pg || !m.ready) return;
+    if (!pg) return;
     const r = pg.roles.get(m.secret);
     if (!r) claim(p, m);
   }
@@ -270,8 +270,9 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     if (p.launching) throw new PartyError("Einen Moment, das Spiel wird gerade vorbereitet.");
     p.launching = true;
     try {
-      // only the host and the members who are ready are brought into the room; the others stay here (they can join with "Mitspielen")
-      const people = [me, ...p.members.filter((m) => m !== me && present(m) && m.ready)];
+      // the host and everybody who is here come along (ready is pressed in the game's waiting room, not here); somebody who is
+      // away comes along when they are back (they get a place on their own as soon as they are online)
+      const people = [me, ...p.members.filter((m) => m !== me && present(m))];
       const base = new URL(g.status).origin;
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 5000);
       let out;
@@ -279,7 +280,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         const r = await fetchImpl(base + "/party-room", {
           method: "POST", signal: ctl.signal,
           headers: { "content-type": "application/json", "x-party-secret": secret },
-          body: JSON.stringify({ party: p.code, members: people.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, ready: m.ready })) })
+          body: JSON.stringify({ party: p.code, members: people.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color })) })
         });
         out = await r.json().catch(() => ({}));
         if (!r.ok) throw new PartyError(String((out && out.error) || `${g.name} kann gerade keinen Raum anlegen.`).slice(0, 200), 502);
@@ -311,7 +312,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     if (!body || typeof body !== "object") throw new PartyError("Unbekannte Aktion.");
     me.seen = now(); touch(p);
     switch (body.t) {
-      case "ready": me.ready = !!body.on; push(p); ensurePlace(p, me); break; // getting ready while a room is open brings you in
+      case "ready": ensurePlace(p, me); break; // old pages: there is no ready in the menu any more, but a place is always welcome
       case "where": { const w = body.where === "game" ? "game" : "menu"; if (me.where !== w) { me.where = w; push(p); } break; }
       case "avatar": me.avatar = cleanAvatar(body.avatar); if (body.color !== undefined) me.color = cleanColor(body.color); push(p); break;
       case "rename": {
@@ -341,7 +342,6 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         if (!pg) throw new PartyError("Es läuft gerade kein Spiel.");
         me.claimAt = 0;
         const before = pg.roles.get(me.secret);
-        if (body.play) { me.ready = true; push(p); } // "Mitspielen" means ready
         if (body.play && before && before.role !== "play") pg.roles.delete(me.secret); // wants a seat: ask again from scratch
         await claim(p, me);
         break;
@@ -394,7 +394,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         if (p.game === pg && st && st.exists) {
           for (const m of p.members) {
             const r = pg.roles.get(m.secret);
-            if ((!r && m.ready) || (r && r.role === "out" && st.free > 0)) claim(p, m);
+            if (!r || (r && r.role === "out" && st.free > 0)) claim(p, m);
           }
         }
       }

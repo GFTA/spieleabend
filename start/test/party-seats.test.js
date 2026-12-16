@@ -18,7 +18,7 @@ function fakeGame({ max = 4, rename = (n) => n } = {}) {
     const body = JSON.parse(o.body); g.calls.push({ url, body });
     const j = (v) => ({ ok: true, json: async () => v });
     if (/party-room$/.test(url)) {
-      const list = body.members, seated = list.length <= max ? list : list.filter((m, i) => i === 0 || m.ready).slice(0, max), rest = list.filter((m) => !seated.includes(m));
+      const list = body.members, seated = list.slice(0, max), rest = list.filter((m) => !seated.includes(m));
       g.members = seated.map((m) => ({ name: rename(m.name), secret: "k-" + m.id }));
       g.watchers = rest.map((m) => rename(m.name));
       return j({ code: "ABCD", max, seats: seated.map((m) => ({ name: rename(m.name), secret: "k-" + m.id, id: m.id })), watch: [], out: rest.map((m) => rename(m.name)), outIds: rest.map((m) => m.id) });
@@ -52,8 +52,7 @@ test("somebody who joins after the launch gets a seat in the waiting room", asyn
   parties.attach(code, a.secret, stream());
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   const c = parties.join(code, "Cem", "🐸"); await tick();
-  assert.strictEqual(roleOf(parties, code, c.secret).role, "idle", "not ready: not pulled in");
-  await rdy(parties, code, c); await tick();
+  await tick();
   const g = roleOf(parties, code, c.secret);
   assert.strictEqual(g.role, "play"); assert.strictEqual(g.params.pr, "ABCD"); assert.ok(g.params.ps);
   assert.strictEqual(game.members.length, 2);

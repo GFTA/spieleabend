@@ -30,16 +30,13 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // ===== 1. somebody joins right after the launch, before the game has started: seat, not "watching"
   const A = await mk("Anna"), B = await mk("Ben"), C = await mk("Cem");
   const code = await create(A); await join(B, code);
-  await A.p.click('[data-p="ready"]'); await B.p.click('[data-p="ready"]');
+  await A.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await B.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
   await until(async () => (await members(A)) === 2);
   await launch(A, "maedn");
   await until(() => fpath(A) === "/g/maedn/" && fpath(B) === "/g/maedn/", 15000);
   await join(C, code);
   await sleep(3500);
-  ok("1: a late member who is NOT ready is not pulled in", fpath(C) === null, String(fpath(C)));
-  ok("1: and the party page says why", /nicht bereit/.test(await C.p.innerText("#party")));
-  await C.p.click('[data-p="ready"]');
-  ok("1: getting ready pulls him into the game frame", !!(await until(() => fpath(C) === "/g/maedn/", 20000)), String(fpath(C)));
+  ok("1: a late member is brought into the game by himself (no menu step)", !!(await until(() => fpath(C) === "/g/maedn/", 20000)), String(fpath(C)));
   ok("1: the waiting room lists all three", !!(await until(async () => { const t = await ftext(A); return /Anna/.test(t) && /Ben/.test(t) && /Cem/.test(t); }, 15000)));
   const ct = await ftext(C);
   ok("1: the late member is a player, not a spectator", !/schaust zu|Zuschauer/i.test(ct), ct.replace(/\s+/g, " ").slice(0, 120));
@@ -49,7 +46,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   await frameOf(A).evaluate(() => document.querySelector("#startOnline") && document.querySelector("#startOnline").click());
   await sleep(2000);
   const D = await mk("Dora");
-  await join(D, code); await D.p.click('[data-p="ready"]');
+  await join(D, code); await D.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
   ok("2: a member joining a running game and getting ready is pulled in", !!(await until(() => fpath(D) === "/g/maedn/", 20000)), String(fpath(D)));
   const dtxt = await D.p.innerText("#party").catch(() => "");
   ok("2: and the party page says what happens (next round / playing)", !!(await until(async () => /nächsten Runde|Zurück ins Spiel|Läuft gerade/.test(await D.p.innerText("#party").catch(() => "")), 8000)), dtxt.slice(0, 100));
@@ -59,7 +56,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // the first time a game page opens with a seat secret, the secret is spoiled before the page reads it (a stale/wrong seat)
   await E.ctx.addInitScript(() => { try { if (/^\/g\//.test(location.pathname) && /[?&]ps=/.test(location.search) && !localStorage.getItem("t.broke")) { localStorage.setItem("t.broke", "1"); history.replaceState(null, "", location.pathname + location.search.replace(/ps=[^&]*/, "ps=kaputt-kaputt")); } } catch (e) { /* frames without storage */ } });
   E.p.on("framenavigated", (f) => { if (f.parentFrame() && /\/g\/maedn\/\?.*ps=/.test(f.url())) broke++; });
-  await join(E, code); await E.p.click('[data-p="ready"]');
+  await join(E, code); await E.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
   const inRoom = (u, who) => u.p.$$eval(".pmembers li", (l, n) => l.some((li) => li.textContent.includes(n) && li.querySelector(".tag.loc-lobby, .tag.loc-game")), who).catch(() => false);
   const fixed = await until(async () => fpath(E) === "/g/maedn/" && (await inRoom(A, "Emil")), 30000);
   ok("3: a broken seat is repaired automatically (the game server sees Emil in the room)", !!fixed, String(fpath(E)) + " loads=" + broke + " frame=" + (await ftext(E)).replace(/\s+/g, " ").slice(0, 100));
@@ -72,7 +69,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // ===== 5. leaving the game on purpose is respected: no dragging back by the next update
   await closeFrame(D);
   await sleep(500);
-  await B.p.click('[data-p="ready"]').catch(() => {}); await sleep(1500);
+  await B.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}).catch(() => {}); await sleep(1500);
   ok("5: a frame closed on purpose stays closed after the next party update", !(await D.p.$("#gameFrame")));
 
   for (const u of users) await leave(u).catch(() => {});
@@ -81,7 +78,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // ===== 6. a full room: the member without a seat watches (or waits) and is told why; the room is never entered by name clash
   const F = await mk("Finn"), G = await mk("Gita"), H = await mk("Hugo");
   const code2 = await create(F); await join(G, code2); await join(H, code2);
-  await F.p.click('[data-p="ready"]'); await G.p.click('[data-p="ready"]'); await H.p.click('[data-p="ready"]');
+  await F.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await G.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await H.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
   await until(async () => (await members(F)) === 3);
   await launch(F, "viergewinnt"); // two seats
   ok("6: the two seated players are in the game", !!(await until(() => fpath(F) === "/g/viergewinnt/" && fpath(G) === "/g/viergewinnt/", 20000)));
@@ -93,13 +90,11 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // ===== 7. nothing starts by itself when everybody is ready: only the host's "Starten" does, with the ready players
   const I = await mk("Ida"), J = await mk("Jan"), K = await mk("Kai");
   const code3 = await create(I); await join(J, code3); await join(K, code3);
-  await J.p.click('[data-p="ready"]'); // Kai is not ready
   await until(async () => (await members(I)) === 3);
-  ok("7: the start button counts who comes along", !!(await until(async () => /\(2\)/.test(await I.p.$eval('[data-launch="maedn"]', (e) => e.textContent).catch(() => "")), 8000)));
+  ok("7: the start button counts who comes along", !!(await until(async () => /\(3\)/.test(await I.p.$eval('[data-launch="maedn"]', (e) => e.textContent).catch(() => "")), 8000)));
   await launch(I, "maedn");
-  ok("7: host and the ready member are pulled in", !!(await until(() => fpath(I) === "/g/maedn/" && fpath(J) === "/g/maedn/", 20000)));
+  ok("7: all three are pulled in", !!(await until(() => fpath(I) === "/g/maedn/" && fpath(J) === "/g/maedn/" && fpath(K) === "/g/maedn/", 20000)));
   await sleep(2500);
-  ok("7: the member who is not ready stays in the party", fpath(K) === null);
   const lobbyShown = (u) => frameOf(u).evaluate(() => { const l = document.querySelector("#lobby"); return !!l && !l.hidden && getComputedStyle(l).display !== "none"; }).catch(() => false);
   await frameOf(J).evaluate(() => { const b = document.querySelector("#readyBtn"); if (b && !/✓/.test(b.textContent)) b.click(); });
   await sleep(4000);
@@ -107,19 +102,20 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   await frameOf(I).evaluate(() => document.querySelector("#startOnline").click());
   ok("7: the host's Starten starts it", !!(await until(async () => !(await lobbyShown(I)) && !(await lobbyShown(J)), 10000)));
   ok("7: a non-host cannot start", await frameOf(J).evaluate(() => { const s = document.querySelector("#startOnline"); return !s || s.hidden || s.offsetParent === null; }).catch(() => true));
-  await K.p.click('[data-p="sit"]').catch(() => K.p.click('[data-p="ready"]'));
-  ok("7: Mitspielen / Bereit brings the waiting member into the running room", !!(await until(() => fpath(K) === "/g/maedn/", 20000)), String(fpath(K)));
+  ok("7: Kai (not ready) waits in the room and can get ready for the next round", await frameOf(K).evaluate(() => { const b = document.querySelector("#readyBtn"); return !!b && !b.hidden; }).catch(() => false));
   await leave(I); await leave(J); await leave(K);
 
 
   // ===== 8. after a game everybody goes back to the waiting room; no rematch vote; the host starts again from there
   const L = await mk("Lea"), M = await mk("Max");
   const code4 = await create(L); await join(M, code4);
-  await L.p.click('[data-p="ready"]'); await M.p.click('[data-p="ready"]');
+  await L.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await M.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
   await until(async () => (await members(L)) === 2);
   await launch(L, "maedn");
   await until(() => fpath(L) === "/g/maedn/" && fpath(M) === "/g/maedn/", 20000);
   await until(async () => /Max/.test(await ftext(L)), 10000);
+  await frameOf(M).evaluate(() => { const b = document.querySelector("#readyBtn"); if (b && !/✓/.test(b.textContent)) b.click(); });
+  await until(async () => (await frameOf(L).evaluate(() => { const s = document.querySelector("#startOnline"); return !!s && !s.disabled; }).catch(() => false)), 10000);
   await frameOf(L).evaluate(() => document.querySelector("#startOnline").click());
   await until(async () => !(await frameOf(L).evaluate(() => { const l = document.querySelector("#lobby"); return !!l && !l.hidden && getComputedStyle(l).display !== "none"; })), 10000);
   // Max gives up (through a second connection of his own), which ends the game
