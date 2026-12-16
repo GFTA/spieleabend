@@ -200,5 +200,15 @@
     "url": "/g/catan/",
     "max": 4,
     "status": "http://catan:8080/info"
+  },
+  {
+    "id": "scrabble",
+    "name": "Scrabble",
+    "title": "Scrabble",
+    "desc": "Wörter legen auf dem Brett: Buchstabenplättchen, Prämienfelder, Computer-Gegner und Wörterbuch.",
+    "players": "2–4 Spieler + Zuschauer",
+    "url": "/g/scrabble/",
+    "max": 4,
+    "status": "http://scrabble:8080/info"
   }
 ]
