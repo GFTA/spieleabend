@@ -56,8 +56,8 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   ok("3: Cem sees the Bereit button", !!(await until(() => readyVisible(C2), 15000)));
   await frameOf(C2).click("#readyBtn");
   ok("3: now the host can start (nobody loading any more) with all three", !!(await until(async () => (await startState(A)) === "enabled", 10000)), String(await startState(A)));
-  const hint = await fq(A, "#startOnline", "e.textContent");
-  ok("3: the count is 3", /\(3\)/.test(hint || ""), hint);
+  const hint = await until(async () => { const h = await fq(A, "#startOnline", "e.textContent"); return /\(3\)/.test(h || "") && h; }, 8000);
+  ok("3: the count is 3", !!hint, String(await fq(A, "#startOnline", "e.textContent")));
 
   // 4: a tab closed in the game, the same person opens a fresh browser (cleared storage) a little later: takes the seat back
   await B.p.close();
