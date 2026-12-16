@@ -120,6 +120,22 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
 .ach.locked .ico{filter:grayscale(1);background:var(--surface)}
 .ach .bar{height:5px;border-radius:3px;background:var(--surface);margin-top:5px;overflow:hidden}
 .ach .bar i{display:block;height:100%;background:var(--accent)}
+/* the columns only exist on wide screens; on a phone everything stays in one column in the original order (order:N on the sections) */
+.colL,.colR{display:contents}
+@media (min-width:1000px){
+  main{max-width:1240px;padding-inline:28px;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:20px;row-gap:16px;align-items:start}
+  .back,h1{grid-column:1/-1}
+  .colL,.colR{display:flex;flex-direction:column;gap:16px;min-width:0}
+  .colL{grid-column:1}
+  .colR{grid-column:2}
+  .avs{max-height:300px}
+  .total b{font-size:30px}
+  .calgrid{grid-template-rows:repeat(7,22px);grid-auto-columns:22px;gap:5px}
+  .calgrid i{border-radius:6px}
+  .cal{gap:20px}
+  .achs{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+  .stats{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+}
 </style>
 </head>
 <body>
@@ -127,7 +143,8 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
   <a class="back" href="./">‹ Spieleabend</a>
   <h1>Dein Profil</h1>
 
-  <section class="card" aria-label="Avatar und Name">
+  <div class="colL">
+  <section class="card" aria-label="Avatar und Name" style="order:1">
     <div class="who">
       <span class="avc big crown" id="preview"></span>
       <div class="side">
@@ -142,7 +159,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     <div class="avs" id="avs"></div>
   </section>
 
-  <section class="card" aria-label="Übersicht">
+  <section class="card" aria-label="Übersicht" style="order:2">
     <h2>Übersicht</h2>
     <div class="total" id="total"></div>
     <div class="cal" id="cal" hidden>
@@ -151,29 +168,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     </div>
   </section>
 
-  <section class="card" aria-label="Erfolge">
-    <h2>Erfolge</h2>
-    <p class="hint" id="achSum"></p>
-    <ul class="achs" id="achs"></ul>
-  </section>
-
-  <section class="card" aria-label="Statistik">
-    <h2>Statistik</h2>
-    <ul class="stats" id="stats"></ul>
-    <details class="unplayed" id="unplayed" hidden><summary id="unplayedSum"></summary><div class="chips" id="unplayedList"></div></details>
-    <p class="hint">Jede beendete Partie zählt, als Spieler, online wie gegen den Computer. Die Werte liegen in diesem Browser (ein Cookie für alle Spiele auf cool-kidz.net), auf einem anderen Gerät fängst du neu an oder nimmst sie mit dem Code unten mit.</p>
-    <div class="row">
-      <button class="btn" type="button" id="resetStats" data-confirm="Alle Statistiken löschen">Alle Statistiken zurücksetzen</button>
-      <button class="btn" type="button" id="resetAll" data-confirm="Profil komplett löschen">Ganzes Profil zurücksetzen</button>
-    </div>
-  </section>
-
-  <section class="card" aria-label="Zuletzt gespielt">
-    <h2>Zuletzt gespielt</h2>
-    <ul class="hist" id="hist"></ul>
-  </section>
-
-  <section class="card" aria-label="Einstellungen">
+  <section class="card" aria-label="Einstellungen" style="order:6">
     <h2>Einstellungen</h2>
     <p class="hint">Gelten in allen Spielen. Im Spiel findest du dieselben Schalter im Menü.</p>
     <div class="prefs">
@@ -187,7 +182,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     </div>
   </section>
 
-  <section class="card" aria-label="Sicherung">
+  <section class="card" aria-label="Sicherung" style="order:7">
     <h2>Sicherung</h2>
     <p class="hint">Mit dem Code nimmst du Name, Avatar, Statistik und Einstellungen auf ein anderes Gerät mit: dort hier einfügen und wiederherstellen. Der Code enthält deine Werte, gib ihn nur Leuten, denen du vertraust.</p>
     <div class="row"><button class="btn" type="button" id="bkCopy">Code kopieren</button></div>
@@ -196,6 +191,31 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     <div class="row"><button class="btn" type="button" id="bkRestore" data-confirm="Aktuelles Profil ersetzen">Wiederherstellen</button></div>
     <p class="hint" id="bkMsg" role="status"></p>
   </section>
+  </div>
+  <div class="colR">
+  <section class="card" aria-label="Erfolge" style="order:3">
+    <h2>Erfolge</h2>
+    <p class="hint" id="achSum"></p>
+    <ul class="achs" id="achs"></ul>
+  </section>
+
+  <section class="card" aria-label="Statistik" style="order:4">
+    <h2>Statistik</h2>
+    <ul class="stats" id="stats"></ul>
+    <details class="unplayed" id="unplayed" hidden><summary id="unplayedSum"></summary><div class="chips" id="unplayedList"></div></details>
+    <p class="hint">Jede beendete Partie zählt, als Spieler, online wie gegen den Computer. Die Werte liegen in diesem Browser (ein Cookie für alle Spiele auf cool-kidz.net), auf einem anderen Gerät fängst du neu an oder nimmst sie mit dem Code unten mit.</p>
+    <div class="row">
+      <button class="btn" type="button" id="resetStats" data-confirm="Alle Statistiken löschen">Alle Statistiken zurücksetzen</button>
+      <button class="btn" type="button" id="resetAll" data-confirm="Profil komplett löschen">Ganzes Profil zurücksetzen</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Zuletzt gespielt" style="order:5">
+    <h2>Zuletzt gespielt</h2>
+    <ul class="hist" id="hist"></ul>
+  </section>
+
+  </div>
 </main>
 
 <script src="avatars.js"></script>
