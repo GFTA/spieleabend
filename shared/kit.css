@@ -322,3 +322,18 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
 .range{width:100%;accent-color:var(--red);height:28px;margin:0}
 
 #offlineBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 4px);transform:translateX(-50%);z-index:90;max-width:calc(100vw - 24px);padding:5px 14px;border-radius:999px;background:#7a1d2b;color:#fff;font-size:12.5px;font-weight:700;text-align:center;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+
+/* ---- colour-blind mode (profile pref "cb"): Okabe-Ito palette plus a shape next to every game colour ---- */
+:root[data-cb]{--red:#d55e00;--yellow:#f0e442;--green:#009e73;--blue:#0072b2;
+  --cr:#d55e00;--cy:#f0e442;--cg:#009e73;--cb:#0072b2;
+  --c0:#d55e00;--c1:#0072b2;--c2:#009e73;--c3:#f0e442;--c4:#cc79a7;--c5:#56b4e9;--c6:#e69f00;--c7:#8a8a8a}
+/* cards with a colour (Uno, Phase 10): red = triangle, yellow = square, green = circle, blue = diamond */
+:root[data-cb] .card.c-r:not(.back)::after,:root[data-cb] .card.c-y:not(.back)::after,:root[data-cb] .card.c-g:not(.back)::after,:root[data-cb] .card.c-b:not(.back)::after{
+  position:absolute;top:5%;right:9%;z-index:4;font:800 calc(var(--cw,60px) * .2)/1 system-ui,sans-serif;color:#1b1325;text-shadow:0 0 3px #fff,0 0 3px #fff;pointer-events:none;inset:auto;display:block}
+:root[data-cb] .card.c-r:not(.back)::after{content:"▲"}
+:root[data-cb] .card.c-y:not(.back)::after{content:"■"}
+:root[data-cb] .card.c-g:not(.back)::after{content:"●"}
+:root[data-cb] .card.c-b:not(.back)::after{content:"◆"}
+/* the first and second player's discs and chips (Vier gewinnt): the second one gets a ring */
+:root[data-cb] .disc.p1::before,:root[data-cb] .chip.p1::before{content:"";position:absolute;inset:26%;border-radius:50%;border:max(2px,calc(var(--cell,40px) * .07)) solid rgba(27,19,37,.6);pointer-events:none}
+:root[data-cb] .chip.p1{position:relative}

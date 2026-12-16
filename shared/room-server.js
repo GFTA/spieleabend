@@ -379,7 +379,7 @@ module.exports = function roomServer(g) {
     const rest = list.filter((m) => !seated.includes(m));
     const watch = MAX_WATCHERS ? rest.slice(0, MAX_WATCHERS) : [];
     const r = Object.assign({ code: newCode(), host: 0, party: String(body.party || "").replace(/[^A-Z]/g, "").slice(0, 8) || null }, g.newRoom({}), {
-      members: seated.map((m) => ({ name: m.name, secret: crypto.randomUUID(), avatar: m.avatar, color: m.color, ready: false })), state: null, touched: Date.now(), partyAt: Date.now()
+      members: seated.map((m) => ({ name: m.name, secret: crypto.randomUUID(), avatar: m.avatar, color: m.color, ready: false, pid: m.id })), state: null, touched: Date.now(), partyAt: Date.now()
     });
     rooms.set(r.code, r); saveRooms();
     // the party matches people by id (names may be cleaned differently on the two sides), the names stay for older callers
@@ -415,6 +415,42 @@ module.exports = function roomServer(g) {
     return { exists: true, role: "out", reason: "full", started };
   }
   const PARTY_SECRET = process.env.PARTY_SECRET || "";
+  // The party hands everybody a signed ticket for the room ("pt" in the game's address): { room, id, name, avatar, color, exp }, signed
+  // with PARTY_SECRET. The game checks it itself, so there are no seat secrets to carry around and no second server to ask:
+  // a valid ticket always ends in a seat (the same one again for the same person), or in watching, or in an honest "full".
+  function verifyTicket(tok) {
+    if (!PARTY_SECRET || typeof tok !== "string" || tok.length > 600) return null;
+    const [b, sig] = tok.split(".");
+    if (!b || !sig) return null;
+    const want = crypto.createHmac("sha256", PARTY_SECRET).update(b).digest("base64url");
+    if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
+    let d;
+    try { d = JSON.parse(Buffer.from(b, "base64url").toString("utf8")); } catch (e) { return null; }
+    return d && typeof d === "object" && typeof d.exp === "number" && d.exp > Date.now() ? d : null;
+  }
+  function partyJoin(ws, msg) {
+    const d = verifyTicket(msg.token), r = rooms.get(String(msg.code || "").toUpperCase());
+    if (!r) return send(ws, { t: "gone", reason: "gone" });
+    if (!d || d.room !== r.code) return send(ws, { t: "left", reason: "ticket" });
+    const name = cleanName(d.name);
+    if (!name) return send(ws, { t: "left", reason: "ticket" });
+    const id = typeof d.id === "string" ? d.id.slice(0, 24) : "";
+    let i = id ? r.members.findIndex((m) => m.pid === id) : -1;
+    if (i < 0) i = r.members.findIndex((m) => m.name.toLowerCase() === name.toLowerCase());
+    if (i >= 0) {
+      const m = r.members[i];
+      if (m.bot && !m.standIn) return send(ws, { t: "left", reason: "name" });
+      if (id) m.pid = id;
+      attach(ws, r, i); broadcast(r); return;
+    }
+    if (banned(r, name)) return send(ws, { t: "left", reason: "kicked" });
+    if (r.members.length < MAX_PLAYERS) {
+      r.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(d.avatar), color: colorOf(d.color), pid: id, lobby: !!r.state });
+      attach(ws, r, r.members.length - 1); broadcast(r); saveRooms(); return;
+    }
+    if (MAX_WATCHERS && watchers(r.code).length < MAX_WATCHERS) { ws.watchAvatar = avatarOf(d.avatar); ws.watchColor = colorOf(d.color); return watch(ws, r, name); }
+    send(ws, { t: "left", reason: "full" });
+  }
   const HUB_URL = (process.env.HUB_URL || "").replace(/\/$/, ""); // e.g. https://games.cool-kidz.net: the one public address
   const sameSecret = (a) => {
     const h = (x) => crypto.createHash("sha256").update(String(x || "")).digest();
@@ -471,6 +507,7 @@ module.exports = function roomServer(g) {
         broadcast(r); saveRooms();
         return;
       }
+      case "partyjoin": return partyJoin(ws, msg);
       case "resume": {
         const r = rooms.get(String(msg.code || ""));
         const pid = r && msg.secret ? r.members.findIndex((m) => m.secret === msg.secret) : -1;

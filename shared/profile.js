@@ -21,6 +21,7 @@
     if (x.vol != null && Number.isFinite(+x.vol)) o.vol = Math.min(100, Math.max(0, Math.round(+x.vol)));
     if (typeof x.motion === "boolean") o.motion = x.motion;
     if (typeof x.contrast === "boolean") o.contrast = x.contrast;
+    if (typeof x.cb === "boolean") o.cb = x.cb; // colour-blind mode: safe palette and shapes next to colours
     if (typeof x.notify === "boolean") o.notify = x.notify;
     if (typeof x.haptic === "boolean") o.haptic = x.haptic;
     return o;
@@ -136,7 +137,7 @@
     },
     // the settings that follow the player (see cleanPrefs): only what was chosen
     prefs() { return Object.assign({}, load().pf); },
-    // patch: any of { table, sound, vol, motion, contrast, notify, haptic }; invalid values are ignored, null forgets a choice
+    // patch: any of { table, sound, vol, motion, contrast, cb, notify, haptic }; invalid values are ignored, null forgets a choice
     setPrefs(patch) {
       return update((p) => {
         const ok = cleanPrefs(patch), next = Object.assign({}, p.pf);
