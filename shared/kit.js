@@ -85,6 +85,7 @@
     const root = document.documentElement;
     if (calm()) root.dataset.motion = "off"; else delete root.dataset.motion;
     if (pref("contrast", nativeMatchMedia("(prefers-contrast: more)").matches)) root.dataset.contrast = "high"; else delete root.dataset.contrast;
+    if (pref("cb", false)) root.dataset.cb = "on"; else delete root.dataset.cb;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) { const bg = getComputedStyle(root).getPropertyValue("--bg").trim(); if (bg) meta.setAttribute("content", bg); }
   }

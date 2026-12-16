@@ -106,6 +106,7 @@
       <div class="volrow">${ICONS.vol}<input class="range" type="range" id="soundVol" min="0" max="100" step="5" value="100" aria-label="Lautstärke"></div></div>
     <label class="toggle" for="calmOn"><input type="checkbox" id="calmOn"><span>Weniger Bewegung<small>Keine Flug- und Wackel-Animationen</small></span></label>
     <label class="toggle" for="contrastOn"><input type="checkbox" id="contrastOn"><span>Hoher Kontrast<small>Kräftigere Schrift und Rahmen</small></span></label>
+    <label class="toggle" for="cbOn"><input type="checkbox" id="cbOn"><span>Farbenblind-Modus<small>Andere Farben und Formen neben den Farben</small></span></label>
     <label class="toggle" id="hapticRow" for="hapticOn" hidden><input type="checkbox" id="hapticOn"><span>Vibration<small>Kurzes Brummen bei deinem Zug</small></span></label>
     <label class="toggle" id="notifyRow" for="notifyOn" hidden><input type="checkbox" id="notifyOn"><span>Benachrichtigungen<small>Dein Zug und neue Chat-Nachrichten, wenn dieser Tab im Hintergrund ist</small></span></label>
     <div class="setmore"><button class="btn btn-ghost" id="fsBtn" type="button" hidden>Vollbild</button><button class="btn btn-ghost" id="keysBtn" type="button" hidden>Tastenkürzel</button><button class="btn btn-ghost" id="prefsReset" type="button" data-label="Einstellungen zurücksetzen">Einstellungen zurücksetzen</button></div>
@@ -147,12 +148,15 @@
     const inFrame = window.top !== window.self;
     const tellHub = (o) => { if (inFrame) try { window.parent.postMessage(Object.assign({ sa: "game" }, o), location.origin); } catch (e) { /* no hub around */ } };
     let booting = null; // "play" | "watch" while the party's seat is still being taken
+    let ticketBoot = false; // the seat comes from a ticket: "watching" is the honest answer for a full room, not a reason to retry
     (function partyBoot() {
       const q = new URLSearchParams(location.search), code = (q.get("pr") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
-      if (!code || !(q.get("ps") || q.get("pw"))) return;
-      booting = q.get("ps") ? "play" : "watch";
-      store.set(app.onlineKey, q.get("ps") ? { code, secret: q.get("ps") } : { code, watch: q.get("pw").slice(0, 18) });
-      for (const n of ["pr", "ps", "pw", "r"]) q.delete(n);
+      if (!code || !(q.get("ps") || q.get("pw") || q.get("pt"))) return;
+      booting = q.get("ps") || q.get("pt") ? "play" : "watch";
+      // pt = the party's signed ticket (the game server checks it and gives a seat); ps = an old-style seat secret
+      ticketBoot = !!q.get("pt");
+      store.set(app.onlineKey, q.get("pt") ? { code, token: q.get("pt").slice(0, 600) } : q.get("ps") ? { code, secret: q.get("ps") } : { code, watch: q.get("pw").slice(0, 18) });
+      for (const n of ["pr", "ps", "pw", "pt", "r"]) q.delete(n);
       history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : ""));
     })();
     // "back to the party" links in the waiting room and the menu, only in rooms a party made
@@ -176,7 +180,7 @@
         if (app.on.opened) app.on.opened();
         const s = store.get(app.onlineKey);
         if (s && !queue.some((m) => m.t === "create" || m.t === "join"))
-          sock.send(JSON.stringify(s.watch ? { t: "join", code: s.code, name: s.watch, watch: true } : { t: "resume", code: s.code, secret: s.secret }));
+          sock.send(JSON.stringify(s.watch ? { t: "join", code: s.code, name: s.watch, watch: true } : s.token ? { t: "partyjoin", code: s.code, token: s.token } : { t: "resume", code: s.code, secret: s.secret }));
         for (const m of queue.splice(0)) sock.send(JSON.stringify(m));
         app.render();
       };
@@ -238,8 +242,8 @@
         app.on.joined(m);
         const wanted = booting; booting = null;
         tellHub({ ev: "in", role: m.t === "watching" ? "watch" : "play", code: m.code });
-        if (m.t === "watching" && wanted === "play") tellHub({ ev: "fail", why: "watching" }); // a seat was meant: the hub gets us one
-        if (m.t === "watching") app.toast(wanted === "watch" || !wanted ? "Du schaust zu." : "Dein Platz wird geholt …");
+        if (m.t === "watching" && wanted === "play" && !ticketBoot) tellHub({ ev: "fail", why: "watching" }); // a seat was meant: the hub gets us one
+        if (m.t === "watching") app.toast(wanted === "watch" || !wanted || ticketBoot ? "Du schaust zu." : "Dein Platz wird geholt …");
       } else if (m.t === "room") {
         app.on.room(m);
         tellRoom();
@@ -275,6 +279,8 @@
         chat = []; unread = 0; renderChat();
         app.on.left();
         if (m.reason === "kicked") app.toast("Der Host hat dich aus dem Raum entfernt.");
+        else if (m.reason === "full") app.toast("Das Spiel ist voll.");
+        else if (m.reason === "name") app.toast("Dein Name ist im Spiel schon vergeben.");
         else if (m.t === "gone") app.toast(m.reason === "idle" ? "Raum wegen Inaktivität geschlossen." : m.reason === "closed" ? "Der Raum wurde geschlossen." : "Diesen Raum gibt es nicht mehr.");
         app.render();
       } else if (app.on.msg) {
@@ -633,7 +639,7 @@
       const P = window.Spieleabend.profile;
       const K = window.Spieleabend;
       const syncPrefs = () => {
-        $("#calmOn").checked = K.calm(); $("#contrastOn").checked = K.pref("contrast", false);
+        $("#calmOn").checked = K.calm(); $("#contrastOn").checked = K.pref("contrast", false); $("#cbOn").checked = K.pref("cb", false);
         $("#notifyOn").checked = K.pref("notify", false) && "Notification" in window && Notification.permission === "granted";
         $("#hapticOn").checked = K.pref("haptic", K.sounds ? K.sounds.isOn() : true);
         $("#fsBtn").textContent = document.fullscreenElement ? "Vollbild beenden" : "Vollbild";
@@ -641,6 +647,7 @@
       const open = () => { syncPrefs(); $("#settings").hidden = false; };
       $("#calmOn").addEventListener("change", (e) => P.setPrefs({ motion: e.target.checked ? false : null }));
       $("#contrastOn").addEventListener("change", (e) => P.setPrefs({ contrast: e.target.checked }));
+      $("#cbOn").addEventListener("change", (e) => P.setPrefs({ cb: e.target.checked }));
       if ("Notification" in window) $("#notifyRow").hidden = false;
       if (navigator.vibrate) { $("#hapticRow").hidden = false; $("#hapticOn").addEventListener("change", (e) => { P.setPrefs({ haptic: e.target.checked }); if (e.target.checked && K.sounds) K.sounds.buzz(60); }); }
       // two taps: all choices (design, sound, volume, motion, contrast, vibration, notifications) back to the start
@@ -651,7 +658,7 @@
           setTimeout(() => { if (b.isConnected && b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.label; } }, 3000);
           return;
         }
-        P.setPrefs({ table: null, sound: true, vol: null, motion: null, contrast: null, notify: null, haptic: null });
+        P.setPrefs({ table: null, sound: true, vol: null, motion: null, contrast: null, cb: null, notify: null, haptic: null });
         location.reload();
       });
       $("#notifyOn").addEventListener("change", async (e) => {
