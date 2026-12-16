@@ -900,6 +900,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (d.ev === "hi") { postFrame({ cmd: "mode", sidebars: sbWide() }); postFrame({ cmd: "sync" }); }
     else if (d.ev === "chat") onChat(d.list);
     else if (d.ev === "room") onRoom(d.room);
+    else if (d.ev === "settings") { setRight("me"); sbMe.open(); } // the game's settings button: the settings are in the right sidebar
   });
   matchMedia("(min-width:900px)").addEventListener("change", () => postFrame({ cmd: "mode", sidebars: sbWide() }));
 
