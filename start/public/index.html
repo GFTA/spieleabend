@@ -351,6 +351,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     <label class="prow" for="pfSound"><span>Ton</span><input type="checkbox" id="pfSound" role="switch"></label>
     <label class="prow" for="pfCalm"><span>Weniger Bewegung</span><input type="checkbox" id="pfCalm" role="switch"></label>
     <label class="prow" for="pfContrast"><span>Hoher Kontrast</span><input type="checkbox" id="pfContrast" role="switch"></label>
+    <label class="prow" for="pfCb"><span>Farbenblind-Modus</span><input type="checkbox" id="pfCb" role="switch"></label>
     <label class="prow" for="pfHaptic" id="pfHapticRow" hidden><span>Vibration</span><input type="checkbox" id="pfHaptic" role="switch"></label>
   </section>
       </div>
@@ -402,6 +403,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   function applyPrefs() {
     const root = document.documentElement, pf = P.prefs();
     if (pf.contrast) root.dataset.contrast = "high"; else delete root.dataset.contrast;
+    if (pf.cb) root.dataset.cb = "on"; else delete root.dataset.cb;
     if (pf.motion === false) root.dataset.motion = "off"; else delete root.dataset.motion;
   }
   applyPrefs();
@@ -411,13 +413,14 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     const pf = P.prefs();
     $("#pfSound").checked = pf.sound !== false;
     $("#pfCalm").checked = pf.motion === false;
-    $("#pfContrast").checked = !!pf.contrast;
+    $("#pfContrast").checked = !!pf.contrast; $("#pfCb").checked = !!pf.cb;
     $("#pfHaptic").checked = pf.haptic == null ? pf.sound !== false : !!pf.haptic;
     $("#pfHapticRow").hidden = !navigator.vibrate;
   }
   $("#pfSound").addEventListener("change", (e) => { P.setPrefs({ sound: e.target.checked }); renderPrefsBar(); });
   $("#pfCalm").addEventListener("change", (e) => { P.setPrefs({ motion: e.target.checked ? false : null }); applyPrefs(); renderPrefsBar(); });
   $("#pfContrast").addEventListener("change", (e) => { P.setPrefs({ contrast: e.target.checked }); applyPrefs(); renderPrefsBar(); });
+  $("#pfCb").addEventListener("change", (e) => { P.setPrefs({ cb: e.target.checked }); applyPrefs(); renderPrefsBar(); });
   $("#pfHaptic").addEventListener("change", (e) => { P.setPrefs({ haptic: e.target.checked }); if (e.target.checked) try { navigator.vibrate(60); } catch (err) { /* no vibration here */ } });
   renderPrefsBar();
   function applyTable() {
@@ -725,10 +728,11 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   // the game runs in a full-screen frame on top of this page, so this page stays connected to the party:
   // when the host picks another game (or a new round), everybody is moved along automatically
   let openScroll = 0;
-  let frame = null, frameKey = null, frameTimer = null, failBox = null, backBtn = null, tries = 0, confirmed = false;
+  let frameRole = "play", frame = null, frameKey = null, frameTimer = null, failBox = null, backBtn = null, tries = 0, confirmed = false;
   const WHY = {
     gone: "Der Raum existiert nicht mehr.", watching: "Dein Platz im Spiel konnte nicht belegt werden.", timeout: "Das Spiel hat nicht geantwortet.",
-    left: "Du wurdest aus dem Raum entfernt.", error: "Das Spiel hat den Beitritt abgelehnt.", full: "Das Spiel ist voll."
+    left: "Du wurdest aus dem Raum entfernt.", error: "Das Spiel hat den Beitritt abgelehnt.", full: "Das Spiel ist voll.",
+    kicked: "Der Host hat dich aus dem Raum entfernt.", name: "Dein Name ist im Spiel schon vergeben.", ticket: "Dein Zugang ist abgelaufen. Lade die Party-Seite neu."
   };
   function clearFail() { clearTimeout(frameTimer); frameTimer = null; if (failBox) { failBox.remove(); failBox = null; } }
   // the game tells us it took the seat ("in"); without that message in time something went wrong and we try again
@@ -755,7 +759,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   }
   // the game page reported: the seat works
   function confirmGame(role) {
-    clearFail(); confirmed = true; tries = 0;
+    clearFail(); confirmed = true; tries = 0; frameRole = role === "watch" ? "watch" : "play"; renderParty();
     // (the "left on purpose" mark is only set by closeGame: a new tab or a restored browser goes back into the game by itself)
     if (frameKey) { if (read(WK) === frameKey) write(WK, null); try { sessionStorage.setItem(FK, frameKey); } catch (e) { /* private mode */ } }
     reportWhere();
@@ -773,7 +777,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     const key = frameKey;
     if (tries >= 3) return showFail(WHY[why] || "Das Spiel lädt nicht.");
     tries++;
-    try { await act({ t: "reseat", play: party.game.role === "play" || party.game.role === "pending" }); } catch (e) { if (e.status === 404) return; }
+    try { await act({ t: "ping" }); } catch (e) { if (e.status === 404) return; } // the ticket in the party view is always good: just load the game again
     await new Promise((r) => setTimeout(r, tries === 1 ? 300 : tries * 1500));
     if (!frame || frameKey !== key || confirmed) return;
     const g = party && party.game, def = g && games.find((x) => x.id === g.id);
@@ -813,7 +817,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;
     const d = e.data;
     if (d === "spieleabend:party" || (d && d.sa === "home")) return leaveGame();
-    if (d && d.sa === "game") { if (d.ev === "in") confirmGame(d.role); else if (d.ev === "fail") recover(String(d.why || "error")); }
+    if (d && d.sa === "game") { if (d.ev === "in") confirmGame(d.role); else if (d.ev === "fail") { if (d.why === "left" && /^(full|name|kicked|ticket)$/.test(d.reason || "")) { clearTimeout(frameTimer); showFail(WHY[d.reason] || WHY.error); } else recover(String(d.why || "error")); } }
   });
   // who comes along when the host starts: everybody who is here ("Bereit" is pressed in the game's waiting room)
   const comingAlong = () => party ? party.members.filter((m, i) => i === party.host || m.online || m.loc !== "away").length : 0;
@@ -913,17 +917,13 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (g) {
       const r = party.game;
       const live = isLive(r) && r.alive !== false;
-      const sit = r.free > 0 ? '<button class="btn" type="button" data-p="sit">Mitspielen</button>' : "";
+      const inFrame = !!(frame && frameKey === g.id + ":" + r.room);
       let body;
       if (!live) body = `<span class="pnote">${r.alive === false ? "Der Raum wurde geschlossen." : "Die Runde ist beendet."} ${host ? "Wähle unten ein Spiel für die nächste Runde." : "Der Host startet die nächste Runde."}</span>`;
-      else if (r.role === "pending") body = '<span class="pnote">Dein Platz im Spiel wird geholt …</span>';
-      else if (r.role === "play" && r.params && frame && frameKey === g.id + ":" + r.room) body = '<span class="pnote">Du bist in diesem Spiel.</span>'
-      else if (r.role === "play" && r.params) body = `<button class="btn btn-primary" type="button" data-p="resume">Zurück ins Spiel</button>` + (r.waiting ? '<span class="pnote">Die Runde läuft schon: Du steigst in der nächsten Runde ein.</span>' : "");
-      else if (r.role === "watch" && r.params) body = `${frame && frameKey === g.id + ":" + r.room ? "" : '<button class="btn btn-primary" type="button" data-p="resume">Zuschauen</button>'}<span class="pnote">${r.why === "full" || r.free === 0 ? `Das Spiel ist voll (${r.max} Plätze), du schaust zu.` : "Du schaust zu."}</span>` + sit;
-      else if (r.role === "out") body = `<span class="pnote">${r.why === "name" ? "Der Name ist im Spiel schon vergeben." : `Das Spiel ist voll (${r.max} Plätze) und hat keine Zuschauer.`}${r.free > 0 ? " Es ist gerade ein Platz frei." : ""}</span>` + sit;
-      else body = '<span class="pnote">Dein Platz im Spiel wird geholt …</span>';
+      else if (inFrame) body = `<span class="pnote">${frameRole === "watch" ? "Du schaust zu." : "Du bist in diesem Spiel."}</span>`;
+      else body = '<button class="btn btn-primary" type="button" data-p="resume">Zurück ins Spiel</button>';
       game = `<div class="pgame"><b>${live ? "Läuft gerade" : "Zuletzt gespielt"}: ${esc(g.name)}</b>${body}` +
-        (live && (r.watching || r.out) ? `<span class="pnote">${r.playing} spielen${r.watching ? `, ${r.watching} schauen zu` : ""}${r.out ? `, ${r.out} ohne Platz` : ""}.</span>` : "") + `</div>`;
+        (live && r.watching ? `<span class="pnote">${r.playing} spielen, ${r.watching} schauen zu.</span>` : "") + `</div>`;
     }
     box.innerHTML = `<h3>Deine Party</h3>
       <div class="pinvite"><div class="pcode" aria-label="Party-Code">${esc(party.code)}</div>
@@ -956,7 +956,6 @@ footer{text-align:center;color:var(--muted);font-size:12px}
         case "share": openShare(); break;
         case "resume": { const pg = party.game, def = pg && games.find((x) => x.id === pg.id); if (pg && pg.params && def) openGame(gameUrl(def.url, pg.params), pg.id + ":" + pg.room, true); break; }
         case "takehost": await act({ t: "takehost" }); break;
-        case "sit": await act({ t: "reseat", play: true }); break;
       }
     } catch (err) { fail(err); }
   });

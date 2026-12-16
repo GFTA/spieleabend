@@ -40,16 +40,18 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   kaputte/abgebrochene Verbindungen), `scripts/e2e/run` (zwei Browser durch den ganzen Party-Ablauf, läuft gegen die echte Seite oder
   `BASE=…`) und `scripts/e2e/run-chaos` (Neustart von Spiel-Server und Startseite mitten in der Party). `scripts/check-games` meldet
   absolute Pfade, falsche `games.json`-`url` und fehlendes `HUB_URL`.
-- **Jedes Mitglied bekommt einen Platz (nie „Zuschauer aus unbekanntem Grund“):** Der Platz wird nicht mehr nur beim Start
-  vergeben. `POST /party-seat` im Spiel-Server (nur mit `x-party-secret`, idempotent) liefert für ein Mitglied den eigenen Sitz,
-  einen neuen freien (läuft schon eine Runde: wartet in der Lobby auf die nächste), sonst Zuschauen/„voll“. Die Startseite
-  holt ihn selbst, wenn jemand nach dem Start dazukommt, im Start-Ergebnis fehlt, ein Platz frei wird (`free` aus
-  `/party-status`) oder `reseat` verlangt wird. Zuordnung beim Start per `id`, nicht per Name. `game.role` ist `play`, `watch`,
-  `out` oder `pending` (Platz wird geholt) mit `why`/`waiting`; die Seite zeigt dafür ehrliche Texte und „Mitspielen“.
+- **Jedes Mitglied hat ein Ticket (nie „Zuschauer aus unbekanntem Grund“):** Die Party schickt keine Sitz-Geheimnisse mehr herum. Jedes
+  Mitglied bekommt im Party-Zustand `game.params = {pr: RAUM, pt: TICKET}`. Das Ticket ist `base64url(JSON{room,id,name,avatar,color,exp}).HMAC`
+  (SHA-256 mit `PARTY_SECRET`), das Spiel prüft es selbst (`verifyTicket`/`partyJoin` in `shared/room-server.js`, Nachricht `{t:"partyjoin"}`):
+  dieselbe Person (Zuordnung per `id`, dann Name) bekommt immer denselben Sitz, ein Neuer einen freien (läuft eine Runde: wartet in der
+  Lobby), sonst Zuschauen oder `{t:"left", reason:"full"}`; gefälscht/abgelaufen ist `reason:"ticket"`. Es gibt kein `claim`/`reseat`/„pending“ mehr;
+  `/party-seat` bleibt nur für Altgeräte im Spiel-Server. `/party-status` (alle 4 s) liefert nur noch, wer wo ist. Wer seine Seite noch lädt, steht
+  30 s als `loading` in der Spielerliste (Start wartet, `partyAt`/`LOADING_MS`).
+  **Bereit gibt es nur in der Lobby des Spiels** (nicht im Party-Menü): Beim Start kommen alle mit, die da sind.
 - **Rückmeldung des Spiels:** Das Spiel im Frame meldet `postMessage({sa:"game", ev:"in"|"fail", …})` (`shared/room-ui.js`).
-  Ohne „in“ binnen 15 s oder bei „fail“ holt die Startseite einen frischen Platz und lädt das Spiel neu (3 Versuche, dann
-  Fehlerbox mit Grund). Ein neu geladener Tab springt selbst zurück ins offene Spiel; wer das Spiel absichtlich schließt, wird nicht
-  zurückgeholt. Test: `scripts/e2e/run seats.js` (spät dazu, mitten im Spiel, kaputter Platz, Reload, volles Spiel).
+  Ohne „in“ binnen 15 s oder bei „fail“ lädt die Startseite das Spiel neu (3 Versuche, dann
+  Fehlerbox mit Grund; bei „voll“, „Name vergeben“, „entfernt“ oder „Ticket“ sofort die Fehlerbox). Ein neu geladener Tab springt selbst zurück ins offene Spiel; wer das Spiel absichtlich schließt, wird nicht
+  zurückgeholt (die Markierung setzt nur das absichtliche Schließen). Tests: `scripts/e2e/run seats.js` und `lobby.js` (spät dazu, mitten im Spiel, Reload, volles Spiel, Rückkehr, ladende Mitspieler), `viergewinnt/test/ticket.test.js` (Ticket gegen echten Socket).
 - **Start nur durch den Host, nur Bereite spielen mit:** „Bereit“ in der Party heißt „ich spiele mit“. Der Host startet mit „Spielen“ auf
   einer Spielkarte (die Zahl daran zeigt, wie viele mitkommen): ins Spiel geholt werden **der Host und alle Bereiten**
   (`launch` in `start/party.js`), alle anderen bleiben in der Party (Rolle `idle`, Text „nicht bereit“, Knopf „Mitspielen“ = bereit +
@@ -757,10 +759,8 @@ eindeutig sein soll (Sudoku-Lösung), prüft ein Test die Eindeutigkeit wirklich
 - WebSocket-Upgrade für den Online-Modus
 - `POST /party-room` → legt einen Raum an, in dem alle Party-Mitglieder schon sitzen (Header
   `x-party-secret` = Env `PARTY_SECRET`, sonst 403; ohne gesetztes Secret 503). Body
-  `{party, members:[{name, avatar, ready}]}`, Antwort `{code, max, seats:[{name, secret}], watch:[name], out:[name]}`.
-  Passen alle rein, sitzen alle. Sonst sitzen der Host (erster) und alle mit `ready`, der Rest wird
-  Zuschauer (`watch`, nur Spiele mit `watchers`) oder bleibt draußen (`out`). Der Bereit-Status aus
-  der Party wird übernommen. Das Raum-Objekt trägt `party` (Code), die `room`-Nachricht ebenfalls.
+  `{party, members:[{id, name, avatar, color}]}`, Antwort `{code, max, seats:[{name, id, secret}], watch:[name], out:[name]}`.
+  Es sitzen die ersten `max` (Host zuerst), alle ohne Bereit; der Rest kommt über sein Ticket als Zuschauer oder bekommt „voll“. Das Raum-Objekt trägt `party` (Code), die `room`-Nachricht ebenfalls.
 
 ### Party-System (Startseite)
 
@@ -768,7 +768,7 @@ eindeutig sein soll (Sudoku-Lösung), prüft ein Test die Eindeutigkeit wirklich
 3 h ohne Besuch aufgeräumt). Aktionen per `POST /party/{create,join,act}`, Updates per Server-Sent
 Events (`GET /party/events`, ohne Abhängigkeiten). Nur der Host startet ein Spiel (`act {t:"launch"}`):
 der Start-Server ruft `<status-origin>/party-room` des Spiels auf und schickt jedem Mitglied nur seine
-eigene Einlass-URL (`?pr=RAUM&ps=SITZ-SECRET`, Zuschauer `?pr=RAUM&pw=NAME`). Die Startseite folgt
+eigene Einlass-URL (`?pr=RAUM&pt=TICKET`). Die Startseite folgt
 einmal pro Raum automatisch (`spieleabend.went` in localStorage). `shared/room-ui.js` legt diese
 Parameter beim Laden wie ein gespeichertes Raum-Secret ab, das normale `UI.resume()` des Spiels
 übernimmt den Rest (keine Änderung an den `app.js` nötig). Ist der Raum von einer Party, gibt es

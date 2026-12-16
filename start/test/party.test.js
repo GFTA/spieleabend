@@ -3,6 +3,10 @@ const test = require("node:test");
 const assert = require("node:assert");
 const { createParties, PartyError } = require("../party.js");
 
+// the ticket the party hands a member: payload.sig, signed with the party secret (the game server checks it the same way)
+const crypto = require("crypto");
+const ticketOf = (t, secret = "geheim") => { const [b, sig] = String(t).split("."); return { payload: JSON.parse(Buffer.from(b, "base64url").toString()), valid: sig === crypto.createHmac("sha256", secret).update(b).digest("base64url") }; };
+
 // a stream that just remembers what was written to it
 function stream() {
   const s = { chunks: [], ended: false, writeHead() {}, write(c) { s.chunks.push(c); }, end() { s.ended = true; } };
@@ -59,12 +63,15 @@ test("only the host launches; the game server gets the members host first, each 
   assert.strictEqual(calls[0].opts.headers["x-party-secret"], "geheim");
   assert.deepStrictEqual(calls[0].body.members.map((m) => m.name), ["Anna", "Ben"]);
   const ga = sa.last().game, gb = sb.last().game;
-  assert.deepStrictEqual([ga.role, ga.params], ["play", { pr: "ABCD", ps: "s-Anna" }]);
-  assert.deepStrictEqual([gb.role, gb.params], ["play", { pr: "ABCD", ps: "s-Ben" }]);
-  assert.strictEqual(JSON.stringify(sa.last()).includes("s-Ben"), false, "nobody sees another member's seat secret");
+  assert.strictEqual(ga.params.pr, "ABCD"); assert.strictEqual(gb.params.pr, "ABCD");
+  const ta = ticketOf(ga.params.pt), tb = ticketOf(gb.params.pt);
+  assert.ok(ta.valid && tb.valid, "both tickets are signed with the party secret");
+  assert.deepStrictEqual([ta.payload.name, ta.payload.room, tb.payload.name], ["Anna", "ABCD", "Ben"]);
+  assert.notStrictEqual(ga.params.pt, gb.params.pt, "every member has his own ticket");
+  assert.ok(!JSON.stringify(sa.last()).includes(gb.params.pt), "nobody sees another member's ticket");
 });
 
-test("a party larger than the game: watchers get a watch link, the rest none", async () => {
+test("a party larger than the game: everybody still gets a ticket (the game decides seat or watching)", async () => {
   const { parties } = setup(({ body }) => ({
     ok: true,
     json: async () => ({ code: "WXYZ", max: 2, seats: [{ name: "Anna", secret: "x1" }, { name: "Ben", secret: "x2" }], watch: ["Cem"], out: ["Dora"] })
@@ -74,11 +81,7 @@ test("a party larger than the game: watchers get a watch link, the rest none", a
   const streams = [a, ...others].map((m) => { const s = stream(); parties.attach(code, m.secret, s); return s; });
   for (const m of others) await parties.act(code, m.secret, { t: "ready", on: true });
   await parties.act(code, a.secret, { t: "launch", game: "phase10" });
-  const roles = streams.map((s) => s.last().game.role);
-  assert.deepStrictEqual(roles, ["play", "play", "watch", "out"]);
-  assert.deepStrictEqual(streams[2].last().game.params, { pr: "WXYZ", pw: "Cem" });
-  assert.strictEqual(streams[3].last().game.params, null);
-  assert.deepStrictEqual([streams[0].last().game.playing, streams[0].last().game.watching, streams[0].last().game.out], [2, 1, 1]);
+  assert.ok(streams.every((s) => s.last().game.params.pr === "WXYZ" && ticketOf(s.last().game.params.pt).valid));
 });
 
 test("launch errors: game server down or refusing keeps the party unchanged", async () => {
@@ -127,19 +130,18 @@ test("start brings in everybody who is here, host first; nobody has to press any
   const ss = [a, b, c].map((m) => { const s = stream(); parties.attach(code, m.secret, s); return s; });
   await parties.act(code, a.secret, { t: "launch", game: "phase10" });
   assert.deepStrictEqual(calls[0].body.members.map((m) => m.name), ["Anna", "Ben", "Cem"], "everybody is sent to the game");
-  assert.deepStrictEqual(ss.map((s) => s.last().game.role), ["play", "play", "play"]);
-  assert.deepStrictEqual(ss[2].last().game.params, { pr: "ABCD", ps: "s-Cem" });
+  assert.ok(ss.every((s) => s.last().game.params.pr === "ABCD"));
+  assert.strictEqual(ticketOf(ss[2].last().game.params.pt).payload.name, "Cem");
   assert.ok(calls[0].body.members.every((m) => m.ready === undefined), "the game starts everybody as not ready: ready is pressed in its waiting room");
 });
 
-test("a member joining the party after the start is brought into the running room by himself", async () => {
+test("a member joining the party after the start has a ticket at once", async () => {
   const { parties, calls } = setup();
   const a = parties.create("Anna", "🦊"), code = a.view.code, sa = stream(); parties.attach(code, a.secret, sa);
   await parties.act(code, a.secret, { t: "launch", game: "phase10" });
   const d = parties.join(code, "Dora", "🐙"), sd = stream(); parties.attach(code, d.secret, sd);
   await new Promise((r) => setTimeout(r, 30));
-  assert.strictEqual(sd.last().game.role, "play");
-  assert.strictEqual(calls.filter((x) => /party-seat/.test(x.url)).length, 1);
-  await parties.act(code, d.secret, { t: "reseat", play: true }); // "Mitspielen": the same seat again
-  assert.strictEqual(sd.last().game.role, "play");
+  assert.strictEqual(sd.last().game.params.pr, "ABCD");
+  assert.strictEqual(ticketOf(sd.last().game.params.pt).payload.name, "Dora");
+  assert.strictEqual(calls.filter((x) => /party-seat/.test(x.url)).length, 0, "nobody is asked for a seat: the ticket is the way in");
 });
