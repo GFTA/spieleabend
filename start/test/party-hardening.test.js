@@ -82,7 +82,8 @@ test("takeover keeps the seat in a running game", async () => {
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   d(); clock.t += 30 * 1000;
   const b2 = parties.join(code, "Ben", "🐼");
-  assert.deepStrictEqual(b2.view.game.params, { pr: "ABCD", ps: "s-Ben" });
+  assert.strictEqual(b2.view.game.params.pr, "ABCD");
+  assert.strictEqual(JSON.parse(Buffer.from(b2.view.game.params.pt.split(".")[0], "base64url").toString()).id, b2.view.members[1].id, "the ticket names the same member id: the same seat in the room");
 });
 
 test("a host who is offline for a while can be replaced; takehost only works when the host is really gone", async () => {
@@ -225,12 +226,10 @@ test("latecomers get a place from the game server, not a watching link; a day-ol
   const sa = stream(); parties.attach(code, a.secret, sa);
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   const c = parties.join(code, "Cem", "🐸");
-  assert.strictEqual(c.view.game.role, "pending", "a place is being fetched for him");
-  await new Promise((r) => setImmediate(r));
+  assert.strictEqual(c.view.game.params.pr, "ABCD", "he can go in at once");
   const sc = stream(); parties.attach(code, c.secret, sc);
-  assert.strictEqual(sc.last().game.role, "play");
-  assert.deepStrictEqual(sc.last().game.params, { pr: "ABCD", ps: "s-Cem" });
-  assert.ok(calls.some((x) => /party-seat$/.test(x.url) && x.body.name === "Cem"));
+  assert.strictEqual(sc.last().game.params.pr, "ABCD");
+  assert.ok(!calls.some((x) => /party-seat$/.test(x.url)), "no seat has to be asked for");
   clock.t += 12 * 60 * MIN + 1; parties.sweep();
   assert.strictEqual(parties.peek(code).game, null, "a day-old game is forgotten");
   await parties.act(code, a.secret, { t: "launch", game: "kniffel" });
@@ -267,7 +266,7 @@ test("a restart keeps the parties: members, host and the running game", async ()
   const sb = stream(); two.parties.attach(code, b.secret, sb);
   const v = sb.last();
   assert.deepStrictEqual(v.members.map((m) => m.name), ["Anna", "Ben"]);
-  assert.deepStrictEqual(v.game.params, { pr: "ABCD", ps: "s-Ben" });
+  assert.strictEqual(v.game.params.pr, "ABCD"); assert.ok(v.game.params.pt, "the ticket still works after a restart");
   assert.strictEqual(v.host, 0);
   two.parties.close();
   // a broken file must not stop the server

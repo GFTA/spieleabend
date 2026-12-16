@@ -182,6 +182,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
       <label class="prow" for="pVol"><span>Lautstärke</span><input type="range" id="pVol" min="0" max="100" step="5"></label>
       <label class="prow" for="pCalm"><span>Weniger Bewegung<small>Weniger Animationen</small></span><input type="checkbox" id="pCalm"></label>
       <label class="prow" for="pContrast"><span>Hoher Kontrast<small>Kräftigere Schrift und Linien</small></span><input type="checkbox" id="pContrast"></label>
+      <label class="prow" for="pCb"><span>Farbenblind-Modus<small>Andere Farben und Formen neben den Farben</small></span><input type="checkbox" id="pCb"></label>
       <label class="prow" for="pHaptic" id="hapticRow" hidden><span>Vibration<small>Kurzes Brummen, wenn du dran bist</small></span><input type="checkbox" id="pHaptic"></label>
     </div>
   </section>
@@ -217,6 +218,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     if (t === "night") delete root.dataset.table; else root.dataset.table = t;
     $('meta[name="theme-color"]').setAttribute("content", TABLES.find((x) => x[0] === t)[2]);
     if (pf.contrast) root.dataset.contrast = "high"; else delete root.dataset.contrast;
+    if (pf.cb) root.dataset.cb = "on"; else delete root.dataset.cb;
     if (pf.motion === false) root.dataset.motion = "off"; else delete root.dataset.motion;
     return { pf, t };
   }
@@ -311,7 +313,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
     $("#pSound").checked = pf.sound !== false;
     $("#pVol").value = pf.vol == null ? 100 : pf.vol; $("#pVol").disabled = pf.sound === false;
     $("#pCalm").checked = pf.motion === false;
-    $("#pContrast").checked = !!pf.contrast;
+    $("#pContrast").checked = !!pf.contrast; $("#pCb").checked = !!pf.cb;
     $("#pHaptic").checked = pf.haptic == null ? pf.sound !== false : !!pf.haptic;
   }
   if (navigator.vibrate) $("#hapticRow").hidden = false;
@@ -324,6 +326,7 @@ button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(-
   $("#pVol").addEventListener("change", (e) => P.setPrefs({ vol: +e.target.value }));
   $("#pCalm").addEventListener("change", (e) => { P.setPrefs({ motion: e.target.checked ? false : null }); renderPrefs(); });
   $("#pContrast").addEventListener("change", (e) => { P.setPrefs({ contrast: e.target.checked }); renderPrefs(); });
+  $("#pCb").addEventListener("change", (e) => { P.setPrefs({ cb: e.target.checked }); renderPrefs(); });
   $("#pHaptic").addEventListener("change", (e) => { P.setPrefs({ haptic: e.target.checked }); if (e.target.checked) try { navigator.vibrate(60); } catch (err) {} });
 
   // backup code: "SA1." plus the profile as base64url JSON

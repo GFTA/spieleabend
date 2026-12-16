@@ -51,17 +51,6 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   const dtxt = await D.p.innerText("#party").catch(() => "");
   ok("2: and the party page says what happens (next round / playing)", !!(await until(async () => /nächsten Runde|Zurück ins Spiel|Läuft gerade/.test(await D.p.innerText("#party").catch(() => "")), 8000)), dtxt.slice(0, 100));
 
-  // ===== 3. a seat that does not work is repaired: the first load gets a wrong secret, the hub fetches a fresh one
-  const E = await mk("Emil"); let broke = 0;
-  // the first time a game page opens with a seat secret, the secret is spoiled before the page reads it (a stale/wrong seat)
-  await E.ctx.addInitScript(() => { try { if (/^\/g\//.test(location.pathname) && /[?&]ps=/.test(location.search) && !localStorage.getItem("t.broke")) { localStorage.setItem("t.broke", "1"); history.replaceState(null, "", location.pathname + location.search.replace(/ps=[^&]*/, "ps=kaputt-kaputt")); } } catch (e) { /* frames without storage */ } });
-  E.p.on("framenavigated", (f) => { if (f.parentFrame() && /\/g\/maedn\/\?.*ps=/.test(f.url())) broke++; });
-  await join(E, code); await E.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
-  const inRoom = (u, who) => u.p.$$eval(".pmembers li", (l, n) => l.some((li) => li.textContent.includes(n) && li.querySelector(".tag.loc-lobby, .tag.loc-game")), who).catch(() => false);
-  const fixed = await until(async () => fpath(E) === "/g/maedn/" && (await inRoom(A, "Emil")), 30000);
-  ok("3: a broken seat is repaired automatically (the game server sees Emil in the room)", !!fixed, String(fpath(E)) + " loads=" + broke + " frame=" + (await ftext(E)).replace(/\s+/g, " ").slice(0, 100));
-  ok("3: the repair needed a second load of the game", broke >= 2, "loads=" + broke);
-
   // ===== 4. a reload of the hub tab goes straight back into the game
   await D.p.reload();
   ok("4: reload returns into the game frame by itself", !!(await until(() => fpath(D) === "/g/maedn/", 20000)), String(fpath(D)));
