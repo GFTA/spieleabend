@@ -756,7 +756,8 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   // the game page reported: the seat works
   function confirmGame(role) {
     clearFail(); confirmed = true; tries = 0;
-    if (frameKey) { write(WK, frameKey); try { sessionStorage.setItem(FK, frameKey); } catch (e) { /* private mode */ } }
+    // (the "left on purpose" mark is only set by closeGame: a new tab or a restored browser goes back into the game by itself)
+    if (frameKey) { if (read(WK) === frameKey) write(WK, null); try { sessionStorage.setItem(FK, frameKey); } catch (e) { /* private mode */ } }
     reportWhere();
   }
   // the seat did not work: ask the party server for a fresh place and load the game again (3 times), then say what is wrong
@@ -814,11 +815,11 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (d === "spieleabend:party" || (d && d.sa === "home")) return leaveGame();
     if (d && d.sa === "game") { if (d.ev === "in") confirmGame(d.role); else if (d.ev === "fail") recover(String(d.why || "error")); }
   });
-  // who comes along when the host starts: the host and everybody who pressed "Bereit"
-  const comingAlong = () => party ? party.members.filter((m, i) => i === party.host || m.ready).length : 0;
+  // who comes along when the host starts: everybody who is here ("Bereit" is pressed in the game's waiting room)
+  const comingAlong = () => party ? party.members.filter((m, i) => i === party.host || m.online || m.loc !== "away").length : 0;
   const overHint = (g) => {
     const n = comingAlong();
-    return g.max && n > g.max && g.hint !== false ? `${n} sind bereit, aber ${g.name} hat nur ${g.max} Plätze: Es spielen der Host und die zuerst Bereiten.` : "";
+    return g.max && n > g.max && g.hint !== false ? `${n} sind da, aber ${g.name} hat nur ${g.max} Plätze: Es spielen der Host und die Ersten in der Liste, die anderen schauen zu.` : "";
   };
   const refit = () => { if (partyN() !== fitN && games.length) render(); else renderPartyBoxes(); };
   function renderPartyBoxes() {
@@ -878,7 +879,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     renderParty();
   }
   // somebody in the game room is ready (the room's own "Bereit") as far as the people list is concerned
-  const readyOf = (m) => (roomInfo && roomInfo.byName.has(String(m.name).toLowerCase()) ? !!roomInfo.byName.get(String(m.name).toLowerCase()).ready : !!m.ready);
+  const readyOf = (m) => !!(roomInfo && roomInfo.byName.has(String(m.name).toLowerCase()) && roomInfo.byName.get(String(m.name).toLowerCase()).ready);
   $("#meTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) setRight(b.dataset.v); });
   $("#hubChatForm").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -892,7 +893,6 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (d.ev === "hi") { postFrame({ cmd: "mode", sidebars: sbWide() }); postFrame({ cmd: "sync" }); }
     else if (d.ev === "chat") onChat(d.list);
     else if (d.ev === "room") onRoom(d.room);
-    else if (d.ev === "ready" && saved) act({ t: "ready", on: !!d.on }).catch(() => {});
   });
   matchMedia("(min-width:900px)").addEventListener("change", () => postFrame({ cmd: "mode", sidebars: sbWide() }));
 
@@ -902,7 +902,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     const box = $("#party");
     if (!party) {
       box.innerHTML = `<h3>Party</h3>
-        <p>Zusammen spielen: Wer „Bereit“ drückt, spielt mit. Der Host wählt das Spiel und startet es, dann landen alle Bereiten im selben Raum.</p>
+        <p>Zusammen spielen: Der Host wählt das Spiel, dann landen alle aus der Party im selben Raum. „Bereit“ drückt ihr dort in der Lobby des Spiels.</p>
         <div class="row"><button class="btn btn-primary" type="button" data-p="create">Party erstellen</button>
         <form class="join" data-p="join"><input id="partyCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Party-Code" value="${esc(prefill)}"><button class="btn" type="submit">Beitreten</button></form></div>
         <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;
@@ -916,7 +916,6 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       const sit = r.free > 0 ? '<button class="btn" type="button" data-p="sit">Mitspielen</button>' : "";
       let body;
       if (!live) body = `<span class="pnote">${r.alive === false ? "Der Raum wurde geschlossen." : "Die Runde ist beendet."} ${host ? "Wähle unten ein Spiel für die nächste Runde." : "Der Host startet die nächste Runde."}</span>`;
-      else if (r.role === "idle") body = '<span class="pnote">Du bist nicht bereit und spielst in dieser Runde nicht mit.</span><button class="btn btn-primary" type="button" data-p="sit">Mitspielen</button>';
       else if (r.role === "pending") body = '<span class="pnote">Dein Platz im Spiel wird geholt …</span>';
       else if (r.role === "play" && r.params && frame && frameKey === g.id + ":" + r.room) body = '<span class="pnote">Du bist in diesem Spiel.</span>'
       else if (r.role === "play" && r.params) body = `<button class="btn btn-primary" type="button" data-p="resume">Zurück ins Spiel</button>` + (r.waiting ? '<span class="pnote">Die Runde läuft schon: Du steigst in der nächsten Runde ein.</span>' : "");
@@ -932,8 +931,8 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       <ul class="pmembers">${party.members.map((m, i) => `<li class="${i === party.you ? "you" : ""}"><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span class="av avc${i === party.host ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(m.color) ? m.color : "transparent")}" title="${i === party.host ? "Host" : ""}">${esc(m.avatar)}</span><span class="nm" title="${esc(m.name)}${i === party.you ? " (du)" : ""}">${esc(m.name)}</span>${m.loc !== "menu" && LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${readyOf(m) ? '<span class="tag ok" title="Bereit">✓</span>' : ""}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
       ${!host && party.members[party.host] && !party.members[party.host].online ? '<div class="pgame"><span class="pnote">Der Host ist gerade nicht da.</span><button class="btn" type="button" data-p="takehost">Host übernehmen</button></div>' : ""}
       ${game}
-      <p>${comingAlong()} von ${party.members.length} sind dabei (Host und wer „Bereit“ ist). ${host ? "Wähl unten ein Spiel und tippe auf „Spielen“." : "Der Host wählt das Spiel und startet es."}</p>
-      <div class="row">${chatAvail() ? "" : `<button class="btn${mine.ready ? "" : " btn-primary"}" type="button" data-p="ready">${mine.ready ? "Nicht bereit" : "Bereit"}</button>`}<button class="btn" type="button" data-p="leave">Party verlassen</button></div>
+      <p>${host ? "Wähl unten ein Spiel und tippe auf „Spielen“: Alle aus der Party kommen mit." : "Der Host wählt das Spiel und startet es."}</p>
+      <div class="row"><button class="btn" type="button" data-p="leave">Party verlassen</button></div>
       <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;
   }
   function needName() { if (me.name.trim()) return false; say("Trag oben deinen Namen ein."); $("#myName").focus(); return true; }
@@ -953,7 +952,6 @@ footer{text-align:center;color:var(--muted);font-size:12px}
       if (b.dataset.kick) return void await act({ t: "kick", id: b.dataset.kick });
       switch (b.dataset.p) {
         case "create": if (needName()) return; await enter("party/create", { name: me.name.trim(), avatar: me.avatar, color: me.color }); break;
-        case "ready": await act({ t: "ready", on: !party.members[party.you].ready }); break;
         case "leave": await act({ t: "leave" }); leaveLocal(""); break;
         case "share": openShare(); break;
         case "resume": { const pg = party.game, def = pg && games.find((x) => x.id === pg.id); if (pg && pg.params && def) openGame(gameUrl(def.url, pg.params), pg.id + ":" + pg.room, true); break; }

@@ -36,7 +36,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   const B = await mk(420, 860, "phone");
   await B.goto(`${BASE}/?party=${code}`); await B.fill("#myName", "Ben"); await B.fill("#partyCode", code); await B.press("#partyCode", "Enter");
   ok("a phone sees party and games as blocks, no tabs, no backdrop", await until(async () => (await B.$(".pcode")) && (await box(B, "#sbParty")).vis && (await box(B, "#tabParty")).vis === false && (await box(B, "#sbBack")).vis === false));
-  await B.click('[data-p="ready"]'); await A.click('#sbParty [data-p="ready"]');
+  await B.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await A.click('#sbParty [data-p="ready"]', { timeout: 200 }).catch(() => {});
   await until(() => A.$$eval(".pmembers .tag.ok", (x) => x.length === 2));
   await A.evaluate(() => document.querySelector('[data-launch="viergewinnt"]').click());
   const fr = await until(() => A.evaluate(() => { const f = document.querySelector("#gameFrame"); return f && /\/g\/viergewinnt\//.test(f.src) ? f.src : null; }), 20000);

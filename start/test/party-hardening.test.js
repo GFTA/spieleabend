@@ -68,8 +68,8 @@ test("the same person comes back (cleared storage / new device): offline seat is
   assert.strictEqual(b2.view.members.length, 2, "still two people");
   assert.notStrictEqual(b2.secret, b.secret);
   await assert.rejects(parties.act(code, b.secret, { t: "ready", on: true }), /nicht/, "the old secret is dead");
-  await parties.act(code, b2.secret, { t: "ready", on: true });
-  assert.strictEqual(sa.last().members[1].ready, true);
+  await parties.act(code, b2.secret, { t: "ping" });
+  assert.strictEqual(sa.last().members.length, 2);
 });
 
 test("takeover keeps the seat in a running game", async () => {
@@ -143,8 +143,8 @@ test("a member cannot open piles of streams; a dead stream does not break the ot
   assert.strictEqual(many.filter((s) => s.ended).length, 4, "only 4 stay open");
   const sb = stream(); parties.attach(code, b.secret, sb);
   const dead = stream(); parties.attach(code, a.secret, dead); dead.dead = true;
-  assert.doesNotThrow(() => parties.act(code, b.secret, { t: "ready", on: true }));
-  assert.strictEqual(sb.last().members[1].ready, true);
+  assert.doesNotThrow(() => parties.act(code, b.secret, { t: "avatar", avatar: "🐻" }));
+  assert.strictEqual(sb.last().members[1].avatar, "🐻");
 });
 
 test("detach twice is harmless, a stream that closes after the party is gone is harmless", async () => {
@@ -225,8 +225,7 @@ test("latecomers get a place from the game server, not a watching link; a day-ol
   const sa = stream(); parties.attach(code, a.secret, sa);
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   const c = parties.join(code, "Cem", "🐸");
-  assert.strictEqual(c.view.game.role, "idle", "not ready: not pulled in");
-  await parties.act(code, c.secret, { t: "ready", on: true });
+  assert.strictEqual(c.view.game.role, "pending", "a place is being fetched for him");
   await new Promise((r) => setImmediate(r));
   const sc = stream(); parties.attach(code, c.secret, sc);
   assert.strictEqual(sc.last().game.role, "play");
@@ -255,12 +254,11 @@ test("code space: generated codes are four letters and avoid bad words", () => {
   }
 });
 
-test("a restart keeps the parties: members, host, ready flags and the running game", async () => {
+test("a restart keeps the parties: members, host and the running game", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "party-")), file = path.join(dir, "sub", "parties.json");
   const one = setup({ store: file });
   const a = one.parties.create("Anna", "🦊"), code = a.view.code;
   const b = one.parties.join(code, "Ben", "🐼");
-  await one.parties.act(code, b.secret, { t: "ready", on: true });
   await one.parties.act(code, a.secret, { t: "launch", game: "uno" });
   one.parties.close();
   assert.ok(fs.existsSync(file));
@@ -268,7 +266,7 @@ test("a restart keeps the parties: members, host, ready flags and the running ga
   assert.strictEqual(two.parties.count(), 1);
   const sb = stream(); two.parties.attach(code, b.secret, sb);
   const v = sb.last();
-  assert.deepStrictEqual(v.members.map((m) => [m.name, m.ready]), [["Anna", false], ["Ben", true]]);
+  assert.deepStrictEqual(v.members.map((m) => m.name), ["Anna", "Ben"]);
   assert.deepStrictEqual(v.game.params, { pr: "ABCD", ps: "s-Ben" });
   assert.strictEqual(v.host, 0);
   two.parties.close();

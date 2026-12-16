@@ -100,8 +100,8 @@ test("ready flag, kick, leave and host hand-over", async () => {
   const b = parties.join(code, "Ben", "🐼"), c = parties.join(code, "Cem", "🐸");
   const sa = stream(), sb = stream(), sc = stream();
   parties.attach(code, a.secret, sa); parties.attach(code, b.secret, sb); parties.attach(code, c.secret, sc);
-  await parties.act(code, b.secret, { t: "ready", on: true });
-  assert.strictEqual(sa.last().members[1].ready, true);
+  assert.strictEqual(sa.last().members[1].ready, undefined, "there is no ready in the menu any more");
+  await parties.act(code, b.secret, { t: "ready", on: true }); // an old page may still send it: harmless
   await assert.rejects(parties.act(code, b.secret, { t: "kick", index: 2 }), /Host/);
   await parties.act(code, a.secret, { t: "kick", index: 2 });
   assert.strictEqual(sc.ended, true);
@@ -121,31 +121,25 @@ test("peek gives a link preview without anything that lets you in", () => {
   assert.strictEqual(parties.peek("ZZZZ"), null);
 });
 
-test("start brings in only the host and the ready members; the others stay and can join with \"Mitspielen\"; getting ready later brings you in", async () => {
+test("start brings in everybody who is here, host first; nobody has to press anything in the menu", async () => {
   const { parties, calls } = setup();
   const a = parties.create("Anna", "🦊"), code = a.view.code, b = parties.join(code, "Ben", "🐼"), c = parties.join(code, "Cem", "🐸");
   const ss = [a, b, c].map((m) => { const s = stream(); parties.attach(code, m.secret, s); return s; });
-  await parties.act(code, b.secret, { t: "ready", on: true });
   await parties.act(code, a.secret, { t: "launch", game: "phase10" });
-  assert.deepStrictEqual(calls[0].body.members.map((m) => m.name), ["Anna", "Ben"], "Cem is not ready: he is not sent to the game");
-  assert.deepStrictEqual(ss.map((s) => s.last().game.role), ["play", "play", "idle"]);
-  assert.strictEqual(ss[2].last().game.params, null, "no way into the game for somebody who is not ready");
-  assert.strictEqual(calls.filter((x) => /party-seat/.test(x.url)).length, 0, "and no seat is fetched for him either");
-  await parties.act(code, c.secret, { t: "ready", on: true }); // gets ready afterwards: now he is in
-  await new Promise((r) => setTimeout(r, 30));
-  assert.strictEqual(ss[2].last().game.role, "play");
+  assert.deepStrictEqual(calls[0].body.members.map((m) => m.name), ["Anna", "Ben", "Cem"], "everybody is sent to the game");
+  assert.deepStrictEqual(ss.map((s) => s.last().game.role), ["play", "play", "play"]);
   assert.deepStrictEqual(ss[2].last().game.params, { pr: "ABCD", ps: "s-Cem" });
+  assert.ok(calls[0].body.members.every((m) => m.ready === undefined), "the game starts everybody as not ready: ready is pressed in its waiting room");
 });
 
-test("a member joining the party after the start is not pulled in until he is ready", async () => {
+test("a member joining the party after the start is brought into the running room by himself", async () => {
   const { parties, calls } = setup();
   const a = parties.create("Anna", "🦊"), code = a.view.code, sa = stream(); parties.attach(code, a.secret, sa);
   await parties.act(code, a.secret, { t: "launch", game: "phase10" });
   const d = parties.join(code, "Dora", "🐙"), sd = stream(); parties.attach(code, d.secret, sd);
   await new Promise((r) => setTimeout(r, 30));
-  assert.strictEqual(sd.last().game.role, "idle");
-  assert.strictEqual(calls.filter((x) => /party-seat/.test(x.url)).length, 0);
-  await parties.act(code, d.secret, { t: "reseat", play: true }); // "Mitspielen"
   assert.strictEqual(sd.last().game.role, "play");
-  assert.strictEqual(sd.last().members[1].ready, true, "Mitspielen means ready");
+  assert.strictEqual(calls.filter((x) => /party-seat/.test(x.url)).length, 1);
+  await parties.act(code, d.secret, { t: "reseat", play: true }); // "Mitspielen": the same seat again
+  assert.strictEqual(sd.last().game.role, "play");
 });

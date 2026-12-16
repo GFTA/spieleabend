@@ -18,7 +18,7 @@ async function host(what) { fs.writeFileSync(`/ctl/${what}.req`, "1"); await unt
   const code = await until(() => A.$eval(".pcode", (e) => e.textContent.trim()));
   await B.goto(`${BASE}/?party=${code}`); await B.fill("#myName", "Ben"); await B.fill("#partyCode", code); await B.press("#partyCode", "Enter");
   await until(() => A.$$eval(".pmembers li", (l) => l.length === 2));
-  await A.click('[data-p="ready"]'); await B.click('[data-p="ready"]');
+  await A.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await B.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
   await A.evaluate(() => document.querySelector('[data-launch="viergewinnt"]').click());
   ok("both in the game lobby", !!(await until(async () => /Anna/.test(await txt(A)) && /Ben/.test(await txt(B)) && /Anna/.test(await txt(B)))));
 
