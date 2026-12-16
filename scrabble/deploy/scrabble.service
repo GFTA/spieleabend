@@ -10,7 +10,7 @@ Wants=network-online.target
 [Service]
 WorkingDirectory=/opt/scrabble
 ExecStart=/usr/bin/node server.js
-Environment=PORT=8102
+Environment=PORT=8110
 Environment=DATA_DIR=/var/lib/scrabble
 StateDirectory=scrabble
 DynamicUser=yes

@@ -12,7 +12,7 @@ services:
       PARTY_SECRET: ${PARTY_SECRET:-}
       HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
     ports:
-      - "${SCRABBLE_PORT:-8102}:8080"
+      - "${SCRABBLE_PORT:-8110}:8080"
     volumes:
       - scrabble-data:/data
 
