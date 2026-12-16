@@ -1,0 +1,20 @@
+services:
+  scrabble:
+    build:
+      context: ..
+      dockerfile: scrabble/Dockerfile
+      args:
+        GAME: scrabble
+    image: scrabble:latest
+    container_name: scrabble
+    restart: unless-stopped
+    environment:
+      PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
+    ports:
+      - "${SCRABBLE_PORT:-8102}:8080"
+    volumes:
+      - scrabble-data:/data
+
+volumes:
+  scrabble-data:

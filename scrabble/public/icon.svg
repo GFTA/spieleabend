@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#1a1426"/>
+  <g stroke="#1a1426" stroke-width="6">
+    <rect x="52" y="140" width="96" height="96" rx="14" fill="#3b6fc4"/>
+    <rect x="52" y="244" width="96" height="96" rx="14" fill="#d9453d"/>
+    <rect x="364" y="244" width="96" height="96" rx="14" fill="#8ec1ea"/>
+  </g>
+  <g stroke="#7a5a1d" stroke-width="5" font-family="Figtree,Arial,sans-serif" font-weight="800" text-anchor="middle">
+    <rect x="148" y="140" width="104" height="104" rx="16" fill="#f1ddab"/>
+    <rect x="252" y="140" width="104" height="104" rx="16" fill="#f1ddab"/>
+    <rect x="148" y="244" width="104" height="104" rx="16" fill="#f1ddab"/>
+    <rect x="252" y="244" width="104" height="104" rx="16" fill="#f1ddab"/>
+    <rect x="356" y="140" width="104" height="104" rx="16" fill="#f1ddab"/>
+  </g>
+  <g fill="#2b2112" font-family="Figtree,Arial,sans-serif" font-weight="800" text-anchor="middle" font-size="72">
+    <text x="200" y="215">S</text><text x="304" y="215">C</text><text x="408" y="215">R</text>
+    <text x="200" y="319">A</text><text x="304" y="319">B</text>
+  </g>
+  <g fill="#2b2112" font-family="Figtree,Arial,sans-serif" font-weight="700" font-size="24"><text x="232" y="232">1</text><text x="336" y="232">4</text><text x="440" y="232">1</text><text x="232" y="336">1</text><text x="336" y="336">3</text></g>
+  <rect x="176" y="420" width="160" height="14" rx="7" fill="#e0a73a"/>
+</svg>
