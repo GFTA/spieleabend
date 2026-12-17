@@ -414,13 +414,20 @@
       const r = R();
       tellHub({ ev: "room", room: r ? { code: r.code, phase: r.view ? "game" : "lobby", you: r.you, host: r.host, members: r.members.map((x) => ({ name: x.name, online: !!x.online, bot: !!x.bot, ready: !!x.ready, lobby: !!x.lobby, loading: !!x.loading })) } : null });
     }
+    // the table size of this game (the start page's settings sidebar shows it next to the global settings)
+    function tellLook() {
+      const l = window.Spieleabend.lookApi;
+      if (l) tellHub({ ev: "look", size: l.get().size, sizes: l.sizes });
+    }
     if (inFrame) {
       window.addEventListener("message", (e) => {
         if (e.source !== window.parent || e.origin !== location.origin) return;
         const d = e.data;
         if (!d || d.sa !== "hub") return;
         if (d.cmd === "mode") document.documentElement.classList.toggle("in-sidebars", !!d.sidebars);
-        else if (d.cmd === "sync") { renderChat(); tellRoom(); }
+        else if (d.cmd === "sync") { renderChat(); tellRoom(); tellLook(); }
+        else if (d.cmd === "size") { const l = window.Spieleabend.lookApi; if (l) { l.setSize(d.v); tellLook(); } }
+        else if (d.cmd === "keys") { const k = $("#keysBtn"); if (k) k.click(); }
         else if (d.cmd === "chat" && typeof d.text === "string") {
           const text = d.text.trim().slice(0, 200);
           if (!text) return;
@@ -442,7 +449,11 @@
     const syncChat = () => { document.body.classList.toggle("chatopen", !$("#chat").hidden && wide.matches); window.dispatchEvent(new Event("resize")); };
     new MutationObserver(syncChat).observe($("#chat"), { attributes: true, attributeFilter: ["hidden"] });
     wide.addEventListener && wide.addEventListener("change", syncChat);
-    $("#chatBtn").addEventListener("click", () => { $("#chat").hidden = wide.matches ? !$("#chat").hidden : false; unread = 0; renderChat(); });
+    $("#chatBtn").addEventListener("click", () => {
+      // with the start page's sidebars there is one chat, in the right sidebar
+      if (inFrame && document.documentElement.classList.contains("in-sidebars")) { tellHub({ ev: "openchat" }); unread = 0; renderChat(); return; }
+      $("#chat").hidden = wide.matches ? !$("#chat").hidden : false; unread = 0; renderChat();
+    });
     $("#chatClose").addEventListener("click", () => { $("#chat").hidden = true; });
     $("#chat").addEventListener("click", (e) => { if (e.target.id === "chat" && !wide.matches) $("#chat").hidden = true; });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#chat").hidden) { $("#chat").hidden = true; e.stopPropagation(); } }, true);
