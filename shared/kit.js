@@ -538,5 +538,18 @@
     }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchOverlays); else watchOverlays();
-  window.Spieleabend = { $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
+  // colour-blind mode: a game colour (a player's, a property group's) becomes the nearest colour of the safe palette (same palette as kit.css);
+  // games call this where they paint with a colour they own; without the mode the colour stays as it is
+  const CB = { red: "#b3201f", orange: "#ef8a17", yellow: "#ffe24a", green: "#9bd13f", cyan: "#4fd1d9", blue: "#17419a", purple: "#7d3fa8", pink: "#f4a6c8" };
+  function cbColor(hex) {
+    if (document.documentElement.dataset.cb !== "on" || !/^#[0-9a-f]{6}$/i.test(String(hex))) return hex;
+    const r = parseInt(hex.slice(1, 3), 16) / 255, g = parseInt(hex.slice(3, 5), 16) / 255, b = parseInt(hex.slice(5, 7), 16) / 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (d < 0.12 || mx < 0.2) return hex; // white, grey and black keep their look
+    const h = (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+    return h < 18 || h >= 345 ? CB.red : h < 42 ? CB.orange : h < 70 ? CB.yellow : h < 170 ? CB.green : h < 200 ? CB.cyan : h < 258 ? CB.blue : h < 322 ? CB.purple : CB.pink;
+  }
+  // players with a colour: the original stays in color0 so switching the mode off brings it back
+  function cbPlayers(list) { for (const p of list || []) { if (p.color0 === undefined) p.color0 = p.color; p.color = cbColor(p.color0); } return list; }
+  window.Spieleabend = { cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
 })();
