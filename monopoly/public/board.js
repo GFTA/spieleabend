@@ -25,7 +25,7 @@
     let h = "";
     BOARD.forEach((f, i) => {
       const [c, r] = gridPos(i), side = sideOf(i), kind = f.k;
-      const band = kind === "prop" ? `<i class="band" style="--bc:${G.GROUPS[f.g].color}"><u></u></i>` : "";
+      const band = kind === "prop" ? `<i class="band" style="--bc:${Spieleabend.cbColor(G.GROUPS[f.g].color)}"><u></u></i>` : "";
       let tx;
       if (kind === "prop") tx = `<span class="nm">${soft(f.n)}</span><b class="pr">${G.money(f.p)}</b>`;
       else if (kind === "go") tx = `<span class="go">LOS</span><span class="ar">➜</span>`;
