@@ -51,7 +51,9 @@ for (const d of fs.readdirSync(repo, { withFileTypes: true })) {
   if (!d.isDirectory() || !fs.existsSync(f)) continue;
   for (const m of fs.readFileSync(f, "utf8").matchAll(/:-(\d+)\}:8080/g)) used.add(+m[1]);
 }
-let port = opt.port ? parseInt(opt.port, 10) : Math.max(...[...used].filter((p) => p < 8090)) + 1;
+// New games get ports from the block 8110 and up (the older games sit below, and other services on the same machine use 8090-8109).
+const FIRST_FREE = 8110;
+let port = opt.port ? parseInt(opt.port, 10) : Math.max(FIRST_FREE - 1, ...[...used].filter((p) => p >= FIRST_FREE)) + 1;
 if (!(port >= 1024 && port <= 65535)) usage("--port ist keine gültige Portnummer.");
 if (opt.port && used.has(port)) usage(`Port ${port} ist schon vergeben.`);
 if (!opt.port) while (used.has(port)) port++;
