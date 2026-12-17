@@ -151,7 +151,7 @@ body:has(#game:not([hidden])) .setfab{display:none}
 /* inside the hub with sidebars: the party sidebar shows the people (and the party code), the right one the chat; the waiting room keeps the computers and the settings */
 .in-sidebars #partyBar,.in-sidebars .chatpanel,.in-sidebars #membersLabel,.in-sidebars #members>li:not(:has(.botico)){display:none!important}
 .in-sidebars #members:empty{display:none}
-.in-sidebars #chat{display:none!important}
+.in-sidebars #chat,.in-sidebars #setBtn,.in-sidebars #setFab{display:none!important} /* chat and settings live in the start page's sidebar (its edge tabs open it) */
 /* ... and then the waiting room is one centred column: the settings first, the computers and the way back below them */
 .in-sidebars #lobby .cols{display:flex;flex-direction:column;align-items:stretch;gap:16px;width:100%;max-width:720px;margin-inline:auto}
 .in-sidebars #lobby .col + .col{padding-top:0;order:1}
