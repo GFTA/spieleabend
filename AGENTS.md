@@ -25,6 +25,7 @@ Gemeinsames in `shared/`, Werkzeuge in `scripts/`. Neue Spiele heißen klein ges
 | Zweck | Befehl |
 | --- | --- |
 | Neues Spiel anlegen | `scripts/new-game <id> "<Titel>" --max N --desc "…"` |
+| Host-Port | neue Spiele bekommen automatisch einen Port ab **8110** (8090–8109 nutzen andere Dienste auf dem Server; `check-games` meldet doppelte Ports) |
 | Tests eines Spiels | `cd <id> && npm ci && npm test` |
 | Konventionen prüfen | `scripts/check-games <id>` (neue Spiele: `--strict`, dann zählen Warnungen als Fehler) |
 | Spiel lokal starten | `cd <id> && node server.js` (Port 8080 im Container, sonst `PORT=…`) |
