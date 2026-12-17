@@ -129,6 +129,15 @@ footer{order:2}
 .hubchatform{display:flex;gap:8px}
 .hubchatform input{flex:1;min-width:0;border:0;border-radius:14px;padding:11px 12px;font:600 15px var(--ui);background:var(--bg);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line)}
 .hubchatform .btn{padding:10px 14px;font-size:14px}
+.prow2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;font-weight:700;font-size:14px;border-bottom:1px solid var(--line)}
+.prow small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.prow.rng input{appearance:auto;-webkit-appearance:auto;width:130px;height:auto;background:none;box-shadow:none;border-radius:0;accent-color:var(--accent)}
+.prow.rng input::after{content:none}
+#sizeSeg{flex-wrap:nowrap}
+#sizeSeg button{width:auto;height:auto;padding:6px 10px;border-radius:8px;font:700 13px var(--ui);color:var(--text);white-space:nowrap}
+body.ingame #sbMe .prefs>.label{display:none}
+.sbbtns{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px}
+.sbbtns .btn{flex:1 1 auto;padding:9px 12px;font-size:13px}
 /* the number of columns of the games follows the room the middle has, not the window: a sidebar that opens makes room for fewer */
 @container centre (min-width:600px){
   .section-head{align-items:center;text-align:center}
@@ -176,6 +185,27 @@ footer{order:2}
   body.ingame #browse{display:none}
   #stage{position:relative;inset:auto;height:100dvh;z-index:auto}
   body.ingame .sidebar{top:0;max-height:100dvh;padding:12px}
+}
+/* sidebars: real panels at the edge, separated by a line, flat inside (no cards in a card), the same for the party and the right one */
+@media (min-width:900px){
+  .sidebar{width:320px;top:0;height:100dvh;max-height:none;padding:16px 18px 14px;gap:12px;background:var(--bg2);border-radius:0}
+  .sb-left{box-shadow:inset -1px 0 0 var(--line)}
+  .sb-right{box-shadow:inset 1px 0 0 var(--line)}
+  body.ingame .sidebar{top:0;max-height:none;padding:16px 18px 14px}
+  .sbhead{justify-content:space-between;padding:0 0 2px}
+  .sbhead b{display:block;font:800 17px var(--ui);color:var(--muted)}
+  .sidebar .me,.sidebar .party,.sidebar .prefs,.chatbox{background:none;box-shadow:none;border-radius:0;padding:0}
+  .sidebar .party h3{font-size:22px}
+  .sbtabs{background:none;box-shadow:none;border-radius:0;padding:0;gap:0;border-bottom:1px solid var(--line)}
+  .sbtabs button{border-radius:8px 8px 0 0;padding:10px 6px}
+  .sbtabs button[aria-selected="true"]{background:none;box-shadow:inset 0 -3px 0 var(--accent)}
+  .chatbox{flex:1;min-height:0}
+  .hubchat{flex:1;height:auto;gap:1px}
+  .hubchat li,.hubchat li.me{max-width:100%;padding:5px 0;align-self:stretch;flex-direction:row}
+  .hubchat .bub,.hubchat li.me .bub{background:none;padding:0}
+  .hubchat li.me .bub b{color:var(--accent)}
+  #meBox{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;flex:1;min-height:0}
+  body.ingame #sbMe section.me{display:none}
 }
 /* between 900 and 1350 px the sidebars slide over the page instead of pushing it aside */
 @media (min-width:900px) and (max-width:1349.98px){
@@ -336,7 +366,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
 
     <aside class="sidebar sb-right" id="sbMe" aria-label="Du und Einstellungen">
       <div class="sbhead"><b>Du</b><button class="sbx" type="button" data-sb-close aria-label="Leiste schließen">×</button></div>
-      <div class="sbtabs" id="meTabs" role="tablist" hidden><button type="button" role="tab" data-v="chat" aria-selected="false">💬 Chat<span class="bdg" id="chatBdg" hidden></span></button><button type="button" role="tab" data-v="me" aria-selected="true">🙂 Du</button></div>
+      <div class="sbtabs" id="meTabs" role="tablist" hidden><button type="button" role="tab" data-v="chat" aria-selected="false">💬 Chat<span class="bdg" id="chatBdg" hidden></span></button><button type="button" role="tab" data-v="me" aria-selected="true">⚙ Einstellungen</button></div>
       <div id="meBox">
       <section class="me" aria-label="Du">
     <div class="label">Du · gilt in allen Spielen</div>
@@ -346,15 +376,20 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     </div>
     <div class="avgrid" id="avatarGrid" hidden></div>
     <p class="streak" id="streak" hidden></p>
-    <div class="merow2"><div class="seg" id="tables" role="group" aria-label="Design wählen"></div><a class="profilelink" href="profile.html">Profil &amp; Statistik ›</a></div>
+    <div class="merow2"><a class="profilelink" href="profile.html">Profil &amp; Statistik ›</a></div>
   </section>
   <section class="prefs" aria-label="Einstellungen">
     <div class="label">Einstellungen</div>
+    <div class="prow2"><span>Design</span><div class="seg" id="tables" role="group" aria-label="Design wählen"></div></div>
+    <div class="prow2" id="sizeRow" hidden><span>Größe</span><div class="seg" id="sizeSeg" role="group" aria-label="Größe des Spiels"></div></div>
     <label class="prow" for="pfSound"><span>Ton</span><input type="checkbox" id="pfSound" role="switch"></label>
+    <label class="prow rng" for="pfVol"><span>Lautstärke</span><input type="range" id="pfVol" min="0" max="100" step="5"></label>
     <label class="prow" for="pfCalm"><span>Weniger Bewegung</span><input type="checkbox" id="pfCalm" role="switch"></label>
     <label class="prow" for="pfContrast"><span>Hoher Kontrast</span><input type="checkbox" id="pfContrast" role="switch"></label>
     <label class="prow" for="pfCb"><span>Farbenblind-Modus</span><input type="checkbox" id="pfCb" role="switch"></label>
     <label class="prow" for="pfHaptic" id="pfHapticRow" hidden><span>Vibration</span><input type="checkbox" id="pfHaptic" role="switch"></label>
+    <label class="prow" for="pfNotify" id="pfNotifyRow" hidden><span>Benachrichtigungen<small>Dein Zug und Chat, wenn dieser Tab im Hintergrund ist</small></span><input type="checkbox" id="pfNotify" role="switch"></label>
+    <div class="sbbtns"><button class="btn" type="button" id="pfFs">Vollbild</button><button class="btn" type="button" id="pfKeys" hidden>Tastenkürzel</button><button class="btn" type="button" id="pfReset" data-label="Zurücksetzen">Zurücksetzen</button></div>
   </section>
       </div>
       <section class="chatbox" id="chatBox" aria-label="Chat" hidden>
@@ -411,9 +446,22 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   applyPrefs();
 
   // settings in the right sidebar (the same preferences as on the profile page)
+  // the size of the running game's table (the game tells us what it offers)
+  let gameLook = null;
+  function paintSize() {
+    const row = $("#sizeRow");
+    row.hidden = !(frame && gameLook && Array.isArray(gameLook.sizes));
+    $("#pfKeys").hidden = !frame;
+    if (row.hidden) return;
+    $("#sizeSeg").innerHTML = gameLook.sizes.map(([k, n]) => `<button type="button" data-size="${esc(k)}" aria-pressed="${String(gameLook.size) === String(k)}">${esc(n)}</button>`).join("");
+  }
+  $("#sizeSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-size]"); if (!b) return; gameLook = Object.assign({}, gameLook, { size: b.dataset.size }); paintSize(); postFrame({ cmd: "size", v: b.dataset.size }); });
   function renderPrefsBar() {
     const pf = P.prefs();
     $("#pfSound").checked = pf.sound !== false;
+    $("#pfVol").value = pf.vol == null ? 100 : pf.vol; $("#pfVol").disabled = pf.sound === false;
+    $("#pfNotifyRow").hidden = !("Notification" in window);
+    $("#pfNotify").checked = !!pf.notify && "Notification" in window && Notification.permission === "granted";
     $("#pfCalm").checked = pf.motion === false;
     $("#pfContrast").checked = !!pf.contrast; $("#pfCb").checked = !!pf.cb;
     $("#pfHaptic").checked = pf.haptic == null ? pf.sound !== false : !!pf.haptic;
@@ -424,6 +472,21 @@ footer{text-align:center;color:var(--muted);font-size:12px}
   $("#pfContrast").addEventListener("change", (e) => { P.setPrefs({ contrast: e.target.checked }); applyPrefs(); renderPrefsBar(); });
   $("#pfCb").addEventListener("change", (e) => { P.setPrefs({ cb: e.target.checked }); applyPrefs(); renderPrefsBar(); });
   $("#pfHaptic").addEventListener("change", (e) => { P.setPrefs({ haptic: e.target.checked }); if (e.target.checked) try { navigator.vibrate(60); } catch (err) { /* no vibration here */ } });
+  $("#pfVol").addEventListener("change", (e) => P.setPrefs({ vol: +e.target.value }));
+  $("#pfNotify").addEventListener("change", async (e) => {
+    if (!e.target.checked) { P.setPrefs({ notify: false }); return; }
+    let perm = Notification.permission;
+    if (perm === "default") { try { perm = await Notification.requestPermission(); } catch (x) { perm = "denied"; } }
+    if (perm === "granted") P.setPrefs({ notify: true }); else { e.target.checked = false; say("Benachrichtigungen sind im Browser blockiert."); }
+  });
+  $("#pfFs").addEventListener("click", () => { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (x) { /* not allowed here */ } });
+  $("#pfKeys").addEventListener("click", () => postFrame({ cmd: "keys" }));
+  $("#pfReset").addEventListener("click", (e) => {
+    const b = e.currentTarget;
+    if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Sicher? Nochmal tippen"; setTimeout(() => { if (b.isConnected && b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.label; } }, 3000); return; }
+    P.setPrefs({ table: null, sound: true, vol: null, motion: null, contrast: null, cb: null, notify: null, haptic: null });
+    location.reload();
+  });
   renderPrefsBar();
   function applyTable() {
     const root = document.documentElement;
@@ -814,7 +877,7 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (backBtn) { backBtn.remove(); backBtn = null; }
     document.documentElement.style.overflow = "";
     $("#stage").hidden = true; document.body.classList.remove("ingame"); Sidebars.context("home"); window.scrollTo(0, openScroll);
-    roomInfo = null; chatList = []; chatStarted = false; chatSeenId = null; setRight("me"); renderParty();
+    roomInfo = null; chatList = []; chatStarted = false; chatSeenId = null; gameLook = null; paintSize(); setRight("me"); renderParty();
     try { if (history.state && history.state.g) history.replaceState(null, ""); } catch (e) { /* fine */ }
     reportWhere();
   }
@@ -870,8 +933,10 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     $("#meBox").hidden = chat;
     $("#chatBox").hidden = !chat;
     for (const b of $("#meTabs").querySelectorAll("button")) b.setAttribute("aria-selected", String(b.dataset.v === rightView));
-    $("#tabMe .ico").textContent = chat ? "💬" : "🙂";
-    $("#tabMe .lbl").textContent = chat ? "Chat" : "Du";
+    const ig = !!frame;
+    $("#tabMe .ico").textContent = chat ? "💬" : ig ? "⚙" : "🙂";
+    $("#tabMe .lbl").textContent = chat ? "Chat" : ig ? "Optionen" : "Du";
+    $("#sbMe .sbhead b").textContent = chat ? "Chat" : ig ? "Einstellungen" : "Du";
     const n = avail && !chatVisible() ? unreadChat() : 0;
     $("#chatBdg").hidden = !(avail && rightView !== "chat" && n); $("#chatBdg").textContent = n > 9 ? "9+" : String(n);
     sbMe.badge(n ? (n > 9 ? "9+" : String(n)) : "");
@@ -909,6 +974,8 @@ footer{text-align:center;color:var(--muted);font-size:12px}
     if (d.ev === "hi") { postFrame({ cmd: "mode", sidebars: sbWide() }); postFrame({ cmd: "sync" }); }
     else if (d.ev === "chat") onChat(d.list);
     else if (d.ev === "room") onRoom(d.room);
+    else if (d.ev === "openchat") { setRight("chat"); sbMe.open(); }
+    else if (d.ev === "look") { gameLook = d; paintSize(); }
     else if (d.ev === "settings") { setRight("me"); sbMe.open(); } // the game's settings button: the settings are in the right sidebar
   });
   matchMedia("(min-width:900px)").addEventListener("change", () => postFrame({ cmd: "mode", sidebars: sbWide() }));
