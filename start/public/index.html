@@ -188,9 +188,12 @@ body.ingame #sbMe .prefs>.label{display:none}
 }
 /* sidebars while a game runs: real panels at the edge, separated by a line, flat inside (no cards in a card); the overview keeps its cards */
 @media (min-width:900px){
-  body.ingame .sidebar{width:320px;top:0;height:100dvh;max-height:none;padding:16px 18px 14px;gap:12px;background:var(--bg2);border-radius:0}
-  body.ingame .sb-left{box-shadow:inset -1px 0 0 var(--line)}
-  body.ingame .sb-right{box-shadow:inset 1px 0 0 var(--line)}
+  /* in a game a sidebar slides over the game at the edge: the game stays exactly where it is, in the middle, whatever is open */
+  body.ingame .sidebar{display:flex!important;position:fixed;top:0;bottom:0;width:min(92vw,330px);height:100dvh;max-height:none;padding:16px 18px 14px;gap:12px;z-index:60;background:var(--bg2);border-radius:0;visibility:hidden;transition:transform .24s ease,visibility .24s}
+  body.ingame .sidebar.sb-left{left:0;transform:translateX(-104%);box-shadow:inset -1px 0 0 var(--line),12px 0 40px rgba(0,0,0,.35)}
+  body.ingame .sidebar.sb-right{right:0;transform:translateX(104%);box-shadow:inset 1px 0 0 var(--line),-12px 0 40px rgba(0,0,0,.35)}
+  body.ingame .sidebar.is-open{transform:none;visibility:visible}
+  body.ingame #sbBack{display:none!important}
   body.ingame .sbhead{justify-content:space-between;padding:0 0 2px}
   body.ingame .sbhead b{display:block;font:800 17px var(--ui);color:var(--muted)}
   body.ingame .sidebar .me,body.ingame .sidebar .party,body.ingame .sidebar .prefs,body.ingame .chatbox{background:none;box-shadow:none;border-radius:0;padding:0}
