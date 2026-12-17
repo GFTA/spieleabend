@@ -9,6 +9,7 @@
     wheat: { c: "#e7bf3a", e: "🌾" }, ore: { c: "#7b8798", e: "⛰️" }, desert: { c: "#e0cd93", e: "🏜️" }
   };
   const PC = ["#e0393e", "#3b82f6", "#f4f4ee", "#f59e0b"];
+  const pcol = (i) => (window.Spieleabend && window.Spieleabend.cbColor ? window.Spieleabend.cbColor(PC[i]) : PC[i]); // colour-blind mode maps it
   const PD = ["#7a1216", "#173f8a", "#6b6b60", "#8a5200"];
   let svg = null, gHex, gPort, gEdge, gVert, gHi, gRob, key = "", first = true, robEl = null, robAt = -1;
   const vEls = new Map(), eEls = new Map(), hexEls = [], tokEls = [];
@@ -63,14 +64,14 @@
     const x1 = a.x + dx * k, y1 = a.y + dy * k, x2 = b.x - dx * k, y2 = b.y - dy * k;
     const g = mk("g", { class: "road", "data-e": e }, gEdge), p = mk("g", { class: "pc" }, g);
     mk("line", { x1, y1, x2, y2, stroke: PD[o], "stroke-width": ".27", "stroke-linecap": "round" }, p);
-    mk("line", { x1, y1, x2, y2, stroke: PC[o], "stroke-width": ".16", "stroke-linecap": "round" }, p);
+    mk("line", { x1, y1, x2, y2, stroke: pcol(o), "stroke-width": ".16", "stroke-linecap": "round" }, p);
     return g;
   }
   const HOUSE = "M-.18 .15V-.04L0 -.21L.18 -.04V.15Z";
   const CITY = "M-.28 .17V-.03H-.05V-.15L.07 -.29L.19 -.15V-.01H.28V.17Z";
   function vertEl(vi, b) {
     const P = GEO.verts[vi], g = mk("g", { class: "bld", "data-v": vi, transform: `translate(${P.x} ${P.y})` }, gVert), p = mk("g", { class: "pc" }, g);
-    mk("path", { d: b.c ? CITY : HOUSE, fill: PC[b.o], stroke: PD[b.o], "stroke-width": ".06", "stroke-linejoin": "round" }, p);
+    mk("path", { d: b.c ? CITY : HOUSE, fill: pcol(b.o), stroke: PD[b.o], "stroke-width": ".06", "stroke-linejoin": "round" }, p);
     return g;
   }
   function robberEl() {
@@ -169,5 +170,5 @@
     });
   }
 
-  window.CatanBoard = { build, sync, spots, clearSpots, spotKey, nearest, hot, toSvg, svgEl, hexCenter, vertCenter, robberCenter, flashNum, robberEl: () => robEl, PC, PD, TERR, HOUSE, CITY, built: () => !!svg, same: (v) => !!svg && key === layoutKey(v) };
+  window.CatanBoard = { build, sync, spots, clearSpots, spotKey, nearest, hot, toSvg, svgEl, hexCenter, vertCenter, robberCenter, flashNum, robberEl: () => robEl, pcol, PC, PD, TERR, HOUSE, CITY, built: () => !!svg, same: (v) => !!svg && key === layoutKey(v) };
 })();
