@@ -178,7 +178,7 @@
 
   // ---------- drag & drop of pieces (and tap as the alternative) ----------
   const pieceSVG = (kind, i) => {
-    const c = B.PC[i >= 0 ? i : 0], d = B.PD[i >= 0 ? i : 0];
+    const c = B.pcol(i >= 0 ? i : 0), d = B.PD[i >= 0 ? i : 0];
     if (kind === "road") return `<svg viewBox="-.5 -.3 1 .6" aria-hidden="true"><line x1="-.34" y1=".14" x2=".34" y2="-.14" stroke="${d}" stroke-width=".3" stroke-linecap="round"/><line x1="-.34" y1=".14" x2=".34" y2="-.14" stroke="${c}" stroke-width=".19" stroke-linecap="round"/></svg>`;
     if (kind === "robber") return `<svg viewBox="-.3 -.38 .6 .8" aria-hidden="true"><path d="M-.2 .32C-.2 .05 -.1 -.02 -.1 -.1H.1C.1 -.02 .2 .05 .2 .32Z" fill="#262633" stroke="#fff" stroke-width=".04"/><circle cy="-.2" r=".14" fill="#262633" stroke="#fff" stroke-width=".04"/></svg>`;
     return `<svg viewBox="-.34 -.34 .68 .68" aria-hidden="true"><path d="${kind === "city" ? B.CITY : B.HOUSE}" fill="${c}" stroke="${d}" stroke-width=".07" stroke-linejoin="round"/></svg>`;
@@ -294,7 +294,7 @@
     const cls = ["plate", act ? "active" : "", away ? "away" : ""].join(" ");
     const tag = p.bot ? " · Computer" : away ? " · offline" : i === V.me ? " · du" : "";
     const badges = (V.lr === i ? '<i class="bdg" title="Längste Handelsstraße">🛣️</i>' : "") + (V.la === i ? '<i class="bdg" title="Größte Rittermacht">⚔️</i>' : "");
-    return `<div class="${cls}" data-seat="${i}" style="--pc:${B.PC[i]}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
+    return `<div class="${cls}" data-seat="${i}" style="--pc:${B.pcol(i)}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}<small>${tag}</small></span>` +
       `<span class="pmeta"><span title="Rohstoffkarten">🃏${p.n}</span><span title="Entwicklungskarten">📜${p.dev}</span><span title="Ritter">⚔${p.knights}</span><span title="Längste Straße">🛣${p.len}</span></span></span>` +
       `<span class="pscore">${vpOf(i)}<small>/${V.target}</small></span>${badges}` +
