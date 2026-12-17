@@ -8,7 +8,7 @@
   let ctx = null, kind = null, arg = null;
   let T = null; // trade being put together { to, give, take }
 
-  const colorOf = (i) => (BOARD[i].k === "prop" ? GROUPS[BOARD[i].g].color : BOARD[i].k === "station" ? "#64748b" : "#a3a3a3");
+  const colorOf = (i) => (BOARD[i].k === "prop" ? Spieleabend.cbColor(GROUPS[BOARD[i].g].color) : BOARD[i].k === "station" ? "#64748b" : "#a3a3a3");
   const rank = (i) => (BOARD[i].k === "prop" ? BOARD[i].g : BOARD[i].k === "station" ? 8 : 9);
   const order = (a, b) => rank(a) - rank(b) || a - b;
   const ownable = (i) => ["prop", "station", "util"].includes(BOARD[i].k);
