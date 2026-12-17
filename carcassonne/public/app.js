@@ -312,6 +312,7 @@
   }
 
   function renderGame() {
+    Spieleabend.cbPlayers(V.players);
     if (V.phase !== "roundEnd") peek = false;
     const pl = $("#plates");
     pl.dataset.n = V.players.length; pl.style.setProperty("--n", V.players.length);
