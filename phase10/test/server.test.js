@@ -9,6 +9,7 @@ const WebSocket = require("ws");
 
 process.env.PORT = "0";
 process.env.BOT_MS = "20";
+process.env.DROP_GRACE_MS = "0"; // these tests expect the leave vote at once (the real server waits a few seconds)
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "phase10-"));
 const { server, wss, rooms } = require("../server.js");
 test.after(() => { for (const ws of wss.clients) ws.terminate(); server.close(); });
