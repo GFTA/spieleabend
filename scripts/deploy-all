@@ -2,6 +2,8 @@
 # Rebuild and restart the game containers (all of them, or the ones named). A game server that has people in a room right now
 # is not restarted at once: the script waits (WAIT seconds, default 600) for the rooms to empty, so nobody is thrown out of a
 # round by a deploy. WAIT=0 deploys at once.
+# A restart is gentle anyway: the rooms are saved on SIGTERM, the pages reconnect by themselves, and a dropped connection only counts as
+# "gone" after a grace time (DROP_GRACE_MS, 12 s in shared/room-server.js), so a deploy in the middle of a round is a blip of a few seconds.
 #   scripts/deploy-all              all games from start/games.json, then the hub (start)
 #   scripts/deploy-all uno maedn    only these (add "start" for the hub)
 cd "$(dirname "$0")/.." || exit 1

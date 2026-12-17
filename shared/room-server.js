@@ -66,6 +66,10 @@ module.exports = function roomServer(g) {
   const rooms = new Map();
   /** code -> Set<ws> */
   const sockets = new Map();
+  // A connection that is gone is not a "leave" at once: a server restart (deploy), a tunnel hiccup or a phone that changes network all
+  // reconnect within seconds. Only after this long without a socket the others are asked (bot or wait). 0 = at once (tests).
+  const DROP_GRACE_MS = process.env.DROP_GRACE_MS != null ? Math.max(0, +process.env.DROP_GRACE_MS || 0) : 12 * 1000;
+  const graceTimers = new Map(); // "CODE:pid" -> timer
   const LOADING_MS = 30 * 1000;
   const loadTimers = new Map(); // code -> timer that re-announces the room when the "still loading" grace period ends
 
@@ -73,7 +77,11 @@ module.exports = function roomServer(g) {
     try {
       const list = JSON.parse(fs.readFileSync(SAVE_FILE, "utf8"));
       for (const r of list) if (Date.now() - r.touched < ROOM_TTL) rooms.set(r.code, r);
-      for (const r of rooms.values()) { schedule(r); if (r.leaveVote) armLeaveVoteTimer(r); } // bots, clocks and leave votes carry on after a restart
+      for (const r of rooms.values()) {
+        schedule(r); if (r.leaveVote) armLeaveVoteTimer(r); // bots, clocks and leave votes carry on after a restart
+        // after a restart nobody is connected yet: everybody gets the grace time to come back before anybody counts as gone
+        if (r.state && DROP_GRACE_MS > 0) r.members.forEach((m, i) => { if (!m.bot) armDrop(r, i); });
+      }
       console.log(`${rooms.size} Räume aus ${SAVE_FILE} geladen`);
     } catch (e) { /* first start */ }
   }
@@ -142,7 +150,21 @@ module.exports = function roomServer(g) {
   const bump = (room) => moves.set(room.code, (moves.get(room.code) || 0) + 1);
 
   function clearTimer(map, code) { const x = map.get(code); if (x) clearTimeout(x.t || x); map.delete(code); }
-  function clearTimers(code) { clearTimer(botTimers, code); clearTimer(deadTimers, code); clearTimer(turnTimers, code); clearLeaveVoteTimer(code); moves.delete(code); }
+  function armDrop(room, pid) {
+    const key = room.code + ":" + pid;
+    clearTimeout(graceTimers.get(key));
+    const t = setTimeout(guard("Verbindungsabbruch", () => {
+      graceTimers.delete(key);
+      if (rooms.get(room.code) !== room || !room.state || room.leaveVote || !inGame(room, pid)) return;
+      const m = room.members[pid];
+      if (!m || m.bot || [...(sockets.get(room.code) || [])].some((s) => s.pid === pid)) return;
+      startLeaveVote(room, pid);
+      broadcast(room); saveRooms();
+    }), DROP_GRACE_MS);
+    if (t.unref) t.unref();
+    graceTimers.set(key, t);
+  }
+  function clearTimers(code) { for (const [k, t] of graceTimers) if (k.startsWith(code + ":")) { clearTimeout(t); graceTimers.delete(k); } clearTimer(botTimers, code); clearTimer(deadTimers, code); clearTimer(turnTimers, code); clearLeaveVoteTimer(code); moves.delete(code); }
 
   // Mid-game leave: remaining players vote bot vs wait (same for every game).
   // leaveVote keeps the member + secret so reconnect still works; bot path uses standIn.
@@ -314,6 +336,7 @@ module.exports = function roomServer(g) {
     sockets.get(room.code).add(ws);
     room.touched = Date.now();
     const m = room.members[pid];
+    clearTimeout(graceTimers.get(room.code + ":" + pid)); graceTimers.delete(room.code + ":" + pid); // back in time: nothing happened
     if (room.leaveVote && room.leaveVote.seat === pid) clearLeaveVote(room); // back during the vote: cancel it
     if (m.bot && m.standIn) { // back from a break: the computer hands the seat back
       m.bot = false; delete m.standIn;
@@ -331,12 +354,13 @@ module.exports = function roomServer(g) {
     const room = rooms.get(code);
     ws.code = null; ws.pid = null;
     if (!room) return;
-    // phone kill / drop mid-game: same leave vote as an explicit leave (if none is running yet)
+    if (closing) return; // the server is shutting down: everybody "drops" at once, that says nothing about the players
+    // phone kill / drop mid-game: after the grace time the same leave vote as for an explicit leave (if none is running yet)
     if (pid != null && pid >= 0 && room.state && inGame(room, pid)) {
       const m = room.members[pid];
       if (m && !m.bot && !room.leaveVote) {
         const still = [...(sockets.get(code) || [])].some((s) => s.pid === pid);
-        if (!still) startLeaveVote(room, pid);
+        if (!still) { if (DROP_GRACE_MS > 0) armDrop(room, pid); else startLeaveVote(room, pid); }
       } else if (room.leaveVote && !maybeResolveLeaveVote(room)) { /* voter dropped: maybe everyone else already voted */ }
     }
     if (!settleOver(room)) broadcast(room);
