@@ -149,7 +149,7 @@ module.exports = function roomServer(g) {
   function clearLeaveVoteTimer(code) { const t = leaveVoteTimers.get(code); if (t) clearTimeout(t); leaveVoteTimers.delete(code); }
   function publicLeaveVote(lv) {
     if (!lv) return null;
-    return { seat: lv.seat, name: lv.name, started: lv.started, votes: Object.assign({}, lv.votes) };
+    return { seat: lv.seat, name: lv.name, started: lv.started, votes: Object.assign({}, lv.votes), left: Math.max(0, LEAVE_VOTE_MS - (Date.now() - lv.started)), total: LEAVE_VOTE_MS };
   }
   function clearLeaveVote(room) { clearLeaveVoteTimer(room.code); delete room.leaveVote; }
   function installStandIn(room, seat) {
