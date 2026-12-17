@@ -59,7 +59,12 @@
       if (onChange) onChange();
     }); }
     apply();
-    return { render, apply, get: () => cur };
+    const api = {
+      render, apply, get: () => cur, sizes: SIZES,
+      setSize(k) { if (!SIZES.some((x) => x[0] === String(k))) return; cur.size = String(k); store.set(key, cur); apply(); render(); if (onChange) onChange(); }
+    };
+    if (window.Spieleabend) window.Spieleabend.lookApi = api; // the start page's sidebar changes the size through this
+    return api;
   }
 
   // ---------- name and avatar (the profile: shared/profile.js) ----------
