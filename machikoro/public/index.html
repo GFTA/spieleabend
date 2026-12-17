@@ -97,6 +97,11 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .card.red{--c:#f29393;--c2:#cc4a4e}
 .card.purple{--c:#cfa8ec;--c2:#8c58bd}
 .card.landmark{--c:#f3cf72;--c2:#c59a2a}
+/* colour-blind mode: the four card colours stay apart by lightness as well */
+:root[data-cb] .card.blue{--c:#6f95d6;--c2:#17419a}
+:root[data-cb] .card.green{--c:#c6e58a;--c2:#6c9a1f}
+:root[data-cb] .card.red{--c:#e08a7d;--c2:#8e1b17}
+:root[data-cb] .card.purple{--c:#d9b4e8;--c2:#5d2a85}
 .card .top{display:flex;align-items:center;justify-content:space-between;gap:2px;min-height:15cqw}
 .card .roll{display:grid;place-items:center;min-width:15cqw;height:15cqw;padding:0 3cqw;border-radius:99px;background:#fffdf7;font-weight:800;font-size:max(10px,9.4cqw);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:inset 0 -1.5px 0 rgba(0,0,0,.14)}
 .card .glyph{width:max(13px,11cqw);height:max(13px,11cqw);color:var(--c2);flex:none}
