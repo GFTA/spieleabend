@@ -1,0 +1,15 @@
+#!/bin/sh
+# "Playtest": every game is played through in a real browser. For each game a room is made over the socket, the computer plays all seats
+# (test stack only) and a watcher page follows the whole round: no JavaScript error may happen, the table must keep changing, and the round
+# should end with the result sheet. Then the game is started alone against the computer in the single-player screen.
+#   scripts/e2e/playtest                 all games (about 10 minutes); GAMES=uno,maedn for some; T=90 seconds per game; SHOTS=/tmp/playtest for screenshots
+HERE=$(cd "$(dirname "$0")" && pwd); REPO=$(cd "$HERE/../.." && pwd); MOD=${E2E_MOD:-/tmp/pwt/mod}; OUT=${SHOTS:-/tmp/playtest}
+[ -d "$MOD/node_modules/playwright" ] || { mkdir -p "$MOD" && docker run --rm -v "$MOD":/m -w /m node:22-alpine sh -c 'npm init -y >/dev/null && npm i playwright@1.48.0 >/dev/null 2>&1'; }
+mkdir -p "$OUT"
+docker rm -f sa-playtest >/dev/null 2>&1
+docker run -d --name sa-playtest --network host -v "$REPO":/r node:22-alpine sh /r/scripts/e2e/playtest-stack.sh >/dev/null
+i=0; until curl -sf -o /dev/null http://127.0.0.1:18000/status.json; do i=$((i + 1)); [ $i -gt 150 ] && { echo "the test stack did not come up"; docker logs sa-playtest 2>&1 | tail -5; docker rm -f sa-playtest >/dev/null; exit 2; }; sleep 2; done
+docker run --rm --ipc=host --network host -e BASE=http://127.0.0.1:18000 -e GAMES -e T -v "$HERE":/t -v "$MOD":/m -v "$OUT":/out -e NODE_PATH=/m/node_modules mcr.microsoft.com/playwright:v1.48.0-jammy node /t/playtest.js
+RC=$?
+docker rm -f sa-playtest >/dev/null 2>&1
+exit $RC
