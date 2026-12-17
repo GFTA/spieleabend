@@ -48,7 +48,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   ok("the party tab shows how many are in the party", (await A.$eval("#tabParty .bdg", (e) => e.textContent.trim())) === "2");
   await A.click("#tabParty"); await sleep(400);
   const open1 = await box(A, "#sbParty"), fb2 = await box(A, "#gameFrame");
-  ok("opening the party sidebar in a game docks it and the game shrinks next to it", open1.vis && fb2.w < fb.w - 250 && fb2.w > 1500, JSON.stringify({ open1, fb2 }));
+  ok("opening the party sidebar in a game slides it over the game: the game does not move or shrink", open1.vis && fb2.w === fb.w && fb2.x === fb.x, JSON.stringify({ open1, fb2 }));
   ok("the party sidebar shows who is in the game lobby", await until(async () => /Lobby|Im Spiel/.test(await A.innerText("#sbParty")), 8000));
   // ===== in the game room: no "back into the game", no second list of people, the chat in the right sidebar, ready marks from the room
   const partyText = await A.innerText("#sbParty");
