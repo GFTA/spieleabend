@@ -114,13 +114,15 @@
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay" id="chat" hidden><div class="sheet"><h2>Chat</h2><ol class="chatlog" id="chatLog"></ol>${CHAT_FORM}
     <button class="btn btn-primary btn-block" id="chatClose" type="button"><span class="onphone">Weiterspielen</span><span class="ondesk">Chat einklappen</span></button></div></div>`);
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay" id="leaveVote" hidden><div class="sheet leavevotesheet" role="dialog" aria-modal="true" aria-labelledby="leaveVoteTitle">
+    <div class="lvwho"><span class="lvav av avc" id="leaveVoteAv" aria-hidden="true"></span><span class="lvdots" aria-hidden="true"><i></i><i></i><i></i></span></div>
     <h2 id="leaveVoteTitle"></h2>
-    <p class="hint" id="leaveVoteHint">Bot übernehmen oder auf die Rückkehr warten?</p>
-    <div class="leavevotetally" id="leaveVoteTally"></div>
+    <p class="hint" id="leaveVoteHint"></p>
+    <div class="lvtime"><div class="lvbar"><i id="leaveVoteBar"></i></div><span id="leaveVoteLeft"></span></div>
     <div class="leavevoteacts">
-      <button class="btn btn-primary btn-block" id="leaveVoteBot" type="button">Bot übernehmen</button>
-      <button class="btn btn-block" id="leaveVoteWait" type="button">Warten</button>
+      <button class="lvchoice" id="leaveVoteBot" type="button"><span class="lvico" aria-hidden="true">🤖</span><span class="lvtxt"><b>Computer übernimmt</b><small id="leaveVoteBotSub"></small></span><span class="lvmine" aria-hidden="true">✓</span></button>
+      <button class="lvchoice" id="leaveVoteWait" type="button"><span class="lvico" aria-hidden="true">⏳</span><span class="lvtxt"><b id="leaveVoteWaitTitle">Warten</b><small id="leaveVoteWaitSub"></small></span><span class="lvmine" aria-hidden="true">✓</span></button>
     </div>
+    <div class="leavevotetally" id="leaveVoteTally"></div>
   </div></div>`);
 
   // ---------- behavior ----------
@@ -564,25 +566,46 @@
     }
 
     // mid-game leave vote: remaining seated humans choose bot or wait
+    // somebody dropped out in the middle of a game: the others decide between the computer and waiting (the countdown ends the vote:
+    // the majority of the votes counts, without votes the game waits)
+    let lvTick = null, lvEnds = 0, lvKey = "";
+    function paintLvTime() {
+      const r = R(), lv = r && r.leaveVote;
+      if (!lv) return;
+      const left = Math.max(0, lvEnds - Date.now()), total = lv.total || 45000;
+      $("#leaveVoteBar").style.width = Math.round(100 * left / total) + "%";
+      $("#leaveVoteLeft").textContent = left > 0 ? `Entscheidung in ${Math.ceil(left / 1000)} s` : "Wird entschieden …";
+    }
     function renderLeaveVote() {
       const r = R(), lv = r && r.leaveVote, el = $("#leaveVote");
       const me = r && r.you >= 0 ? r.members[r.you] : null;
       const canVote = !!(lv && app.mode() === "online" && me && !me.bot && !me.lobby && r.you !== lv.seat);
-      if (!canVote) { el.hidden = true; return; }
-      $("#leaveVoteTitle").textContent = `${lv.name} hat verlassen`;
+      if (!canVote) { el.hidden = true; clearInterval(lvTick); lvTick = null; lvKey = ""; return; }
+      const who = r.members[lv.seat] || {}, name = esc(lv.name);
+      const key = `${r.code}:${lv.seat}:${lv.started}`;
+      if (key !== lvKey) { lvKey = key; lvEnds = Date.now() + (lv.left == null ? 45000 : lv.left); if (window.Spieleabend.sounds) window.Spieleabend.sounds.sfx("turn"); }
+      const av = $("#leaveVoteAv");
+      av.textContent = who.avatar || "🙂"; av.style.setProperty("--avc", who.color || "transparent");
+      $("#leaveVoteTitle").textContent = `${lv.name} ist weg`;
+      $("#leaveVoteHint").innerHTML = `Die Verbindung ist abgebrochen, vielleicht schläft das Handy oder das WLAN wackelt. Kommt ${name} zurück, geht es ganz normal weiter.`;
+      $("#leaveVoteBotSub").textContent = `Das Spiel geht sofort weiter. ${lv.name} bekommt den Platz zurück, sobald ${lv.name} wieder da ist.`;
+      $("#leaveVoteWaitTitle").textContent = `Auf ${lv.name} warten`;
+      $("#leaveVoteWaitSub").textContent = `Das Spiel bleibt stehen, wenn ${lv.name} dran ist. Ohne Stimmen wird gewartet.`;
       const votes = lv.votes || {};
-      const lines = r.members.map((m, i) => {
+      const chips = r.members.map((m, i) => {
         if (i === lv.seat || m.bot || m.lobby || i >= (V() && V().players ? V().players.length : r.members.length)) return "";
         if (!m.online && votes[i] == null) return "";
         const c = votes[i];
-        const tag = c === "bot" ? "Bot" : c === "wait" ? "Warten" : "…";
-        return `<span class="${c || "pending"}"><b>${esc(m.name)}</b> ${tag}</span>`;
+        return `<span class="lvchip ${c || "pending"}"><i class="av avc" style="--avc:${esc(m.color || "transparent")}" aria-hidden="true">${esc(m.avatar || "")}</i><b>${esc(m.name)}${i === r.you ? " (du)" : ""}</b><em>${c === "bot" ? "Computer" : c === "wait" ? "Warten" : "überlegt …"}</em></span>`;
       }).filter(Boolean);
-      $("#leaveVoteTally").innerHTML = lines.length ? lines.join(" · ") : "Noch keine Stimmen.";
+      $("#leaveVoteTally").innerHTML = chips.join("");
       const mine = votes[r.you];
-      $("#leaveVoteBot").classList.toggle("btn-primary", mine !== "wait");
-      $("#leaveVoteWait").classList.toggle("btn-primary", mine === "wait");
+      $("#leaveVoteBot").classList.toggle("chosen", mine === "bot");
+      $("#leaveVoteWait").classList.toggle("chosen", mine === "wait");
+      $("#leaveVoteBot").setAttribute("aria-pressed", String(mine === "bot")); $("#leaveVoteWait").setAttribute("aria-pressed", String(mine === "wait"));
       el.hidden = false;
+      paintLvTime();
+      if (!lvTick) lvTick = setInterval(paintLvTime, 250);
     }
     $("#leaveVoteBot").addEventListener("click", () => send({ t: "leaveVote", choice: "bot" }));
     $("#leaveVoteWait").addEventListener("click", () => send({ t: "leaveVote", choice: "wait" }));
