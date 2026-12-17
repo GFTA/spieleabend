@@ -71,3 +71,12 @@ jobs:
       - name: Install dependencies of the games
         run: for d in */; do [ -f "$d/package-lock.json" ] && (cd "$d" && npm ci --silent); done; true
       - run: RUNS=2 node scripts/sim-games.js
+
+  playtest:
+    # every game is played through in a real browser (scripts/e2e/playtest): no JavaScript error, the table keeps changing, the result sheet shows up
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Play all games
+        run: T=90 scripts/e2e/playtest

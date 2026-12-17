@@ -36,6 +36,11 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   `postMessage({sa:"home"})` an die Startseite (schließt den Frame); andere Seiten der Site (Profil) ersetzen das ganze Fenster
   (`shared/kit.js`). Spiel-Server und Startseite dürfen jederzeit neu starten: Clients verbinden sich neu, Parteien liegen in
   `PARTY_STORE`.
+- **Playtest (alle Spiele im Browser):** `scripts/e2e/playtest` startet in Docker einen Teststack (`playtest-stack.sh`: Hub auf 18000, jedes Spiel ab 18100,
+  `NODE_ENV=test`, schneller Computer, `PLAYTEST_AUTOPLAY=1` lässt den Computer alle Plätze spielen). Pro Spiel legt `playtest.js` über den Socket einen Raum mit Host und
+  Computer an, lässt eine Zuschauer-Seite die ganze Runde verfolgen (kein JavaScript-Fehler, der Tisch ändert sich, das Ergebnisfenster mit „Zurück“ erscheint) und startet danach das
+  Spiel im Einzelspieler-Bildschirm. Ergebnis pro Spiel: ok, WARN (kein Ergebnisfenster in `T` Sekunden, z. B. langsame Spiele wie Kniffel oder Activity, in dem der Computer allein nicht weiterkommt) oder FAIL.
+  Läuft in der CI als Job `playtest`. Screenshots landen in `/tmp/playtest` (`SHOTS=…`).
 - **Absicherung:** `start/test/proxy.test.js` (Proxy: Pfade, Header, interne Endpunkte gesperrt, WebSocket nur `/ws` laufender Spiele,
   kaputte/abgebrochene Verbindungen), `scripts/e2e/run` (zwei Browser durch den ganzen Party-Ablauf, läuft gegen die echte Seite oder
   `BASE=…`) und `scripts/e2e/run-chaos` (Neustart von Spiel-Server und Startseite mitten in der Party). `scripts/check-games` meldet

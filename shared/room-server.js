@@ -746,6 +746,8 @@ module.exports = function roomServer(g) {
     if (bad) return bad;
     seatPlayers(room, play);
     room.state = g.newGame(room, room.members.slice(0, play.length));
+    // test stack only (scripts/e2e/playtest): the computer plays for everybody, so a watcher sees a whole game without a human at the table
+    if (process.env.PLAYTEST_AUTOPLAY) for (let i = 0; i < play.length; i++) if (!room.members[i].bot) installStandIn(room, i);
     room.touched = Date.now();
     bump(room);
     broadcast(room); saveRooms();
