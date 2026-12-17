@@ -156,6 +156,19 @@ if (!only.length) {
   }
 }
 
+// neighbours on the start page must not look alike: the card colours of games that follow each other in games.json differ by 30 degrees of hue or more
+{
+  const m = /const TINT = \{([\s\S]*?)\};/.exec(read("start/public/index.html") || ""), tint = {};
+  if (m) for (const x of m[1].matchAll(/(\w+):\s*"(#[0-9a-fA-F]{6})"/g)) tint[x[1]] = x[2];
+  const hue = (h) => { const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return -1; const k = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return k * 60; };
+  const order = JSON.parse(read("start/games.json") || "[]").map((g) => g.id);
+  for (let i = 1; i < order.length; i++) {
+    const a = tint[order[i - 1]], b = tint[order[i]];
+    if (!a || !b) continue;
+    const ha = hue(a), hb = hue(b), d = Math.abs(ha - hb), dist = Math.min(d, 360 - d);
+    if (ha >= 0 && hb >= 0 && dist < 30) warnings.push(`warning start/public/index.html TINT: ${order[i - 1]} (${a}) and ${order[i]} (${b}) are neighbours with nearly the same colour (${Math.round(dist)} degrees apart)`);
+  }
+}
 if (warnings.length) console.warn(warnings.join("\n") + "\n");
 if (problems.length) {
   console.error(problems.join("\n"));
