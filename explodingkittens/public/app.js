@@ -203,8 +203,8 @@
     l.style.cssText = `left:${p.x}px;top:${p.y}px;width:${len}px;transform:rotate(${ang}rad)`;
     l.innerHTML = `<span style="transform:rotate(${-ang}rad)">${label}</span>`;
     document.body.appendChild(l);
-    l.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 420, easing: "ease-out", fill: "both" });
-    setTimeout(() => l.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 400, fill: "forwards" }).onfinish = () => l.remove(), 1700);
+    l.animate([{ clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0 0 0)" }], { duration: 750, easing: "ease-out", fill: "both" });
+    setTimeout(() => l.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = () => l.remove(), 2900);
   }
   let skipAttackCard = false, badgeKey = "", badgeFresh = false;
   const discRect = () => { const e = $("#disc .card"); return e ? rectOf(e) : null; };
@@ -274,24 +274,24 @@
         const n = ev.t === "combo" ? ev.n : 1;
         for (let i = 0; i < n; i++) {
           if (ev.pi === me) remove1(h, ev.c);
-          fl.add({ html: cardHTML(ev.c), src: srcRect(ev.pi, ev.c, me), dst: { k: "stack", i }, delay: t + i * 110, dur: 420 });
+          fl.add({ html: cardHTML(ev.c), src: srcRect(ev.pi, ev.c, me), dst: { k: "stack", i }, delay: t + i * 200, dur: 700 });
         }
         later(() => sfx("place"), t);
-        t += 420 + (n - 1) * 110;
+        t += 760 + (n - 1) * 200;
       } else if (ev.t === "nope") {
         if (ev.pi === me) remove1(h, "nope");
-        fl.add({ html: cardHTML("nope"), src: srcRect(ev.pi, "nope", me), dst: { k: "nopes" }, delay: t, dur: 380 });
+        fl.add({ html: cardHTML("nope"), src: srcRect(ev.pi, "nope", me), dst: { k: "nopes" }, delay: t, dur: 650 });
         later(() => { sfx("nope"); buzz(20); if (ev.pi !== me) bubble(ev.pi, "Nö!"); }, t + 100);
-        t += 400;
+        t += 700;
       } else if (ev.t === "take") {
         const tx = v.txs.find((x) => x.k === ev.k), c = tx ? tx.c : null;
         if (ev.from === me && c) remove1(h, c);
         if (ev.to === me && c) h.push(c);
         const src = ev.from === me && c ? srcRect(me, c, me) : fanRect(ev.from);
         const dst = ev.to === me ? (c ? { k: "hand", c, nth: 0 } : { k: "seat", pi: me }) : { k: "seat", pi: ev.to };
-        fl.add({ html: c ? cardHTML(c) : backHTML(), src, dst, delay: t, dur: 480 });
-        later(() => sfx("deal"), t + 150);
-        t += 520;
+        fl.add({ html: c ? cardHTML(c) : backHTML(), src, dst, delay: t, dur: 900 });
+        later(() => sfx("deal"), t + 300);
+        t += 1000;
       } else if (ev.t === "attack") {
         const sr = (() => { const e = $("#stackCards .card"); return e ? rectOf(e) : null; })();
         if (sr && !reduce.matches) {
@@ -301,20 +301,28 @@
         }
         later(() => { flash("⚔️"); sfx("zap"); toast(`${name(ev.pi)} ${verb(ev.pi, "greifst", "greift")} an! ${ev.to === me ? "Du musst" : `${name(ev.to)} muss`} zwei Züge machen.`); }, t);
       } else if (ev.t === "skip") {
-        later(() => { flash("⏭️"); sfx("zap"); }, t);
+        later(() => { flash("⏭️"); sfx("zap"); toast(`${name(ev.pi)} ${verb(ev.pi, "setzt", "setzt")} aus und ${verb(ev.pi, "ziehst", "zieht")} keine Karte.`); }, t);
+        t += 900;
       } else if (ev.t === "shuffle") {
         deckShake = true;
-        later(() => { flash("🔀"); sfx("shuffle"); }, t);
+        later(() => { flash("🔀"); sfx("shuffle"); toast(`${name(ev.pi)} ${verb(ev.pi, "mischst", "mischt")} den Stapel.`); }, t);
+        t += 900;
       } else if (ev.t === "reshuffle") {
         deckShake = true; toast("Der Stapel war leer und wird neu gemischt.");
         later(() => sfx("shuffle"), t);
       } else if (ev.t === "future") {
-        later(() => { flash("🔮"); if (ev.pi !== me) toast(`${name(ev.pi)} schaut in die Zukunft.`); }, t);
+        later(() => { flash("🔮"); toast(ev.pi === me ? "Du schaust dir die obersten Karten an." : `${name(ev.pi)} schaut in die Zukunft.`); }, t);
+        t += 900;
       } else if (ev.t === "favor") {
-        later(() => { flash("🎁"); linkLine(ev.target, ev.pi, "🎁"); }, t);
+        later(() => { flash("🎁"); linkLine(ev.target, ev.pi, "🎁"); toast(`${name(ev.target)} ${verb(ev.target, "gibst", "gibt")} ${name(ev.pi)} eine Karte (Gefallen).`); }, t);
+        t += 1100;
       } else if (ev.t === "steal") {
         later(() => linkLine(ev.target, ev.pi, ev.miss ? "🤷" : "🖐️"), t);
-        if (ev.miss) later(() => toast(`${name(ev.pi)} ${verb(ev.pi, "hast", "hat")} danebengegriffen.`), t);
+        later(() => toast(ev.miss ? `${name(ev.pi)} ${verb(ev.pi, "hast", "hat")} danebengegriffen.` : `${name(ev.pi)} ${verb(ev.pi, "klaust", "klaut")} eine Karte von ${name(ev.target)}.`), t);
+        t += 1100;
+      } else if (ev.t === "give") {
+        later(() => { linkLine(ev.from, ev.to, "🎁"); toast(`${name(ev.from)} ${verb(ev.from, "gibst", "gibt")} ${name(ev.to)} eine Karte.`); }, t);
+        t += 900;
       } else if (ev.t === "fizzle") {
         later(() => { flash("🚫"); sfx("nope"); toast(ev.pi === me ? "Dein Zug wurde abgewehrt!" : `${name(ev.pi)} wurde abgewehrt!`); }, t);
       } else if (ev.t === "timeout") {
