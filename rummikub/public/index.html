@@ -76,17 +76,19 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 /* ---------- game ---------- */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
 .roundinfo{display:none;flex:none;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
-.plates{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
-.plate{position:relative;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s,background .2s}
+.topbar{align-items:flex-start}
+.plates{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:6px 8px}
+.topbar .iconbtn{flex:none}
+.plate{position:relative;min-width:0;display:flex;align-items:center;gap:6px;padding:7px 8px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s,background .2s}
 .plate.active{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--accent)}
 .plate.away{opacity:.55}
 .plate.pulse{animation:pulse .5s ease-out}
 @keyframes pulse{40%{transform:scale(1.06)}}
-.plate .pav{font-size:26px;line-height:1;flex:none}
+.plate .pav{font-size:24px;line-height:1;flex:none}
 .plate .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .plate .pname{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plate .pmeta{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plate .pscore{flex:none;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.plate .pscore{flex:none;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
 .plate .pscore small{font-size:11px;font-weight:600;color:var(--muted)}
 .plate .pwins{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--surface);box-shadow:0 0 0 2px var(--bg);font-variant-numeric:tabular-nums}
 .plate.active .pwins{background:var(--accent);color:#231a05}
@@ -114,6 +116,9 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .acts .btn{flex:1;padding:11px 10px;font-size:15px;white-space:nowrap}
 .acts .btn.off{opacity:.5}
 .rackrow{display:flex;gap:8px;align-items:flex-start}
+.sortbox{flex:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sortbox[hidden]{display:none}
+.sortcap{font-size:11px;font-weight:800;letter-spacing:.03em;color:var(--muted);line-height:1}
 #rack{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-content:flex-start;padding:8px;border-radius:14px;background:linear-gradient(#6a4a2b,#52381f);
   box-shadow:inset 0 3px 8px rgba(0,0,0,.5);min-height:calc(var(--tw) * 1.38 + 16px);max-height:calc(var(--tw) * 1.38 * 3 + 32px);overflow-y:auto;overscroll-behavior:contain;transition:box-shadow .15s}
 #rack.cd-over{box-shadow:inset 0 3px 8px rgba(0,0,0,.5),inset 0 0 0 3px var(--accent)}
@@ -180,7 +185,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   #game{padding:0 24px 18px;max-width:1100px;width:100%;margin:0 auto}
   .topbar{padding:14px 0 4px;gap:12px}
   .roundinfo{display:block}
-  .plates{max-width:900px}
+  .plates{max-width:900px;margin:0 auto}
   .plate .pav{font-size:30px}
   .plate .pname{font-size:15px}
   .arena{margin:8px 0 0}
@@ -195,7 +200,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 @media (min-width:1300px) and (min-height:820px){
   :root{--tw0:calc(clamp(50px,5.6vh,68px));--tw:calc(clamp(50px,5.6vh,68px))}
   #game{max-width:1560px}
-  .plates{max-width:1200px}
+  .plates{max-width:1200px;margin:0 auto}
 }
 @media (min-width:1100px) and (min-height:700px){
   .dock{max-width:1400px}
@@ -307,7 +312,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
       <div class="prep" id="prep" hidden></div>
       <div class="rackrow">
         <div id="rack" aria-label="Dein Ständer"></div>
-        <button id="sortBtn" type="button"></button>
+        <div class="sortbox"><span class="sortcap" aria-hidden="true">Sortieren nach</span><button id="sortBtn" type="button"></button></div>
       </div>
       <div class="acts">
         <button class="btn btn-primary" id="doneBtn" type="button">Fertig</button>
