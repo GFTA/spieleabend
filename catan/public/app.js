@@ -318,6 +318,7 @@
       const lm = $("#lastMove"), lines = V.log.slice(-2), k = lines.join("\n");
       if (lm.dataset.k !== k) { lm.dataset.k = k; lm.innerHTML = lines.map((l, i) => `<div${i < lines.length - 1 ? ' class="old"' : ""}>${esc(l)}</div>`).join(""); }
     }
+    renderFacts();
     syncSpots();
     renderDock(busy);
     $("#reactBtn").hidden = mode !== "online";
@@ -342,7 +343,13 @@
     if (V.trade && V.trade.from !== V.me && (V.trade.to == null || V.trade.to === V.me) && !V.trade.acc.includes(V.me) && !V.trade.dec.includes(V.me)) return true;
     return V.cur === V.me && !V.trade;
   };
-  function costHTML(kind) { return G.RES.filter((r) => G.COST[kind][r]).map((r) => EMO[r].repeat(G.COST[kind][r])).join(""); }
+  // cost as icons; with `mark`, what the hand is missing is shown faded and struck, so "why can't I build this" is visible at once
+  function costHTML(kind, mark) {
+    return G.RES.filter((r) => G.COST[kind][r]).map((r) => {
+      const need = G.COST[kind][r], have = mark && V && V.hand ? V.hand[r] || 0 : need;
+      return have >= need ? EMO[r].repeat(need) : `<i class="miss" title="Fehlt: ${G.RES_NAMES[r]}">${EMO[r].repeat(need)}</i>`;
+    }).join("");
+  }
   function offerHTML(btn) {
     const T = V.trade, who = V.players[T.from];
     const sum = `<span class="otext"><b>${esc(pname(T.from))}</b> ${T.from === V.me ? "bietest" : "bietet"} ${handText(T.give)} gegen ${handText(T.want)}${T.to != null ? ` an ${esc(pname(T.to))}` : ""}</span>`;
@@ -409,7 +416,7 @@
     }
     $("#whoAv").textContent = av; $("#whoName").textContent = who; $("#whoHint").textContent = hint;
     $("#dock").classList.toggle("myturn", stepMine() && !busy);
-    $("#hand").innerHTML = me >= 0 && V.hand ? G.RES.map((r) => `<div class="hc${V.hand[r] ? "" : " z"}" data-r="${r}" title="${G.RES_NAMES[r]}"><span>${EMO[r]}</span><b>${V.hand[r]}</b></div>`).join("") : "";
+    $("#hand").innerHTML = me >= 0 && V.hand ? G.RES.map((r) => `<div class="hc${V.hand[r] ? "" : " z"}" data-r="${r}" title="${G.RES_NAMES[r]}"><span>${EMO[r]}</span><b>${V.hand[r]}</b><em>${G.RES_NAMES[r]}</em></div>`).join("") : "";
     $("#hand").hidden = !(me >= 0 && V.hand);
     $("#pieces").innerHTML = pieces; $("#pieces").hidden = !pieces;
     $("#offerBox").innerHTML = offer; $("#offerBox").hidden = !offer;
@@ -419,16 +426,25 @@
     const k = T ? `${V.turn}:${T.from}:${T.acc.length + T.dec.length}` : "";
     if (k !== tradeKey) { tradeKey = k; tradeEnd = T && T.left ? Date.now() + T.left : 0; }
   }
+  // a small status row under the board: draw pile and the two bonus cards, so the table is not empty and the race is visible
+  function renderFacts() {
+    const el = $("#facts"); if (!el) return;
+    const nm = (i) => (i === V.me ? "du" : V.players[i].name);
+    const lr = V.lr >= 0 ? `<span title="Längste Handelsstraße: ab 5 Straßen am Stück, 2 Punkte">🛣 Längste Straße: <b>${esc(nm(V.lr))}</b> (${V.players[V.lr].len})</span>` : `<span title="Längste Handelsstraße: ab 5 Straßen am Stück, 2 Punkte">🛣 Längste Straße: ab 5</span>`;
+    const la = V.la >= 0 ? `<span title="Größte Rittermacht: ab 3 Rittern, 2 Punkte">⚔ Rittermacht: <b>${esc(nm(V.la))}</b> (${V.players[V.la].knights})</span>` : `<span title="Größte Rittermacht: ab 3 Rittern, 2 Punkte">⚔ Rittermacht: ab 3 Ritter</span>`;
+    const html = V.phase === "play" ? `<span>📜 Stapel: <b>${V.deck}</b></span>${lr}${la}` : "";
+    if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
+  }
   function pieceRow(list) {
     return list.map((k) => {
       if (k === "robber") return `<button type="button" class="piece armed" data-piece="robber" aria-label="Räuber ziehen">${pieceSVG("robber", V.me)}<span>Räuber</span></button>`;
       if (k === "dev") {
         const off = V.cur !== V.me || !V.deck || !G.canPay(V.hand, G.COST.dev) || V.step !== "main";
-        return `<button type="button" class="piece${off ? " off" : ""}" data-piece="dev" aria-label="Entwicklungskarte kaufen"><span class="pi">📜</span><span>Karte <small>${V.deck}</small></span><small class="cost">${costHTML("dev")}</small></button>`;
+        return `<button type="button" class="piece${off ? " off" : ""}" data-piece="dev" aria-label="Entwicklungskarte kaufen"><span class="pi">📜</span><span>Karte</span><small class="left" title="Im Stapel">${V.deck} im Stapel</small><small class="cost">${costHTML("dev", true)}</small></button>`;
       }
       const setup = V.step === "settle" || V.step === "sroad", ok = canBuild(k).ok;
       const nm = { road: "Straße", settlement: "Siedlung", city: "Stadt" }[k];
-      return `<button type="button" class="piece${armed === k || setup || freeRoad ? " armed" : ""}${ok ? "" : " off"}" data-piece="${k}" aria-label="${nm} bauen">${pieceSVG(k, V.me)}<span>${nm} <small>${left(k)}</small></span>${setup || freeRoad ? "" : `<small class="cost">${costHTML(k)}</small>`}</button>`;
+      return `<button type="button" class="piece${armed === k || setup || freeRoad ? " armed" : ""}${ok ? "" : " off"}" data-piece="${k}" aria-label="${nm} bauen">${pieceSVG(k, V.me)}<span>${nm}</span><small class="left" title="Noch ${left(k)} im Vorrat">noch ${left(k)}</small>${setup || freeRoad ? "" : `<small class="cost">${costHTML(k, true)}</small>`}</button>`;
     }).join("");
   }
   $("#dock").addEventListener("click", (e) => {

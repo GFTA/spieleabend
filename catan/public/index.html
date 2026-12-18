@@ -136,16 +136,23 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .who small{display:block;color:var(--muted);font-size:12.5px;line-height:1.3;margin-top:2px}
 .who small:empty{display:none}
 #hand{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.hc{display:flex;align-items:center;justify-content:center;gap:5px;padding:5px 2px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
-.hc span{font-size:20px;line-height:1}
-.hc b{font-size:17px;font-variant-numeric:tabular-nums}
+.hc{display:grid;grid-template-columns:auto auto;grid-template-areas:"e n" "l l";align-items:center;justify-content:center;column-gap:5px;padding:5px 2px 3px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
+.hc span{grid-area:e;font-size:22px;line-height:1}
+.hc em{grid-area:l;font-style:normal;font-size:10px;font-weight:700;color:var(--muted);text-align:center;line-height:1.2;margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hc b{grid-area:n;font-size:19px;font-variant-numeric:tabular-nums}
 .hc.z{opacity:.4}
+.hc:not(.z){box-shadow:inset 0 0 0 1.5px var(--accent)}
 #pieces{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
 .piece{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;padding:5px 2px 4px;border-radius:12px;border:0;background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line);touch-action:none;cursor:grab;font-weight:800;font-size:12px;line-height:1.15;-webkit-user-select:none;user-select:none}
 .piece svg{width:34px;height:26px;pointer-events:none}
 .piece .pi{font-size:22px;height:26px;line-height:26px}
 .piece small{font-weight:600;color:var(--muted);font-size:11px}
-.piece .cost{font-size:10px;letter-spacing:-.04em;white-space:nowrap}
+.piece .cost{font-size:11px;letter-spacing:-.04em;white-space:nowrap}
+.piece .left{font-size:10.5px}
+.cost .miss{font-style:normal;opacity:.35;filter:grayscale(1);text-decoration:line-through}
+.facts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:12px;color:var(--muted);font-weight:600;max-width:min(96%,520px);text-align:center}
+.facts:empty{display:none}
+.facts b{color:var(--text)}
 .piece.armed{box-shadow:inset 0 0 0 2.5px var(--accent)}
 .piece.off{opacity:.45}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
@@ -344,6 +351,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
         <div id="stage"></div>
       </div>
       <div class="lastmove" id="lastMove" aria-live="polite"></div>
+      <div class="facts" id="facts"></div>
     </div>
 
     <div class="dock" id="dock">
