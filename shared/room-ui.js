@@ -537,14 +537,66 @@
         : host ? `${ready} von ${people.length} bereit. Mit „Starten“ geht es los: Es spielen du und alle, die bereit sind; wer nicht bereit ist, wartet hier.`
         : (me.ready ? `Du bist bereit (${ready} von ${people.length}). Der Host startet das Spiel, sobald es losgehen soll.` : `Tippe auf „Bereit“, wenn du mitspielen willst (${ready} von ${people.length} bereit). Der Host startet das Spiel.`);
     }
+    // every game fills its own result list; the sheet around it looks the same everywhere: medals for the places (winners share first place),
+    // and a line with your own record in this game below the list
+    function dressResult(over) {
+      const rows = [...document.querySelectorAll("#reScores > li")];
+      let place = 0;
+      rows.forEach((li, i) => {
+        place = li.classList.contains("win") ? 1 : Math.max(place, i) + 1;
+        li.dataset.place = place;
+        li.dataset.medal = place === 1 ? "🥇" : place === 2 ? "🥈" : place === 3 ? "🥉" : place + ".";
+      });
+      const sheet = $("#reScores") && $("#reScores").closest(".sheet");
+      if (!sheet) return;
+      sheet.classList.toggle("final", !!over);
+      let st = $("#reStats");
+      if (!st) { st = document.createElement("p"); st.id = "reStats"; st.className = "restats"; $("#reScores").after(st); }
+      const paint = () => window.Spieleabend.gameId.then((id) => {
+        const s = id && window.SAProfile.get().stats[id];
+        if (!s || !s.g) { st.hidden = true; return; }
+        const bit = (n, t) => `<span><b>${n}</b>${t}</span>`;
+        st.innerHTML = bit(s.g, s.g === 1 ? "Spiel" : "Spiele") + bit(s.w, s.w === 1 ? "Sieg" : "Siege") + bit(Math.round(100 * s.w / s.g) + " %", "Siegquote") + (s.cs > 1 ? bit(s.cs, "Siege in Folge") : s.bs > 1 ? bit(s.bs, "Rekordserie") : "");
+        st.hidden = false;
+      });
+      paint(); setTimeout(paint, 120); // the game counts the result right after (or before) this call
+    }
     // buttons of the round-end sheet: the next round (while the game goes on), back to the waiting room after the game (online: the
     // host starts the next game from there, there is no rematch vote), back to the start (against the computer: "Revanche" = start again)
     function roundEndFooter({ over, next }) {
       const r = R(), v = V(), mode = app.mode(), online = mode === "online" && !!r;
       const btn = $("#reBtn"), votesEl = $("#reVotes"), back = $("#reBack");
-      btn.textContent = over ? "Revanche" : next;
+      dressResult(over);
+      btn.textContent = over ? "↻ Revanche" : next;
       votesEl.hidden = true; votesEl.innerHTML = "";
       btn.hidden = mode === "online" && (v.me < 0 || over);
+      // online, after the game: "Revanche" is a vote of everybody who still looks at the result; with all votes in, the same players start again
+      let rm = $("#reRematch");
+      if (!rm) {
+        rm = document.createElement("button");
+        rm.id = "reRematch"; rm.type = "button"; rm.className = "btn btn-primary btn-block rematch";
+        rm.addEventListener("click", () => { const rr = R(); if (rr) send({ t: "rematch", on: !(rr.members[rr.you] && rr.members[rr.you].rematch) }); });
+        btn.after(rm);
+      }
+      let go = $("#reRematchGo");
+      if (!go) {
+        go = document.createElement("button");
+        go.id = "reRematchGo"; go.type = "button"; go.className = "btn btn-ghost btn-block";
+        go.addEventListener("click", () => send({ t: "rematchGo" }));
+        rm.after(go);
+      }
+      const rematch = online && over && v.me >= 0;
+      rm.hidden = !rematch; go.hidden = true;
+      if (rematch) {
+        const here = r.members.map((m, i) => ({ m, i })).filter(({ m, i }) => !m.bot && m.online && !m.lobby), voted = here.filter(({ m }) => m.rematch), mine = !!(r.members[r.you] && r.members[r.you].rematch);
+        rm.textContent = mine ? `Revanche: ${voted.length} von ${here.length} dabei, tippe zum Zurücknehmen` : "Revanche!";
+        rm.classList.toggle("voted", mine);
+        votesEl.hidden = false;
+        votesEl.className = "revotes chips";
+        votesEl.innerHTML = here.map(({ m }) => `<span class="chip${m.rematch ? " yes" : ""}"><i>${esc(m.avatar || "")}</i>${esc(m.name)}<b>${m.rematch ? "✓" : "…"}</b></span>`).join("");
+        go.hidden = !(r.host === v.me && voted.length > 0 && voted.length < here.length && r.members.filter((m) => m.bot || (!m.lobby && m.rematch)).length >= 2);
+        go.textContent = `Jetzt starten (${voted.length} dabei)`;
+      }
       let share = $("#reShare");
       if (!share) {
         share = document.createElement("button");
@@ -562,7 +614,7 @@
       share.textContent = navigator.share ? "Ergebnis teilen" : "Ergebnis kopieren";
       share.hidden = !over;
       if (mode === "local") { back.hidden = false; back.textContent = "Zurück zum Start"; }
-      else { back.hidden = over ? !r.members[r.you] : r.host !== v.me; back.textContent = "Zurück in den Warteraum"; back.classList.toggle("btn-primary", !!over); }
+      else { back.hidden = over ? !r.members[r.you] : r.host !== v.me; back.textContent = "Zurück in den Warteraum"; back.classList.remove("btn-primary"); }
     }
 
     // mid-game leave vote: remaining seated humans choose bot or wait
