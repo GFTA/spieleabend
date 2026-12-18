@@ -830,7 +830,7 @@
     const winners = last.winners.map((i) => (mode === "online" && i === V.me ? "Du" : V.players[i].name));
     $("#reTitle").textContent = last.over
       ? `${winners.join(" & ")} ${winners.length > 1 ? "gewinnen" : winners[0] === "Du" ? "gewinnst" : "gewinnt"} das Spiel!`
-      : `${pname(o)} ${mode === "online" && o === V.me ? "bist" : "ist"} raus!`;
+      : (mode === "online" && o === V.me ? "Du hast keine Karten mehr!" : `${pname(o)} hat keine Karten mehr!`);
     const done = last.res.filter((r) => r.done).length;
     $("#reText").textContent = last.over ? `Als Erste${last.winners.length > 1 ? "" : "r"} durch alle ${V.goal} Phasen, bei Gleichstand zählen die wenigsten Punkte.`
       : `${done ? `${done} von ${V.players.length} haben ihre Phase geschafft und gehen weiter.` : "Keiner hat seine Phase geschafft."} Strafpunkte: 1–9 je 5, 10–12 je 10, Aussetzen 15, Joker 25.`;
