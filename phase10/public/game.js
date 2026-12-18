@@ -272,7 +272,7 @@
     S.cur = -1; S.step = null; S.deadline = 0;
     S.last = { out: outPi, res, over, winners, hands: S.players.map((p) => p.hand.slice()) };
     S.history.push({ round: S.round, pens: res.map((r) => r.pen), done: res.map((r) => r.done) });
-    log(S, `${S.players[outPi].name} ist raus, die Runde ist vorbei.`);
+    log(S, `${S.players[outPi].name} hat keine Karten mehr, die Runde ist vorbei.`);
     if (over) log(S, `${winners.map((i) => S.players[i].name).join(" & ")} ${winners.length > 1 ? "gewinnen" : "gewinnt"} das Spiel!`);
     events.push({ t: "end", out: outPi, over });
   }
