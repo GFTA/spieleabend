@@ -114,7 +114,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 /* ---------- game ---------- */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
 .roundinfo{display:none;flex:none;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
-.plates{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.plates{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:8px;align-items:stretch}
 .plate{position:relative;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s,background .2s}
 .plate.active{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--accent)}
 .plate.away{opacity:.55}
@@ -179,7 +179,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .look .seg button{font-size:13px;white-space:nowrap;padding-inline:4px}
 .look .swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1.5px var(--line)}
 /* ---------- desktop ---------- */
-@media (max-width:480px){.plate{gap:6px;padding:8px}.plate .pav{font-size:22px}.ptime{font-size:16px}}
+@media (max-width:480px){.topbar{padding:10px 10px 0;gap:6px}.plate{gap:6px;padding:8px 8px 8px 7px}.plate .pmeta{font-size:11px}.plate .pav{font-size:22px}.ptime{font-size:16px}}
 @media (hover:hover) and (pointer:fine){
   .btn:not(:disabled):hover{filter:brightness(1.08)}
 }

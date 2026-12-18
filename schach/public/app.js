@@ -83,6 +83,7 @@
         animQ.push(Object.assign({ manual }, ev));
       }
       if (ev.t === "timeout") { toast(mode === "online" && ev.pi === v.me ? "Deine Zeit ist abgelaufen." : `${v.players[ev.pi].name} hat keine Zeit mehr.`); sfx("bad"); }
+      if (ev.t === "skip") toast(`${v.players[ev.pi].name} wird übersprungen, der Computer zieht.`);
       if (ev.t === "giveup") toast(mode === "online" && ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
       if (ev.t === "undo") { animQ.length = 0; closePromo(); sfx("pick"); }
       if (ev.t === "end") setTimeout(() => sfx(ev.winners && ev.winners.length ? "win" : "draw"), 500);
