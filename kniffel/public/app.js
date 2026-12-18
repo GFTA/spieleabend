@@ -307,9 +307,9 @@
     else if (hold) { const p = V.players[hold.pi]; who_ = `${hold.pi === V.me && mode === "online" ? "Dein" : `${p.name}s`} Eintrag`; hint = `${G.CAT[hold.c].name}: ${hold.points} Punkte`; }
     else if (mine) {
       who_ = mode === "local" ? `${V.players[V.cur].name}, du bist dran` : "Du bist dran";
-      hint = !V.rolls ? "Tippe auf Würfeln."
+      hint = !V.rolls ? "Würfle zuerst, danach trägst du ein Feld ein."
         : pending ? `${G.CAT[pending].name}: ${V.options[pending]} Punkte. Tippe nochmal zum Eintragen.`
-        : left ? "Würfel zum Behalten antippen, oder gleich ein Feld im Block eintragen." : "Tippe im Block das Feld an, das du eintragen willst.";
+        : left ? "Tippe auf Würfel, um sie zu halten, oder trage ein Feld im Block ein." : "Tippe im Block das Feld an, das du eintragen willst.";
     } else {
       who_ = `${V.players[V.cur].name} würfelt`;
       hint = mode === "online" && V.me < 0 ? "Du schaust zu." : V.rolls ? "Gelb markierte Würfel werden behalten." : "Gleich geht's los.";
@@ -322,6 +322,7 @@
     sb.disabled = !mine || !V.rolls || rolling;
     rb.textContent = !V.rolls || !mine ? "Würfeln" : left === 1 ? "Letzter Wurf" : `Würfeln (${left} übrig)`;
     sb.textContent = mine && pending ? `${G.CAT[pending].short} eintragen` : "Eintragen";
+    sb.title = !V.rolls && mine ? "Erst würfeln, dann kannst du eintragen." : rolling ? "Die Würfel rollen noch." : "";
     sb.classList.toggle("btn-primary", mine && (left <= 0 || !!pending));
     $("#hintBtn").hidden = !mine || !V.rolls;
     renderClock();
