@@ -352,10 +352,10 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
 #roundEnd .btn-primary{font-size:19px;padding:17px 20px}
 #roundEnd .btn.rematch.voted{background:var(--green);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.25)}
 @media (min-width:700px){
-  #roundEnd .sheet{max-width:760px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:30px 32px 26px;align-content:start}
+  #roundEnd .sheet{max-width:760px;display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:30px 32px 26px;align-content:start}
   #roundEnd .sheet>*{grid-column:1/-1}
-  #roundEnd .sheet>:is(#reLook,#reShare,#reBack){grid-column:auto;padding:13px 10px;font-size:15px}
-  #roundEnd .sheet>:is(#reLook,#reShare,#reBack)[hidden]{display:none}
+  #roundEnd .sheet>:is(#reLook,#reBack){grid-column:auto;padding:13px 10px;font-size:15px}
+  #roundEnd .sheet>:is(#reLook,#reBack)[hidden]{display:none}
   #roundEnd .sheet>.label{justify-self:start}
 }
 @media (min-height:1px) and (max-height:760px) and (min-width:700px){#roundEnd .sheet{padding-top:22px;gap:10px}#roundEnd .scores>li.win{padding-block:12px}}

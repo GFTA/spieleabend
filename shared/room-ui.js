@@ -597,22 +597,6 @@
         go.hidden = !(r.host === v.me && voted.length > 0 && voted.length < here.length && r.members.filter((m) => m.bot || (!m.lobby && m.rematch)).length >= 2);
         go.textContent = `Jetzt starten (${voted.length} dabei)`;
       }
-      let share = $("#reShare");
-      if (!share) {
-        share = document.createElement("button");
-        share.id = "reShare"; share.type = "button"; share.className = "btn btn-ghost btn-block";
-        share.addEventListener("click", async () => {
-          const vv = V(), l = (vv && vv.last) || {}, ids = Array.isArray(l.winners) ? l.winners : Number.isInteger(l.winner) ? [l.winner] : [];
-          const names = ids.map((i) => vv.players && vv.players[i] && vv.players[i].name).filter(Boolean);
-          const text = `${baseTitle}: ${names.length ? `${names.join(" & ")} ${names.length > 1 ? "gewinnen" : "gewinnt"}!` : "Spiel zu Ende."} Spiel mit auf Spieleabend.`;
-          const url = location.origin + location.pathname;
-          if (navigator.share) { navigator.share({ title: "Spieleabend", text, url }).catch(() => {}); return; }
-          app.toast(await window.Spieleabend.copy(`${text} ${url}`) ? "Ergebnis kopiert." : "Kopieren geht hier nicht.");
-        });
-        $("#reBack").before(share);
-      }
-      share.textContent = navigator.share ? "Ergebnis teilen" : "Ergebnis kopieren";
-      share.hidden = !over;
       if (mode === "local") { back.hidden = false; back.textContent = "Zurück zum Start"; }
       else { back.hidden = over ? !r.members[r.you] : r.host !== v.me; back.textContent = "Zurück in den Warteraum"; back.classList.remove("btn-primary"); }
     }
