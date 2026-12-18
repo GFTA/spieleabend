@@ -430,7 +430,7 @@
     $("#keepBtn").hidden = !(mine && V.phase === "drawn");
     $("#challengeBtn").hidden = !(mine && V.canChallenge);
     $("#hintBtn").hidden = !mine;
-    $("#sortBtn").hidden = mode === "online" && V.me < 0;
+    $("#sortBox").hidden = mode === "online" && V.me < 0;
     Spieleabend.sortToggle($("#sortBtn"), sortMode);
     renderClock();
     $("#chaosTag").hidden = !rules().chaos;
