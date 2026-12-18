@@ -143,9 +143,11 @@
     const bar = $("#timer");
     bar.hidden = !timed && V.phase !== "reveal";
     bar.firstElementChild.style.transform = `scaleX(${V.total ? Math.min(1, left / V.total) : 0})`;
-    bar.classList.toggle("low", V.phase === "play" && left <= 10000);
+    const low = V.phase === "play" && left <= 10000, warn = !low && V.phase === "play" && V.total > 0 && left <= V.total * 0.4;
+    bar.classList.toggle("low", low); bar.classList.toggle("warn", warn);
     const sec = Math.ceil(left / 1000);
     $("#secs").textContent = timed ? sec + " s" : "";
+    $("#secs").classList.toggle("low", low && timed); $("#secs").classList.toggle("warn", warn && timed);
     if (V.phase === "play" && sec !== lastSec && sec <= 5 && sec > 0) sfx("tick");
     lastSec = sec;
   }
