@@ -155,6 +155,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 @keyframes bin{from{transform:scale(.3) rotate(-10deg);opacity:0}}
 @keyframes bout{to{transform:scale(.8) translateY(-3cqw);opacity:0}}
 .pcard{width:60cqw;min-height:30cqw;border-radius:2cqw;background:#fffaf0;color:#1a1426;box-shadow:0 2cqw 5cqw rgba(0,0,0,.5);overflow:hidden;display:flex;flex-direction:column;animation:flip .6s cubic-bezier(.2,.9,.3,1.2)}
+.pcard h4 small{display:block;font-family:var(--body,inherit);font-size:.7em;opacity:.9;margin-top:.3cqw}
 .pcard h4{margin:0;padding:1.5cqw;text-align:center;font-family:var(--display);font-weight:400;font-size:3.6cqw;color:#fff}
 .pcard.chance h4{background:#f97316}.pcard.chest h4{background:#0ea5e9}
 .pcard p{margin:0;padding:2.4cqw 3cqw;font-size:3.2cqw;font-weight:700;text-align:center;text-wrap:balance;line-height:1.25;flex:1;display:grid;place-items:center}
@@ -242,6 +243,11 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .scores li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .scores li small{color:var(--muted);font-size:12px;margin-left:6px}
 .scores b{font-weight:800;flex:none}
+.renum{display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:var(--surface)}
+.renum h3{margin:0 0 2px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.renum .row{display:grid;grid-template-columns:24px 1fr;grid-template-areas:"ic k" "ic v";column-gap:8px;align-items:center}
+.renum .ic{grid-area:ic;font-size:20px;text-align:center}.renum .k{grid-area:k;font-size:12px;color:var(--muted);font-weight:700}.renum .v{grid-area:v;font-size:14px;font-weight:700}
+.renum small{color:var(--muted);font-size:12px;margin-top:2px}
 .toggle{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
 .toggle input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;margin:0;transition:background .2s;cursor:pointer}
 .toggle input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
@@ -383,6 +389,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <h2 id="reTitle"></h2>
     <p class="hint" id="reText"></p>
     <ol class="scores" id="reScores"></ol>
+    <div id="reNumbers"></div>
     <button class="btn btn-primary btn-block" id="reBtn" type="button"></button>
     <p class="hint revotes" id="reVotes" hidden></p>
     <button class="btn btn-block" id="reLook" type="button">Tisch ansehen</button>

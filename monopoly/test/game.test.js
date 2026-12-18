@@ -643,3 +643,28 @@ test("a game state survives JSON like the server saves it", () => {
   assert.deepStrictEqual(copy, S);
   for (let i = 0; i < 200 && copy.phase === "play"; i++) { const w = Game.actorOf(copy); ok(Game.act(copy, w, Game.botMove(copy, w))); }
 });
+
+test("the result sheet gets per-round counters: rolls, rent, buildings, jail, and they are in the view", () => {
+  const S = setup(2);
+  give(S, 1, 3); // owner pays nothing, player 0 lands on it and pays rent 4
+  ok(roll(S, 1, 2));
+  assert.strictEqual(S.stats[0].rolls, 1);
+  assert.strictEqual(S.stats[0].rentPaid, 4);
+  assert.strictEqual(S.stats[0].maxPaid, 4);
+  assert.strictEqual(S.stats[0].maxPaidIdx, 3);
+  assert.strictEqual(S.stats[1].rentGot, 4);
+  // a round end carries a snapshot for everybody; a new round starts fresh
+  const T = setup(2);
+  give(T, 1, 3); T.players[0].cash = 2;
+  ok(roll(T, 1, 2));
+  ok(Game.act(T, 0, { t: "bankrupt" }));
+  assert.strictEqual(T.phase, "roundEnd");
+  assert.ok(T.last.stats && T.last.stats.length === 2 && typeof T.last.stats[0].rolls === "number");
+  assert.strictEqual(Game.view(T, 0).last.stats[0].rolls, 1);
+  ok(Game.act(T, 0, { t: "next" }));
+  assert.strictEqual(T.stats[0].rolls, 0);
+  // an old saved game without counters does not crash
+  const O = setup(2); delete O.stats; give(O, 1, 3);
+  ok(roll(O, 1, 2));
+  assert.strictEqual(O.stats[0].rolls, 1);
+});
