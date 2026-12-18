@@ -92,6 +92,17 @@
     const [x, y] = center(el);
     el.animate([{ transform: `translate(${pt[0] - x}px,${pt[1] - y}px) rotate(-120deg) scale(.5)`, opacity: 0 }], { duration: dur, delay, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
   }
+  // a board card slides out of the deck on the table and turns face up
+  function boardDeal(el, delay, dur = 640) {
+    const deck = $("#deck");
+    if (!el || calm() || !deck) return;
+    const [x, y] = center(el), [dx, dy] = center(deck);
+    el.animate([
+      { transform: `translate(${dx - x}px,${dy - y}px) perspective(500px) rotateY(180deg) scale(.55)`, opacity: 0 },
+      { transform: `translate(${(dx - x) * 0.3}px,${(dy - y) * 0.3 - 18}px) perspective(500px) rotateY(100deg) scale(.9)`, opacity: 1, offset: 0.6 },
+      { transform: "none", opacity: 1 }
+    ], { duration: dur, delay, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
+  }
   function flipIn(el, delay, dur = 520) {
     if (!el || calm()) return;
     el.animate([{ transform: "perspective(500px) rotateY(90deg) translateY(-24px) scale(.9)", opacity: 0 }], { duration: dur, delay, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
@@ -398,6 +409,14 @@
     syncStacks();
   }
 
+  // the pot as stacks of chips: the big values on the left, at most six chips high, at most four stacks
+  function chipStacks(amount) {
+    const u = (V && V.blinds && V.blinds.bb) || 20, vals = [u * 125, u * 25, u * 5, u, 1];
+    const cols = []; let rest = Math.max(0, Math.round(amount));
+    vals.forEach((v, d) => { const n = Math.floor(rest / v); rest -= n * v; if (n > 0) cols.push([4 - d, n]); });
+    return cols.slice(0, 4).map(([d, n]) => `<span class="chipcol">${Array.from({ length: Math.min(6, n) }, () => `<i class="ch d${d}"></i>`).join("")}</span>`).join("") || `<span class="chipcol"><i class="ch d0"></i></span>`;
+  }
+
   const STREET = { pre: "Vor dem Flop", flop: "Flop", turn: "Turn", river: "River" };
   function renderBoard() {
     const box = $("#board");
@@ -418,12 +437,18 @@
       ne.dataset.w = want;
       box.replaceChild(ne, el);
       // the flop drops in together, turn and river are turned slowly (more so when everybody is all-in)
-      if (id != null && i >= new0) flipIn(ne, (i - new0) * 170, V.phase === "runout" && i >= 3 ? 1000 : 520);
+      if (id != null && i >= new0) boardDeal(ne, (i - new0) * 170, V.phase === "runout" && i >= 3 ? 1000 : 640);
     }
     [...box.children].forEach((el) => { el.classList.toggle("hit", hit.has(+el.dataset.id)); el.classList.toggle("dim", hit.size > 0 && el.dataset.w !== "slot" && !hit.has(+el.dataset.id)); });
     lastBoard = V.board.length;
     const potNow = V.phase === "roundEnd" && V.last && waiting() ? V.last.pot : V.pot;
-    $("#potLine").innerHTML = potNow ? `<span><span class="coin"></span>Pot ${money(potNow)}</span>` : V.phase === "roundEnd" ? `<small>Hand ${V.hand} beendet</small>` : "";
+    const pl = $("#potLine");
+    if (pl.dataset.v !== String(potNow) + V.hand) {
+      const grew = potNow > (+pl.dataset.n || 0) && pl.dataset.h === String(V.hand);
+      pl.dataset.v = String(potNow) + V.hand; pl.dataset.n = potNow; pl.dataset.h = V.hand;
+      pl.innerHTML = potNow ? `<span class="chips">${chipStacks(potNow)}</span><span class="cap">Pot ${money(potNow)}</span>` : V.phase === "roundEnd" ? `<small>Hand ${V.hand} beendet</small>` : "";
+      if (grew && !calm()) pl.firstElementChild.animate([{ transform: "scale(1.14)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.9,.3,1.3)" });
+    }
     $("#streetLine").textContent = V.phase === "runout" ? "Alle All-in: Karten werden aufgedeckt …" : V.phase === "roundEnd" ? (waiting() ? "Showdown" : "") : STREET[V.street];
   }
   // the five cards of the best hand, for highlighting
