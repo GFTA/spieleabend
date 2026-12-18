@@ -53,6 +53,7 @@ async function watcherRun(b, id) {
     if (!bk) res.errors.push("the result sheet has no way back (#reBack)");
   }
   await p.screenshot({ path: `/out/${id}-watch.png` }).catch(() => {});
+  if (ended) { await p.setViewportSize({ width: 1280, height: 800 }).catch(() => {}); await sleep(400); await p.screenshot({ path: `/out/${id}-end-wide.png` }).catch(() => {}); }
   await ctx.close();
   return res;
 }
