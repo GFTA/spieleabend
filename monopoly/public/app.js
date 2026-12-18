@@ -353,6 +353,40 @@
       return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.out ? "pleite" : `${M(p.cash)} Bargeld`}</small></span><b>${p.out ? "–" : M(w[i])}</b></li>`;
     }).join("");
   }
+  // the "round in numbers" below the ranking: a few records, only lines that have something to say
+  function statsHTML(last) {
+    const st = last.stats;
+    if (!st) return "";
+    const nm = (i) => (i === V.me ? "Du" : esc(V.players[i].name));
+    const best = (key, min = 1) => {
+      let bi = -1, bv = min - 1;
+      st.forEach((x, i) => { if (x[key] > bv) { bv = x[key]; bi = i; } });
+      return bi < 0 ? null : { i: bi, v: bv };
+    };
+    const rows = [];
+    const rent = best("maxPaid");
+    if (rent) {
+      const idx = st[rent.i].maxPaidIdx, f = idx >= 0 ? BOARD[idx] : null;
+      rows.push(["💸", "Höchste Miete", `${M(rent.v)}${f ? ` für ${esc(f.n)}` : ""}, gezahlt von ${nm(rent.i)}`]);
+    }
+    const got = best("rentGot");
+    if (got) rows.push(["🏦", "Meiste Miete kassiert", `${nm(got.i)} · ${M(got.v)}`]);
+    // the dearest property still in somebody's hands
+    let top = -1;
+    V.props.forEach((pr, i) => { if (pr && pr.owner >= 0 && !V.players[pr.owner].out && (top < 0 || BOARD[i].p > BOARD[top].p)) top = i; });
+    if (top >= 0) rows.push(["💎", "Teuerstes Grundstück", `${esc(BOARD[top].n)} · ${M(BOARD[top].p)} · ${nm(V.props[top].owner)}`]);
+    const built = best("built");
+    if (built) rows.push(["🏠", "Am meisten gebaut", `${nm(built.i)} · ${built.v} Mal`]);
+    const dbl = best("doubles");
+    if (dbl) rows.push(["🎲", "Meiste Pasche", `${nm(dbl.i)} · ${dbl.v}`]);
+    const jail = best("jailed");
+    if (jail) rows.push(["🚔", "Am häufigsten im Gefängnis", `${nm(jail.i)} · ${jail.v} Mal`]);
+    const tr = best("trades");
+    if (tr) rows.push(["🤝", "Meiste Tauschgeschäfte", `${nm(tr.i)} · ${tr.v}`]);
+    const rolls = st.reduce((a, x) => a + x.rolls, 0);
+    if (!rows.length) return "";
+    return `<div class="renum"><h3>Die Runde in Zahlen</h3>${rows.map(([ic, k, v]) => `<div class="row"><span class="ic">${ic}</span><span class="k">${k}</span><span class="v">${v}</span></div>`).join("")}<small>${rolls} Würfe · ${last.moves} Züge</small></div>`;
+  }
   function renderRoundEnd() {
     const last = V.last, w = last.winners[0];
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
@@ -360,6 +394,7 @@
     $("#reText").textContent = (last.reason === "limit" ? "Das Zeitlimit ist erreicht, der Reichste gewinnt." : "Alle anderen sind pleite.") +
       (last.over ? "" : ` Gespielt wird bis ${V.goal} Siege, als Nächstes beginnt ${V.players[V.nextStarter].name}.`) + " Rangliste nach Gesamtwert (Bargeld, Grundstücke, Häuser):";
     scoreList($("#reScores"), last.winners);
+    $("#reNumbers").innerHTML = statsHTML(last);
     UI.roundEndFooter({ over: last.over, next: "Nächste Runde" });
   }
   const profile = Spieleabend.profile;

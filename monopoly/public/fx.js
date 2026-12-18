@@ -49,11 +49,12 @@
     st.append(b);
     wait(ms, () => { b.classList.add("out"); wait(300, () => b.remove()); });
   }
-  function showCard(deck, id, ms) {
+  // the drawn card is shown big in the middle of the board to everybody, with the name of whoever drew it
+  function showCard(deck, id, ms, by) {
     const st = $("#stage"); if (!st) return;
     const c = G.CARDS[deck][id], el = document.createElement("div");
     el.className = "pcard " + deck;
-    el.innerHTML = `<h4>${deck === "chance" ? "Ereignis" : "Gemeinschaft"}</h4><p>${esc(c ? c.text : "")}</p>`;
+    el.innerHTML = `<h4>${deck === "chance" ? "Ereignis" : "Gemeinschaft"}${by ? `<small>${esc(by)}</small>` : ""}</h4><p>${esc(c ? c.text : "")}</p>`;
     st.append(el);
     wait(ms, () => { el.classList.add("out"); wait(300, () => el.remove()); });
   }
@@ -114,9 +115,10 @@
     },
     decline(e, v) { info(`${who(v, e.pi)} kauft nicht.`); return 350; },
     card(e, v) {
-      showCard(e.deck, e.id, 2100); ctx.sfx("card");
+      const c = G.CARDS[e.deck][e.id], ms = Math.min(5200, 2300 + (c ? c.text.length : 0) * 32); // long texts stay longer, so everybody can read them
+      showCard(e.deck, e.id, ms, e.pi === v.me ? "Du ziehst" : `${v.players[e.pi].name} zieht`); ctx.sfx("card");
       info(`${who(v, e.pi)} ${e.pi === v.me ? "ziehst" : "zieht"} eine Karte`);
-      return 2200;
+      return ms + 100;
     },
     jail(e, v) {
       B.siren(1500); ctx.sfx("siren"); ctx.buzz([60, 40, 60]);

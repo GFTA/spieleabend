@@ -144,6 +144,24 @@
     return S;
   }
 
+  // little per-round counters for the result sheet (filled from the events of every action)
+  const freshStat = () => ({ rolls: 0, doubles: 0, rentPaid: 0, rentGot: 0, maxPaid: 0, maxPaidIdx: -1, maxGot: 0, maxGotIdx: -1, built: 0, jailed: 0, bought: 0, trades: 0 });
+  function tally(S, events) {
+    if (!Array.isArray(S.stats) || S.stats.length !== S.players.length) S.stats = S.players.map(freshStat);
+    const st = S.stats;
+    for (const e of events) {
+      if (e.t === "roll") { st[e.pi].rolls++; if (e.doubles > 0) st[e.pi].doubles++; }
+      else if (e.t === "pay" && e.why === "rent") {
+        const a = Math.round(e.amount);
+        if (e.from >= 0) { st[e.from].rentPaid += a; if (a > st[e.from].maxPaid) { st[e.from].maxPaid = a; st[e.from].maxPaidIdx = e.idx != null ? e.idx : -1; } }
+        if (e.to >= 0) { st[e.to].rentGot += a; if (a > st[e.to].maxGot) { st[e.to].maxGot = a; st[e.to].maxGotIdx = e.idx != null ? e.idx : -1; } }
+      } else if (e.t === "build") st[e.pi].built++;
+      else if (e.t === "jail") st[e.pi].jailed++;
+      else if (e.t === "buy") st[e.pi].bought++;
+      else if (e.t === "tradeDone") { st[e.from].trades++; st[e.to].trades++; }
+    }
+  }
+
   function startRound(S) {
     S.round++;
     S.phase = "play";
@@ -151,6 +169,7 @@
     S.log = [];
     S.props = Array(40).fill(null);
     S.houses = HOUSES; S.hotels = HOTELS;
+    S.stats = S.players.map(freshStat);
     S.pot = 0; S.turn = 1; S.dice = [0, 0]; S.doubles = 0;
     S.step = "roll"; S.buy = -1; S.auction = null; S.trade = null; S.debt = null; S.resume = null; S.refused = [];
     S.decks = { chance: shuffle(CARDS.chance.map((c, i) => i)), chest: shuffle(CARDS.chest.map((c, i) => i)) };
@@ -648,7 +667,7 @@
     }
   };
 
-  const EVENT_MS = { roll: 1100, jail: 1500, card: 1900, tradeDone: 900, bankrupt: 1600, end: 0 };
+  const EVENT_MS = { roll: 1100, jail: 1500, card: 2600, tradeDone: 900, bankrupt: 1600, end: 0 };
   function paceOf(events) {
     let ms = 0;
     for (const e of events) {
@@ -690,6 +709,8 @@
     if (err) return fail(err);
     S.seq++;
     S.pace = paceOf(events);
+    tally(S, events);
+    if (S.phase === "roundEnd" && S.last && !S.last.stats) S.last.stats = clone(S.stats);
     return { ok: true, events };
   }
 
