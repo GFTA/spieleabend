@@ -198,3 +198,52 @@ test("every round has its own id, also after a rematch (confetti and statistics 
   }
   assert.strictEqual(new Set(ids).size, 3);
 });
+
+// everything but `left` cells filled correctly for this player
+function almost(S, pi, left) {
+  const P = S.players[pi];
+  P.grid = S.solution.slice();
+  const open = [];
+  for (let i = 0; i < 81; i++) if (!S.puzzle[i]) open.push(i);
+  for (const i of open.slice(0, left)) P.grid[i] = 0;
+  P.filled = open.length - left;
+  return open.slice(0, left);
+}
+
+test("play on: after the first one is done the others solve on until one is left", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }], 1, 1);
+  assert.ok(!Game.canPlayOn(S) && !Game.playOn(S).ok);
+  const a = almost(S, 0, 1), b = almost(S, 1, 1), c = almost(S, 2, 3);
+  assert.ok(Game.act(S, 0, { t: "set", i: a[0], n: S.solution[a[0]] }).ok);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.ok(Game.canPlayOn(S));
+  const v = Game.view(S, 1);
+  assert.strictEqual(v.playOn, 3);
+  assert.strictEqual(v.solution, null, "the solution stays hidden while the others may play on");
+  assert.strictEqual(v.last.solution, null);
+  assert.strictEqual(v.players[2].grid, null);
+  assert.ok(Game.playOn(S).ok);
+  assert.strictEqual(S.phase, "play");
+  assert.ok(!Game.canPlayOn(S) && !Game.playOn(S).ok);
+  assert.ok(Game.act(S, 1, { t: "set", i: b[0], n: S.solution[b[0]] }).ok);
+  assert.strictEqual(S.players[1].place, 2);
+  assert.strictEqual(S.phase, "play", "two are still racing");
+  assert.ok(Game.act(S, 3, { t: "giveup" }).ok);
+  assert.strictEqual(S.phase, "play", "C is the only one left racing");
+  for (const i of c) Game.act(S, 2, { t: "set", i, n: S.solution[i] });
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.places, [0, 1, 2, 3]);
+  assert.ok(S.last.played && S.last.over && !Game.canPlayOn(S));
+  assert.strictEqual(S.players[0].wins, 1);
+  assert.strictEqual(S.players[1].wins, 0);
+  assert.ok(Game.view(S, 1).solution, "revealed at the end");
+});
+
+test("play on: not for two players, not by a hostile client", () => {
+  const S = pair(1);
+  const a = almost(S, 0, 1);
+  Game.act(S, 0, { t: "set", i: a[0], n: S.solution[a[0]] });
+  assert.ok(S.phase === "roundEnd" && !Game.canPlayOn(S) && Game.view(S, 0).playOn === 0);
+  assert.ok(Game.view(S, 0).solution, "nothing to hide with two players");
+  assert.ok(!Game.act(S, 0, { t: "playon" }).ok);
+});

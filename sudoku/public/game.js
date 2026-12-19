@@ -120,6 +120,7 @@
     S.uid = S.uid == null ? Math.floor(Math.random() * 1e6) : S.uid + 1; // never repeats, not even after a rematch (the round counter does): key for confetti and statistics
     S.phase = "play";
     S.last = null;
+    S.places = []; S.playedOn = false;
     S.log = [];
     S.cur = -1; // everybody plays at once (race)
     const gen = generate(S.level);
@@ -134,12 +135,42 @@
     return Math.max(0, Date.now() - (S.startedAt || Date.now()));
   }
 
+  // Play on: after the first one is done the others keep solving (their own grids stay hidden until the places are settled),
+  // so the places 2, 3, … are the order they finish in. The winner keeps the win.
+  const racing = (S) => S.players.map((p, i) => i).filter((i) => !S.players[i].done && !S.players[i].out);
+  const canPlayOn = (S) => S.phase === "roundEnd" && !!S.last && !!S.last.over && !S.playedOn && S.places.length === 1 && racing(S).length >= 2;
+  function playOn(S) {
+    if (!canPlayOn(S)) return { ok: false, error: "Weiterspielen geht gerade nicht.", events: [] };
+    S.playedOn = true; S.phase = "play"; S.last = null;
+    S.startedAt += Date.now() - (S.endedAt || Date.now()); // the time at the result card does not count
+    log(S, "Es wird weitergespielt: Wer wird Zweiter?");
+    return { ok: true, events: [{ t: "playon" }] };
+  }
+  // the places are settled: the ones who finished in their order, then those who gave up, the most filled in first
+  function endPlaces(S, events) {
+    const rest = S.players.map((p, i) => i).filter((i) => !S.places.includes(i)).sort((a, b) => S.players[b].filled - S.players[a].filled);
+    const places = S.places.concat(rest);
+    places.forEach((i, n) => { S.players[i].place = n + 1; });
+    S.phase = "roundEnd"; S.cur = -1; S.endedAt = Date.now();
+    S.last = { winners: [S.places[0]], over: true, timeMs: S.players[S.places[0]].timeMs, times: S.players.map((p) => (p.done ? p.timeMs : null)), solution: S.solution.slice(), places, played: true };
+    log(S, `${S.players[S.places[0]].name} bleibt Erster, die Plätze sind verteilt.`);
+    events.push({ t: "end", winners: [S.places[0]], timeMs: S.last.timeMs, over: true });
+  }
+
   function finish(S, pi, events) {
     const P = S.players[pi];
     P.done = true;
     P.timeMs = elapsed(S);
     P.grid = S.solution.slice();
     P.filled = filledCount(P.grid, S.puzzle);
+    if (S.playedOn) { // somebody is done while the places are played out
+      S.places.push(pi); P.place = S.places.length;
+      log(S, `${P.name} ist fertig in ${fmtTime(P.timeMs)}: Platz ${P.place}.`);
+      events.push({ t: "fin", pi, place: P.place, timeMs: P.timeMs });
+      if (!stillRacing(S)) endPlaces(S, events);
+      return;
+    }
+    S.places = [pi]; P.place = 1; S.endedAt = Date.now();
     P.wins++;
     const over = P.wins >= S.goal;
     S.phase = "roundEnd";
@@ -163,6 +194,7 @@
   }
 
   function endNobody(S, events) {
+    if (S.playedOn) { endPlaces(S, events); return; } // the rest gave up while the places are played out
     S.phase = "roundEnd";
     S.cur = -1;
     S.last = { winners: [], over: false, timeMs: elapsed(S), times: S.players.map(() => null), solution: S.solution.slice() };
@@ -291,7 +323,7 @@
   // Privacy: each player sees only their own grid/notes; others show progress only.
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
-    const reveal = S.phase === "roundEnd";
+    const reveal = S.phase === "roundEnd" && !canPlayOn(S); // the solution stays hidden while the others may still play on
     const now = elapsed(S);
     const total = CELLS - S.puzzle.filter(Boolean).length;
     return {
@@ -305,19 +337,19 @@
         return {
           name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins,
           filled: p.filled, empty: emptyCount(p.grid, S.puzzle), mistakes: p.mistakes,
-          done: !!p.done, out: !!p.out, timeMs: p.done ? p.timeMs : (mine && S.phase === "play" ? now : 0),
+          done: !!p.done, out: !!p.out, place: p.place || 0, timeMs: p.done ? p.timeMs : (mine && S.phase === "play" ? now : 0),
           grid: showGrid ? p.grid.slice() : null,
           notes: mine ? p.notes.slice() : null,
           progress: total ? Math.min(100, Math.round(p.filled / total * 100)) : 100
         };
       }),
-      log: S.log.slice(), last: S.last ? Object.assign({}, S.last) : null
+      playOn: canPlayOn(S) ? racing(S).length : 0, places: (S.places || []).slice(), log: S.log.slice(), last: S.last ? Object.assign({}, S.last, S.last.solution && !reveal ? { solution: null } : {}) : null
     };
   }
 
   return {
     MAX_PLAYERS, N, CELLS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CLUES, BOT_TOTAL_MS,
     normGoal, normLevel, generate, countSolutions, fmtTime,
-    newGame, startRound, act, botMove, botPlan, view
+    newGame, startRound, canPlayOn, playOn, act, botMove, botPlan, view
   };
 });
