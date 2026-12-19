@@ -32,3 +32,7 @@ Auf dem Server, vom Repo-Ordner aus (der Build braucht `../shared`):
 
 Läuft dann auf Port 8101 (`CATAN_PORT` in `.env` ändert das) und im Tunnel als
 `http://catan:8080`. Die `.env` mit `TUNNEL_NETWORK` und `PARTY_SECRET` liegt nicht im Repo.
+
+## Weiterspielen
+
+Hat der Erste die Siegpunkte erreicht (ab drei Spielern), kann abgestimmt werden, um die Plätze zu spielen. Der Sieger scheidet aus (seine Bauten bleiben stehen, er würfelt, sammelt und handelt nicht mehr), die anderen spielen auf dasselbe Ziel, bis nur einer übrig ist (er wird nach Punkten eingeordnet).
