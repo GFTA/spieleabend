@@ -158,7 +158,8 @@
     },
     tradeNo(e, v) { ctx.toast(e.cancelled ? "Angebot zurückgezogen." : `${who(v, e.to)} ${e.to === v.me ? "lehnst" : "lehnt"} ab.`); return 350; },
     turn(e, v) { ctx.tokens(v); if (e.pi === v.me) { ctx.sfx("turn"); ctx.buzz([40, 60, 40]); } info(""); return 250; },
-    end(e, v) { ctx.sfx("win"); return 700; }
+    end(e, v) { ctx.sfx("win"); return 700; },
+    playon(e, v) { banner("Es geht weiter<small>ohne Zeitlimit, bis nur einer übrig ist</small>", "gold", 1600); ctx.sfx("turn"); return 1300; }
   };
 
   function pump() {

@@ -163,7 +163,8 @@
   }
 
   function startRound(S) {
-    S.round++;
+    S.round++; S.playedOn = false;
+    if (S.limit0 != null) { S.rules.limit = S.limit0; delete S.limit0; } // a rematch has the time limit again
     S.phase = "play";
     S.last = null;
     S.log = [];
@@ -190,6 +191,23 @@
     events.push({ t: "end", winners: [winner], reason });
   }
 
+  // Play on: when the time limit ended the game (the richest won), everybody can vote to play on without a limit until only one is left.
+  // The verdict by the limit is taken back (the win with it), the last one standing wins instead.
+  const canPlayOn = (S) => S.phase === "roundEnd" && !!S.last && !!S.last.over && S.last.reason === "limit" && !S.playedOn && active(S).length >= 2;
+  function playOn(S) {
+    if (!canPlayOn(S)) return { ok: false, error: "Weiterspielen geht gerade nicht.", events: [] };
+    const events = [{ t: "playon" }], first = S.last.winners[0];
+    S.players[first].wins--;
+    S.playedOn = true; S.limit0 = S.rules.limit; S.rules.limit = 0; S.last = null; S.phase = "play";
+    log(S, "Es wird weitergespielt, ohne Zeitlimit, bis nur noch einer übrig ist.");
+    let n = S.after;
+    do n = (n + 1) % S.players.length; while (S.players[n].out);
+    S.cur = n; S.turn++; S.step = "roll";
+    events.push({ t: "turn", pi: n });
+    S.seq++; S.pace = 0;
+    return { ok: true, events };
+  }
+
   function endTurn(S, events) {
     const P = S.players[S.cur];
     P.turns++;
@@ -198,6 +216,7 @@
     if (S.rules.limit && act.every((i) => S.players[i].turns >= S.rules.limit)) {
       const best = act.slice().sort((x, y) => worth(S, y) - worth(S, x) || S.players[y].cash - S.players[x].cash)[0];
       log(S, `Zeitlimit erreicht: ${S.players[best].name} ist am reichsten.`);
+      S.after = S.cur; // whose turn comes next if the game goes on
       return endRound(S, best, "limit", events);
     }
     let n = S.cur;
@@ -831,13 +850,13 @@
       rules: { ...S.rules }, dice: S.dice.slice(), doubles: S.doubles, pot: S.pot, houses: S.houses, hotels: S.hotels, buy: S.buy,
       props: S.props.map((p) => p && { ...p }), auction: clone(S.auction), trade: clone(S.trade), debt: clone(S.debt),
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, cash: p.cash, pos: p.pos, jail: p.jail, cards: p.cards.slice(), out: p.out, turns: p.turns })),
-      log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length
+      playOn: canPlayOn(S) ? active(S).length : 0, log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length
     };
   }
 
   return {
     MAX_PLAYERS, CUR, money, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CASHES, LIMITS, RULE_DEFAULTS, GO_PAY, JAIL_FEE, BOARD, GROUPS, CARDS,
-    normGoal, normLevel, normRules, newGame, startRound, act, botMove, botPlan, view,
+    normGoal, normLevel, normRules, newGame, startRound, canPlayOn, playOn, act, botMove, botPlan, view,
     actorOf, worth, rentFor, ownsSet, ownedBy, active, mortgageValue, unmortgageCost,
     buildError, sellError, mortError, unmortError, cleanSide, tradeError
   };
