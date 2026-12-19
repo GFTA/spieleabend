@@ -103,12 +103,13 @@
     S.round++;
     S.phase = "play";
     S.last = null;
+    S.places = [];
     S.log = [];
     S.table = [];
     S.pool = shuffled();
     S.passes = 0;
     S.turn = 0;
-    S.players.forEach((p) => { p.rack = S.pool.splice(0, HAND).sort((a, b) => a - b); p.moves = 0; p.melded = S.meld === 0; });
+    S.players.forEach((p) => { p.rack = S.pool.splice(0, HAND).sort((a, b) => a - b); p.moves = 0; p.melded = S.meld === 0; delete p.fin; });
     const first = S.starter % S.players.length;
     S.starter = (S.starter + 1) % S.players.length;
     log(S, `Runde ${S.round}: ${S.players[first].name} beginnt.`);
@@ -119,10 +120,49 @@
     S.cur = pi;
     S.turn++;
   }
+  // somebody who is through (play on after the winner) is skipped
+  const nextPlayer = (S, pi) => {
+    const n = S.players.length;
+    for (let k = 1; k <= n; k++) { const q = (pi + k) % n; if (!S.players[q].fin) return q; }
+    return pi;
+  };
+  const alive = (S) => S.players.map((p, i) => i).filter((i) => !S.players[i].fin);
+  const byPoints = (S) => (x, y) => rackPoints(S.players[x].rack) - rackPoints(S.players[y].rack);
+
+  // Play on: after the game is won the others play out the places. The winner stays first (the score stays as it was),
+  // the rest play until only one is left.
+  const canPlayOn = (S) => S.phase === "roundEnd" && !!S.last && !!S.last.over && !S.last.played && (S.places || []).length === 1 && S.last.how === "out" && alive(S).length >= 2;
+  function playOn(S) {
+    if (!canPlayOn(S)) return { ok: false, error: "Weiterspielen geht gerade nicht.", events: [] };
+    const events = [{ t: "playon" }];
+    S.phase = "play"; S.last = null; S.passes = 0;
+    log(S, "Es wird weitergespielt: Wer wird Zweiter?");
+    beginTurn(S, nextPlayer(S, S.places[0]));
+    return { ok: true, events };
+  }
+  function placeOut(S, pi, events) {
+    S.places.push(pi); S.players[pi].fin = S.places.length;
+    log(S, `${S.players[pi].name} wird ${S.places.length}.`);
+    events.push({ t: "fin", pi, place: S.places.length });
+    const rest = alive(S);
+    if (rest.length <= 1) { endPlaces(S, rest, events, "out"); return; }
+    beginTurn(S, nextPlayer(S, pi));
+  }
+  // the places are settled: whoever is left counts by the points on the rack (fewest first)
+  function endPlaces(S, rest, events, how, ordered) {
+    if (!ordered) rest.sort(byPoints(S));
+    for (const i of rest) { S.places.push(i); S.players[i].fin = S.places.length; }
+    S.phase = "roundEnd"; S.cur = -1;
+    S.last = { winners: [S.places[0]], over: true, how, places: S.places.slice(), played: true, racks: S.players.map((p) => p.rack.slice()), pts: S.players.map((p) => rackPoints(p.rack)), moves: S.players.reduce((n, p) => n + p.moves, 0) };
+    log(S, `${S.players[S.places[0]].name} bleibt Erster, die Plätze sind verteilt.`);
+    events.push({ t: "end", winners: [S.places[0]], how });
+  }
 
   // The round is over: `winner` emptied the rack (or has the fewest points when nobody can move any more).
   // Winner: + the points of all other racks, the others: - their own rack.
   function endRound(S, winner, events, how) {
+    if ((S.places || []).length) { endPlaces(S, alive(S), events, how); return; } // blocked while the places are played out
+    S.places = [winner]; S.players[winner].fin = 1;
     const pts = S.players.map((p) => rackPoints(p.rack));
     S.players.forEach((p, i) => { if (i === winner) p.score += pts.reduce((s, v) => s + v, 0) - pts[i]; else p.score -= pts[i]; });
     S.players[winner].wins++;
@@ -200,13 +240,14 @@
     if (S.phase !== "play") return fail("Gerade ist niemand dran.");
     if (a.t === "skip") { // the host moves on when the current player is away
       log(S, `${S.players[S.cur].name} wird übersprungen.`);
-      beginTurn(S, (S.cur + 1) % S.players.length);
+      beginTurn(S, nextPlayer(S, S.cur));
       return ok();
     }
     if (a.t === "giveup") { // the one with the fewest points left among the others wins the round
       log(S, `${P.name} gibt auf.`);
       events.push({ t: "giveup", pi });
-      const rest = S.players.map((p, i) => i).filter((i) => i !== pi).sort((x, y) => rackPoints(S.players[x].rack) - rackPoints(S.players[y].rack));
+      const rest = S.players.map((p, i) => i).filter((i) => i !== pi && !S.players[i].fin).sort(byPoints(S));
+      if ((S.places || []).length) { endPlaces(S, rest.concat(pi), events, "giveup", true); return ok(); }
       endRound(S, rest[0], events, "giveup");
       return ok();
     }
@@ -224,12 +265,12 @@
         log(S, `${P.name} zieht ein Plättchen.`);
       }
       events.push({ t: "draw", pi, empty });
-      if (S.passes >= S.players.length) { // the pool is empty and nobody can play any more
-        const order = S.players.map((p, i) => i).sort((x, y) => rackPoints(S.players[x].rack) - rackPoints(S.players[y].rack));
+      if (S.passes >= alive(S).length) { // the pool is empty and nobody can play any more
+        const order = alive(S).sort((x, y) => rackPoints(S.players[x].rack) - rackPoints(S.players[y].rack));
         endRound(S, order[0], events, "blocked");
         return ok();
       }
-      beginTurn(S, (pi + 1) % S.players.length);
+      beginTurn(S, nextPlayer(S, pi));
       return ok();
     }
     if (a.t === "commit") {
@@ -244,8 +285,11 @@
       S.passes = 0;
       log(S, `${P.name} legt ${c.added.length} Plättchen${first && S.meld ? ` (Einstieg mit ${c.value} Punkten)` : ""}.`);
       events.push({ t: "play", pi, added: c.added, first });
-      if (!P.rack.length) { endRound(S, pi, events, "out"); return ok(); }
-      beginTurn(S, (pi + 1) % S.players.length);
+      if (!P.rack.length) {
+        if ((S.places || []).length) { placeOut(S, pi, events); return ok(); }
+        endRound(S, pi, events, "out"); return ok();
+      }
+      beginTurn(S, nextPlayer(S, pi));
       return ok();
     }
     return fail("Unbekannte Aktion.");
@@ -385,10 +429,10 @@
     return {
       me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, goal: S.goal, meld: S.meld, level: S.level || 2,
       pool: S.pool.length, table: S.table.map((s) => s.slice()), rack: me >= 0 ? S.players[me].rack.slice() : [],
-      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, moves: p.moves || 0, count: p.rack.length, melded: p.melded })),
-      log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length
+      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, moves: p.moves || 0, count: p.rack.length, melded: p.melded, fin: p.fin || 0 })),
+      playOn: canPlayOn(S) ? alive(S).length : 0, places: (S.places || []).slice(), log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length
     };
   }
 
-  return { MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, MELDS, HAND, normGoal, normMeld, normLevel, newGame, startRound, act, botMove, botPlan, view, analyze, isJoker, colorOf, numOf, pointsOf, rackPoints };
+  return { MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, MELDS, HAND, normGoal, normMeld, normLevel, newGame, startRound, act, botMove, botPlan, view, canPlayOn, playOn, analyze, isJoker, colorOf, numOf, pointsOf, rackPoints };
 });

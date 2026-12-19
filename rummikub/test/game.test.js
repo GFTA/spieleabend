@@ -398,3 +398,57 @@ test("hostile messages are rejected and leave the state untouched", () => {
     Object.assign(S, JSON.parse(before)); // keep one fixed start state even if a harmless action was accepted
   }
 });
+
+test("play on: after the win the others play out the places until one is left", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }], 1, 0, 2);
+  S.cur = 0; S.phase = "play"; S.table = [];
+  S.players.forEach((p) => { p.melded = true; });
+  S.players[0].rack = [T(0, 1), T(0, 2), T(0, 3)];
+  S.players[1].rack = [T(1, 9), T(2, 4)]; S.players[2].rack = [T(1, 5)]; S.players[3].rack = [T(3, 13), T(3, 12)];
+  assert.ok(!Game.canPlayOn(S) && !Game.playOn(S).ok);
+  const r = Game.act(S, 0, { t: "commit", table: [[T(0, 1), T(0, 2), T(0, 3)]] });
+  assert.ok(r.ok && S.phase === "roundEnd" && S.last.over);
+  const score0 = S.players[0].score;
+  assert.ok(Game.canPlayOn(S));
+  assert.strictEqual(Game.view(S, 1).playOn, 3);
+  assert.ok(Game.playOn(S).ok);
+  assert.strictEqual(S.phase, "play"); assert.strictEqual(S.cur, 1);
+  assert.ok(!Game.canPlayOn(S) && !Game.playOn(S).ok);
+  S.pool = [T(2, 11)];
+  assert.ok(Game.act(S, 1, { t: "draw" }).ok);
+  assert.strictEqual(S.cur, 2, "the winner is skipped later on");
+  // player 2 lays the last tile: place 2
+  S.players[2].rack = [T(1, 5), T(1, 6), T(1, 7)];
+  assert.ok(Game.act(S, 2, { t: "commit", table: S.table.concat([[T(1, 5), T(1, 6), T(1, 7)]]) }).ok);
+  assert.strictEqual(S.players[2].fin, 2);
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.cur, 3);
+  const d3 = Game.act(S, 3, { t: "draw" });
+  assert.ok(d3.ok, d3.error);
+  assert.strictEqual(S.cur, 1, "0 and 2 are through");
+  // the rest is blocked: the fewest points on the rack get the third place
+  S.pool = []; S.passes = 0;
+  S.players[1].rack = [T(0, 13)]; S.players[3].rack = [T(0, 2)];
+  assert.ok(Game.act(S, 1, { t: "draw" }).ok);
+  assert.ok(Game.act(S, 3, { t: "draw" }).ok);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.places, [0, 2, 3, 1]);
+  assert.ok(S.last.over && S.last.played && !Game.canPlayOn(S));
+  assert.strictEqual(S.players[0].score, score0, "the score stays as it was at the first end");
+  assert.strictEqual(S.players[0].wins, 1);
+});
+
+test("play on: two players, a hostile client and giving up", () => {
+  const S = two(0);
+  S.players[0].rack = [T(0, 1), T(0, 2), T(0, 3)];
+  Game.act(S, 0, { t: "commit", table: [[T(0, 1), T(0, 2), T(0, 3)]] });
+  assert.ok(!Game.canPlayOn(S) && Game.view(S, 0).playOn === 0);
+  const Q = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 0, 2);
+  assert.ok(!Game.act(Q, 0, { t: "playon" }).ok);
+  Q.cur = 0; Q.players[0].rack = [T(0, 1), T(0, 2), T(0, 3)]; Q.players[0].melded = true;
+  Game.act(Q, 0, { t: "commit", table: [[T(0, 1), T(0, 2), T(0, 3)]] });
+  assert.ok(Game.playOn(Q).ok);
+  Q.players[1].rack = [T(3, 5), T(3, 6)]; Q.players[2].rack = [T(2, 1)];
+  assert.ok(Game.act(Q, 2, { t: "giveup" }).ok);
+  assert.deepStrictEqual(Q.last.places, [0, 1, 2], "the one who gave up is last");
+});
