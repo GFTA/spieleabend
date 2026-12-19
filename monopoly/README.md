@@ -14,3 +14,7 @@ Monopoly für 2–6 Spieler (Mensch oder Computer), lokal oder online im Raum. D
 - „Alle zahlen“-Karten: Wer nicht zahlen kann, gibt ab, was er hat.
 - Computer bieten nur Tausche an, die ihnen die letzte Straße einer Farbgruppe bringen. Gebäude in einer Gruppe blockieren Tausche.
 - Nur Computer mit „Ohne Limit“ können ewig weiterspielen, deshalb gilt standardmäßig das Zuglimit.
+
+## Weiterspielen
+
+Endet das Spiel durch das Zeitlimit, kann abgestimmt werden, ohne Limit weiterzuspielen, bis nur noch einer nicht pleite ist. Das Urteil des Zeitlimits (und der Sieg dafür) wird dann zurückgenommen; der Letzte gewinnt wirklich.
