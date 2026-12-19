@@ -155,7 +155,7 @@
     S.players.forEach((p, i) => {
       Object.assign(p, { seat: seats[i], pieces: [S.rules.rush ? 0 : -1, -1, -1, -1], done: false, out: false, place: 0, hits: 0, lost: 0, sixes: 0, rolls: 0 });
     });
-    S.places = [];
+    S.places = []; S.playedOn = false;
     S.phase = "play";
     S.last = null;
     S.lastMove = null;
@@ -190,8 +190,20 @@
     endRound(S, S.places.slice(0, 1), events);
   }
 
+  // Play on ("Wer zuerst fertig ist" only): after the first one is home the others play out the places. The winner keeps the win.
+  const racing = (S) => S.players.map((_, i) => i).filter((i) => !S.players[i].done && !S.players[i].out);
+  const canPlayOn = (S) => S.phase === "roundEnd" && S.goal === 1 && !S.rules.teams && !S.playedOn && S.places.length === 1 && racing(S).length >= 2;
+  function playOn(S) {
+    if (!canPlayOn(S)) return { ok: false, error: "Weiterspielen geht gerade nicht.", events: [] };
+    const events = [{ t: "playon" }];
+    S.playedOn = true; S.phase = "play"; S.last = null; S.cur = S.places[0];
+    log(S, "Es wird weitergespielt: Wer wird Zweiter?");
+    advance(S, events);
+    return { ok: true, events };
+  }
+
   function endRound(S, winners, events) {
-    for (const i of winners) S.players[i].wins++;
+    if (!S.playedOn) for (const i of winners) S.players[i].wins++;
     S.phase = "roundEnd";
     S.cur = -1;
     S.need = null;
@@ -199,7 +211,7 @@
     // everybody still on the board gets the remaining places, most pieces in the goal first
     const rest = S.players.map((_, i) => i).filter((i) => !S.places.includes(i))
       .sort((a, b) => progress(S, b) - progress(S, a));
-    S.last = { winners, over: true, places: S.places.concat(rest), turns: S.turn };
+    S.last = { winners, over: true, places: S.places.concat(rest), turns: S.turn, ...(S.playedOn ? { played: true } : {}) };
     const names = winners.map((i) => S.players[i].name).join(" und ");
     log(S, winners.length ? `${names} ${winners.length > 1 ? "gewinnen" : "gewinnt"}!` : "Das Spiel ist vorbei.");
     events.push({ t: "end", winners });
@@ -217,7 +229,7 @@
       return false;
     }
     const alive = S.players.map((_, i) => i).filter((i) => !S.players[i].done && !S.players[i].out);
-    if (S.goal === 1 && S.places.length) { endRound(S, [S.places[0]], events); return true; }
+    if (S.goal === 1 && !S.playedOn && S.places.length) { endRound(S, [S.places[0]], events); return true; }
     if (alive.length <= 1) { endRound(S, S.places.length ? [S.places[0]] : alive, events); return true; }
     return false;
   }
@@ -417,12 +429,12 @@
         name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, seat: p.seat, pieces: p.pieces.slice(),
         done: p.done, out: p.out, place: p.place, hits: p.hits, lost: p.lost, sixes: p.sixes, rolls: p.rolls
       })),
-      places: S.places.slice(), lastMove: S.lastMove, lastRoll: S.lastRoll, log: S.log.slice(), last: S.last
+      places: S.places.slice(), playOn: canPlayOn(S) ? racing(S).length : 0, lastMove: S.lastMove, lastRoll: S.lastRoll, log: S.log.slice(), last: S.last
     };
   }
 
   return {
     MAX_PLAYERS, COLORS, SEATS, armsFor, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, RULES, DEFAULT_RULES,
-    lapFor, perArm, normRules, normGoal, normLevel, newGame, startRound, act, legalMoves, suggest, tick, nextDeadline, resetClock, botMove, view
+    lapFor, perArm, normRules, normGoal, normLevel, newGame, startRound, canPlayOn, playOn, act, legalMoves, suggest, tick, nextDeadline, resetClock, botMove, view
   };
 });
