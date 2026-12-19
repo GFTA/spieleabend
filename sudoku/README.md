@@ -34,3 +34,7 @@ Läuft dann auf Port 8089 (`SUDOKU_PORT` in `.env` ändert das) und im Tunnel al
 ## Tests
 
     npm test
+
+## Weiterspielen
+
+Hat der Erste das Rätsel gelöst und sind noch mindestens zwei andere im Rennen (ab drei Spielern), kann abgestimmt werden, weiterzurätseln. Die Lösung bleibt bis zum Schluss verborgen, die Plätze ergeben sich aus der Reihenfolge der Zeiten, wer aufgibt, wird Letzter.
