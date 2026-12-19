@@ -296,3 +296,50 @@ test("hostile messages are rejected and leave the state untouched", () => {
     for (const p of S.players) for (const id of Object.keys(p.cards)) assert.strictEqual(typeof p.cards[id], "number");
   }
 });
+
+// player pi builds every landmark in its turn (the table is forced back to "build")
+function buildAll(S, pi) {
+  S.players[pi].coins = 100;
+  for (const id of Game.LANDMARK_ORDER) {
+    if (S.phase !== "play" || S.players[pi].fin) break;
+    S.cur = pi; S.step = "build"; S.extra = true;
+    Game.act(S, pi, { t: "landmark", id });
+  }
+}
+
+test("play on: after the win the others build on for the places until one is left", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }, { name: "D" }], 1, 2);
+  assert.ok(!Game.canPlayOn(S) && !Game.playOn(S).ok);
+  buildAll(S, 1);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.winners, [1]);
+  assert.ok(Game.canPlayOn(S));
+  assert.strictEqual(Game.view(S, 0).playOn, 3);
+  assert.ok(Game.playOn(S).ok);
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.cur, 2, "the winner is skipped");
+  assert.ok(!Game.canPlayOn(S) && !Game.playOn(S).ok);
+  buildAll(S, 2);
+  assert.strictEqual(S.players[2].fin, 2);
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.cur, 3);
+  S.players[0].lm.station = true; // A has built more than D
+  buildAll(S, 3);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.places, [1, 2, 3, 0]);
+  assert.ok(S.last.played && S.last.over && !Game.canPlayOn(S));
+  assert.strictEqual(S.players[1].wins, 1);
+  assert.strictEqual(S.players[2].wins, 0);
+});
+
+test("play on: giving up puts you last, two players cannot play on, no action for it", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 2);
+  assert.ok(!Game.act(S, 0, { t: "playon" }).ok);
+  buildAll(S, 0);
+  Game.playOn(S);
+  assert.ok(Game.act(S, 1, { t: "giveup" }).ok);
+  assert.deepStrictEqual(S.last.places, [0, 2, 1]);
+  const T = two();
+  buildAll(T, T.cur);
+  assert.ok(T.phase === "roundEnd" && !Game.canPlayOn(T));
+});

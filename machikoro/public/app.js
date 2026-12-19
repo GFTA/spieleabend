@@ -91,6 +91,8 @@
       }
       if (ev.t === "pass") sel = null;
       if (ev.t === "giveup") toast(ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
+      if (ev.t === "playon") { toast("Es geht weiter: Wer wird Zweiter?"); sfx("turn"); }
+      if (ev.t === "fin") { toast(ev.pi === v.me ? `Du bist fertig: Platz ${ev.place}!` : `${v.players[ev.pi].name} ist fertig: Platz ${ev.place}`); pulse = { pi: ev.pi }; sfx("win"); }
       if (ev.t === "end") setTimeout(() => sfx("win"), 500);
     }
     if (Object.keys(flashes).length) coinFlash = { map: flashes };
@@ -169,14 +171,15 @@
   const coinImg = A.coin();
   const KIND = { blue: "Blau · jeder Zug", green: "Grün · dein Zug", red: "Rot · Zug der anderen", purple: "Lila · dein Zug", landmark: "Wahrzeichen" };
 
+  const MEDAL = (n) => (n === 1 ? "🥇" : n === 2 ? "🥈" : n === 3 ? "🥉" : `${n}.`);
   function plateHTML(i) {
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const flashKind = coinFlash && (coinFlash.all ? "in" : (coinFlash.map && coinFlash.map[i]));
     const flashCls = flashKind === "out" ? "coinloss" : flashKind ? "coinflash" : "";
     const pulsed = pulse && (pulse.pi === i || (pulse.trade && pulse.with === i));
-    const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulsed ? "pulse" : "", flashCls].join(" ");
-    const tag = p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
+    const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulsed ? "pulse" : "", flashCls, p.fin ? "fin" : ""].join(" ");
+    const tag = p.fin ? `${MEDAL(p.fin)} Platz ${p.fin}` : p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
     const pips = G.LANDMARK_ORDER.map((id) => `<i${p.lm[id] ? ' class="on"' : ""}></i>`).join("");
     return `<div class="${cls}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${tag || "&nbsp;"}</span></span>` +
@@ -361,6 +364,10 @@
           hint = V.affordable && (V.affordable.cards.length || V.affordable.landmarks.length) ? "Tippe eine Karte, um sie zu kaufen — oder passe." : "Dir fehlen Münzen — du kannst passen.";
           acts.innerHTML = `<button class="btn" data-a='{"t":"pass"}' type="button">Passen</button>`;
         }
+      } else if (V.me >= 0 && V.players[V.me].fin) {
+        const f = V.players[V.me].fin;
+        who = `Du bist ${MEDAL(f)} Platz ${f}`; av = V.players[V.me].avatar;
+        hint = `Du schaust zu, ${P.name} ist dran.`;
       } else {
         who = `${P.name} ist dran`;
         hint = P.bot ? "Der Computer überlegt …" : V.me < 0 ? "Du schaust zu." : "Warte auf den nächsten Zug.";
@@ -457,21 +464,29 @@
   document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#reactBar, #reactBtn")) $("#reactBar").hidden = true; });
 
   function scoreList(el, winners) {
-    el.innerHTML = V.players.map((p, i) => {
+    const order = V.last && V.last.places ? V.last.places : V.players.map((_, i) => i);
+    el.innerHTML = order.map((i) => {
+      const p = V.players[i];
       const you = i === V.me ? " (du)" : "";
       return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.landmarks}/4 · ${p.coins}💰</small></span>` +
-        `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
+        `<b>${V.last && V.last.played ? MEDAL(p.fin) : `${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}`}</b></li>`;
     }).join("");
   }
 
+  function playOnLocal() { // against the computer there is no vote: the one person decides
+    if (mode !== "local" || !L) return;
+    const res = G.playOn(L);
+    if (!res.ok) { toast(res.error); return; }
+    handleEvents(res.events, G.view(L, 0)); store.set(K.local, L); render(); scheduleBot();
+  }
   function renderRoundEnd() {
     const last = V.last, w = last.winners[0];
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
     $("#reTitle").textContent = `${w === V.me ? "Du gewinnst" : `${V.players[w].name} gewinnt`} ${last.over ? "das Spiel" : "die Runde"}!`;
-    $("#reText").textContent = `Alle Wahrzeichen nach ${last.moves} Würfen.` +
+    $("#reText").textContent = (last.played ? "Die Plätze sind ausgespielt. " : "") + `Alle Wahrzeichen nach ${last.moves} Würfen.` +
       (last.over ? "" : ` Gespielt wird bis ${V.goal} Siege, als Nächstes beginnt ${V.players[V.nextStarter].name}.`);
     scoreList($("#reScores"), last.winners);
-    UI.roundEndFooter({ over: last.over, next: "Nächste Runde" });
+    UI.roundEndFooter({ over: last.over, next: "Nächste Runde", playOn: playOnLocal });
   }
 
   const profile = Spieleabend.profile;
