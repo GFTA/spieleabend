@@ -17,6 +17,7 @@ Computer-Gegner, Avatare und Tisch-Designs kommen aus `../shared/`, siehe
 
 - Keine Zugzeit, kein Rückgängig nach „Fertig“.
 - Beim Aufgeben gewinnt von den anderen der Spieler mit dem kleinsten Rest.
+- **Weiterspielen:** Nach dem Sieg (Ständer leer) kann abgestimmt werden, die Plätze auszuspielen. Der Sieger bleibt Erster, seine Punkte bleiben, die anderen spielen weiter, bis nur einer übrig ist (Stillstand oder Aufgeben: wenigste Restpunkte vorn).
 
 ## Entwicklung
 
