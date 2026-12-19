@@ -1,0 +1,20 @@
+services:
+  skyjo:
+    build:
+      context: ..
+      dockerfile: skyjo/Dockerfile
+      args:
+        GAME: skyjo
+    image: skyjo:latest
+    container_name: skyjo
+    restart: unless-stopped
+    environment:
+      PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
+    ports:
+      - "${SKYJO_PORT:-8111}:8080"
+    volumes:
+      - skyjo-data:/data
+
+volumes:
+  skyjo-data:

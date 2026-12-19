@@ -1,0 +1,21 @@
+# systemd unit for running Skyjo without Docker.
+# Copy ~/spieleabend/skyjo to /opt/skyjo, run `npm ci --omit=dev` there, then:
+#   sudo cp ~/spieleabend/skyjo/deploy/skyjo.service /etc/systemd/system/
+#   sudo systemctl enable --now skyjo
+[Unit]
+Description=Skyjo game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/skyjo
+ExecStart=/usr/bin/node server.js
+Environment=PORT=8111
+Environment=DATA_DIR=/var/lib/skyjo
+StateDirectory=skyjo
+DynamicUser=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target
