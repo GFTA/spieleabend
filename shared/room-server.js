@@ -310,7 +310,7 @@ module.exports = function roomServer(g) {
     const clock = turnTimers.get(room.code);
     const members = room.members.map((m, i) => ({
       name: m.name, online: !!m.bot || on.has(i), bot: !!m.bot, avatar: m.bot && !m.standIn ? BOT_AVATAR : avatarOf(m.avatar), color: m.bot ? "" : colorOf(m.color),
-      lobby: !!room.state && !inGame(room, i), ready: !!m.ready, ...(m.rematch ? { rematch: true } : {}),
+      lobby: !!room.state && !inGame(room, i), ready: !!m.ready, ...(m.rematch ? { rematch: true } : {}), ...(m.playon ? { playon: true } : {}),
       // seated by the party but the page is still loading: the host waits a moment for them instead of starting without them
       ...(!m.bot && !m.connected && !on.has(i) && room.partyAt && Date.now() - room.partyAt < LOADING_MS ? { loading: true } : {})
     }));
@@ -564,6 +564,18 @@ module.exports = function roomServer(g) {
         if (!maybeRematch(room)) { broadcast(room); saveRooms(); }
         return;
       }
+      case "playon": { // after the winner is known: vote to keep playing until only one is left (the places 2, 3, … get played out)
+        if (!room || !room.state || ws.pid == null || ws.pid < 0 || !inGame(room, ws.pid) || room.members[ws.pid].bot || !canPlayOn(room.state)) return;
+        if (msg.on) room.members[ws.pid].playon = true; else delete room.members[ws.pid].playon;
+        room.touched = Date.now();
+        if (!maybePlayOn(room)) { broadcast(room); saveRooms(); }
+        return;
+      }
+      case "playonGo": { // the host does not wait for the others: carry on now (everybody who did not vote is just watching)
+        if (!room || !isHost || !room.state || !canPlayOn(room.state)) return;
+        if (!maybePlayOn(room, true)) return err("Es muss mindestens einer weiterspielen wollen.");
+        return;
+      }
       case "rematchGo": { // the host does not wait for the others: start now with everybody who voted
         if (!room || !isHost || !room.state || !gameOver(room.state)) return;
         if (!maybeRematch(room, true)) return err("Es braucht mindestens 2 Spieler für eine Revanche.");
@@ -572,7 +584,7 @@ module.exports = function roomServer(g) {
       case "lobby": { // after a game: back to the waiting room (the only way on; the host starts the next game from there)
         if (!room || !room.state || !inGame(room, ws.pid)) return;
         if (!gameOver(room.state)) return;
-        room.members[ws.pid].lobby = true; room.members[ws.pid].ready = false; delete room.members[ws.pid].rematch;
+        room.members[ws.pid].lobby = true; room.members[ws.pid].ready = false; delete room.members[ws.pid].rematch; delete room.members[ws.pid].playon;
         room.touched = Date.now();
         if (!settleOver(room) && !maybeRematch(room)) { broadcast(room); saveRooms(); }
         return;
@@ -675,6 +687,7 @@ module.exports = function roomServer(g) {
         if (a.t === "next" && gameOver(room.state)) return err("Das Spiel ist zu Ende: Zurück in den Warteraum, dort startet der Host das nächste.");
         if (a.t === "skip" && !isHost) return err("Nur der Host kann Spieler überspringen.");
         if (a.t === "timeout") return; // only the server's clock may do that
+        if (a.t === "playon") return; // only the vote below may do that
         const res = apply(room, ws.pid, a);
         if (!res.ok) err(res.error);
         return;
@@ -743,7 +756,7 @@ module.exports = function roomServer(g) {
     room.members = order.map((i) => room.members[i]);
     for (const ws of sockets.get(room.code) || []) if (ws.pid != null && ws.pid >= 0) ws.pid = to.get(ws.pid);
     room.host = to.get(room.host);
-    room.members.forEach((m, i) => { m.lobby = i >= play.length; m.ready = false; delete m.rematch; });
+    room.members.forEach((m, i) => { m.lobby = i >= play.length; m.ready = false; delete m.rematch; delete m.playon; });
   }
   // who plays next: the computers, and whoever is here and ready (the host too when starting by hand)
   function readyPlayers(room, withHost) {
@@ -770,7 +783,7 @@ module.exports = function roomServer(g) {
   function toLobby(room) {
     room.state = null;
     clearLeaveVote(room);
-    room.members.forEach((m) => { if (!m.lobby) m.ready = false; m.lobby = false; delete m.rematch; });
+    room.members.forEach((m) => { if (!m.lobby) m.ready = false; m.lobby = false; delete m.rematch; delete m.playon; });
     schedule(room);
   }
   // After a game everybody goes back to the waiting room and the host starts the next game from there: there is no rematch vote.
@@ -782,6 +795,30 @@ module.exports = function roomServer(g) {
     const still = room.members.map((_, i) => i).filter((i) => inGame(room, i) && !room.members[i].bot && on.has(i));
     if (still.length) return false;
     toLobby(room); broadcast(room); saveRooms();
+    return true;
+  }
+
+  // Play on after the game: when the first one is through (a game with Game.canPlayOn), every person who still looks at the result can vote
+  // "Weiterspielen"; with all votes in, the game goes on until only one is left and the places behind the winner are played out.
+  // The host may carry on early with those who voted ("go"). Computers always play on.
+  const canPlayOn = (S) => !!S && gameOver(S) && !!Game.canPlayOn && !!Game.playOn && !!Game.canPlayOn(S);
+  function maybePlayOn(room, force) {
+    const S = room.state;
+    if (!canPlayOn(S)) return false;
+    const on = online(room.code);
+    const people = room.members.map((_, i) => i).filter((i) => inGame(room, i) && !room.members[i].bot && on.has(i));
+    if (!people.length || !(force || people.every((i) => room.members[i].playon))) return false;
+    if (!people.some((i) => room.members[i].playon)) return false;
+    const res = Game.playOn(S);
+    if (!res || !res.ok) return false;
+    // somebody who already went back to the waiting room is still in the game: the computer plays for them
+    for (const i of room.members.map((_, i) => i)) {
+      const m = room.members[i];
+      if (m.lobby && !m.bot && S.players[i] && !S.players[i].fin && i < S.players.length) installStandIn(room, i);
+      delete m.playon;
+    }
+    bump(room);
+    broadcast(room, res.events || []); saveRooms();
     return true;
   }
 
