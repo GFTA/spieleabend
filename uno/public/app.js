@@ -116,6 +116,8 @@
     if (ev.t === "rotate") toast("Alle Hände wandern eins weiter!");
     if (ev.t === "jump") { toast(`${who(ev.pi)} wirft rein!`); sfx("uno"); }
     if (ev.t === "timeout") toast(ev.pi === me ? "Zeit abgelaufen: du hast eine Karte gezogen." : `${players[ev.pi].name}: Zeit abgelaufen.`);
+    if (ev.t === "playon") { toast("Es geht weiter: Wer wird Zweiter?"); sfx("turn"); }
+    if (ev.t === "fin") { toast(ev.pi === me ? `Du bist fertig: Platz ${ev.place}!` : `${players[ev.pi].name} ist fertig: Platz ${ev.place}`); sfx("win"); }
     if (ev.t === "surrender") toast(ev.pi === me ? "Du hast diese Runde aufgegeben." : `${players[ev.pi].name} gibt diese Runde auf.`);
   }
   function localEvents(events, turnBefore) {
@@ -156,6 +158,13 @@
       const fresh = p.hand.filter((c) => !before[i].has(c.id)).map((c) => c.id);
       if (fresh.length) incoming[i] = (incoming[i] || []).concat(fresh);
     });
+  }
+  const MEDAL = (n) => (n === 1 ? "🥇" : n === 2 ? "🥈" : n === 3 ? "🥉" : `${n}.`);
+  function playOnLocal() { // against the computer there is no vote: the one person decides
+    if (mode !== "local" || !L) return;
+    const res = G.playOn(L);
+    if (!res.ok) { toast(res.error); return; }
+    localEvents(res.events); store.set(K.local, L); render(); scheduleLocalBot(); scheduleLocalUno();
   }
   const isBot = (i) => !!(L && L.players[i] && L.players[i].bot);
   const localViewer = () => L.players.findIndex((p) => !p.bot);
@@ -361,7 +370,7 @@
       const step = cnt > 1 ? Math.max(2.5, Math.min(maxStep, (room - cardLen) / (cnt - 1))) : 0;
       const away = members && !members[i].online;
       const cls = ["seat", vertical ? "v" : "h", i === V.cur && V.phase !== "roundEnd" ? "active" : "", away || p.out ? "away" : ""].join(" ");
-      const badge = p.out ? '<span class="ouno out">RAUS</span>'
+      const badge = p.fin ? `<span class="ouno fin">${MEDAL(p.fin)}</span>` : p.out ? '<span class="ouno out">RAUS</span>'
         : (V.unoWaits || []).some((w) => w.pi === i) ? '<span class="ouno wait">UNO?</span>'
         : p.count === 1 ? '<span class="ouno">UNO</span>' : "";
       html[slot] += `<div class="${cls}" data-seat="${i}" title="${esc(p.name)}: ${cnt} Karten${away ? " (offline)" : ""}" ` +
@@ -413,6 +422,7 @@
     let who, hint;
     if (V.phase === "roundEnd") { who = "Runde vorbei"; hint = ""; }
     else if (mode === "online" && V.me < 0) { who = `${V.players[V.cur].name} ist dran`; hint = "Du schaust zu."; }
+    else if (V.players[V.me] && V.players[V.me].fin) { who = `Du bist ${MEDAL(V.players[V.me].fin)} Platz ${V.players[V.me].fin}`; hint = `Du schaust zu, ${V.players[V.cur].name} ist dran.`; }
     else if (V.players[V.me] && V.players[V.me].out) { who = "Du hast aufgegeben"; hint = "Nächste Runde bist du wieder dabei."; }
     else if (mine) {
       who = mode === "local" ? `${V.players[V.me].name}, du bist dran` : "Du bist dran";
@@ -699,9 +709,10 @@
   window.addEventListener("resize", () => { if (V && !$("#game").hidden) { layoutHand(); renderSeats(); } });
 
   function scoreList(el, winner) {
-    const ranked = V.players.map((p, i) => ({ ...p, i })).sort((a, b) => b.score - a.score);
+    const played = V.last && V.last.played && winner >= 0;
+    const ranked = V.players.map((p, i) => ({ ...p, i })).sort((a, b) => (played ? a.fin - b.fin : b.score - a.score));
     el.innerHTML = ranked.map((p) =>
-      `<li class="${p.i === winner ? "win" : ""}"><span>${avi(p.avatar || (p.bot ? "🤖" : ""))}${esc(p.name)}${p.i === V.me && mode === "online" ? " (du)" : ""}</span><b>${p.score} Pkt.</b></li>`).join("");
+      `<li class="${p.i === winner ? "win" : ""}"><span>${avi(p.avatar || (p.bot ? "🤖" : ""))}${esc(p.name)}${p.i === V.me && mode === "online" ? " (du)" : ""}</span><b>${played ? MEDAL(p.fin) : `${p.score} Pkt.`}</b></li>`).join("");
   }
 
   function histHTML() {
@@ -719,10 +730,10 @@
     const winnerName = mode === "online" && last.winner === V.me ? "Du gewinnst" : `${w.name} gewinnt`;
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
     $("#reTitle").textContent = `${winnerName} ${last.over ? "das Spiel" : "die Runde"}!`;
-    $("#reText").textContent = `${last.pts} Punkte aus den Karten der anderen.` + (V.goal > 0 && !last.over ? ` Gespielt wird bis ${V.goal}.` : "");
+    $("#reText").textContent = (last.played ? "Die Plätze sind ausgespielt. " : "") + `${last.pts} Punkte aus den Karten der anderen.` + (V.goal > 0 && !last.over ? ` Gespielt wird bis ${V.goal}.` : "");
     scoreList($("#reScores"), last.winner);
     $("#reAwards").innerHTML = (last.awards || []).map((w) => `<li><span class="ic">${w.icon}</span><span><b>${w.title}: ${esc(V.players[w.pi].name)}${w.pi === V.me && mode === "online" ? " (du)" : ""}</b><small>${w.text}</small></span></li>`).join("");
-    UI.roundEndFooter({ over: last.over, next: "Nächste Runde" });
+    UI.roundEndFooter({ over: last.over, next: "Nächste Runde", playOn: playOnLocal });
   }
 
   function renderHome() {

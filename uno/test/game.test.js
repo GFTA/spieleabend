@@ -486,3 +486,65 @@ test("computer players play a legal round to the end at every level", () => {
     assert.ok(Date.now() - t0 < 3000, `${level}: a whole round is quick`);
   }
 });
+
+test("play on: after the win the others play out the places until one is left", () => {
+  const S = G.newGame(["P0", "P1", "P2", "P3"], 0);
+  S.cur = 0; S.dir = 1; S.phase = "play"; S.pending = 0; S.unoWaits = [];
+  S.discard = [card("r", "5", 900)]; S.color = "r";
+  S.players[0].hand = [card("r", "1", 901)];
+  S.players[1].hand = [card("b", "3", 910), card("b", "4", 911)];
+  S.players[2].hand = [card("r", "9", 920)];
+  S.players[3].hand = [card("g", "7", 930), card("g", "8", 931), card("g", "2", 932)];
+  assert.ok(!G.canPlayOn(S) && !G.playOn(S).ok);
+  assert.ok(G.act(S, 0, { t: "play", id: 901 }).ok);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.ok(S.last.over && G.canPlayOn(S));
+  assert.strictEqual(G.view(S, 1).playOn, 3);
+  const pts = S.players[0].score;
+  assert.ok(G.playOn(S).ok);
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.cur, 1);
+  assert.ok(!G.canPlayOn(S) && !G.playOn(S).ok);
+  assert.strictEqual(G.view(S, 1).players[0].fin, 1);
+  // 1 plays a blue 4 (a bit later: red 9 by 2 ends 2)
+  S.discard = [card("b", "5", 940)]; S.color = "b";
+  assert.ok(G.act(S, 1, { t: "play", id: 911 }).ok);
+  assert.strictEqual(S.cur, 2, "the winner is skipped");
+  S.discard.push(card("r", "6", 941)); S.color = "r";
+  assert.ok(G.act(S, 2, { t: "play", id: 920 }).ok);
+  assert.strictEqual(S.players[2].fin, 2);
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.cur, 3, "next one, 0 and 2 are through");
+  // 3 gives up: 1 has fewer points than 3 anyway, 1 and 3 remain: place 3 goes to the one still playing
+  assert.ok(G.act(S, 3, { t: "surrender" }).ok);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.places, [0, 2, 1, 3]);
+  assert.ok(S.last.played && S.last.over && !G.canPlayOn(S));
+  assert.strictEqual(S.players[0].score, pts, "points stay as at the first end");
+});
+
+test("play on: a client may not do it by an action, two players cannot play on", () => {
+  const S = G.newGame(["P0", "P1", "P2"], 0);
+  assert.ok(!G.act(S, 0, { t: "playon" }).ok);
+  const Q = G.newGame(["P0", "P1"], 0);
+  Q.cur = 0; Q.discard = [card("r", "5", 900)]; Q.color = "r"; Q.pending = 0;
+  Q.players[0].hand = [card("r", "1", 901)];
+  G.act(Q, 0, { t: "play", id: 901 });
+  assert.ok(Q.phase === "roundEnd" && !G.canPlayOn(Q) && G.view(Q, 0).playOn === 0);
+});
+
+test("play on: a +2 as the last card is still drawn by the next one", () => {
+  const S = G.newGame(["P0", "P1", "P2", "P3"], 0);
+  S.cur = 0; S.dir = 1; S.pending = 0; S.unoWaits = [];
+  S.discard = [card("r", "5", 900)]; S.color = "r";
+  S.players[0].hand = [card("r", "1", 901)];
+  G.act(S, 0, { t: "play", id: 901 });
+  G.playOn(S);
+  S.cur = 1; S.discard = [card("r", "5", 950)]; S.color = "r"; S.pending = 0;
+  S.players[1].hand = [card("r", "d2", 951)];
+  const n2 = S.players[2].hand.length;
+  assert.ok(G.act(S, 1, { t: "play", id: 951 }).ok);
+  assert.strictEqual(S.players[1].fin, 2);
+  assert.strictEqual(S.players[2].hand.length, n2 + 2);
+  assert.strictEqual(S.pending, 0);
+});
