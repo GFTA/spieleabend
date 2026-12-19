@@ -139,7 +139,13 @@
       ctx.sfx("award"); return 1300;
     },
     turn(e, v) { info(""); return 200; },
-    end(e, v) { ctx.sfx("win"); return 700; }
+    end(e, v) { ctx.sfx("win"); return 700; },
+    playon(e, v) { banner("Es geht weiter<small>Wer wird Zweiter?</small>", "gold", 1500); ctx.sfx("turn"); return 1200; },
+    fin(e, v) {
+      const medal = e.place === 1 ? "🥇" : e.place === 2 ? "🥈" : e.place === 3 ? "🥉" : `${e.place}.`;
+      banner(`${medal} ${esc(who(v, e.pi))} ${e.pi === v.me ? "bist" : "ist"} fertig<small>Platz ${e.place}</small>`, "gold", 1600);
+      ctx.sfx("win"); return 1300;
+    }
   };
 
   function pump() {
