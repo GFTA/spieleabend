@@ -134,3 +134,44 @@ test("rooms, settings, spectators, moves, a rematch and a computer opponent over
   assert.ok(rooms.get(joined.code));
   a.ws.close(); b.ws.close(); c.ws.close();
 });
+
+test("play on: the vote of everybody at the table carries the game on until one is left", async () => {
+  await new Promise((r) => server.listening ? r() : server.on("listening", r));
+  const port = server.address().port;
+  const a = client(port), b = client(port), c = client(port);
+  await a.open; await b.open; await c.open;
+  a.send({ t: "create", name: "Anna", goal: 1, stock: 10 });
+  const joined = await a.next((m) => m.t === "joined");
+  for (const [x, n] of [[b, "Ben"], [c, "Cleo"]]) { x.send({ t: "join", code: joined.code, name: n }); await x.next((m) => m.t === "joined"); x.send({ t: "ready", on: true }); }
+  await a.next((m) => m.t === "room" && m.members.length === 3 && m.members[2].ready);
+  a.send({ t: "start" });
+  await a.next((m) => m.t === "room" && m.view);
+  const room = rooms.get(joined.code), S = room.state;
+  // Anna is one card from winning
+  S.cur = 0; S.build = [[], [], [], []]; S.players[0].hand = [4]; S.players[0].stock = [1];
+  a.send({ t: "act", a: { t: "play", from: "stock", c: 1, to: 0 } });
+  const end = await a.next((m) => m.t === "room" && m.view && m.view.phase === "roundEnd");
+  assert.strictEqual(end.view.playOn, 2);
+  // a client may not play on by an action
+  b.flush(); b.send({ t: "act", a: { t: "playon" } });
+  assert.strictEqual(room.state.phase, "roundEnd");
+  a.send({ t: "playon", on: true });
+  const m1 = await a.next((m) => m.t === "room" && m.members[0].playon);
+  assert.strictEqual(m1.view.phase, "roundEnd", "one vote is not enough");
+  b.send({ t: "playon", on: true });
+  await a.next((m) => m.t === "room" && m.members[1].playon);
+  assert.strictEqual(room.state.phase, "roundEnd");
+  c.send({ t: "playon", on: true });
+  const go = await a.next((m) => m.t === "room" && m.view && m.view.phase === "play");
+  assert.strictEqual(go.view.cur, 1);
+  assert.strictEqual(go.view.players[0].fin, 1);
+  assert.ok(!go.members.some((x) => x.playon), "the votes are cleared");
+  // a vote after that does nothing
+  a.send({ t: "playon", on: true });
+  // Ben wins the second place, then Cleo is the last one
+  S.cur = 1; S.build = [[], [], [], []]; S.players[1].hand = [4]; S.players[1].stock = [1];
+  b.send({ t: "act", a: { t: "play", from: "stock", c: 1, to: 0 } });
+  const fin = await a.next((m) => m.t === "room" && m.view && m.view.phase === "roundEnd");
+  assert.deepStrictEqual(fin.view.last.places, [0, 1, 2]);
+  a.ws.terminate(); b.ws.terminate(); c.ws.terminate();
+});

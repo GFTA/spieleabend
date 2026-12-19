@@ -64,6 +64,7 @@
     S.round++;
     S.phase = "play";
     S.last = null;
+    S.places = [];
     S.log = [];
     S.deck = makeDeck();
     S.build = [[], [], [], []];
@@ -73,7 +74,7 @@
     S.stall = 0;
     const size = stockSize(S.players.length, S.stockOpt);
     for (const p of S.players) {
-      p.moves = 0; p.hand = []; p.disc = [[], [], [], []];
+      p.moves = 0; p.hand = []; p.disc = [[], [], [], []]; delete p.fin;
       p.stock = S.deck.splice(S.deck.length - size, size);
     }
     const first = S.starter % S.players.length;
@@ -104,9 +105,47 @@
     S.tm = 0;
     drawUp(S, pi, events);
   }
-  const nextPlayer = (S, pi) => (pi + 1) % S.players.length;
+  // somebody who is through (play on after the winner) is skipped
+  const nextPlayer = (S, pi) => {
+    const n = S.players.length;
+    for (let k = 1; k <= n; k++) { const q = (pi + k) % n; if (!S.players[q].fin) return q; }
+    return pi;
+  };
+  const alive = (S) => S.players.map((p, i) => i).filter((i) => !S.players[i].fin);
+
+  // Play on: after the game is won the others can play out the places. The winner stays first, the rest play until only one is left.
+  const canPlayOn = (S) => S.phase === "roundEnd" && !!S.last && !!S.last.over && !S.last.played && (S.places || []).length === 1 && S.last.how === "stock" && alive(S).length >= 2;
+  function playOn(S) {
+    if (!canPlayOn(S)) return { ok: false, error: "Weiterspielen geht gerade nicht.", events: [] };
+    const events = [{ t: "playon" }];
+    S.phase = "play"; S.last = null;
+    log(S, "Es wird weitergespielt: Wer wird Zweiter?");
+    beginTurn(S, nextPlayer(S, S.places[0]), events);
+    S.mv++;
+    return { ok: true, events };
+  }
+  // somebody played the last stock card while the places are played out
+  function placeOut(S, pi, events) {
+    S.places.push(pi); S.players[pi].fin = S.places.length;
+    log(S, `${S.players[pi].name} wird ${S.places.length}.`);
+    events.push({ t: "fin", pi, place: S.places.length });
+    const rest = alive(S);
+    if (rest.length <= 1) { endPlaces(S, rest, events, "stock"); return; }
+    beginTurn(S, nextPlayer(S, pi), events);
+  }
+  // the places are settled: the ones who are left count by their stock (fewest cards first)
+  function endPlaces(S, rest, events, how, ordered) {
+    if (!ordered) rest.sort((x, y) => S.players[x].stock.length - S.players[y].stock.length);
+    for (const i of rest) { S.places.push(i); S.players[i].fin = S.places.length; }
+    S.phase = "roundEnd"; S.cur = -1;
+    S.last = { winners: [S.places[0]], over: true, how, places: S.places.slice(), played: true, moves: S.players.reduce((n, p) => n + p.moves, 0), left: S.players.map((p) => p.stock.length) };
+    log(S, `${S.players[S.places[0]].name} bleibt Erster, die Plätze sind verteilt.`);
+    events.push({ t: "end", winners: [S.places[0]] });
+  }
 
   function endRound(S, winner, events, how) {
+    if ((S.places || []).length) { endPlaces(S, alive(S), events, how); return; } // giving up or a standstill while the places are played out
+    S.places = [winner]; S.players[winner].fin = 1;
     S.players[winner].wins++;
     const over = S.players[winner].wins >= S.goal;
     S.phase = "roundEnd";
@@ -157,6 +196,7 @@
     if (a.t === "giveup") { // the one with the smallest stock among the others wins the round
       log(S, `${P.name} gibt auf.`);
       events.push({ t: "giveup", pi });
+      if ((S.places || []).length) { endPlaces(S, alive(S).filter((i) => i !== pi).sort((x, y) => S.players[x].stock.length - S.players[y].stock.length).concat(pi), events, "giveup", true); return ok(); }
       endRound(S, fewestStock(S, pi), events, "giveup");
       return ok();
     }
@@ -167,7 +207,7 @@
       log(S, `${P.name} kann nichts mehr tun.`);
       events.push({ t: "pass", pi });
       S.stall++;
-      if (S.stall >= S.players.length * 2) { endRound(S, fewestStock(S, -1), events, "stall"); return ok(); }
+      if (S.stall >= alive(S).length * 2) { endRound(S, (S.places || []).length ? -1 : fewestStock(S, -1), events, "stall"); return ok(); }
       beginTurn(S, nextPlayer(S, pi), events);
       return ok();
     }
@@ -206,7 +246,10 @@
         events.push({ t: "clear", to: a.to });
         log(S, `Haufen ${a.to + 1} ist voll.`);
       }
-      if (from === "stock" && !P.stock.length) { endRound(S, pi, events); return ok(); }
+      if (from === "stock" && !P.stock.length) {
+        if ((S.places || []).length) { placeOut(S, pi, events); return ok(); }
+        endRound(S, pi, events); return ok();
+      }
       if (!P.hand.length) drawUp(S, pi, events); // an empty hand is refilled at once
       return ok();
     }
@@ -424,12 +467,12 @@
       deckN: S.deck.length, doneN: S.done.length,
       hand: me >= 0 ? S.players[me].hand.slice() : null,
       players: S.players.map((p, i) => ({
-        name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, moves: p.moves || 0,
+        name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, moves: p.moves || 0, fin: p.fin || 0,
         handN: p.hand.length, stockN: p.stock.length, stockTop: p.stock.length ? top(p.stock) : -1, disc: p.disc.map((d) => d.slice())
       })),
-      log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length
+      playOn: canPlayOn(S) ? alive(S).length : 0, places: (S.places || []).slice(), log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length
     };
   }
 
-  return { MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, STOCKS, HAND, PILES, TOP, WILD, normGoal, normStock, normLevel, stockSize, fits, newGame, startRound, act, botMove, botPlan, view };
+  return { MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, STOCKS, HAND, PILES, TOP, WILD, normGoal, normStock, normLevel, stockSize, fits, newGame, startRound, act, botMove, botPlan, view, canPlayOn, playOn };
 });

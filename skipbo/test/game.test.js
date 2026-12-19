@@ -327,3 +327,67 @@ test("a computer move is fast, even on a full six-player table", () => {
   }
   assert.ok(worst < 100, `slowest bot move took ${worst} ms`);
 });
+
+test("play on: after the win the others play out the places until one is left", () => {
+  const S = mk(4);
+  S.cur = 0; S.players[0].hand = [3]; S.players[0].stock = [1]; S.build = [[], [], [], []];
+  assert.ok(!Game.canPlayOn(S), "not while the round runs");
+  assert.ok(!Game.playOn(S).ok);
+  assert.ok(Game.act(S, 0, { t: "play", from: "stock", c: 1, to: 0 }).ok);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.ok(S.last.over);
+  assert.ok(Game.canPlayOn(S));
+  assert.strictEqual(Game.view(S, 1).playOn, 3, "three are still in");
+  assert.strictEqual(S.players[0].wins, 1);
+  assert.ok(Game.playOn(S).ok);
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.cur, 1, "the next one after the winner is on");
+  assert.ok(!Game.canPlayOn(S));
+  assert.ok(!Game.playOn(S).ok);
+  // the winner is skipped from now on
+  S.players[1].hand = [5]; S.players[1].stock = [12];
+  assert.ok(Game.act(S, 1, { t: "discard", c: 5, to: 0 }).ok);
+  assert.strictEqual(S.cur, 2);
+  S.players[2].hand = [7]; S.players[2].stock = [1]; S.build = [[], [], [], []];
+  assert.ok(Game.act(S, 2, { t: "play", from: "stock", c: 1, to: 0 }).ok);
+  assert.strictEqual(S.players[2].fin, 2);
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.cur, 3);
+  S.players[3].hand = [4]; S.players[3].stock = [9];
+  assert.ok(Game.act(S, 3, { t: "discard", c: 4, to: 0 }).ok);
+  assert.strictEqual(S.cur, 1, "0 and 2 are through");
+  // player 1 plays the stock out: 3 is left, the round is settled
+  S.players[1].hand = [2]; S.players[1].stock = [1]; S.build = [[], [], [], []];
+  assert.ok(Game.act(S, 1, { t: "play", from: "stock", c: 1, to: 0 }).ok);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.places, [0, 2, 1, 3]);
+  assert.deepStrictEqual(S.last.winners, [0]);
+  assert.ok(S.last.over && S.last.played);
+  assert.ok(!Game.canPlayOn(S), "only once");
+  assert.strictEqual(S.players[0].wins, 1, "no second win for the winner");
+});
+
+test("play on: two players have nobody to play out", () => {
+  const S = mk(2);
+  S.cur = 0; S.players[0].hand = [3]; S.players[0].stock = [1]; S.build = [[], [], [], []];
+  assert.ok(Game.act(S, 0, { t: "play", from: "stock", c: 1, to: 0 }).ok);
+  assert.ok(!Game.canPlayOn(S));
+  assert.strictEqual(Game.view(S, 0).playOn, 0);
+});
+
+test("play on: giving up and standstill settle the places by the stock", () => {
+  const S = mk(4);
+  S.cur = 0; S.players[0].hand = [3]; S.players[0].stock = [1]; S.build = [[], [], [], []];
+  Game.act(S, 0, { t: "play", from: "stock", c: 1, to: 0 });
+  Game.playOn(S);
+  S.players[1].stock = [1, 2, 3]; S.players[2].stock = [1]; S.players[3].stock = [1, 2];
+  assert.ok(Game.act(S, 1, { t: "giveup" }).ok);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.places, [0, 2, 3, 1], "the one who gave up is last");
+});
+
+test("play on: the places are not for a hostile client", () => {
+  const S = mk(3);
+  assert.ok(!Game.act(S, 0, { t: "playon" }).ok);
+  assert.ok(!Game.act(S, 0, { t: "playOn" }).ok);
+});
