@@ -563,7 +563,7 @@
     }
     // buttons of the round-end sheet: the next round (while the game goes on), back to the waiting room after the game (online: the
     // host starts the next game from there, there is no rematch vote), back to the start (against the computer: "Revanche" = start again)
-    function roundEndFooter({ over, next, playOn }) {
+    function roundEndFooter({ over, next, playOn, playOnLabel }) {
       const r = R(), v = V(), mode = app.mode(), online = mode === "online" && !!r;
       const btn = $("#reBtn"), votesEl = $("#reVotes"), back = $("#reBack");
       dressResult(over);
@@ -610,10 +610,11 @@
       const can = !!left && over && (mode === "local" || (online && v.me >= 0));
       po._playOn = playOn; po.hidden = !can; pg.hidden = true; pv.hidden = true; pv.innerHTML = "";
       if (can) {
-        if (mode === "local") po.textContent = `Weiterspielen: noch ${left} um die Plätze`;
+        const what = playOnLabel || "Weiterspielen bis zum letzten Platz";
+        if (mode === "local") po.textContent = `${what} (${left} noch dabei)`;
         else {
           const here = r.members.map((m, i) => ({ m, i })).filter(({ m, i }) => !m.bot && m.online && !m.lobby && i < v.players.length), voted = here.filter(({ m }) => m.playon), mine = !!(r.members[r.you] && r.members[r.you].playon);
-          po.textContent = mine ? `Weiterspielen: ${voted.length} von ${here.length} dafür, tippe zum Zurücknehmen` : `Weiterspielen bis zum letzten Platz (${left} noch dabei)`;
+          po.textContent = mine ? `${what}: ${voted.length} von ${here.length} dafür, tippe zum Zurücknehmen` : `${what} (${left} noch dabei)`;
           po.classList.toggle("voted", mine);
           pv.hidden = false;
           pv.innerHTML = here.map(({ m }) => `<span class="chip${m.playon ? " yes" : ""}"><i>${esc(m.avatar || "")}</i>${esc(m.name)}<b>${m.playon ? "✓" : "…"}</b></span>`).join("");
