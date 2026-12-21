@@ -209,6 +209,7 @@
 
   function renderDice() {
     const host = $("#dice");
+    Spieleabend.skin.set(host, "die", V.cur === V.me ? { me: true } : UI.look(V.cur) ? { eq: UI.look(V.cur).eq } : null); // the roller's own dice (visiting card)
     const station = !!V.players[V.me] && V.players[V.me].lm.station;
     const rolled = V.dice.length > 0;
     const n = rolled ? V.dice.length : (canPlay() && station && wantDice === 2 ? 2 : 1);
