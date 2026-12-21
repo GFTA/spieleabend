@@ -460,7 +460,7 @@
     el.innerHTML = V.players.map((p, i) => {
       const you = i === V.me ? " (du)" : "";
       const left = V.last && V.last.left && V.last.left[i] && V.last.left[i].length ? ` · übrig: ${V.last.left[i].map((l) => (l === "?" ? "Joker" : l)).join(" ")}` : "";
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.score} Punkte${left}</small></span>` +
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.score} Punkte${left}</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
   }
