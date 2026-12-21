@@ -654,7 +654,7 @@
       } else delta = `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b>`;
       const rest = last && last.racks[i].length ? `<div class="minirack">${sorted(last.racks[i]).map((id) => tileHTML(id, "mini", false)).join("")}</div>` : "";
       const sub = last ? `${last.racks[i].length ? `${last.racks[i].length} Steine übrig` : "Ständer leer"} · ${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"} · ${p.score} Punkte` : `${p.score} Punkte`;
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${sub}</small></span>${delta}${rest}</li>`;
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${sub}</small></span>${delta}${rest}</li>`;
     }).join("");
   }
 
