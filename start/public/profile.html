@@ -27,6 +27,12 @@
 :root[data-table="blossom"]{color-scheme:light;--bg:#fbe3ec;--bg2:#fff6f9;--surface:#f7d4e1;--line:#eebfd0;--text:#3a1a2b;--muted:#8b5a70}
 :root[data-table="vulkan"]{--bg:#241512;--bg2:#301c17;--surface:#3d241d;--line:#583229;--text:#fbeee8;--muted:#cfa89a}
 :root[data-table="mint"]{color-scheme:light;--bg:#dff3ea;--bg2:#f4fcf8;--surface:#c9e9db;--line:#b0d8c6;--text:#12352a;--muted:#4d7a68}
+:root[data-table="sunset"]{--bg:#2a1236;--bg2:#37183f;--surface:#4a2150;--line:#6b2f63;--text:#fff0e8;--muted:#e0a9c4;}
+:root[data-table="aurora"]{--bg:#07161f;--bg2:#0c2230;--surface:#123446;--line:#1c5560;--text:#e9fff8;--muted:#8ccdbd;}
+:root[data-table="desert"]{color-scheme:light;--bg:#f3e3bf;--bg2:#fcf1d6;--surface:#ecd6a4;--line:#d9bd83;--text:#3a2a10;--muted:#7d6636;}
+:root[data-table="space"]{--bg:#04040f;--bg2:#0a0a1c;--surface:#14122e;--line:#26224f;--text:#e8e8ff;--muted:#9a9acb;}
+:root[data-table="arcade"]{--bg:#0a0620;--bg2:#120a33;--surface:#1d1050;--line:#3a1f86;--text:#f2e9ff;--muted:#b79be8;}
+:root[data-table="cherry"]{--bg:#1e1324;--bg2:#2a1a33;--surface:#38213f;--line:#55305c;--text:#ffeef6;--muted:#d6a3bf;}
 :root[data-contrast="high"]{--text:#fff;--muted:#e6dff2;--line:#9a8bc0}
 :root[data-contrast="high"][data-table="felt"]{--muted:#d5eadf;--line:#7fb59d}
 :root[data-contrast="high"][data-table="ocean"]{--muted:#d6e2f5;--line:#7f9ccb}
@@ -382,7 +388,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const { AVATARS, COLORS } = window.SAAvatars, P = window.SAProfile;
 
-  const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"]];
+  const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"], ["sunset", "Sonnenuntergang", "#3a1740", 7], ["aurora", "Nordlicht", "#0c2230", 17], ["desert", "Wüste", "#f3e3bf", 27], ["space", "Weltraum", "#0a0a1c", 37], ["arcade", "Arcade", "#120a33", 47], ["cherry", "Kirschnacht", "#2a1a33", 57]];
   // the design chosen in a game or on the start page (profile), else this browser's choice, else the system's light/dark setting
   function look() {
     const pf = P.prefs(), root = document.documentElement;
@@ -656,7 +662,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   // settings that follow the player into every game (profile prefs)
   function renderPrefs() {
     const { pf, t } = look();
-    $("#tables").innerHTML = TABLES.map(([k, n, c]) => `<button type="button" data-t="${k}" aria-pressed="${k === t}" aria-label="${n}" title="${n}"><span class="swatch" style="background:${c}"></span></button>`).join("");
+    $("#tables").innerHTML = TABLES.filter(([k, , , lv]) => !lv || k === t || ((P.level && P.level()) && P.level().level >= lv)).map(([k, n, c]) => `<button type="button" data-t="${k}" aria-pressed="${k === t}" aria-label="${n}" title="${n}"><span class="swatch" style="background:${c}"></span></button>`).join("");
     $("#pSound").checked = pf.sound !== false;
     $("#pVol").value = pf.vol == null ? 100 : pf.vol; $("#pVol").disabled = pf.sound === false;
     $("#pCalm").checked = pf.motion === false;
