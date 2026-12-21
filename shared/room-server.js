@@ -310,7 +310,7 @@ module.exports = function roomServer(g) {
     schedule(room);
     const clock = turnTimers.get(room.code);
     const members = room.members.map((m, i) => ({
-      name: m.name, online: !!m.bot || on.has(i), bot: !!m.bot, avatar: m.bot && !m.standIn ? BOT_AVATAR : avatarOf(m.avatar), color: m.bot ? "" : colorOf(m.color), look: m.bot ? null : m.look || null,
+      name: m.name, online: !!m.bot || on.has(i), bot: !!m.bot, avatar: m.bot && !m.standIn ? BOT_AVATAR : avatarOf(m.avatar), color: m.bot ? "" : colorOf(m.color), ...(!m.bot && m.look ? { look: m.look } : {}),
       lobby: !!room.state && !inGame(room, i), ready: !!m.ready, ...(m.rematch ? { rematch: true } : {}), ...(m.playon ? { playon: true } : {}),
       // seated by the party but the page is still loading: the host waits a moment for them instead of starting without them
       ...(!m.bot && !m.connected && !on.has(i) && room.partyAt && Date.now() - room.partyAt < LOADING_MS ? { loading: true } : {})
