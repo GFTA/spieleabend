@@ -619,7 +619,7 @@
       const p = V.players[i], you = i === V.me && mode === "online" ? " (du)" : "";
       const place = "";
       const info = [G.COLORS[p.seat], p.out ? "aufgegeben" : `${inGoal(p)}/4 im Ziel`, statLine(p)].filter(Boolean).join(" · ");
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${place}${avi(p.avatar)}${esc(p.name)}${you}<small>${info}</small></span>` +
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${place}${avi(p.avatar)}${esc(p.name)}${you}<small>${info}</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
   }
