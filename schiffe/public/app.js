@@ -959,7 +959,7 @@
     el.innerHTML = ranked.map((p) => {
       const q = p.shots ? Math.round((p.hits / p.shots) * 100) : 0;
       const you = p.i === V.me && mode === "online" ? " (du)" : "";
-      return `<li class="${winners.includes(p.i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.shots ? `${q} % Treffer · ${p.sinks} versenkt` : ""}</small></span>` +
+      return `<li data-seat="${p.i}" class="${winners.includes(p.i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.shots ? `${q} % Treffer · ${p.sinks} versenkt` : ""}</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
   }
