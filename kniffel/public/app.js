@@ -350,7 +350,7 @@
     const winners = V.last ? V.last.winners : [];
     return idx.map((i) => {
       const p = V.players[i], t = p.tot;
-      return `<li class="${final && winners.includes(i) ? "win" : ""}"><span class="av">${p.avatar || ""}</span><span class="nm">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
+      return `<li data-seat="${i}" class="${final && winners.includes(i) ? "win" : ""}"><span class="av">${p.avatar || ""}</span><span class="nm">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
         `<span class="w">${t.total} P.</span>` +
         `<span class="res">Oben ${t.up}${t.bonus ? ` + ${t.bonus} Bonus` : ""} · Unten ${t.low}${t.extra ? ` · Kniffel-Bonus ${t.extra}` : ""} · ${t.filled}/${V.rounds} Felder</span></li>`;
     }).join("");
