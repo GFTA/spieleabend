@@ -84,14 +84,16 @@
 @keyframes skspin{to{transform:rotate(360deg)}}
 @keyframes skpulse{50%{filter:brightness(1.5) drop-shadow(0 0 6px #00ffe6)}}
 @keyframes skflow{to{background-position:200% 0}}
-@keyframes skshine{0%,35%{transform:translateX(-120%)}75%,100%{transform:translateX(120%)}}
+@keyframes skshine{0%,30%{background-position:-70% 0}80%,100%{background-position:170% 0}}
 
 /* ---------- name plates: .sk-plate with .pl-<id> ---------- */
-.sk-plate{position:relative;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border-radius:12px;overflow:hidden;min-width:0;isolation:isolate;background:var(--pl,#3d3057);color:var(--pn,#fff)}
+.sk-plate{position:relative;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 8px;border-radius:12px;min-width:0;isolation:isolate;background:var(--pl,#3d3057);color:var(--pn,#fff)}
+/* a texture on a wide, low strip repeats as a square tile instead of stretching */
+.sk-plate[class*="tx-"]{background-size:100px 100px;background-position:left center}
 .sk-plate .sk-pname{flex:1;min-width:0;font-size:1.05em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sk-plate .sk-lv{flex:none;font:800 11px/1 var(--ui,sans-serif);background:rgba(0,0,0,.55);color:#fff;padding:5px 7px;border-radius:999px}
 .sk-plate.sm{padding:3px 10px 3px 4px;border-radius:9px;gap:7px;font-size:14px}
-.sk-plate.shine::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,.4) 50%,transparent 65%);transform:translateX(-120%);animation:skshine 3.4s ease-in-out infinite;mix-blend-mode:overlay}
+.sk-plate.shine::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.45) 50%,transparent 60%) no-repeat;background-size:60% 100%;animation:skshine 3.4s ease-in-out infinite;mix-blend-mode:overlay}
 .pl-plain{--pl:linear-gradient(135deg,#5a4a85,#3d3057)}
 .pl-sun{--pl:linear-gradient(100deg,#ff8a3d,#e0398e 55%,#7b5bd6)}
 .pl-wood{--pl:var(--tx);--pn:#fff}

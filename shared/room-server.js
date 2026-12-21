@@ -55,6 +55,7 @@ module.exports = function roomServer(g) {
   const avatarOf = (a) => (Game.AVATARS.includes(a) ? a : Game.AVATARS[crypto.randomInt(Game.AVATARS.length)]);
   const COLORS = require("./avatars.js").COLORS;
   const colorOf = (c) => (COLORS.includes(c) ? c : "");
+  const lookOf = (x) => require("./progress.js").cleanCard(x); // the visiting card (level, skins) of a player, or null
 
   const TYPES = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
@@ -309,7 +310,7 @@ module.exports = function roomServer(g) {
     schedule(room);
     const clock = turnTimers.get(room.code);
     const members = room.members.map((m, i) => ({
-      name: m.name, online: !!m.bot || on.has(i), bot: !!m.bot, avatar: m.bot && !m.standIn ? BOT_AVATAR : avatarOf(m.avatar), color: m.bot ? "" : colorOf(m.color),
+      name: m.name, online: !!m.bot || on.has(i), bot: !!m.bot, avatar: m.bot && !m.standIn ? BOT_AVATAR : avatarOf(m.avatar), color: m.bot ? "" : colorOf(m.color), look: m.bot ? null : m.look || null,
       lobby: !!room.state && !inGame(room, i), ready: !!m.ready, ...(m.rematch ? { rematch: true } : {}), ...(m.playon ? { playon: true } : {}),
       // seated by the party but the page is still loading: the host waits a moment for them instead of starting without them
       ...(!m.bot && !m.connected && !on.has(i) && room.partyAt && Date.now() - room.partyAt < LOADING_MS ? { loading: true } : {})
@@ -395,7 +396,7 @@ module.exports = function roomServer(g) {
       const name = cleanName(m && m.name);
       if (!name || seen.has(name.toLowerCase())) continue;
       seen.add(name.toLowerCase());
-      list.push({ id: String((m && m.id) || "").slice(0, 24), name, avatar: avatarOf(m.avatar), color: colorOf(m.color) });
+      list.push({ id: String((m && m.id) || "").slice(0, 24), name, avatar: avatarOf(m.avatar), color: colorOf(m.color), look: lookOf(m.look) });
     }
     if (!list.length) return { error: "Die Party ist leer." };
     if (rooms.size >= MAX_ROOMS) return { error: "Der Server ist voll." };
@@ -403,7 +404,7 @@ module.exports = function roomServer(g) {
     const rest = list.filter((m) => !seated.includes(m));
     const watch = MAX_WATCHERS ? rest.slice(0, MAX_WATCHERS) : [];
     const r = Object.assign({ code: newCode(), host: 0, party: String(body.party || "").replace(/[^A-Z]/g, "").slice(0, 8) || null }, g.newRoom({}), {
-      members: seated.map((m) => ({ name: m.name, secret: crypto.randomUUID(), avatar: m.avatar, color: m.color, ready: false, pid: m.id })), state: null, touched: Date.now(), partyAt: Date.now()
+      members: seated.map((m) => ({ name: m.name, secret: crypto.randomUUID(), avatar: m.avatar, color: m.color, look: m.look || null, ready: false, pid: m.id })), state: null, touched: Date.now(), partyAt: Date.now()
     });
     rooms.set(r.code, r); saveRooms();
     // the party matches people by id (names may be cleaned differently on the two sides), the names stay for older callers
@@ -429,7 +430,7 @@ module.exports = function roomServer(g) {
       return { exists: true, role: "play", secret: mine.secret, name: mine.name, started, waiting: !!mine.lobby };
     }
     if (room.members.length < MAX_PLAYERS && !body.watchOnly) {
-      room.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(body.avatar), color: colorOf(body.color), ready: false, lobby: started });
+      room.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(body.avatar), color: colorOf(body.color), look: lookOf(body.look), ready: false, lobby: started });
       room.touched = Date.now();
       broadcast(room); saveRooms();
       const m = room.members[room.members.length - 1];
@@ -469,10 +470,10 @@ module.exports = function roomServer(g) {
     }
     if (banned(r, name)) return send(ws, { t: "left", reason: "kicked" });
     if (r.members.length < MAX_PLAYERS) {
-      r.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(d.avatar), color: colorOf(d.color), pid: id, lobby: !!r.state });
+      r.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(d.avatar), color: colorOf(d.color), look: lookOf(d.look), pid: id, lobby: !!r.state });
       attach(ws, r, r.members.length - 1); broadcast(r); saveRooms(); return;
     }
-    if (MAX_WATCHERS && watchers(r.code).length < MAX_WATCHERS) { ws.watchAvatar = avatarOf(d.avatar); ws.watchColor = colorOf(d.color); return watch(ws, r, name); }
+    if (MAX_WATCHERS && watchers(r.code).length < MAX_WATCHERS) { ws.watchAvatar = avatarOf(d.avatar); ws.watchColor = colorOf(d.color); ws.watchLook = lookOf(d.look); return watch(ws, r, name); }
     send(ws, { t: "left", reason: "full" });
   }
   const HUB_URL = (process.env.HUB_URL || "").replace(/\/$/, ""); // e.g. https://games.cool-kidz.net: the one public address
@@ -497,7 +498,7 @@ module.exports = function roomServer(g) {
         if (!name) return err("Bitte gib deinen Namen ein.");
         if (rooms.size >= MAX_ROOMS) return err("Der Server ist voll. Versuch es später nochmal.");
         const r = Object.assign({ code: newCode(), host: 0 }, g.newRoom(msg), {
-          members: [{ name, secret: crypto.randomUUID(), avatar: avatarOf(msg.avatar), color: colorOf(msg.color) }], state: null, touched: Date.now()
+          members: [{ name, secret: crypto.randomUUID(), avatar: avatarOf(msg.avatar), color: colorOf(msg.color), look: lookOf(msg.look) }], state: null, touched: Date.now()
         });
         rooms.set(r.code, r);
         attach(ws, r, 0);
@@ -523,10 +524,10 @@ module.exports = function roomServer(g) {
           if (!MAX_WATCHERS) return err(`Der Raum ist voll (${MAX_PLAYERS} Spieler).`);
           // full room (or asked to only watch): watch instead
           if (watchers(r.code).length >= MAX_WATCHERS) return err("Der Raum ist voll, auch zum Zuschauen.");
-          ws.watchAvatar = avatarOf(msg.avatar); ws.watchColor = colorOf(msg.color);
+          ws.watchAvatar = avatarOf(msg.avatar); ws.watchColor = colorOf(msg.color); ws.watchLook = lookOf(msg.look);
           return watch(ws, r, name);
         }
-        r.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(msg.avatar), color: colorOf(msg.color), lobby: !!r.state });
+        r.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(msg.avatar), color: colorOf(msg.color), look: lookOf(msg.look), lobby: !!r.state });
         attach(ws, r, r.members.length - 1);
         broadcast(r); saveRooms();
         return;
@@ -545,7 +546,7 @@ module.exports = function roomServer(g) {
         const name = ws.watchName;
         if (banned(room, name)) return err("Der Host hat dich aus diesem Raum entfernt.");
         if (room.members.some((m) => m.name.toLowerCase() === name.toLowerCase())) return err(`Der Name „${name}“ ist schon vergeben.`);
-        room.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(ws.watchAvatar), color: colorOf(ws.watchColor), lobby: !!room.state });
+        room.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(ws.watchAvatar), color: colorOf(ws.watchColor), look: ws.watchLook || null, lobby: !!room.state });
         attach(ws, room, room.members.length - 1);
         broadcast(room); saveRooms();
         return;
@@ -658,6 +659,7 @@ module.exports = function roomServer(g) {
         const m = room.members[ws.pid];
         if (Game.AVATARS.includes(msg.avatar)) m.avatar = msg.avatar;
         if (msg.color !== undefined) m.color = colorOf(msg.color);
+        if (msg.look !== undefined) m.look = lookOf(msg.look);
         broadcast(room); saveRooms();
         return;
       }
@@ -700,7 +702,7 @@ module.exports = function roomServer(g) {
         if (now - (ws.lastChat || 0) < 1000) return err("Nicht so schnell, eine Nachricht pro Sekunde.");
         ws.lastChat = now;
         const me = ws.pid >= 0 ? room.members[ws.pid] : null;
-        const line = { id: (room.chatSeq = (room.chatSeq || 0) + 1), at: now, pi: ws.pid, name: me ? me.name : ws.watchName, avatar: me ? avatarOf(me.avatar) : avatarOf(ws.watchAvatar), color: me ? colorOf(me.color) : colorOf(ws.watchColor), text };
+        const line = { id: (room.chatSeq = (room.chatSeq || 0) + 1), at: now, pi: ws.pid, name: me ? me.name : ws.watchName, avatar: me ? avatarOf(me.avatar) : avatarOf(ws.watchAvatar), color: me ? colorOf(me.color) : colorOf(ws.watchColor), look: me ? me.look || null : ws.watchLook || null, text };
         room.chat = (room.chat || []).concat(line).slice(-CHAT_KEEP);
         room.touched = now;
         for (const s of sockets.get(room.code) || []) if (s.pid != null) send(s, { t: "chat", line });

@@ -196,8 +196,10 @@
       };
     }
     // send now, or for create/join: connect first and send as soon as the socket is open
+    const SKIN = window.Spieleabend.skin; // markup of a player: avatar with hat and frame, name in their font, plate, level
     function send(m) {
       if ((m.t === "create" || m.t === "join") && m.color === undefined) m.color = window.Spieleabend.profile.get().col;
+      if ((m.t === "create" || m.t === "join") && m.look === undefined && window.Spieleabend.profile.card) m.look = window.Spieleabend.profile.card(); // level and skins, for the others at the table
       if (ws && ws.readyState === 1) { ws.send(JSON.stringify(m)); return true; }
       if (m.t === "create" || m.t === "join") {
         queue.push(m); wantOnline = true; retry = 0; connect();
@@ -371,7 +373,7 @@
     const mine = (line) => { const r = R(), s = store.get(app.onlineKey); return !!r && line.pi === r.you && (r.you >= 0 || (s && s.watch === line.name)); };
     const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
     function renderChat() {
-      const html = chat.length ? chat.map((l) => `<li class="${mine(l) ? "me" : ""}"><span class="av avc" style="--avc:${esc(l.color || "transparent")}" aria-hidden="true">${esc(l.avatar || "")}</span><div><b>${esc(l.name || "?")}</b> <time>${hhmm(l.at)}</time><p>${esc(l.text)}</p></div></li>`).join("")
+      const html = chat.length ? chat.map((l) => `<li class="${mine(l) ? "me" : ""}">${SKIN.avatar(l, { size: 30 })}<div><b>${SKIN.name(l) || "?"}</b> <time>${hhmm(l.at)}</time><p>${esc(l.text)}</p></div></li>`).join("")
         : '<li class="empty">Noch keine Nachrichten.</li>';
       for (const id of ["#chatLobbyLog", "#chatLog"]) { const el = $(id); el.innerHTML = html; el.scrollTop = el.scrollHeight; }
       renderBadge();
@@ -486,9 +488,9 @@
       $("#sitBtn").hidden = !watcher || r.members.length >= max;
       const before = new Set([...document.querySelectorAll("#members > li .nm")].map((e) => e.textContent));
       $("#members").innerHTML = r.members.map((m, i) =>
-        `<li class="${i === r.you ? "me" : ""}">${m.bot ? `<span class="botico">${ICONS.bot}</span>` : `<span class="on${m.online ? "" : " off"}"></span>`}` +
-        `<span class="av avc${i === r.host ? " crown" : ""}" style="--avc:${esc(m.color || "transparent")}" aria-hidden="true">${m.avatar || ""}</span>` +
-        `<span class="nm">${esc(m.name)}</span>${app.memberExtra ? app.memberExtra(m, i) : ""}` +
+        `<li class="${i === r.you ? "me" : ""} ${SKIN.plate(m)}">${m.bot ? `<span class="botico">${ICONS.bot}</span>` : `<span class="on${m.online ? "" : " off"}"></span>`}` +
+        `${SKIN.avatar(m, { crown: i === r.host })}` +
+        `<span class="nm">${SKIN.name(m)}</span>${SKIN.level(m)}${app.memberExtra ? app.memberExtra(m, i) : ""}` +
         `${i === r.host ? '<span class="tag">Host</span>' : ""}${i === r.you ? '<span class="tag">du</span>' : ""}${m.bot ? '<span class="tag">Computer</span>' : ""}` +
         `${m.bot && host ? `<button class="rm" type="button" data-unbot="${i}" aria-label="${esc(m.name)} entfernen">×</button>` : host && !m.bot && i !== r.you ? `<button class="rm" type="button" data-kick="${i}" data-name="${esc(m.name)}" aria-label="${esc(m.name)} aus dem Raum werfen">×</button>` : ""}</li>`).join("");
       if (before.size) [...document.querySelectorAll("#members > li")].forEach((li) => { const nm = li.querySelector(".nm"); if (nm && !before.has(nm.textContent)) li.classList.add("join"); });
@@ -669,7 +671,7 @@
         if (i === lv.seat || m.bot || m.lobby || i >= (V() && V().players ? V().players.length : r.members.length)) return "";
         if (!m.online && votes[i] == null) return "";
         const c = votes[i];
-        return `<span class="lvchip ${c || "pending"}"><i class="av avc" style="--avc:${esc(m.color || "transparent")}" aria-hidden="true">${esc(m.avatar || "")}</i><b>${esc(m.name)}${i === r.you ? " (du)" : ""}</b><em>${c === "bot" ? "Computer" : c === "wait" ? "Warten" : "überlegt …"}</em></span>`;
+        return `<span class="lvchip ${c || "pending"}"><i class="av avc" style="--avc:${esc(m.color || "transparent")}" aria-hidden="true">${esc(m.avatar || "")}</i><b>${SKIN.name(m)}${i === r.you ? " (du)" : ""}</b><em>${c === "bot" ? "Computer" : c === "wait" ? "Warten" : "überlegt …"}</em></span>`;
       }).filter(Boolean);
       $("#leaveVoteTally").innerHTML = chips.join("");
       const mine = votes[r.you];
@@ -999,6 +1001,6 @@
             return code;
     }
 
-    return { send, resume, update, renderLobby, renderReady, roundEndFooter, armed, openMenu, detectServer, roomCode, ICONS };
+    return { look: (seat) => { const r = R(); return r && r.members[seat] && r.members[seat].look || null; }, members: () => { const r = R(); return r ? r.members : []; }, send, resume, update, renderLobby, renderReady, roundEndFooter, armed, openMenu, detectServer, roomCode, ICONS };
   };
 })();

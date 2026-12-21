@@ -238,6 +238,8 @@
     buy(key) { if (!PR) return { ok: false }; const r = PR.buy(ensureLook(), key); if (r.ok) saveLook(r.st); return r; },
     // wear something: equip({ hat: "crown", plate: "ice" }); what the player does not own is ignored
     equip(patch) { if (!PR) return { ok: false }; const r = PR.equip(ensureLook(), patch); saveLook(r.st); return r; },
+    // the visiting card others see (level and equipment), or null; see progress.js cleanCard
+    card() { return PR ? PR.card(ensureLook()) : null; },
     // what the level-up window shows: the levels reached since the last ackLevel(), summed up (see progress.js pending)
     pendingRewards() { return PR ? PR.pending(ensureLook()) : null; },
     // pay XP for achievements that were reached: items = [{ id, xp }]; returns the ones that were new (each is paid once)

@@ -276,5 +276,31 @@
     return { ok: true, st: c };
   }
 
-  return { CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, EQ0, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, rewardsFor, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip, isLook: (x) => !!x && typeof x === "object" };
+  // ---- the visiting card: what other players see of someone (level and equipment). A server cannot know what a player owns, so the card is
+  // only checked for form: every id has to exist, numbers are clamped. Defaults are left out, which keeps it short (about 100 to 300 bytes).
+  const COL = (v) => Number.isInteger(v) && v >= 0 && v < COLORS.length;
+  const AID = (v) => typeof v === "string" && /^[a-z0-9]{2,24}$/.test(v);
+  function cleanEq(e) {
+    const o = {}; e = e && typeof e === "object" && !Array.isArray(e) ? e : {};
+    if (typeof e.plate === "string" && e.plate !== "plain" && find(PLATES, e.plate)) o.plate = e.plate;
+    if (typeof e.font === "string" && e.font !== "bowlby" && find(FONTS, e.font)) o.font = e.font;
+    if (COL(e.nameColor)) o.nameColor = e.nameColor;
+    if (typeof e.nameFx === "string" && e.nameFx && NAME_EFFECTS.includes(e.nameFx)) o.nameFx = e.nameFx;
+    if (typeof e.hat === "string" && find(SHOP.hat, e.hat)) o.hat = e.hat;
+    if (typeof e.frame === "string" && find(SHOP.frame, e.frame)) o.frame = e.frame;
+    for (const k of ["dieBody", "diePip", "cardBack", "cardMark"]) if (COL(e[k])) o[k] = e[k];
+    for (const k of ["dieTex", "cardTex"]) if (typeof e[k] === "string" && find(TEXTURES, e[k])) o[k] = e[k];
+    if (AID(e.title)) o.title = e.title;
+    const md = (Array.isArray(e.medals) ? e.medals : []).filter((m, i, a) => AID(m) && a.indexOf(m) === i).slice(0, 3);
+    if (md.length) o.medals = md;
+    return o;
+  }
+  const card = (st) => ({ lv: levelOf(st.xp).level, eq: cleanEq(st.eq) });
+  // anything that came over the wire: null when it is not an object
+  function cleanCard(x) {
+    if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+    return { lv: Math.min(999, Math.max(1, int(x.lv) || 1)), eq: cleanEq(x.eq) };
+  }
+
+  return { cleanEq, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, EQ0, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, rewardsFor, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip, isLook: (x) => !!x && typeof x === "object" };
 });
