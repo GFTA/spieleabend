@@ -108,6 +108,22 @@
     for (const part of String(a.style || "").split(";")) { const i = part.indexOf(":"); if (i > 0) el.style.setProperty(part.slice(0, i).trim(), part.slice(i + 1).trim()); }
   }
   // the defaults of the game on an element, whatever its parents carry (another player without a skin of their own)
+  // the same as a style string: every property back to "nothing set"
+  const resetStyle = () => KEYS.map((k) => k + ":initial").join(";") + ";";
   function reset(el) { if (!el) return; apply(el, null); for (const k of KEYS) el.style.setProperty(k, "initial"); }
-  return { dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
+  // ---- a player as others see them (m = { name, avatar, color, look }; look = the visiting card, see progress.js cleanCard) ----
+  // Without a card everything is as it was: the plain round avatar, the plain name. Only catalogue ids and a level number are ever used.
+  const eqOf = (m) => (m && m.look && typeof m.look === "object" && m.look.eq && typeof m.look.eq === "object" ? m.look.eq : null);
+  const member = {
+    avatar(m, o) {
+      o = o || {}; const e = eqOf(m);
+      if (!m) return "";
+      if (!e || (!hasItem(PR.SHOP.hat, e.hat) && !hasItem(PR.SHOP.frame, e.frame))) return `<span class="av avc${o.crown ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "transparent")}" aria-hidden="true">${esc(m.avatar || "")}</span>`;
+      return avatar({ av: m.avatar, col: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "", size: o.size || 34, hat: e.hat, frame: e.frame, crown: o.crown });
+    },
+    name(m) { const e = eqOf(m); return e && (e.font || e.nameColor != null || e.nameFx) ? name({ name: m.name, font: e.font, color: e.nameColor, fx: e.nameFx }) : esc((m && m.name) || ""); },
+    plate(m) { const e = eqOf(m); return e && hasItem(PR.PLATES, e.plate) && e.plate !== "plain" ? "sk-plate " + plateClass(e.plate) : ""; },
+    level(m) { const n = m && m.look ? +m.look.lv | 0 : 0; return n > 0 ? `<span class="sk-lv">Lv ${Math.min(n, 999)}</span>` : ""; }
+  };
+  return { resetStyle, member, dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
 });

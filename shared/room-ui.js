@@ -377,7 +377,7 @@
         : '<li class="empty">Noch keine Nachrichten.</li>';
       for (const id of ["#chatLobbyLog", "#chatLog"]) { const el = $(id); el.innerHTML = html; el.scrollTop = el.scrollHeight; }
       renderBadge();
-      tellHub({ ev: "chat", list: chat.slice(-60).map((l) => ({ id: l.id, name: l.name, avatar: l.avatar || "", color: l.color || "", text: l.text, t: l.t, me: mine(l) })) });
+      tellHub({ ev: "chat", list: chat.slice(-60).map((l) => ({ id: l.id, name: l.name, avatar: l.avatar || "", color: l.color || "", look: l.look || null, text: l.text, t: l.t, me: mine(l) })) });
     }
     function renderBadge() {
       const b = $("#chatBadge");

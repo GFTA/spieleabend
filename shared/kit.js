@@ -109,19 +109,19 @@
     attrs(kind, eq) { return SK ? (kind === "card" ? SK.cardAttrs(eq, { flat: flat() }) : SK.dieAttrs(eq, { flat: flat() })) : { cls: "", style: "" }; },
     // el gets the dice ("die") or card ("card") skin of the equipment eq; eq = null clears it
     apply(el, kind, eq) { if (!SK || !el) return; SK.apply(el, eq ? this.attrs(kind, eq) : null); },
-    // ---- a player as others see them (m = { name, avatar, color, look }, look = the visiting card; without one everything is as it was) ----
-    // avatar with hat, frame and (host) crown; the old round avatar when there is no card
-    avatar(m, o) {
-      o = o || {}; const e = m && m.look && m.look.eq;
-      if (!m) return "";
-      if (!SK || !e || (!e.hat && !e.frame)) return `<span class="av avc${o.crown ? " crown" : ""}" style="--avc:${esc(m.color || "transparent")}" aria-hidden="true">${esc(m.avatar || "")}</span>`;
-      return SK.avatar({ av: m.avatar, col: m.color, size: o.size || 34, hat: e.hat, frame: e.frame, crown: o.crown });
-    },
-    // the name in the player's font, colour and effect
-    name(m) { const e = m && m.look && m.look.eq; return SK && e && (e.font || e.nameColor != null || e.nameFx) ? SK.name({ name: m.name, font: e.font, color: e.nameColor, fx: e.nameFx }) : esc((m && m.name) || ""); },
+    // ---- a player as others see them (m = { name, avatar, color, look }; look = the visiting card). Without one everything is as it was ----
+    avatar(m, o) { return SK ? SK.member.avatar(m, o) : m ? `<span class="av avc${o && o.crown ? " crown" : ""}" style="--avc:${esc(m.color || "transparent")}" aria-hidden="true">${esc(m.avatar || "")}</span>` : ""; },
+    name(m) { return SK ? SK.member.name(m) : esc((m && m.name) || ""); },
     // classes that turn a row into the player's plate ("" for the plain one, so rows stay as they were)
-    plate(m) { const e = m && m.look && m.look.eq; return SK && e && e.plate ? "sk-plate " + SK.plateClass(e.plate) : ""; },
-    level(m) { return m && m.look && m.look.lv > 0 ? `<span class="sk-lv">Lv ${m.look.lv | 0}</span>` : ""; },
+    plate(m) { return SK ? SK.member.plate(m) : ""; },
+    level(m) { return SK ? SK.member.level(m) : ""; },
+    // the same as an inline style string (for markup built as text); "" when the body's skin is the one that should show
+    style(kind, who) {
+      if (!SK) return "";
+      if (who && who.me) return "";
+      if (who && who.eq) return this.attrs(kind, who.eq).style;
+      return SK.resetStyle();
+    },
     // the skin of whoever owns this tray / hand: who = { me: true } (the body's skin flows in), { eq } (their equipment) or null (the game's own look)
     set(el, kind, who) {
       if (!SK || !el) return;

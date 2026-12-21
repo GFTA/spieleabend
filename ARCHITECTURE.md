@@ -385,6 +385,20 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
   Ein Hintergrund aus mehreren Ebenen lässt sich nicht auf Rahmen und Fläche aufteilen (`background-clip` wird zyklisch wiederholt).
 - **Phase 3 ist angeschlossen für:** Kniffel, Würfelpoker, Catan, Monopoly (Würfel); Mensch ärgere dich nicht, Machi Koro (`.d6`); Uno, Phase 10 (Rahmen), Skip-Bo, Skyjo, Exploding Kittens, Poker, Rummikub (Rücken).
 
+**Phase 4: Besuchskarte, Schilder in Lobby/Chat/Party, neue Tische**
+
+- **Besuchskarte** (`SAProgress.card()` / `cleanCard()`): `{ lv, eq }` mit der Ausrüstung, die andere sehen (Schild, Schrift, Namensfarbe/-effekt, Hut, Rahmen, Würfel- und Kartenfarben/-texturen, Titel, Medaillen-IDs).
+  Der Server kann den Besitz nicht prüfen, nur die Form: jede ID muss im Katalog stehen, Zahlen werden begrenzt, Standardwerte fehlen (meist 100 bis 300 Byte). Kein Konto, daher kann jeder sich selbst etwas ausrüsten; für Freunde gewollt.
+- **Weg der Karte:** `profile.card()` -> `create`/`join` (room-ui.js `send`) und Party-Anfragen (Start-Seite) -> `room-server.js` `lookOf()` (Mitglied, Zuschauer, Ticket, Chatzeile, `avatar`-Nachricht) und `party.js` `cleanLook()`
+  (Liste, signiertes Ticket, Start-Anfrage an den Spiel-Server, Speicherstand). Raum-Nachrichten und Chat tragen `look`, Bots haben keine.
+- **Darstellung:** `SASkins.member.avatar/name/plate/level(m)` (und dieselben Namen unter `Spieleabend.skin.*`) liefern Markup für ein Mitglied; ohne Karte kommt genau das alte Markup heraus.
+  Benutzt in: Warteraum-Liste, Chat (Spiel und Hub), Abstimmung „ist weg“ (nur Name), Party-Liste der Startseite. Der Hut sitzt über dem Avatar, der Rahmen ist ein Ring, das Schild ersetzt den Zeilenhintergrund.
+  Spielerleisten im Spiel selbst nutzen es noch nicht (jedes Spiel baut seine eigene).
+- **Würfel der anderen:** `RoomUI.look(seat)` gibt die Karte eines Sitzes. Kniffel, Würfelpoker, Mensch ärgere dich nicht (jeder Sitz hat seinen Würfel), Machi Koro, Catan und Monopoly setzen den Look des Würflers auf Becher bzw. Würfel
+  (`Spieleabend.skin.set` / `.style`): ich sehe meinen eigenen vom Body, andere ihren eigenen, Computer das Aussehen des Spiels.
+- **Neue Tische** (Sonnenuntergang, Nordlicht, Wüste, Weltraum, Arcade, Kirschnacht): Basisfarben in `kit.css` (mit etwas Hintergrund), die spielspezifischen Variablen kommen aus einem verwandten Tisch
+  (`:root[data-table="vulkan"],:root[data-table="sunset"]{…}` in jedem Spiel). Freigeschaltet nach Level (`kit.js` TABLES, 4. Wert); wer eine Einstellung schon hat, behält sie. Neue Spiele brauchen für neue Tische keine Zeile, solange die Regeln der Vorlage verwendet werden.
+
 - **Der Start-Server** liefert `.css`, `.js` und `.html` mit `no-store` aus (`start/server.js`), damit geänderte Skins nicht einen Tag lang im Cache hängen.
 
 ### Globale Einstellungen, Tastenkürzel, Anstupsen (`shared/profile.js`, `kit.js`, `room-ui.js`)
