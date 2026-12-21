@@ -6,12 +6,25 @@ const T = (+process.env.T || 90) * 1000;
 const only = process.env.GAMES ? new Set(process.env.GAMES.split(",")) : null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const rows = []; let failed = 0, warned = 0;
+// SKINS=1: every browser carries a fully equipped profile (level 60, hat, frame, plate, font, textured dice and cards), so the skin layer, the visiting card
+// and the textures are exercised in every game, as host, watcher and alone.
+const SKINS = !!process.env.SKINS;
+const withSkins = async (ctx) => {
+  if (SKINS) await ctx.addInitScript(() => {
+    try {
+      localStorage.setItem("spieleabend.look", JSON.stringify({ v: 1, u: Date.now() + 1e9, seed: "abcdef01", xp: 350 * 59, coins: 5000, rl: 60, sl: 60, day: 0, botDay: 0, botXp: 0, mig: 1, vis: "a",
+        ds: { ti: "Tester", md: [{ i: "🏆", n: "Siegertyp", t: "g" }] }, picks: ["die:lava", "card:neon", "die:ice", "card:galaxy", "die:gold", "card:tiger"], bought: ["hat:crown", "frame:galaxy"], claimed: [],
+        eq: { plate: "neon", font: "orbitron", nameColor: 5, nameFx: "glow", hat: "crown", frame: "galaxy", dieTex: "lava", cardTex: "neon", dieBody: 2, diePip: 3, cardBack: 4, cardMark: 5 } }));
+    } catch (e) {}
+  });
+  return ctx;
+};
 const IGNORE = /Failed to load resource|favicon|net::ERR|Blocked call to navigator\.vibrate/i; // a missing icon, a blocked font or a vibration without a tap is not a game error
 
 async function watcherRun(b, id) {
   const res = { id, errors: [], notes: [] };
   // 1) a room with the host and a computer; the test stack makes the computer play every seat
-  const host = await (await b.newContext({ viewport: { width: 420, height: 900 } })).newPage();
+  const host = await (await withSkins(await b.newContext({ viewport: { width: 420, height: 900 } }))).newPage();
   host.on("pageerror", (e) => res.errors.push("host: " + e.message));
   await host.goto(`${BASE}/g/${id}/`, { waitUntil: "domcontentloaded" });
   const made = await host.evaluate((gid) => new Promise((resolve) => {
@@ -31,7 +44,7 @@ async function watcherRun(b, id) {
   if (!made.code) { await host.context().close(); res.errors.push(made.error || "no room"); return res; }
 
   // 2) a watcher follows the whole game
-  const ctx = await b.newContext({ viewport: { width: 420, height: 900 } }), p = await ctx.newPage();
+  const ctx = await withSkins(await b.newContext({ viewport: { width: 420, height: 900 } })), p = await ctx.newPage();
   p.on("pageerror", (e) => res.errors.push("watcher: " + e.message));
   p.on("console", (m) => { if (m.type() === "error" && !IGNORE.test(m.text())) res.errors.push("console: " + m.text().slice(0, 160)); });
   await p.addInitScript(() => { window.__mut = 0; new MutationObserver((l) => { window.__mut += l.length; }).observe(document, { subtree: true, childList: true, characterData: true, attributes: true }); });
@@ -60,7 +73,7 @@ async function watcherRun(b, id) {
 
 async function soloRun(b, id) {
   const res = { id, errors: [] };
-  const ctx = await b.newContext({ viewport: { width: 420, height: 900 } }), p = await ctx.newPage();
+  const ctx = await withSkins(await b.newContext({ viewport: { width: 420, height: 900 } })), p = await ctx.newPage();
   p.on("pageerror", (e) => res.errors.push("solo: " + e.message));
   p.on("console", (m) => { if (m.type() === "error" && !IGNORE.test(m.text())) res.errors.push("console: " + m.text().slice(0, 160)); });
   await p.goto(`${BASE}/g/${id}/?sp=1`, { waitUntil: "domcontentloaded" });
