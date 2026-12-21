@@ -19,12 +19,12 @@
 <style>
 :root{--game-tint:#4f9d46;--sea:#1f2350;--felt:#2a2350}
 /* table designs; "Nacht" is the default without an attribute */
-:root[data-table="vulkan"]{--sea:#3a1c1a;--felt:#3d1f18}
-:root[data-table="schwarz"]{--sea:#11132c;--felt:#17132c}
+:root[data-table="vulkan"],:root[data-table="sunset"]{--sea:#3a1c1a;--felt:#3d1f18}
+:root[data-table="schwarz"],:root[data-table="space"],:root[data-table="arcade"]{--sea:#11132c;--felt:#17132c}
 :root[data-table="mint"]{--sea:#cfe9e0;--felt:#d3ecdf}
 :root[data-table="felt"]{--sea:#10363a;--felt:#0f3a2b}
-:root[data-table="ocean"]{--sea:#123057;--felt:#123a66}
-:root[data-table="light"]{--sea:#cfe0f3;--felt:#dfe8f5}
+:root[data-table="ocean"],:root[data-table="aurora"]{--sea:#123057;--felt:#123a66}
+:root[data-table="light"],:root[data-table="desert"]{--sea:#cfe0f3;--felt:#dfe8f5}
 :root[data-table="blossom"]{--sea:#e6d9f4;--felt:#f4dfe9}
 /* The page itself never scrolls (iOS Safari would slide the whole page); only inner areas do. */
 /* ---------- buttons & fields ---------- */
@@ -45,7 +45,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .seg button:disabled:not([aria-pressed="true"]){opacity:.5}
 /* ---------- board ---------- */
 :root{--boardbg:rgba(0,0,0,.22);--dot:rgba(255,255,255,.12)}
-:root[data-table="light"],:root[data-table="blossom"],:root[data-table="mint"]{--boardbg:rgba(0,0,0,.07);--dot:rgba(0,0,0,.14)}
+:root[data-table="light"],:root[data-table="desert"],:root[data-table="blossom"],:root[data-table="mint"]{--boardbg:rgba(0,0,0,.07);--dot:rgba(0,0,0,.14)}
 .arena{flex:1;min-height:0;display:flex;padding:8px 12px 10px}
 .boardwrap{flex:1;min-width:0;min-height:0;position:relative;overflow:hidden;touch-action:none;border-radius:18px;cursor:grab;
   background-color:var(--boardbg);background-image:radial-gradient(circle,var(--dot) 1.6px,transparent 2.2px);background-size:56px 56px;box-shadow:inset 0 0 0 1.5px var(--line)}
