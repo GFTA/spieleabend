@@ -1,11 +1,11 @@
-// Monopoly: the overlays you open from the table: property info, "my properties" (build, mortgage) and trade offers.
+// Monopoly: what you open from the table: the title deed pop-up, "my properties" (build, mortgage) and trade offers.
 (() => {
   "use strict";
   const G = window.MonopolyGame, B = window.MonopolyBoard, BOARD = G.BOARD, GROUPS = G.GROUPS;
   const $ = (s) => document.querySelector(s);
   const M = (n) => G.money(n);
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  let ctx = null, kind = null, arg = null, fresh = false; // fresh: the card flips in once, not on every redraw
+  let ctx = null, kind = null, popIdx = null, popAt = null, popW = 0, fresh = false; // fresh: the card flips in once, not on every redraw
   let T = null; // trade being put together { to, give, take }
 
   const colorOf = (i) => (BOARD[i].k === "prop" ? Spieleabend.cbColor(GROUPS[BOARD[i].g].color) : BOARD[i].k === "station" ? "#64748b" : "#a3a3a3");
@@ -14,10 +14,28 @@
   const ownable = (i) => ["prop", "station", "util"].includes(BOARD[i].k);
   const v = () => ctx.view();
 
-  function open(k, a) { kind = k; arg = a; fresh = true; if (k === "manage") selIdx = null; if (k === "trade") T = { to: a == null ? -1 : a, give: { cash: 0, props: [], card: 0 }, take: { cash: 0, props: [], card: 0 } }; draw(); $("#sheet").hidden = false; }
-  function close() { kind = null; $("#sheet").hidden = true; }
+  function open(k, a) { closeInfo(); kind = k; fresh = true; if (k === "manage") selIdx = null; if (k === "trade") T = { to: a == null ? -1 : a, give: { cash: 0, props: [], card: 0 }, take: { cash: 0, props: [], card: 0 } }; draw(); $("#sheet").hidden = false; }
+  function close() { closeInfo(); kind = null; $("#sheet").hidden = true; }
   const isOpen = () => kind !== null && !$("#sheet").hidden;
-  function refresh() { if (isOpen()) draw(); }
+  function refresh() { if (isOpen()) draw(); if (popIdx !== null) drawInfo(); }
+
+  // a small card next to the tapped field, not a dialog: the game goes on and a tap anywhere else puts it away
+  function info(idx, anchor) {
+    if (popIdx === idx) return closeInfo();
+    popIdx = idx; popAt = anchor.getBoundingClientRect(); popW = innerWidth; fresh = true; drawInfo(); ctx.sfx("pop");
+  }
+  function closeInfo() { popIdx = null; $("#pop").hidden = true; }
+  function drawInfo() {
+    const el = $("#pop");
+    el.innerHTML = infoHTML(popIdx); el.hidden = false; fresh = false;
+    const r = popAt, w = el.offsetWidth, h = el.offsetHeight, W = innerWidth, H = innerHeight, gap = 8;
+    const fit = (n, max) => Math.max(gap, Math.min(n, max - gap));
+    const mid = r.left + r.width / 2, side = r.width > r.height * 1.1; // side columns and dock cards: beside, else above or below
+    const beside = mid < W / 2 ? r.right + gap : r.left - gap - w;
+    let x = beside, y = fit(r.top + r.height / 2 - h / 2, H - h);
+    if (!side || beside < gap || beside + w > W - gap) { x = fit(mid - w / 2, W - w); y = fit(r.bottom + gap + h < H ? r.bottom + gap : r.top - gap - h, H - h); }
+    el.style.left = `${x}px`; el.style.top = `${y}px`;
+  }
 
   // ---------- property info: the field as its title deed card ----------
   const TEXT = (V, f) => ({ go: `Wer über Los zieht, bekommt ${M(G.GO_PAY)}.${V.rules.goDouble ? ` Wer genau darauf landet, bekommt ${M(G.GO_PAY * 2)}.` : ""}`,
@@ -54,7 +72,7 @@
     if (ownable(idx)) {
       h += pr ? `<p class="hint">Gehört <b>${esc(V.players[pr.owner].name)}</b>${pr.mort ? " (beliehen)" : ""}${pr.houses ? `, ${pr.houses === 5 ? "mit Hotel" : pr.houses === 1 ? "1 Haus" : pr.houses + " Häuser"}` : ""}.</p>` : `<p class="hint">Noch frei.</p>`;
     }
-    return h + `<button class="btn btn-primary btn-block" data-close>Schließen</button>`;
+    return h;
   }
 
   // ---------- my properties: title deeds, one stack per colour group ----------
@@ -139,7 +157,7 @@
   function draw() {
     const el = $("#sheetBody"), scroll = el.scrollTop, d0 = el.querySelector(".deck"), page = d0 ? Math.round(d0.scrollLeft / Math.max(1, d0.clientWidth)) : 0;
     el.classList.toggle("deckmode", kind === "manage");
-    el.innerHTML = kind === "info" ? infoHTML(arg) : kind === "manage" ? manageHTML() : kind === "trade" ? tradeHTML() : "";
+    el.innerHTML = kind === "manage" ? manageHTML() : kind === "trade" ? tradeHTML() : "";
     el.scrollTop = scroll; wireDeck(el, page); fresh = false;
   }
 
@@ -170,5 +188,12 @@
     }
   }
 
-  window.MonopolySheets = { init(c) { ctx = c; $("#sheet").addEventListener("click", click); }, open, close, refresh, isOpen };
+  function init(c) {
+    ctx = c;
+    $("#sheet").addEventListener("click", click);
+    document.addEventListener("pointerdown", (e) => { if (popIdx !== null && !e.target.closest("#pop, .cell, [data-info]")) closeInfo(); }, true);
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeInfo(); });
+    addEventListener("resize", () => { if (innerWidth !== popW) closeInfo(); }); // (the page also fires resize by itself)
+  }
+  window.MonopolySheets = { init, open, info, close, refresh, isOpen };
 })();

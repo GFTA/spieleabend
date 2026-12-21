@@ -313,9 +313,9 @@
     const b = e.target.closest("[data-b]");
     if (b) { const f = dockFns[+b.dataset.b]; if (f) f(); return; }
     const c = e.target.closest("[data-info]");
-    if (c) SH.open("info", +c.dataset.info);
+    if (c) SH.info(+c.dataset.info, c);
   });
-  $("#board").addEventListener("click", (e) => { const c = e.target.closest(".cell"); if (c) SH.open("info", +c.dataset.i); });
+  $("#board").addEventListener("click", (e) => { const c = e.target.closest(".cell"); if (c) SH.info(+c.dataset.i, c); });
   SH.init({ view: () => V, act, toast, sfx });
 
   document.addEventListener("keydown", (e) => {
