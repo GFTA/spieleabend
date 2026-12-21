@@ -540,7 +540,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       act({ t: "rename", name: n }).then(() => say("")).catch(fail);
     }, 700);
   }
-  const tellParty = () => { if (party && saved) act({ t: "avatar", avatar: me.avatar, color: me.color }).catch(() => {}); };
+  const tellParty = () => { if (party && saved) act({ t: "avatar", avatar: me.avatar, color: me.color, look: P.card && P.card() }).catch(() => {}); };
   $("#myName").value = me.name;
   $("#myName").addEventListener("input", (e) => { me.name = e.target.value; P.set({ name: me.name.trim() }); updateLinks(); if (games.length) renderHello(); syncName(); });
   $("#myAvatar").addEventListener("click", () => {
@@ -1042,7 +1042,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     try {
       if (b.dataset.kick) return void await act({ t: "kick", id: b.dataset.kick });
       switch (b.dataset.p) {
-        case "create": if (needName()) return; await enter("party/create", { name: me.name.trim(), avatar: me.avatar, color: me.color }); break;
+        case "create": if (needName()) return; await enter("party/create", { name: me.name.trim(), avatar: me.avatar, color: me.color, look: P.card && P.card() }); break;
         case "leave": await act({ t: "leave" }); leaveLocal(""); break;
         case "share": openShare(); break;
         case "resume": { const pg = party.game, def = pg && games.find((x) => x.id === pg.id); if (pg && pg.params && def) openGame(gameUrl(def.url, pg.params), pg.id + ":" + pg.room, true); break; }
@@ -1082,7 +1082,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     const input = $("#partyCode"), code = input.value.toUpperCase().replace(/[^A-Z]/g, "");
     if (code.length !== 4) { input.focus(); input.select(); return; }
     if (needName()) { prefill = code; return; }
-    enter("party/join", { code, name: me.name.trim(), avatar: me.avatar, color: me.color });
+    enter("party/join", { code, name: me.name.trim(), avatar: me.avatar, color: me.color, look: P.card && P.card() });
   });
   $("#party").addEventListener("input", (e) => { if (e.target.id === "partyCode") e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
   $("#games").addEventListener("click", async (e) => {

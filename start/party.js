@@ -48,6 +48,8 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     if (/[\ud800-\udbff]$/.test(s)) s = s.slice(0, -1); // do not cut an emoji in half
     return s.trim();
   }
+  const PRG = (() => { try { return require("./shared/progress.js"); } catch (e) { return require("../shared/progress.js"); } })();
+  const cleanLook = (x) => PRG.cleanCard(x); // the visiting card (level, skins), or null
   const cleanColor = (c) => (/^#[0-9a-f]{6}$/i.test(String(c)) ? String(c).toLowerCase() : "");
   const cleanAvatar = (a) => String(a == null ? "" : a).replace(NAME_JUNK, "").slice(0, 8).replace(/[\ud800-\udbff]$/, "");
   const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
@@ -67,8 +69,8 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     }
     throw new PartyError("Gerade sind zu viele Partys offen. Versuch es später nochmal.");
   }
-  function member(name, avatar, color) {
-    return { id: id8(), name, avatar: cleanAvatar(avatar), color: cleanColor(color), secret: crypto.randomUUID(), streams: new Set(), seen: now() };
+  function member(name, avatar, color, look) {
+    return { id: id8(), name, avatar: cleanAvatar(avatar), color: cleanColor(color), look: cleanLook(look), secret: crypto.randomUUID(), streams: new Set(), seen: now() };
   }
   const liveGame = (p) => (p.game && now() - p.game.at < GAME_TTL ? p.game : null);
 
@@ -85,7 +87,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   }
   // the member's way into the room: valid for as long as the game is remembered
   function ticket(pg, m) {
-    const b = Buffer.from(JSON.stringify({ room: pg.room, id: m.id, name: m.name, avatar: m.avatar, color: m.color, exp: pg.at + GAME_TTL })).toString("base64url");
+    const b = Buffer.from(JSON.stringify({ room: pg.room, id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || undefined, exp: pg.at + GAME_TTL })).toString("base64url");
     return b + "." + crypto.createHmac("sha256", secret).update(b).digest("base64url");
   }
   // what one member gets to see: the list of people, and how to get into the running game
@@ -100,7 +102,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     }
     return {
       code: p.code, you: p.members.indexOf(me), host: p.members.indexOf(p.host), game,
-      members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, online: online(m), loc: whereIs(p, m) }))
+      members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, online: online(m), loc: whereIs(p, m) }))
     };
   }
   // a dead stream must never break the others
@@ -124,7 +126,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     try {
       const data = [...parties.values()].map((p) => ({
         code: p.code, ip: p.ip || "", touched: p.touched, host: p.members.indexOf(p.host),
-        members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, secret: m.secret, seen: m.seen })),
+        members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, secret: m.secret, seen: m.seen })),
         game: p.game && { id: p.game.id, room: p.game.room, max: p.game.max, at: p.game.at }
       }));
       fs.mkdirSync(path.dirname(store), { recursive: true });
@@ -140,7 +142,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     for (const d of list) {
       try {
         if (!d || !/^[A-Z]{4}$/.test(d.code) || !Array.isArray(d.members) || !d.members.length || now() - d.touched > EXPIRE_MS) continue;
-        const members = d.members.map((m) => ({ id: String(m.id || id8()), name: clean(m.name), avatar: cleanAvatar(m.avatar), color: cleanColor(m.color),
+        const members = d.members.map((m) => ({ id: String(m.id || id8()), name: clean(m.name), avatar: cleanAvatar(m.avatar), color: cleanColor(m.color), look: cleanLook(m.look),
           secret: String(m.secret), streams: new Set(), seen: now() })).filter((m) => m.name && m.secret);
         if (!members.length) continue;
         const p = { code: d.code, ip: String(d.ip || ""), members, host: members[d.host] || members[0], game: null, launching: false, touched: now() };
@@ -154,18 +156,18 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   // only parties somebody is in (or was in a minute ago) count towards an address's limit: abandoned ones must not block a family on one router
   const ACTIVE_MS = 15 * 60 * 1000;
   const ownedBy = (ip) => (ip ? [...parties.values()].filter((p) => p.ip === ip && (p.members.some(online) || now() - p.touched < ACTIVE_MS)).length : 0);
-  function create(name, avatar, color, ip) {
+  function create(name, avatar, color, ip, look) {
     name = clean(name);
     if (!name) throw new PartyError("Bitte gib deinen Namen ein.");
     if (tooMany(ip, "create", L.createMax) || (ip && ownedBy(ip) >= L.perIp)) throw slow();
     if (parties.size >= MAX_PARTIES) throw new PartyError("Gerade sind zu viele Partys offen. Versuch es später nochmal.", 503);
-    const me = member(name, avatar, color);
+    const me = member(name, avatar, color, look);
     const p = { code: newCode(), ip: ip || "", members: [me], host: me, game: null, launching: false, touched: now() };
     parties.set(p.code, p); note(ip, "create"); save();
     return { secret: me.secret, view: view(p, me) };
   }
   function find(code) { return parties.get(String(code == null ? "" : code).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4)); }
-  function join(code, name, avatar, color, ip) {
+  function join(code, name, avatar, color, ip, look) {
     if (tooMany(ip, "wrong", L.wrongMax)) throw slow();
     const p = find(code);
     if (!p) { note(ip, "wrong"); throw new PartyError("Diese Party gibt es nicht. Prüf den Code.", 404); }
@@ -179,11 +181,12 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       same.secret = crypto.randomUUID(); same.seen = now();
       if (avatar !== undefined && avatar !== "") same.avatar = cleanAvatar(avatar);
       if (color !== undefined) same.color = cleanColor(color) || same.color;
+      if (look !== undefined) same.look = cleanLook(look);
       touch(p); push(p);
       return { secret: same.secret, view: view(p, same) };
     }
     if (p.members.length >= MAX_MEMBERS) throw new PartyError("Die Party ist voll.");
-    const me = member(name, avatar, color);
+    const me = member(name, avatar, color, look);
     p.members.push(me); touch(p); push(p); // with a running game the ticket is in the view already
     return { secret: me.secret, view: view(p, me) };
   }
@@ -239,7 +242,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         const r = await fetchImpl(base + "/party-room", {
           method: "POST", signal: ctl.signal,
           headers: { "content-type": "application/json", "x-party-secret": secret },
-          body: JSON.stringify({ party: p.code, members: people.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color })) })
+          body: JSON.stringify({ party: p.code, members: people.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || undefined })) })
         });
         out = await r.json().catch(() => ({}));
         if (!r.ok) throw new PartyError(String((out && out.error) || `${g.name} kann gerade keinen Raum anlegen.`).slice(0, 200), 502);
@@ -262,7 +265,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     switch (body.t) {
       case "ready": break; // old pages: there is no ready in the menu any more
       case "where": { const w = body.where === "game" ? "game" : "menu"; if (me.where !== w) { me.where = w; push(p); } break; }
-      case "avatar": me.avatar = cleanAvatar(body.avatar); if (body.color !== undefined) me.color = cleanColor(body.color); push(p); break;
+      case "avatar": me.avatar = cleanAvatar(body.avatar); if (body.color !== undefined) me.color = cleanColor(body.color); if (body.look !== undefined) me.look = cleanLook(body.look); push(p); break;
       case "rename": {
         const name = clean(body.name);
         if (!name) throw new PartyError("Bitte gib deinen Namen ein.");

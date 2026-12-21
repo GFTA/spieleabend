@@ -110,8 +110,8 @@ async function partyRoute(req, res, url) {
     }
     if (req.method !== "POST") return json(res, 405, { error: "POST" });
     const b = await readJson(req);
-    if (url.pathname === "/party/create") return json(res, 200, parties.create(b.name, b.avatar, b.color, clientIp(req)));
-    if (url.pathname === "/party/join") return json(res, 200, parties.join(b.code, b.name, b.avatar, b.color, clientIp(req)));
+    if (url.pathname === "/party/create") return json(res, 200, parties.create(b.name, b.avatar, b.color, clientIp(req), b.look));
+    if (url.pathname === "/party/join") return json(res, 200, parties.join(b.code, b.name, b.avatar, b.color, clientIp(req), b.look));
     if (url.pathname === "/party/act") return json(res, 200, await parties.act(b.code, b.secret, b));
     return json(res, 404, { error: "Nicht gefunden" });
   } catch (e) {

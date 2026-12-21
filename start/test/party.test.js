@@ -145,3 +145,32 @@ test("a member joining the party after the start has a ticket at once", async ()
   assert.strictEqual(ticketOf(sd.last().game.params.pt).payload.name, "Dora");
   assert.strictEqual(calls.filter((x) => /party-seat/.test(x.url)).length, 0, "nobody is asked for a seat: the ticket is the way in");
 });
+
+test("visiting card (level and skins): travels with the member, ticket and list; hostile cards are cleaned", () => {
+  const { parties } = setup();
+  const card = { lv: 24, eq: { plate: "ice", font: "caveat", hat: "crown", dieTex: "lava" } };
+  const a = parties.create("Anna", "🦊", "#e0393e", "1.1.1.1", card);
+  assert.deepStrictEqual(a.view.members[0].look, card);
+  const b = parties.join(a.view.code, "Ben", "🐼", undefined, "1.1.1.2", { lv: 1e9, eq: { hat: "__proto__", plate: "<b>", frame: "gold", medals: "x" } });
+  assert.deepStrictEqual(b.view.members[1].look, { lv: 999, eq: { frame: "gold" } });
+  assert.strictEqual(parties.join(a.view.code, "Cem", "🐸").view.members[2].look, null, "nobody has to send one");
+  // the list everybody gets carries it too
+  assert.deepStrictEqual(b.view.members[0].look, card);
+});
+
+test("visiting card in the room ticket and in the launch request", async () => {
+  const { parties, calls } = setup();
+  const card = { lv: 5, eq: { nameColor: 3 } };
+  const sa = stream(), sb = stream();
+  const a = parties.create("Anna", "🦊", "", "1.1.1.1", card);
+  const b = parties.join(a.view.code, "Ben", "🐼");
+  parties.attach(a.view.code, a.secret, sa); parties.attach(a.view.code, b.secret, sb); await parties.act(a.view.code, b.secret, { t: "ready", on: true });
+  await parties.act(a.view.code, a.secret, { t: "launch", game: "phase10" });
+  const req = calls.find((c) => /party-room$/.test(c.url));
+  assert.deepStrictEqual(req.body.members.find((m) => m.name === "Anna").look, card);
+  assert.strictEqual(req.body.members.find((m) => m.name === "Ben").look, undefined, "no card, nothing sent");
+  const ta = ticketOf(sa.last().game.params.pt), tb = ticketOf(sb.last().game.params.pt);
+  assert.ok(ta.valid && tb.valid);
+  assert.deepStrictEqual(ta.payload.look, card, "the signed ticket carries the card");
+  assert.strictEqual(tb.payload.look, undefined);
+});

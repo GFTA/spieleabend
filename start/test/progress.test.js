@@ -415,3 +415,23 @@ test("title and medals only come from claimed achievements", () => {
   assert.deepStrictEqual(PR.equip(st, { medals: "first" }).st.eq.medals, []);
   assert.deepStrictEqual(PR.clean({ claimed: ["a1", "a1", "X", 5, "ok-no"] }).claimed, ["a1"]);
 });
+
+test("visiting card: only catalogue ids and small numbers get through, defaults are left out", () => {
+  const st = PR.blank("99999999");
+  st.xp = PR.xpFor(30); st.rl = 30; st.sl = 30; st.bought = ["hat:crown", "frame:gold"]; st.claimed = ["first", "win1"]; st.picks = ["die:lava"];
+  st.eq = Object.assign(st.eq, { hat: "crown", frame: "gold", plate: "ice", font: "caveat", nameColor: 4, nameFx: "glow", dieTex: "lava", dieBody: 2, title: "win1", medals: ["first", "win1"] });
+  const c = PR.card(PR.clean(st));
+  assert.strictEqual(c.lv, 30);
+  assert.deepStrictEqual(Object.keys(c.eq).sort(), ["dieBody", "dieTex", "font", "frame", "hat", "medals", "nameColor", "nameFx", "plate", "title"]);
+  assert.ok(JSON.stringify(c).length < 330, "a normal card is small: " + JSON.stringify(c).length);
+  assert.deepStrictEqual(PR.card(PR.blank("99999999")), { lv: 1, eq: {} }, "a new player sends next to nothing");
+  assert.deepStrictEqual(PR.cleanCard(c), c, "cleaning a clean card changes nothing");
+});
+
+test("visiting card: hostile input from the wire", () => {
+  for (const x of [null, undefined, 5, "x", [], true]) assert.strictEqual(PR.cleanCard(x), null);
+  const c = PR.cleanCard({ lv: 1e12, eq: { hat: "__proto__", frame: "constructor", plate: "x", font: { a: 1 }, nameColor: 999, nameFx: "<script>", dieTex: "nope", cardTex: ["lava"], dieBody: "3", cardBack: -4, title: "A B", medals: ["ok1", "ok1", "BAD", 7, "ok2", "ok3", "ok4"], extra: "x", __proto__: { evil: 1 } } });
+  assert.deepStrictEqual(c, { lv: 999, eq: { medals: ["ok1", "ok2", "ok3"] } });
+  assert.deepStrictEqual(PR.cleanCard({ lv: -5, eq: "x" }), { lv: 1, eq: {} });
+  assert.ok(!("evil" in PR.cleanCard({ eq: JSON.parse('{"__proto__":{"evil":1}}') }).eq));
+});
