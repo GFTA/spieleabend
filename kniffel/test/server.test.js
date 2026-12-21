@@ -118,3 +118,29 @@ test("a room with computer players plays by itself", async () => {
   assert.ok(botEntries >= 2, "the computers wrote down boxes");
   h.ws.close();
 });
+
+test("the visiting card (level and skins) is cleaned, shared with the room and put on chat lines", async () => {
+  await new Promise((r) => server.listening ? r() : server.on("listening", r));
+  const port = server.address().port;
+  const a = client(port), b = client(port);
+  await a.open; await b.open;
+  const card = { lv: 12, eq: { plate: "lava", font: "orbitron", dieTex: "ice", hat: "top" } };
+  a.send({ t: "create", name: "Anna", look: card });
+  const joined = await a.next((m) => m.t === "joined");
+  b.send({ t: "join", code: joined.code, name: "Ben", look: { lv: "x", eq: { hat: "__proto__", plate: "<script>", dieTex: "ice", extra: 1 } } });
+  await b.next((m) => m.t === "joined");
+  const room = await a.next((m) => m.t === "room" && m.members.length === 2);
+  assert.deepStrictEqual(room.members[0].look, card);
+  assert.deepStrictEqual(room.members[1].look, { lv: 1, eq: { dieTex: "ice" } });
+  a.send({ t: "chat", text: "hallo" });
+  const line = await b.next((m) => m.t === "chat" && m.line);
+  assert.deepStrictEqual(line.line.look, card);
+  // a change on the way: a new look replaces the old one, nonsense becomes none
+  a.send({ t: "avatar", avatar: "🐼", look: { lv: 20, eq: { frame: "gold" } } });
+  const r2 = await b.next((m) => m.t === "room" && m.members[0].look && m.members[0].look.lv === 20);
+  assert.deepStrictEqual(r2.members[0].look.eq, { frame: "gold" });
+  a.send({ t: "avatar", avatar: "🐼", look: "kaputt" });
+  const r3 = await b.next((m) => m.t === "room" && m.members[0].look === null);
+  assert.strictEqual(r3.members[0].look, null);
+  a.ws.close(); b.ws.close();
+});
