@@ -125,3 +125,7 @@ npm run build:single  # dist/pass-uno.html: „Ein Handy für alle“ als einzel
 
 „Uno“ ist eine Marke von Mattel; dieses Projekt ist eine inoffizielle Umsetzung für
 den privaten Spieleabend.
+
+## Weiterspielen
+
+Am Spielende kann abgestimmt werden, die Plätze auszuspielen. Wer fertig ist, scheidet aus der Runde aus (Punkte bleiben wie sie waren), die anderen spielen weiter, bis nur einer übrig ist. Wer dabei aufgibt, wird Letzter.

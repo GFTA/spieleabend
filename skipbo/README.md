@@ -17,6 +17,7 @@ Zuschauer. Warteraum, Reaktionen, Avatare und Tisch-Designs kommen aus `../share
 - Vorratsgröße nach Spielerzahl und einstellbar, bis 6 Spieler; ein Haufen wird bei der 12 sofort abgeräumt.
 - Ist der Nachziehstapel leer und liegen keine abgeräumten Haufen mehr bereit, passt, wer keine Handkarten hat. Nach zwei Runden reihum ohne gelegte Karte endet die Runde, der kleinste Vorrat gewinnt.
 - Wer aufgibt, übergibt die Runde an den Spieler mit dem kleinsten Vorrat.
+- **Weiterspielen:** Hat jemand das Spiel gewonnen und sind noch mindestens zwei andere dabei, stimmen alle am Tisch ab, ob die Plätze 2, 3, … ausgespielt werden. Der Sieger scheidet aus dem Zug aus und behält seinen Sieg, es geht weiter, bis nur einer übrig ist (Aufgeben oder Stillstand: kleinerer Vorrat vorn). Gegen den Computer entscheidet ein Knopf.
 
 ## Entwicklung
 

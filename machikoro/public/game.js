@@ -115,7 +115,9 @@
     S.income = null;
     S.pendingTv = false;
     S.pendingTrade = false;
+    S.places = []; S.playedOn = false;
     S.players.forEach((p) => {
+      delete p.fin;
       p.coins = START_COINS;
       p.cards = {};
       for (const id of START_CARDS) p.cards[id] = 1;
@@ -143,7 +145,35 @@
     if (isExtra) log(S, `${S.players[pi].name} bekommt einen Extra-Zug (Freizeitpark)!`);
   }
 
+  // Play on: after the first one has built everything the others keep building for the places behind. The winner keeps the win and
+  // sits the rest out (his cards still work for the others' dice, he no longer rolls or builds).
+  const alive = (S) => S.players.map((p, i) => i).filter((i) => !S.players[i].fin);
+  const nextPlayer = (S, pi) => {
+    const n = S.players.length;
+    for (let k = 1; k <= n; k++) { const q = (pi + k) % n; if (!S.players[q].fin) return q; }
+    return pi;
+  };
+  const byProgress = (S) => (x, y) => landmarksDone(S.players[y]) - landmarksDone(S.players[x]) || S.players[y].coins - S.players[x].coins;
+  const canPlayOn = (S) => S.phase === "roundEnd" && !!S.last && !!S.last.over && !S.playedOn && (S.places || []).length === 1 && alive(S).length >= 2;
+  function playOn(S) {
+    if (!canPlayOn(S)) return { ok: false, error: "Weiterspielen geht gerade nicht.", events: [] };
+    S.phase = "play"; S.last = null; S.playedOn = true;
+    log(S, "Es wird weitergespielt: Wer wird Zweiter?");
+    beginTurn(S, nextPlayer(S, S.places[0]), false);
+    return { ok: true, events: [{ t: "playon" }] };
+  }
+  // the places are settled: whoever is left counts by landmarks, then coins
+  function endPlaces(S, rest, events) {
+    for (const i of rest) { S.places.push(i); S.players[i].fin = S.places.length; }
+    S.phase = "roundEnd"; S.cur = -1; S.step = null;
+    S.last = { winners: [S.places[0]], over: true, moves: S.players.reduce((n, p) => n + p.moves, 0), places: S.places.slice(), played: true };
+    log(S, `${S.players[S.places[0]].name} bleibt Erster, die Plätze sind verteilt.`);
+    events.push({ t: "end", winners: [S.places[0]] });
+  }
+
   function endRound(S, winner, events) {
+    if (S.playedOn) { endPlaces(S, alive(S).sort(byProgress(S)), events); return; } // everybody else gave up
+    S.places = [winner]; S.players[winner].fin = 1;
     S.players[winner].wins++;
     const over = S.players[winner].wins >= S.goal;
     S.phase = "roundEnd";
@@ -261,6 +291,15 @@
   function finishBuild(S, events) {
     // win check
     if (landmarksDone(S.players[S.cur]) >= 4) {
+      if (S.playedOn) { // somebody is done while the places are played out
+        const pi = S.cur;
+        S.places.push(pi); S.players[pi].fin = S.places.length;
+        log(S, `${S.players[pi].name} wird ${S.places.length}.`);
+        events.push({ t: "fin", pi, place: S.places.length });
+        const rest = alive(S);
+        if (rest.length <= 1) endPlaces(S, rest, events); else beginTurn(S, nextPlayer(S, pi), false);
+        return;
+      }
       endRound(S, S.cur, events);
       return;
     }
@@ -269,7 +308,7 @@
       beginTurn(S, S.cur, true);
       return;
     }
-    beginTurn(S, (S.cur + 1) % S.players.length, false);
+    beginTurn(S, nextPlayer(S, S.cur), false);
   }
 
   function doRoll(S, n, events) {
@@ -324,15 +363,15 @@
     if (S.phase !== "play") return fail("Gerade ist niemand dran.");
     if (a.t === "skip") {
       log(S, `${S.players[S.cur].name} wird übersprungen.`);
-      beginTurn(S, (S.cur + 1) % S.players.length, false);
+      beginTurn(S, nextPlayer(S, S.cur), false);
       return ok();
     }
     if (a.t === "giveup") {
       log(S, `${P.name} gibt auf.`);
       events.push({ t: "giveup", pi });
       // best by landmarks then coins
-      const rest = S.players.map((p, i) => i).filter((i) => i !== pi)
-        .sort((x, y) => landmarksDone(S.players[y]) - landmarksDone(S.players[x]) || S.players[y].coins - S.players[x].coins);
+      const rest = S.players.map((p, i) => i).filter((i) => i !== pi && !S.players[i].fin).sort(byProgress(S));
+      if (S.playedOn) { endPlaces(S, rest.concat(pi), events); return ok(); }
       if (!rest.length) { endRound(S, pi, events); return ok(); }
       endRound(S, rest[0], events);
       return ok();
@@ -594,8 +633,9 @@
       players: S.players.map((p, i) => ({
         name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, coins: p.coins,
         cards: Object.assign({}, p.cards), lm: Object.assign({}, p.lm),
-        landmarks: landmarksDone(p), moves: p.moves || 0
+        landmarks: landmarksDone(p), moves: p.moves || 0, fin: p.fin || 0
       })),
+      playOn: canPlayOn(S) ? alive(S).length : 0, places: (S.places || []).slice(),
       log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length
     };
   }
@@ -603,6 +643,6 @@
   return {
     MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CARDS, CARD_ORDER, LANDMARKS, LANDMARK_ORDER,
     START_CARDS, START_COINS, normGoal, normLevel, landmarksDone, affordable, tradeableCards,
-    newGame, startRound, act, botMove, botPlan, view
+    newGame, startRound, canPlayOn, playOn, act, botMove, botPlan, view
   };
 });

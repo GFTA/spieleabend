@@ -217,8 +217,9 @@
     S.deck = []; for (const k of Object.keys(DEV_DECK)) for (let i = 0; i < DEV_DECK[k]; i++) S.deck.push(k);
     shuffle(S.deck);
     S.players.forEach((p) => {
-      p.hand = emptyHand(); p.devs = []; p.knights = 0; p.left = { ...PIECES }; p.len = 0;
+      p.hand = emptyHand(); p.devs = []; p.knights = 0; p.left = { ...PIECES }; p.len = 0; delete p.fin;
     });
+    S.places = []; S.playedOn = false;
     S.lr = -1; S.la = -1;
     S.dice = null; S.devPlayed = false; S.trade = null; S.disc = {}; S.offers = 0; S.back = "main";
     S.turn = 0; S.setupK = 0; S.setupV = -1;
@@ -237,7 +238,7 @@
     if (S.step === "discard") return Object.keys(S.disc).map(Number).filter((i) => S.disc[i] > 0);
     if (S.trade) {
       const T = S.trade, wait = [];
-      for (let i = 0; i < S.players.length; i++) if (i !== T.from && (T.to == null || T.to === i) && !T.acc.includes(i) && !T.dec.includes(i)) wait.push(i);
+      for (let i = 0; i < S.players.length; i++) if (i !== T.from && !S.players[i].fin && (T.to == null || T.to === i) && !T.acc.includes(i) && !T.dec.includes(i)) wait.push(i);
       return wait.length ? wait : [T.from];
     }
     return [S.cur];
@@ -278,15 +279,53 @@
     }
   }
 
+  // Play on: after the first one has reached the target the others keep playing for the places behind. The winner stays on the board
+  // (his buildings stay, but he no longer rolls, trades or collects) and keeps the win; the one who is left last counts by his points.
+  const alive = (S) => S.players.map((p, i) => i).filter((i) => !S.players[i].fin);
+  const nextPlayer = (S, pi) => {
+    const n = S.players.length;
+    for (let k = 1; k <= n; k++) { const q = (pi + k) % n; if (!S.players[q].fin) return q; }
+    return pi;
+  };
+  const canPlayOn = (S) => S.phase === "roundEnd" && !!S.last && !!S.last.over && !S.playedOn && (S.places || []).length === 1 && alive(S).length >= 2;
+  function playOn(S) {
+    if (!canPlayOn(S)) return { ok: false, error: "Weiterspielen geht gerade nicht.", events: [] };
+    S.phase = "play"; S.last = null; S.disc = {}; S.trade = null; S.playedOn = true;
+    log(S, "Es wird weitergespielt: Wer wird Zweiter?");
+    startTurn(S, nextPlayer(S, S.places[0]));
+    S.seq++; S.pace = 0;
+    return { ok: true, events: [{ t: "playon" }] };
+  }
+  // the places are settled: whoever is left comes last by victory points
+  function endPlaces(S, events) {
+    const rest = alive(S).sort((a, b) => vpOf(S, b, true) - vpOf(S, a, true));
+    for (const i of rest) { S.places.push(i); S.players[i].fin = S.places.length; }
+    S.phase = "roundEnd"; S.step = "over"; S.trade = null; S.disc = {};
+    S.last = { winners: [S.places[0]], over: true, turns: S.turn, vp: S.players.map((p, i) => vpOf(S, i, true)), places: S.places.slice(), played: true };
+    log(S, `${S.players[S.places[0]].name} bleibt Erster, die Plätze sind verteilt.`);
+    events.push({ t: "end", winners: [S.places[0]] });
+  }
+
   function checkWin(S, events) {
     const pi = S.cur;
     if (S.phase !== "play" || pi < 0) return false;
     if (vpOf(S, pi, true) < S.target) return false;
+    if (S.playedOn) { // somebody reaches the target while the places are played out
+      S.places.push(pi); S.players[pi].fin = S.places.length;
+      S.trade = null; S.disc = {};
+      log(S, `${S.players[pi].name} wird ${S.places.length}.`);
+      events.push({ t: "fin", pi, place: S.places.length });
+      if (alive(S).length <= 1) endPlaces(S, events); else startTurn(S, nextPlayer(S, pi));
+      return true;
+    }
+    S.places = [pi];
+    S.players[pi].fin = 1;
     S.players[pi].wins++;
     const over = S.players[pi].wins >= S.goal;
     S.phase = "roundEnd";
     S.step = "over";
     S.trade = null; S.disc = {};
+    S.playedOn = false;
     S.last = { winners: [pi], over, turns: S.turn, vp: S.players.map((p, i) => vpOf(S, i, true)) };
     log(S, `${S.players[pi].name} ${over ? "gewinnt das Spiel" : "gewinnt die Runde"}!`);
     events.push({ t: "end", winners: [pi] });
@@ -307,7 +346,7 @@
     S.hexes.forEach((h, hi) => {
       if (h.num !== sum || hi === S.robber) return;
       for (const v of GEO.hexes[hi].v) {
-        const b = S.vert[v]; if (!b) continue;
+        const b = S.vert[v]; if (!b || S.players[b.o].fin) continue; // somebody who is through does not collect any more
         want[h.res] = want[h.res] || {};
         want[h.res][b.o] = (want[h.res][b.o] || { n: 0, hex: hi });
         want[h.res][b.o].n += b.c ? 2 : 1;
@@ -384,7 +423,7 @@
         log(S, `${S.players[pi].name} würfelt eine 7.`);
         events.push({ t: "roll", pi, d, sum, gains: [], short: [] });
         S.disc = {};
-        S.players.forEach((p, i) => { const n = total(p.hand); if (n > HAND_LIMIT) S.disc[i] = Math.floor(n / 2); });
+        S.players.forEach((p, i) => { const n = total(p.hand); if (n > HAND_LIMIT && !p.fin) S.disc[i] = Math.floor(n / 2); });
         S.back = "main";
         S.step = Object.keys(S.disc).length ? "discard" : "robber";
         return null;
@@ -592,7 +631,7 @@
       if (S.step !== "main") return "Gerade nicht möglich.";
       if (S.trade) return "Schließe erst den Handel ab.";
       events.push({ t: "turn", pi });
-      startTurn(S, (pi + 1) % S.players.length);
+      startTurn(S, nextPlayer(S, pi));
       return null;
     }
   };
@@ -603,7 +642,7 @@
   function settleOffer(S, events) {
     const T = S.trade;
     if (!T) return;
-    const open = S.players.some((p, i) => i !== T.from && (T.to == null || T.to === i) && !T.acc.includes(i) && !T.dec.includes(i));
+    const open = S.players.some((p, i) => i !== T.from && !p.fin && (T.to == null || T.to === i) && !T.acc.includes(i) && !T.dec.includes(i));
     if (open) return;
     T.until = 0;
     if (!T.acc.length) {
@@ -639,6 +678,7 @@
       return res;
     }
     if (!has(ACTIONS, a.t)) return fail("Unbekannte Aktion.");
+    if (P.fin) return fail(`Du bist schon fertig: Platz ${P.fin}.`);
     const err = ACTIONS[a.t](S, pi, a, events);
     if (err) return fail(err);
     checkWin(S, events);
@@ -653,7 +693,7 @@
     const T = S && S.phase === "play" ? S.trade : null;
     if (!T || !(T.until > 0) || Date.now() < T.until) return events;
     for (let i = 0; i < S.players.length; i++) {
-      if (i === T.from || (T.to != null && T.to !== i) || T.acc.includes(i) || T.dec.includes(i)) continue;
+      if (i === T.from || S.players[i].fin || (T.to != null && T.to !== i) || T.acc.includes(i) || T.dec.includes(i)) continue;
       T.dec.push(i);
     }
     settleOffer(S, events);
@@ -883,8 +923,9 @@
       trade: T && { from: T.from, give: { ...T.give }, want: { ...T.want }, to: T.to, acc: T.acc.slice(), dec: T.dec.slice(), left: T.until > 0 ? Math.max(0, T.until - Date.now()) : 0 },
       hand: me >= 0 ? { ...S.players[me].hand } : null,
       devs: me >= 0 ? S.players[me].devs.map((d) => ({ k: d.k, ok: d.t !== S.turn })) : [],
+      playOn: canPlayOn(S) ? alive(S).length : 0, places: (S.places || []).slice(),
       players: S.players.map((p, i) => ({
-        name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, n: total(p.hand), dev: p.devs.length, knights: p.knights, len: p.len, left: { ...p.left },
+        name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, fin: p.fin || 0, n: total(p.hand), dev: p.devs.length, knights: p.knights, len: p.len, left: { ...p.left },
         vp: vpOf(S, i, false), vpCards: over || i === me ? p.devs.filter((d) => d.k === "vp").length : 0
       })),
       log: S.log.slice(), last: clone(S.last), nextStarter: S.starter % S.players.length
@@ -894,7 +935,7 @@
   return {
     MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, TARGETS, RES, RES_NAMES, COST, PIECES, DEV_DECK, DEV_NAMES, HAND_LIMIT, TRADE_MS,
     GEO, HEX_N, VERT_N, EDGE_N, pips,
-    normGoal, normTarget, normLevel, newGame, startRound, act, tick, nextDeadline, botMove, botPlan, view,
+    normGoal, normTarget, normLevel, newGame, startRound, canPlayOn, playOn, act, tick, nextDeadline, botMove, botPlan, view,
     actors, actorOf, vpOf, total, canPay, settleOk, roadOk, cityOk, spots, portRate, roadLength, victimsAt, emptyHand, cleanHand, handText
   };
 });

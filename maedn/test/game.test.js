@@ -332,3 +332,43 @@ test("hostile input is refused without touching the game", () => {
   assert.strictEqual(snap(), before);
   assert.ok(move(S, 0).ok);
 });
+
+test("play on: after the first one is home the others play out the places", () => {
+  const S = G.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, {}, 1);
+  const HOME = G.lapFor(G.armsFor(3));
+  S.cur = 0; S.need = "move"; S.dice = 1;
+  assert.ok(!G.canPlayOn(S) && !G.playOn(S).ok);
+  // A has three pieces in the goal and the last one just before it; B and C are somewhere
+  S.players[0].pieces = [HOME + 3, HOME + 2, HOME + 1, HOME - 1];
+  S.players[1].pieces = [HOME + 3, HOME + 2, 5, -1];
+  S.players[2].pieces = [-1, -1, -1, -1];
+  const mv = G.legalMoves(S, 0, 1).find((m) => m.k === 3);
+  assert.ok(mv, "the last piece can step in");
+  assert.ok(G.act(S, 0, { t: "move", k: 3 }).ok);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.winners, [0]);
+  assert.ok(G.canPlayOn(S));
+  assert.strictEqual(G.view(S, 1).playOn, 2);
+  assert.strictEqual(S.players[0].wins, 1);
+  assert.ok(G.playOn(S).ok);
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.cur, 1, "A is home and skipped");
+  assert.ok(!G.canPlayOn(S));
+  // B brings the last piece home: place 2, C is left with place 3, no second win for A
+  S.players[1].pieces = [HOME + 3, HOME + 2, HOME + 1, HOME - 1];
+  S.need = "move"; S.dice = 1; S.cur = 1;
+  assert.ok(G.act(S, 1, { t: "move", k: 3 }).ok);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.places, [0, 1, 2]);
+  assert.ok(S.last.played && S.last.over);
+  assert.strictEqual(S.players[0].wins, 1);
+  assert.strictEqual(S.players[1].wins, 0);
+});
+
+test("play on: not for 'all places', teams or a hostile client", () => {
+  const S = G.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 2, {}, 1);
+  assert.ok(!G.act(S, 0, { t: "playon" }).ok);
+  assert.ok(!G.canPlayOn(S));
+  const T = G.newGame([{ name: "A" }, { name: "B" }], 1, {}, 1);
+  assert.ok(!G.canPlayOn(T));
+});

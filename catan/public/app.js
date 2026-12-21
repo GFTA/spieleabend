@@ -287,17 +287,18 @@
   function leaveTable() { Spieleabend.mine(false); wasMine = false; SH.close(); armed = freeRoad = null; if (lastRound !== null) { lastRound = null; FX.skip(); } }
 
   const vpOf = (i) => V.players[i].vp + V.players[i].vpCards;
+  const MEDAL = (n) => (n === 1 ? "🥇" : n === 2 ? "🥈" : n === 3 ? "🥉" : `${n}.`);
   function plateHTML(i) {
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const act = V.phase === "play" && V.actor === i;
-    const cls = ["plate", act ? "active" : "", away ? "away" : ""].join(" ");
+    const cls = ["plate", act ? "active" : "", away ? "away" : "", p.fin ? "fin" : ""].join(" ");
     const tag = p.bot ? " · Computer" : away ? " · offline" : i === V.me ? " · du" : "";
     const badges = (V.lr === i ? '<i class="bdg" title="Längste Handelsstraße">🛣️</i>' : "") + (V.la === i ? '<i class="bdg" title="Größte Rittermacht">⚔️</i>' : "");
     return `<div class="${cls}" data-seat="${i}" style="--pc:${B.pcol(i)}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}<small>${tag}</small></span>` +
       `<span class="pmeta"><span title="Rohstoffkarten">🃏${p.n}</span><span title="Entwicklungskarten">📜${p.dev}</span><span title="Ritter">⚔${p.knights}</span><span title="Längste Straße">🛣${p.len}</span></span></span>` +
-      `<span class="pscore">${vpOf(i)}<small>/${V.target}</small></span>${badges}` +
+      `<span class="pscore">${p.fin ? MEDAL(p.fin) : vpOf(i)}<small>${p.fin ? "" : `/${V.target}`}</small></span>${badges}` +
       (V.goal > 1 ? `<span class="pwins" title="Siege">${p.wins}</span>` : "") + `</div>`;
   }
 
@@ -389,6 +390,7 @@
       who = mineNow ? "Du bist dran" : `${P.name} ist dran`;
       if (mineNow && V.step === "discard") who = "Du musst Karten abgeben";
       if (mineNow && V.step !== "discard" && V.cur !== me) who = "Antworte auf das Angebot";
+      if (me >= 0 && V.players[me].fin) { av = V.players[me].avatar; who = `Du bist ${MEDAL(V.players[me].fin)} Platz ${V.players[me].fin}`; }
       const turnMine = V.cur === me;
       const waiting = P.bot ? "Der Computer überlegt …" : me < 0 ? "Du schaust zu." : "Warte auf den Zug.";
       hint = turnMine ? "" : waiting;
@@ -493,21 +495,29 @@
   document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#reactBar, #reactBtn")) $("#reactBar").hidden = true; });
 
   function scoreList(el, winners, pts) {
-    el.innerHTML = V.players.map((p, i) => {
+    const order = V.last && V.last.places ? V.last.places : V.players.map((_, i) => i);
+    el.innerHTML = order.map((i) => {
+      const p = V.players[i];
       const you = i === V.me ? " (du)" : "";
       return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${pts ? pts[i] : vpOf(i)} Punkte</small></span>` +
-        `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
+        `<b>${V.last && V.last.played ? MEDAL(p.fin) : `${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}`}</b></li>`;
     }).join("");
   }
 
+  function playOnLocal() { // against the computer there is no vote: the one person decides
+    if (mode !== "local" || !L) return;
+    const res = G.playOn(L);
+    if (!res.ok) { toast(res.error); return; }
+    peek = false; FX.push(res.events, G.view(L, 0)); store.set(K.local, L); render(); scheduleBot();
+  }
   function renderRoundEnd() {
     const last = V.last, w = last.winners[0];
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
     $("#reTitle").textContent = `${w === V.me ? "Du gewinnst" : `${V.players[w].name} gewinnt`} ${last.over ? "das Spiel" : "die Runde"}!`;
-    $("#reText").textContent = `${last.vp[w]} Punkte nach ${last.turns} Zügen.` +
+    $("#reText").textContent = (last.played ? "Die Plätze sind ausgespielt. " : "") + `${last.vp[w]} Punkte nach ${last.turns} Zügen.` +
       (last.over ? "" : ` Gespielt wird bis ${V.goal} Siege, als Nächstes beginnt ${V.players[V.nextStarter].name}.`);
     scoreList($("#reScores"), last.winners, last.vp);
-    UI.roundEndFooter({ over: last.over, next: "Nächste Runde" });
+    UI.roundEndFooter({ over: last.over, next: "Nächste Runde", playOn: playOnLocal });
   }
 
   // Statistik lebt im Profil (shared/profile.js, gilt für alle Spiele)

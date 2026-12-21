@@ -162,7 +162,8 @@
     S.dir = 1;
     S.log = [];
     S.last = null;
-    S.players.forEach((p) => { p.hand = []; p.out = false; });
+    S.places = []; S.quits = [];
+    S.players.forEach((p) => { p.hand = []; p.out = false; delete p.fin; });
     for (let k = 0; k < 7; k++) S.players.forEach((_, i) => draw(S, i, 1));
     S.players.forEach((p) => { p.st = { drew: 0, acts: 0, played: 0 }; });
     let c = S.deck.pop();
@@ -224,7 +225,40 @@
     return out;
   }
 
+  // Play on: after the win the others play out the places. The winner stays first (the points stay as they were), the rest play until one is left.
+  const handPts = (p) => p.hand.reduce((n, c) => n + points(c), 0);
+  const canPlayOn = (S) => S.phase === "roundEnd" && !!S.last && !!S.last.over && !S.last.played && (S.places || []).length === 1 &&
+    S.players.filter((p) => !p.out && !p.fin).length >= 2;
+  function playOn(S) {
+    if (!canPlayOn(S)) return { ok: false, error: "Weiterspielen geht gerade nicht.", events: [] };
+    const events = [{ t: "playon" }], wi = S.places[0];
+    S.players[wi].out = true; // out of the turn order, like somebody who gave up (but he keeps his place)
+    S.pending = 0; S.d4 = null;
+    log(S, "Es wird weitergespielt: Wer wird Zweiter?");
+    beginTurn(S, nextIdx(S, wi), events);
+    return { ok: true, events };
+  }
+  function placeOut(S, pi, events) {
+    S.places.push(pi); S.players[pi].fin = S.places.length; S.players[pi].out = true;
+    S.unoWaits = S.unoWaits.filter((w) => w.pi !== pi);
+    log(S, `${S.players[pi].name} wird ${S.places.length}.`);
+    events.push({ t: "fin", pi, place: S.places.length });
+  }
+  // the places are settled: the last ones playing by the points in the hand (fewest first), then those who gave up (the later the better)
+  function endPlaces(S, events) {
+    const rest = S.players.map((p, i) => i).filter((i) => !S.players[i].fin);
+    const live = rest.filter((i) => !S.players[i].out).sort((x, y) => handPts(S.players[x]) - handPts(S.players[y]));
+    const gone = rest.filter((i) => S.players[i].out).sort((x, y) => S.quits.lastIndexOf(y) - S.quits.lastIndexOf(x));
+    for (const i of live.concat(gone)) { S.places.push(i); S.players[i].fin = S.places.length; }
+    S.phase = "roundEnd"; S.unoWaits = []; S.pending = 0;
+    S.last = Object.assign({}, S.last, { places: S.places.slice(), played: true });
+    log(S, `${S.players[S.places[0]].name} bleibt Erster, die Plätze sind verteilt.`);
+    events.push({ t: "end", winner: S.places[0] });
+  }
+
   function endRound(S, wi, events) {
+    if ((S.places || []).length) { endPlaces(S, events || []); return; } // everybody else gave up while the places are played out
+    S.places = [wi]; S.players[wi].fin = 1;
     if (S.pending) { // a +2/+4 as the last card still has to be drawn
       const v = nextIdx(S, wi);
       draw(S, v, S.pending);
@@ -307,11 +341,11 @@
     if (a.t === "surrender") { // give up this round; the cards stay and count for the winner
       const q = S.players[pi];
       if (!q || q.out || S.phase === "roundEnd") return fail("Das geht gerade nicht.");
-      q.out = true;
+      q.out = true; (S.quits = S.quits || []).push(pi);
       S.unoWaits = S.unoWaits.filter((w) => w.pi !== pi);
       log(S, `${q.name} gibt diese Runde auf.`);
       events.push({ t: "surrender", pi });
-      if (activeCount(S) === 1) { S.pending = 0; endRound(S, S.players.findIndex((x) => !x.out)); return { ok: true, events }; }
+      if (activeCount(S) === 1) { S.pending = 0; endRound(S, S.players.findIndex((x) => !x.out), events); return { ok: true, events }; }
       if (S.cur === pi) beginTurn(S, nextIdx(S, pi), events);
       return { ok: true, events };
     }
@@ -450,7 +484,22 @@
       }
       if (c.v === "d2" || c.v === "d4") S.pending = (S.pending || 0) + (c.v === "d2" ? 2 : 4);
 
-      if (p.hand.length === 0) { endRound(S, pi, events); return { ok: true, events }; }
+      if (p.hand.length === 0) {
+        if ((S.places || []).length) { // somebody is through while the places are played out
+          if (S.pending) { // a +2/+4 as the last card still has to be drawn by the next one
+            const v = nextIdx(S, pi);
+            draw(S, v, S.pending);
+            events.push({ t: "took", pi: v, n: S.pending });
+            log(S, `${S.players[v].name} zieht noch ${S.pending} Karten.`);
+            S.pending = 0;
+          }
+          placeOut(S, pi, events);
+          if (activeCount(S) <= 1) { S.pending = 0; endPlaces(S, events); return { ok: true, events }; }
+          beginTurn(S, nextIdx(S, pi, steps), events);
+          return { ok: true, events };
+        }
+        endRound(S, pi, events); return { ok: true, events };
+      }
       beginTurn(S, nextIdx(S, pi, steps), events);
       S.d4 = c.v === "d4" && R.challenge && S.pending === 4 ? { pi, color: colorBefore, had: hadColor, turn: S.turn } : null;
       return { ok: true, events };
@@ -514,7 +563,7 @@
   function view(S, pi) {
     const me = S.players[pi];
     return {
-      players: S.players.map((p) => ({ name: p.name, count: p.hand.length, score: p.score, out: !!p.out, bot: !!p.bot, avatar: p.avatar || "" })),
+      players: S.players.map((p) => ({ name: p.name, count: p.hand.length, score: p.score, out: !!p.out, fin: p.fin || 0, bot: !!p.bot, avatar: p.avatar || "" })),
       me: pi,
       hand: me ? me.hand.slice() : [],
       top: top(S),
@@ -528,9 +577,9 @@
       recent: S.discard.slice(-6, -1).reverse(),
       canChallenge: pi >= 0 && canChallenge(S, pi),
       round: S.round, goal: S.goal, turn: S.turn,
-      log: S.log.slice(-40), last: S.last, history: S.history || []
+      playOn: canPlayOn(S) ? S.players.filter((p) => !p.out && !p.fin).length : 0, log: S.log.slice(-40), last: S.last, history: S.history || []
     };
   }
 
-  return { COLORS, CNAME, VNAME, UNO_MS, TURN_MS, AVATARS, BOT_NAMES, BOT_LEVELS, botLevel, BOT_UNO, suggest, RULES, normRules, canJumpIn, newGame, startRound, act, tick, nextDeadline, view, canPlay, cardName, isNum, points, nextIdx, buildDeck };
+  return { COLORS, CNAME, VNAME, UNO_MS, TURN_MS, AVATARS, BOT_NAMES, BOT_LEVELS, botLevel, BOT_UNO, suggest, RULES, normRules, canJumpIn, newGame, startRound, act, tick, canPlayOn, playOn, nextDeadline, view, canPlay, cardName, isNum, points, nextIdx, buildDeck };
 });

@@ -124,6 +124,7 @@
         setTimeout(() => { flash("Rausgeworfen!", me ? `${v.players[ev.pi].name} wirft dich raus` : `${pname2(v, ev.pi)} wirft ${v.players[ev.victim].name} raus`); sfx("hit"); buzz(me ? [60, 40, 120] : 30); }, 250);
       }
       if (ev.t === "goal") setTimeout(() => sfx("goal"), 400);
+      if (ev.t === "playon") { toast("Es geht weiter: Wer wird Zweiter?"); sfx("turn"); }
       if (ev.t === "penalty") { flash("Drei Sechsen!", "Die dritte verfällt.", "blue"); sfx("bad"); }
       if (ev.t === "pass" && (mode === "local" ? !v.players[ev.pi].bot : ev.pi === v.me)) toast(`Eine ${ev.d}: kein Zug möglich.`);
       if (ev.t === "timeout") { toast(mode === "online" && ev.pi === v.me ? "Zu langsam! Das Spiel hat für dich gespielt." : `${v.players[ev.pi].name} war zu langsam.`); sfx("bad"); }
@@ -622,6 +623,12 @@
     }).join("");
   }
 
+  function playOnLocal() { // against the computer there is no vote: the one person decides
+    if (mode !== "local" || !L) return;
+    const res = G.playOn(L);
+    if (!res.ok) { toast(res.error); return; }
+    handleEvents(res.events, G.view(L, localMe())); store.set(K.local, L); render(); scheduleBot();
+  }
   function renderRoundEnd() {
     const last = V.last, w = last.winners;
     $("#reLabel").textContent = "Spiel vorbei";
@@ -629,10 +636,10 @@
     $("#reTitle").textContent = !w.length ? "Spiel vorbei" : w.length > 1 ? `${you ? "Ihr gewinnt" : `${w.map((i) => V.players[i].name).join(" und ")} gewinnen`}!` :
       `${you ? "Du gewinnst" : `${V.players[w[0]].name} gewinnt`}!`;
     const fin = w.filter((i) => V.players[i].done).length;
-    $("#reText").textContent = (!fin ? "Alle anderen haben aufgegeben." : w.length > 1 ? `Beide haben alle Figuren im Ziel, nach ${last.turns} ${last.turns === 1 ? "Zug" : "Zügen"}.` : `Alle vier Figuren im Ziel nach ${last.turns} ${last.turns === 1 ? "Zug" : "Zügen"}.`) +
+    $("#reText").textContent = last.played ? `Die Plätze sind ausgespielt, nach ${last.turns} ${last.turns === 1 ? "Zug" : "Zügen"}. Als Nächstes beginnt ${V.players[V.nextStarter].name}.` : (!fin ? "Alle anderen haben aufgegeben." : w.length > 1 ? `Beide haben alle Figuren im Ziel, nach ${last.turns} ${last.turns === 1 ? "Zug" : "Zügen"}.` : `Alle vier Figuren im Ziel nach ${last.turns} ${last.turns === 1 ? "Zug" : "Zügen"}.`) +
       ` Als Nächstes beginnt ${V.players[V.nextStarter].name}.`;
     scoreList($("#reScores"), last.places, w);
-    UI.roundEndFooter({ over: last.over, next: "Revanche" });
+    UI.roundEndFooter({ over: last.over, next: "Revanche", playOn: playOnLocal });
   }
 
   // Statistik lebt im Profil (shared/profile.js, gilt für alle Spiele); die alte Bilanz dieses Browsers wird einmal übernommen

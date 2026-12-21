@@ -668,3 +668,56 @@ test("the result sheet gets per-round counters: rolls, rent, buildings, jail, an
   ok(roll(O, 1, 2));
   assert.strictEqual(O.stats[0].rolls, 1);
 });
+
+function untilLimit(S) {
+  let guard = 0;
+  while (S.phase === "play" && guard++ < 400) {
+    const who = Game.actorOf(S);
+    const m = Game.botMove(S, who) || { t: "end" };
+    ok(Game.act(S, who, m));
+  }
+}
+
+test("play on: after the time limit the game goes on without a limit until one is left", () => {
+  const S = setup(3);
+  S.rules.limit = 2;
+  assert.ok(!Game.canPlayOn(S) && !Game.playOn(S).ok);
+  untilLimit(S);
+  assert.strictEqual(S.last.reason, "limit");
+  assert.ok(Game.canPlayOn(S));
+  const first = S.last.winners[0];
+  assert.strictEqual(Game.view(S, 0).playOn, 3);
+  assert.strictEqual(S.players[first].wins, 1);
+  const lastCur = S.after;
+  assert.ok(Game.playOn(S).ok);
+  assert.strictEqual(S.players[first].wins, 0, "the verdict by the limit is taken back");
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.rules.limit, 0);
+  assert.strictEqual(S.step, "roll");
+  assert.strictEqual(S.cur, (lastCur + 1) % 3);
+  assert.ok(!Game.canPlayOn(S) && !Game.playOn(S).ok);
+  // everybody but one is bankrupt: the last one standing wins for real
+  S.players[0].out = true;
+  S.props.fill(null);
+  S.cur = 2; S.step = "debt"; S.debt = { to: 1, amount: 5000, why: "rent" }; S.trade = null;
+  ok(Game.act(S, 2, { t: "bankrupt" }));
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.strictEqual(S.last.reason, "last");
+  assert.deepStrictEqual(S.last.winners, [1]);
+  assert.strictEqual(S.players[1].wins, 1);
+  assert.ok(!Game.canPlayOn(S));
+});
+
+test("play on: not after a bankruptcy win, a rematch has the limit again, hostile clients", () => {
+  const S = setup(3);
+  assert.ok(!Game.act(S, 0, { t: "playon" }).ok);
+  const T = setup(2);
+  T.rules.limit = 1;
+  untilLimit(T);
+  assert.ok(Game.canPlayOn(T));
+  Game.playOn(T);
+  T.phase = "roundEnd"; T.last = { winners: [0], over: true, reason: "last" };
+  assert.ok(!Game.canPlayOn(T), "only the limit verdict can be played on, and only once");
+  Game.act(T, 0, { t: "next" });
+  assert.strictEqual(T.rules.limit, 1, "restored for the next game");
+});

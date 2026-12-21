@@ -68,6 +68,8 @@
         if (ev.pi === v.me) sfx("wrong");
       }
       if (ev.t === "giveup") toast(ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
+      if (ev.t === "playon") { toast("Es geht weiter: Wer wird Zweiter?"); sfx("turn"); }
+      if (ev.t === "fin") { toast(ev.pi === v.me ? `Du bist fertig: Platz ${ev.place}!` : `${v.players[ev.pi].name} ist fertig: Platz ${ev.place}`); sfx("win"); }
       if (ev.t === "end") setTimeout(() => sfx("win"), 400);
     }
   }
@@ -173,7 +175,8 @@
 
   function scoreList(el, highlight) {
     if (!V) { el.innerHTML = ""; return; }
-    const order = V.players.map((p, i) => i).sort((a, b) => V.players[b].wins - V.players[a].wins || (V.players[a].timeMs || 1e15) - (V.players[b].timeMs || 1e15));
+    const played = V.last && V.last.places;
+    const order = played ? V.last.places.slice() : V.players.map((p, i) => i).sort((a, b) => V.players[b].wins - V.players[a].wins || (V.players[a].timeMs || 1e15) - (V.players[b].timeMs || 1e15));
     el.innerHTML = order.map((i) => {
       const p = V.players[i], win = highlight.includes(i);
       const time = p.done ? fmt(p.timeMs) : (p.out ? "raus" : `${p.progress}%`);
@@ -270,7 +273,7 @@
 
     $("#plates").innerHTML = V.players.map((p, i) => {
       const cls = ["plate", i === V.me ? "me" : "", p.done ? "done" : "", p.out ? "out" : ""].filter(Boolean).join(" ");
-      const meta = p.done ? G.fmtTime(p.timeMs) : p.out ? "aufgegeben" : `${p.progress}%`;
+      const meta = p.done ? `${p.place ? MEDAL(p.place) + " " : ""}${G.fmtTime(p.timeMs)}` : p.out ? "aufgegeben" : `${p.progress}%`;
       return `<div class="${cls}" data-i="${i}"><span class="pav">${p.avatar || ""}</span><div class="pinfo"><div class="pname">${esc(pname(i))}</div><div class="pmeta">${meta}</div></div><div class="pscore">${p.filled}</div>${p.wins ? `<span class="pwins">${p.wins}</span>` : ""}</div>`;
     }).join("");
 
@@ -284,7 +287,7 @@
       $("#whoName").textContent = w == null ? "Niemand fertig" : (w === V.me ? "Du hast gewonnen!" : `${V.players[w].name} gewinnt`);
       $("#whoHint").textContent = V.last && V.last.timeMs != null ? `Zeit: ${fmt(V.last.timeMs)}` : "";
     } else if (me && me.done) {
-      $("#whoName").textContent = "Fertig!";
+      $("#whoName").textContent = me.place > 1 ? `Fertig: ${MEDAL(me.place)} Platz ${me.place}` : "Fertig!";
       $("#whoHint").textContent = `Deine Zeit: ${fmt(me.timeMs)}`;
     } else if (me && me.out) {
       $("#whoName").textContent = "Aufgegeben";
@@ -327,6 +330,13 @@
     HOME.render();
   }
 
+  function playOnLocal() { // against the computer there is no vote: the one person decides
+    if (mode !== "local" || !L) return;
+    const res = G.playOn(L);
+    if (!res.ok) { toast(res.error); return; }
+    peek = false; handleEvents(res.events, G.view(L, 0)); saveLocal(); render(); scheduleBot();
+  }
+  const MEDAL = (n) => (n === 1 ? "🥇" : n === 2 ? "🥈" : n === 3 ? "🥉" : `${n}.`);
   function renderRoundEnd() {
     const box = $("#roundEnd");
     if (!V || V.phase !== "roundEnd" || peek) { box.hidden = true; return; }
@@ -340,10 +350,10 @@
     } else {
       const i = w[0];
       $("#reTitle").textContent = i === V.me ? "Du gewinnst!" : `${V.players[i].name} gewinnt!`;
-      $("#reText").textContent = `Zeit: ${fmt(V.last.timeMs)}${over ? " — Spiel gewonnen." : ""}`;
+      $("#reText").textContent = V.last.played ? `Die Plätze sind ausgespielt. Zeit des Siegers: ${fmt(V.last.timeMs)}` : `Zeit: ${fmt(V.last.timeMs)}${over ? " — Spiel gewonnen." : ""}`;
     }
     scoreList($("#reScores"), w);
-    UI.roundEndFooter({ over, next: "Nächste Runde" });
+    UI.roundEndFooter({ over, next: "Nächste Runde", playOn: playOnLocal });
 
     // rid is new for every round (the round number starts at 1 again after a rematch); the profile ignores a key it has seen
     if (over && V.me >= 0 && confettiFor !== V.rid) {

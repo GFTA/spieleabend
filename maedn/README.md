@@ -98,3 +98,7 @@ npm run build:single  # dist/maedn.html: „Ein Gerät für alle“ als einzelne
 | `public/app.js` | Oberfläche, Brett, Online-Verbindung |
 | `public/index.html` | Layout und Stil |
 | `server.js` | Webserver und WebSocket-Räume |
+
+## Weiterspielen
+
+Bei „Wer zuerst fertig ist“ kann nach dem Sieg abgestimmt werden, die übrigen Plätze noch auszuspielen (wie „Alle Plätze“). Der Sieger behält seinen Sieg. Nicht mit Teams.

@@ -53,6 +53,7 @@
   // ---------- helpers ----------
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const canPlay = () => !!V && V.phase === "play" && V.cur >= 0 && V.cur === V.me;
+  const MEDAL = (n) => (n === 1 ? "🥇" : n === 2 ? "🥈" : n === 3 ? "🥉" : `${n}.`);
   const pname = (i) => (i === V.me ? "Du" : V.players[i].name);
   const { toast, confetti, showBubble } = Spieleabend;
 
@@ -334,6 +335,11 @@
       }
       if (ev.t === "draw") { pend.draws.push({ pi: ev.pi, empty: ev.empty }); pulse = { pi: ev.pi }; if (!ev.empty) sfx("draw"); }
       if (ev.t === "giveup") toast(ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
+      if (ev.t === "playon") { toast("Es geht weiter: Wer wird Zweiter?"); sfx("turn"); }
+      if (ev.t === "fin") {
+        toast(ev.pi === v.me ? `Du bist fertig: Platz ${ev.place}!` : `${v.players[ev.pi].name} ist fertig: Platz ${ev.place}`);
+        sfx("win"); pulse = { pi: ev.pi };
+      }
       if (ev.t === "end") {
         setTimeout(() => sfx("win"), 500);
         if (played) { endHold = Date.now() + 700 + played * 90; setTimeout(render, endHold - Date.now() + 40); }
@@ -453,9 +459,9 @@
   function plateHTML(i) {
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
-    const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulse && pulse.pi === i ? "pulse" : ""].join(" ");
+    const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulse && pulse.pi === i ? "pulse" : "", p.fin ? "fin" : ""].join(" ");
     const tag = p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
-    const meta = [tag, V.meld > 0 && p.melded ? "ausgelegt" : ""].filter(Boolean).join(" · ");
+    const meta = p.fin ? `${MEDAL(p.fin)} Platz ${p.fin}` : [tag, V.meld > 0 && p.melded ? "ausgelegt" : ""].filter(Boolean).join(" · ");
     return `<div class="${cls}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${meta || "&nbsp;"}</span></span>` +
       `<span class="pscore">${p.count}<small> Stk.</small></span>` +
@@ -533,7 +539,11 @@
     } else {
       const P = V.players[V.cur];
       av = P.avatar;
-      if (play) {
+      if (me() && me().fin) {
+        who = `Du bist ${MEDAL(me().fin)} Platz ${me().fin}`;
+        av = me().avatar;
+        hint = `Du schaust zu, ${P.name} ist dran.`;
+      } else if (play) {
         who = "Du bist dran";
         const c = check();
         if (!me().melded && V.meld > 0) hint = `Erstes Auslegen: ${c.value} von ${V.meld} Punkten${c.value >= V.meld ? " ✓" : ""}.`;
@@ -624,12 +634,21 @@
   });
   document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#reactBar, #reactBtn")) $("#reactBar").hidden = true; });
 
+  function playOnLocal() { // against the computer there is no vote: the one person decides
+    if (mode !== "local" || !L) return;
+    const res = G.playOn(L);
+    if (!res.ok) { toast(res.error); return; }
+    peek = false; handleEvents(res.events, G.view(L, 0)); store.set(K.local, L); render(); scheduleBot();
+  }
   function scoreList(el, winners, racks) {
     const last = racks && V.last;
-    el.innerHTML = V.players.map((p, i) => {
+    const order = last && last.places ? last.places : V.players.map((_, i) => i);
+    el.innerHTML = order.map((i) => {
+      const p = V.players[i];
       const you = i === V.me ? " (du)" : "";
       let delta = "";
-      if (last) {
+      if (last && last.played) delta = `<b>${MEDAL(p.fin)}</b>`;
+      else if (last) {
         const d = winners.includes(i) ? last.pts.reduce((s, v) => s + v, 0) - last.pts[i] : -last.pts[i];
         delta = `<b>${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)}</b>`;
       } else delta = `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b>`;
@@ -645,9 +664,9 @@
     $("#reTitle").textContent = `${w === V.me ? "Du gewinnst" : `${V.players[w].name} gewinnt`} ${last.over ? "das Spiel" : "die Runde"}!`;
     const how = last.how === "blocked" ? "Der Vorrat ist leer und nichts geht mehr: die wenigsten Restpunkte gewinnen."
       : last.how === "giveup" ? "Jemand hat aufgegeben." : `Der Ständer ist leer nach ${last.moves} ${last.moves === 1 ? "Zug" : "Zügen"}.`;
-    $("#reText").textContent = how + (last.over ? "" : ` Gespielt wird bis ${V.goal} Siege, als Nächstes beginnt ${V.players[V.nextStarter].name}.`);
+    $("#reText").textContent = (last.played ? "Die Plätze sind ausgespielt." : how) + (last.over ? "" : ` Gespielt wird bis ${V.goal} Siege, als Nächstes beginnt ${V.players[V.nextStarter].name}.`);
     scoreList($("#reScores"), last.winners, true);
-    UI.roundEndFooter({ over: last.over, next: "Nächste Runde" });
+    UI.roundEndFooter({ over: last.over, next: "Nächste Runde", playOn: playOnLocal });
   }
 
   // Statistik lebt im Profil (shared/profile.js, gilt für alle Spiele)

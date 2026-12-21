@@ -387,6 +387,12 @@
     if (!rows.length) return "";
     return `<div class="renum"><h3>Die Runde in Zahlen</h3>${rows.map(([ic, k, v]) => `<div class="row"><span class="ic">${ic}</span><span class="k">${k}</span><span class="v">${v}</span></div>`).join("")}<small>${rolls} Würfe · ${last.moves} Züge</small></div>`;
   }
+  function playOnLocal() { // against the computer there is no vote: the one person decides
+    if (mode !== "local" || !L) return;
+    const res = G.playOn(L);
+    if (!res.ok) { toast(res.error); return; }
+    peek = false; FX.push(res.events, G.view(L, 0)); store.set(K.local, L); render(); scheduleBot();
+  }
   function renderRoundEnd() {
     const last = V.last, w = last.winners[0];
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
@@ -395,7 +401,7 @@
       (last.over ? "" : ` Gespielt wird bis ${V.goal} Siege, als Nächstes beginnt ${V.players[V.nextStarter].name}.`) + " Rangliste nach Gesamtwert (Bargeld, Grundstücke, Häuser):";
     scoreList($("#reScores"), last.winners);
     $("#reNumbers").innerHTML = statsHTML(last);
-    UI.roundEndFooter({ over: last.over, next: "Nächste Runde" });
+    UI.roundEndFooter({ over: last.over, next: "Nächste Runde", playOn: playOnLocal, playOnLabel: "Ohne Zeitlimit weiterspielen" });
   }
   const profile = Spieleabend.profile;
   function record(key) {

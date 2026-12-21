@@ -29,4 +29,5 @@ Läuft dann auf Port 8091 (`MACHIKORO_PORT` in `.env` ändert das) und im Tunnel
 ## Abweichungen vom Originalspiel
 
 - **Freizeitpark:** kein zweiter Extra-Zug in Folge nach einem Pasch. Ein Pasch mit fertigem Freizeitpark gibt einen Extra-Zug; aus diesem Extra-Zug heraus gibt es bei erneutem Pasch keinen weiteren Extra-Zug (kein Ketten-Pasch).
+- **Weiterspielen:** Hat jemand alle Wahrzeichen gebaut (ab drei Spielern), kann abgestimmt werden, die Plätze auszuspielen. Der Sieger setzt aus (seine Karten arbeiten weiter), die anderen bauen weiter, bis nur einer übrig ist (nach Wahrzeichen, dann Münzen).
 

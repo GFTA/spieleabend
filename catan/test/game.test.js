@@ -513,3 +513,59 @@ test("the engine is fast: board generation and computer-only games take well und
   for (let i = 0; i < 300; i++) Game.roadLength(S, 0);
   assert.ok(Date.now() - t < 1500, "road length: " + (Date.now() - t) + " ms");
 });
+
+const vpCards = (S, pi, n) => { for (let i = 0; i < n; i++) S.players[pi].devs.push({ k: "vp", t: -1 }); };
+
+test("play on: after the first one wins the others play for the places until one is left", () => {
+  const S = make(3); setup(S); mainTurn(S);
+  const c0 = S.cur, n1 = (c0 + 1) % 3, n2 = (c0 + 2) % 3;
+  assert.ok(!Game.canPlayOn(S) && !Game.playOn(S).ok);
+  vpCards(S, n1, 8);
+  ok(S, c0, { t: "end" }); // the next one has the points: he wins
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.winners, [n1]);
+  assert.ok(Game.canPlayOn(S));
+  const v = Game.view(S, c0);
+  assert.strictEqual(v.playOn, 2);
+  assert.strictEqual(S.players[n1].wins, 1);
+  assert.ok(Game.playOn(S).ok);
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.cur, n2, "the winner is skipped");
+  assert.ok(!Game.canPlayOn(S) && !Game.playOn(S).ok);
+  assert.strictEqual(Game.view(S, c0).players[n1].fin, 1);
+  // the winner may not act any more
+  bad(S, n1, { t: "roll" });
+  mainTurn(S);
+  vpCards(S, c0, 8);
+  ok(S, n2, { t: "end" }); // c0 is next (n1 is skipped) and has the points: second place
+  assert.strictEqual(S.players[c0].fin, 2);
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.places, [n1, c0, n2]);
+  assert.ok(S.last.played && S.last.over && !Game.canPlayOn(S));
+  assert.strictEqual(S.players[n1].wins, 1);
+  assert.strictEqual(S.players[c0].wins, 0);
+});
+
+test("play on: a finished player neither collects nor has to discard, and offers skip him", () => {
+  const S = make(3); setup(S); mainTurn(S);
+  const c0 = S.cur, n1 = (c0 + 1) % 3, n2 = (c0 + 2) % 3;
+  vpCards(S, n1, 8); ok(S, c0, { t: "end" }); Game.playOn(S);
+  hand(S, n1, { wood: 5, brick: 5 });
+  // a 7: only the others may have to discard
+  withRandom([(3 - 1) / 6 + 0.01, (4 - 1) / 6 + 0.01], () => ok(S, n2, { t: "roll" }));
+  assert.ok(!(n1 in S.disc), "no discard for the one who is through");
+  // every accepted offer is settled without the finished player
+  S.trade = null; S.step = "main";
+  hand(S, n2, { wood: 1 }); hand(S, c0, { ore: 1 });
+  ok(S, n2, { t: "offer", give: { wood: 1 }, want: { ore: 1 } });
+  assert.ok(!Game.actors(S).includes(n1));
+  ok(S, c0, { t: "accept" });
+  assert.strictEqual(S.trade.dec.length + S.trade.acc.length, 1);
+  assert.ok(Game.actors(S).length >= 1);
+});
+
+test("play on: not by a hostile client", () => {
+  const S = make(3); setup(S);
+  assert.ok(!Game.act(S, S.cur, { t: "playon" }).ok);
+  assert.ok(!Game.act(S, 0, { t: "playOn" }).ok);
+});
