@@ -644,11 +644,12 @@
         const what = playOnLabel || "Weiterspielen bis zum letzten Platz";
         if (mode === "local") po.textContent = `${what} (${left} noch dabei)`;
         else {
-          const here = r.members.map((m, i) => ({ m, i })).filter(({ m, i }) => !m.bot && m.online && !m.lobby && i < v.players.length), voted = here.filter(({ m }) => m.playon), mine = !!(r.members[r.you] && r.members[r.you].playon);
+          const here = r.members.map((m, i) => ({ m, i })).filter(({ i }) => (r.playOnVoters || []).includes(i)), voted = here.filter(({ m }) => m.playon), mine = !!(r.members[r.you] && r.members[r.you].playon);
+          po.hidden = !here.some(({ i }) => i === r.you); // through already: only watch how the others vote
           po.textContent = mine ? `${what}: ${voted.length} von ${here.length} dafür, tippe zum Zurücknehmen` : `${what} (${left} noch dabei)`;
           po.classList.toggle("voted", mine);
           pv.hidden = false;
-          pv.innerHTML = here.map(({ m }) => `<span class="chip${m.playon ? " yes" : ""}"><i>${esc(m.avatar || "")}</i>${esc(m.name)}<b>${m.playon ? "✓" : "…"}</b></span>`).join("");
+          pv.innerHTML = (po.hidden ? "<small>Die anderen stimmen übers Weiterspielen ab:</small>" : "") + here.map(({ m }) => `<span class="chip${m.playon ? " yes" : ""}">${esc(m.name)}<b>${m.playon ? "✓" : "…"}</b></span>`).join("");
           pg.hidden = !(r.host === v.me && voted.length > 0 && voted.length < here.length);
           pg.textContent = `Jetzt weiterspielen (${voted.length} dabei)`;
         }
@@ -661,7 +662,7 @@
         rm.classList.toggle("voted", mine);
         votesEl.hidden = false;
         votesEl.className = "revotes chips";
-        votesEl.innerHTML = here.map(({ m }) => `<span class="chip${m.rematch ? " yes" : ""}"><i>${esc(m.avatar || "")}</i>${esc(m.name)}<b>${m.rematch ? "✓" : "…"}</b></span>`).join("");
+        votesEl.innerHTML = here.map(({ m }) => `<span class="chip${m.rematch ? " yes" : ""}">${esc(m.name)}<b>${m.rematch ? "✓" : "…"}</b></span>`).join("");
         go.hidden = !(r.host === v.me && voted.length > 0 && voted.length < here.length && r.members.filter((m) => m.bot || (!m.lobby && m.rematch)).length >= 2);
         go.textContent = `Jetzt starten (${voted.length} dabei)`;
       }

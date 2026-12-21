@@ -155,12 +155,13 @@ test("play on: the vote of everybody at the table carries the game on until one 
   // a client may not play on by an action
   b.flush(); b.send({ t: "act", a: { t: "playon" } });
   assert.strictEqual(room.state.phase, "roundEnd");
+  // Anna is through: no say in it, the other two decide
   a.send({ t: "playon", on: true });
-  const m1 = await a.next((m) => m.t === "room" && m.members[0].playon);
-  assert.strictEqual(m1.view.phase, "roundEnd", "one vote is not enough");
   b.send({ t: "playon", on: true });
-  await a.next((m) => m.t === "room" && m.members[1].playon);
-  assert.strictEqual(room.state.phase, "roundEnd");
+  const m1 = await a.next((m) => m.t === "room" && m.members[1].playon);
+  assert.deepStrictEqual(m1.playOnVoters, [1, 2]);
+  assert.ok(!m1.members[0].playon, "the winner's vote does not count");
+  assert.strictEqual(m1.view.phase, "roundEnd", "one vote is not enough");
   c.send({ t: "playon", on: true });
   const go = await a.next((m) => m.t === "room" && m.view && m.view.phase === "play");
   assert.strictEqual(go.view.cur, 1);

@@ -326,7 +326,7 @@ module.exports = function roomServer(g) {
       if (ws.pid == null) continue;
       send(ws, Object.assign({ t: "room", code: room.code, you: ws.pid, host: room.host, party: room.party || null }, fields, {
         members, loadLeft, watchers: seen, leaveVote: publicLeaveVote(room.leaveVote),
-        turnLeft: clock ? Math.max(0, clock.ends - Date.now()) : 0, turnPid: clock && room.state ? room.state.cur : -1,
+        turnLeft: clock ? Math.max(0, clock.ends - Date.now()) : 0, turnPid: clock && room.state ? room.state.cur : -1, ...(canPlayOn(room.state) ? { playOnVoters: playOnVoters(room) } : {}),
         view: room.state ? Game.view(room.state, ws.pid >= 0 && ws.pid < room.state.players.length ? ws.pid : -1) : null, events: events || []
       }));
     }
@@ -570,7 +570,7 @@ module.exports = function roomServer(g) {
         return;
       }
       case "playon": { // after the winner is known: vote to keep playing until only one is left (the places 2, 3, … get played out)
-        if (!room || !room.state || ws.pid == null || ws.pid < 0 || !inGame(room, ws.pid) || room.members[ws.pid].bot || !canPlayOn(room.state)) return;
+        if (!room || !room.state || ws.pid == null || ws.pid < 0 || !canPlayOn(room.state) || !playOnVoters(room).includes(ws.pid)) return;
         if (msg.on) room.members[ws.pid].playon = true; else delete room.members[ws.pid].playon;
         room.touched = Date.now();
         if (!maybePlayOn(room)) { broadcast(room); saveRooms(); }
@@ -808,11 +808,17 @@ module.exports = function roomServer(g) {
   // "Weiterspielen"; with all votes in, the game goes on until only one is left and the places behind the winner are played out.
   // The host may carry on early with those who voted ("go"). Computers always play on.
   const canPlayOn = (S) => !!S && gameOver(S) && !!Game.canPlayOn && !!Game.playOn && !!Game.canPlayOn(S);
+  // who votes: the people at the table who are not through yet (only finished ones left to ask: they decide, so computers can be watched)
+  function playOnVoters(room) {
+    const on = online(room.code);
+    const people = room.members.map((_, i) => i).filter((i) => inGame(room, i) && !room.members[i].bot && !room.members[i].lobby && on.has(i));
+    const open = people.filter((i) => { const p = room.state.players[i]; return p && !p.fin && !p.done && !p.out; });
+    return open.length ? open : people;
+  }
   function maybePlayOn(room, force) {
     const S = room.state;
     if (!canPlayOn(S)) return false;
-    const on = online(room.code);
-    const people = room.members.map((_, i) => i).filter((i) => inGame(room, i) && !room.members[i].bot && on.has(i));
+    const people = playOnVoters(room);
     if (!people.length || !(force || people.every((i) => room.members[i].playon))) return false;
     if (!people.some((i) => room.members[i].playon)) return false;
     const res = Game.playOn(S);

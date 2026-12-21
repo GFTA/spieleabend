@@ -183,6 +183,6 @@ body:has(#game:not([hidden])) .setfab{display:none}
 .in-sidebars #lobby .lobby-actions{width:100%;max-width:720px;margin-inline:auto;padding-inline:0}
 .revotes.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .revotes .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;font-size:14px;color:var(--muted);transition:background .2s,color .2s}
-.revotes .chip i{font-style:normal}
 .revotes .chip b{font-size:13px}
+.revotes small{flex-basis:100%}
 .revotes .chip.yes{color:var(--text);background:color-mix(in srgb,var(--green) 22%,var(--surface));box-shadow:inset 0 0 0 1.5px var(--green);animation:pop .3s ease-out}
