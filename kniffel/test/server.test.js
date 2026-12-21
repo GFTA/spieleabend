@@ -140,7 +140,7 @@ test("the visiting card (level and skins) is cleaned, shared with the room and p
   const r2 = await b.next((m) => m.t === "room" && m.members[0].look && m.members[0].look.lv === 20);
   assert.deepStrictEqual(r2.members[0].look.eq, { frame: "gold" });
   a.send({ t: "avatar", avatar: "🐼", look: "kaputt" });
-  const r3 = await b.next((m) => m.t === "room" && m.members[0].look === null);
-  assert.strictEqual(r3.members[0].look, null);
+  const r3 = await b.next((m) => m.t === "room" && m.members[0].look === undefined);
+  assert.ok(!("look" in r3.members[0]), "no card, no key");
   a.ws.close(); b.ws.close();
 });
