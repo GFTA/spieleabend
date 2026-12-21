@@ -233,7 +233,20 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .met .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .met small{color:var(--muted);font-weight:700}
 @media (max-width:480px){.hero-body{grid-template-columns:auto minmax(0,1fr);gap:6px 12px}.ring{width:86px;height:86px;margin-top:-43px}.hero .ban{height:80px}}
-@media (min-width:1000px){main{max-width:920px}}
+/* Anpassen: stacked on phones; on wide screens one section at a time, preview fixed on the left */
+.edtabs{display:none}
+.edgrid>.ed-side,.edgrid>.ed-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ed-main.tight{gap:0}
+@media (min-width:1000px){
+  main{max-width:1100px}
+  .edtabs{display:flex}
+  #tab-anpassen>.card.off{display:none}
+  .edgrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:24px;align-items:start}
+  .edgrid>.ed-side{position:sticky;top:62px}
+  .edgrid .avs{max-height:420px}
+  .edgrid .who{padding-top:28px}
+  #dieEd .edprev{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:18px}
+}
 </style>
 </head>
 <body>
@@ -308,28 +321,37 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 
   <!-- ===== Anpassen ===== -->
   <div class="pane" id="tab-anpassen" role="tabpanel" aria-labelledby="t-anpassen" hidden>
-    <section class="card" aria-label="Name und Avatar">
+    <div class="chips2 edtabs" id="edTabs" role="group" aria-label="Was anpassen"></div>
+    <section class="card" aria-label="Name und Avatar" data-sec="avatar">
       <h2>Name und Avatar</h2>
-      <div class="who">
-        <span id="preview"></span>
-        <div class="side">
-          <label class="label" for="name">Name<span class="saved" id="saved" role="status">✓ Gespeichert</span></label>
-          <input class="field" id="name" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="Dein Name">
+      <div class="edgrid">
+        <div class="ed-side">
+          <div class="who">
+            <span id="preview"></span>
+            <div class="side">
+              <label class="label" for="name">Name<span class="saved" id="saved" role="status">✓ Gespeichert</span></label>
+              <input class="field" id="name" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="Dein Name">
+            </div>
+          </div>
+          <p class="hint">Als Host einer Party oder eines Raums trägst du das Krönchen.</p>
+        </div>
+        <div class="ed-main">
+          <div class="label">Farbe</div>
+          <div class="cols" id="cols" role="group" aria-label="Farbe"></div>
+          <div class="label">Avatar</div>
+          <div class="avs" id="avs"></div>
         </div>
       </div>
-      <p class="hint">Als Host einer Party oder eines Raums trägst du das Krönchen.</p>
-      <div class="label">Farbe</div>
-      <div class="cols" id="cols" role="group" aria-label="Farbe"></div>
-      <div class="label">Avatar</div>
-      <div class="avs" id="avs"></div>
     </section>
-    <section class="card" aria-label="Schild und Schrift">
+    <section class="card" aria-label="Schild und Schrift" data-sec="schild">
       <h2>Schild, Schrift und Titel</h2>
-      <div id="plPreview"></div>
-      <div id="wear"></div>
+      <div class="edgrid">
+        <div class="ed-side"><div id="plPreview"></div></div>
+        <div class="ed-main"><div id="wear"></div></div>
+      </div>
     </section>
-    <section class="card" aria-label="Würfel"><h2>Würfel</h2><div id="dieEd"></div></section>
-    <section class="card" aria-label="Karten"><h2>Karten</h2><div id="cardEd"></div></section>
+    <section class="card" aria-label="Würfel" data-sec="wuerfel"><h2>Würfel</h2><div class="edgrid" id="dieEd"></div></section>
+    <section class="card" aria-label="Karten" data-sec="karten"><h2>Karten</h2><div class="edgrid" id="cardEd"></div></section>
   </div>
 
   <!-- ===== Shop ===== -->
@@ -532,17 +554,25 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function renderEditors() {
     const st = ST(), e = st.eq, own = PR.owned(st);
     const dv = { body: hex(e.dieBody) || "", pip: hex(e.diePip) || "", tex: e.dieTex };
-    $("#dieEd").innerHTML = `<div class="edprev">${[1, 2, 3, 4, 5, 6].map((n) => SK.die(n, Object.assign({ size: 52 }, dv))).join("")}</div>` +
+    $("#dieEd").innerHTML = `<div class="ed-side"><div class="edprev">${[1, 2, 3, 4, 5, 6].map((n) => SK.die(n, Object.assign({ size: 52 }, dv))).join("")}</div></div><div class="ed-main tight">` +
       `<div class="sec"><div class="label">Würfelfarbe</div>${swatches("dieBody", e.dieBody, own)}</div>` +
       `<div class="sec"><div class="label">Augenfarbe</div>${swatches("diePip", e.diePip, own)}</div>` +
-      `<div class="sec"><div class="label">Textur</div>${texGrid("die", e.dieTex, own, "dieTex")}</div>`;
+      `<div class="sec"><div class="label">Textur</div>${texGrid("die", e.dieTex, own, "dieTex")}</div></div>`;
     const cv = { body: hex(e.cardBack) || "", mark: hex(e.cardMark) || "", tex: e.cardTex };
-    $("#cardEd").innerHTML = `<div class="edprev">${SK.cardBack(Object.assign({ size: 74 }, cv))}${SK.cardFace("7", "♥", Object.assign({ size: 74 }, cv))}${SK.cardFace("K", "♠", Object.assign({ size: 74 }, cv))}</div>` +
+    $("#cardEd").innerHTML = `<div class="ed-side"><div class="edprev">${SK.cardBack(Object.assign({ size: 74 }, cv))}${SK.cardFace("7", "♥", Object.assign({ size: 74 }, cv))}${SK.cardFace("K", "♠", Object.assign({ size: 74 }, cv))}</div></div><div class="ed-main tight">` +
       `<div class="sec"><div class="label">Rückenfarbe</div>${swatches("cardBack", e.cardBack, own)}</div>` +
       `<div class="sec"><div class="label">Musterfarbe</div>${swatches("cardMark", e.cardMark, own)}</div>` +
       `<div class="sec"><div class="label">Textur</div>${texGrid("card", e.cardTex, own, "cardTex")}</div>` +
-      `<p class="hint">Auf Kartenvorderseiten liegt die Textur nur im Rahmen, damit Zahlen und Zeichen lesbar bleiben. Mit „Farbenblind-Modus“ oder „Hoher Kontrast“ in den Einstellungen bleiben nur die Farben.</p>`;
+      `<p class="hint">Auf Kartenvorderseiten liegt die Textur nur im Rahmen, damit Zahlen und Zeichen lesbar bleiben. Mit „Farbenblind-Modus“ oder „Hoher Kontrast“ in den Einstellungen bleiben nur die Farben.</p></div>`;
   }
+
+  // ---- which section of Anpassen is open (wide screens only) ----
+  let edSec = "avatar";
+  function renderEdTabs() {
+    $("#edTabs").innerHTML = [["avatar", "Avatar"], ["schild", "Schild"], ["wuerfel", "Würfel"], ["karten", "Karten"]].map(([k, n]) => `<button type="button" data-ed="${k}" aria-pressed="${edSec === k}">${n}</button>`).join("");
+    for (const c of document.querySelectorAll("#tab-anpassen>[data-sec]")) c.classList.toggle("off", c.dataset.sec !== edSec);
+  }
+  $("#edTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-ed]"); if (!b) return; edSec = b.dataset.ed; renderEdTabs(); });
 
   // ---- shop ----
   let shopTab = "hat";
@@ -761,7 +791,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   document.addEventListener("click", (e) => {
     const q = e.target.closest("[data-eq]"), g = e.target.closest("[data-go]");
     if (q) { try { P.equip(JSON.parse(q.dataset.eq)); } catch (err) {} renderAll(); }
-    else if (g) { showTab(g.dataset.go, true); window.scrollTo({ top: 0 }); }
+    else if (g) { if (g.classList.contains("medal")) { edSec = "schild"; renderEdTabs(); } showTab(g.dataset.go, true); window.scrollTo({ top: 0 }); }
   });
 
   // ---- level-up window (shared/skins.js): everything since the last time, summed up; a veteran sees "welcome" once ----
@@ -772,7 +802,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 
   function renderAll() {
     claimAchs();
-    renderHero(); renderWho(); renderWear(); renderEditors(); renderShop(); renderNext(); renderLevel(); renderAchs();
+    renderHero(); renderWho(); renderWear(); renderEditors(); renderEdTabs(); renderShop(); renderNext(); renderLevel(); renderAchs();
     renderStats(); renderCal(); renderHist(); renderPrefs(); renderVis(); renderMet();
     showLevelWindow();
   }
