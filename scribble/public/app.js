@@ -359,7 +359,8 @@
     const f = parseInt(colour.slice(1), 16), fr = f >> 16, fg = (f >> 8) & 255, fb = f & 255;
     const o = (sy * W + sx) * 4, tr = d[o], tg = d[o + 1], tb = d[o + 2];
     if (Math.abs(tr - fr) + Math.abs(tg - fg) + Math.abs(tb - fb) < 12) return;
-    const same = (i) => Math.abs(d[i] - tr) + Math.abs(d[i + 1] - tg) + Math.abs(d[i + 2] - tb) < 170;
+    const diff = (i) => Math.abs(d[i] - tr) + Math.abs(d[i + 1] - tg) + Math.abs(d[i + 2] - tb);
+    const same = (i) => diff(i) < 40; // strict: the soft edge of a stroke must not be eaten
     const seen = new Uint8Array(W * H), stack = [sx, sy];
     const put = (px, py) => { const i = (py * W + px) * 4; d[i] = fr; d[i + 1] = fg; d[i + 2] = fb; d[i + 3] = 255; seen[py * W + px] = 1; };
     while (stack.length) {
@@ -373,6 +374,16 @@
         if (py < H - 1) { const ok = !seen[(py + 1) * W + px] && same(((py + 1) * W + px) * 4); if (ok && !down) { stack.push(px, py + 1); down = true; } else if (!ok) down = false; }
         px++;
       }
+    }
+    // the soft fringe of a stroke (between its colour and the area) gets the new colour too, so no light halo stays; the dark core of the stroke stays
+    for (let pass = 0; pass < 2; pass++) {
+      const add = [];
+      for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) {
+        const k = py * W + px;
+        if (seen[k]) continue;
+        if ((px > 0 && seen[k - 1]) || (px < W - 1 && seen[k + 1]) || (py > 0 && seen[k - W]) || (py < H - 1 && seen[k + W])) { if (diff(k * 4) < 400) add.push(px, py); }
+      }
+      for (let i = 0; i < add.length; i += 2) put(add[i], add[i + 1]);
     }
     cx.putImageData(img, 0, 0);
   }
