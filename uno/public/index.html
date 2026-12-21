@@ -15,14 +15,15 @@
 <title>Uno</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="skins.css">
 <link rel="stylesheet" href="room-ui.css">
 <link rel="stylesheet" href="cards.css">
 <style>
 :root{--game-tint:#e0393e;--wild:#17121f}
 /* table designs, picked in the settings menu */
-:root[data-table="mint"] .card-back::after{background:#17121f}
-:root[data-table="light"] .card-back::after{background:#17121f}
-:root[data-table="blossom"] .card-back::after{background:#17121f}
+:root[data-table="mint"] .card-back::after{background:var(--back-mark,#17121f)}
+:root[data-table="light"] .card-back::after{background:var(--back-mark,#17121f)}
+:root[data-table="blossom"] .card-back::after{background:var(--back-mark,#17121f)}
 /* The page itself never scrolls: iOS Safari ignores overflow:hidden on body and would
    otherwise slide the whole page and pull its toolbar over the cards. Only inner
    areas (start screen, hand) scroll. */
@@ -30,7 +31,7 @@
 
 /* ---------- cards ---------- */
 .card{--cw:64px;--cc:var(--wild);display:block;position:relative;flex:none;width:var(--cw);aspect-ratio:2/3;padding:0;
-  border-radius:calc(var(--cw)*.13);background:var(--cc);border:calc(var(--cw)*.055) solid #fff;overflow:hidden;
+  border-radius:calc(var(--cw)*.13);background:var(--face-frame,#fff);border:calc(var(--cw)*.055) solid transparent;overflow:hidden;
   box-shadow:0 3px 8px rgba(0,0,0,.45);font-family:var(--display);color:#fff;line-height:1;transition:transform .15s,opacity .15s,filter .15s}
 .c-r{--cc:var(--red)} .c-y{--cc:var(--yellow)} .c-g{--cc:var(--green)} .c-b{--cc:var(--blue)} .c-w{--cc:var(--wild)}
 .card .oval{position:absolute;left:8%;right:8%;top:17%;bottom:17%;border-radius:50%;background:#fff;transform:rotate(28deg);
@@ -44,10 +45,12 @@
 .card .corner svg{width:calc(var(--cw)*.2);height:calc(var(--cw)*.2);display:block}
 .card .tl{top:5%;left:8%} .card .br{bottom:5%;right:8%;transform:rotate(180deg)}
 .card .u{text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.08em}
-.card-back{background:
+.card-back{box-shadow:0 3px 8px rgba(0,0,0,.45),0 0 calc(var(--cw)*.22) var(--back-glow,transparent)}
+.card::before{content:"";position:absolute;inset:0;border-radius:calc(var(--cw)*.075);background:var(--cc)} /* the face sits on its own layer, so a texture can take the white frame */
+.card-back::before{background:var(--back-bg,
   radial-gradient(circle at 50% 50%,transparent 0 30%,#0f0b16 31% 36%,transparent 37%),
-  conic-gradient(from 45deg,var(--red) 0 25%,var(--yellow) 0 50%,var(--green) 0 75%,var(--blue) 0);}
-.card-back::after{content:"";position:absolute;inset:30%;border-radius:50%;background:#17121f;box-shadow:inset 0 0 0 3px rgba(255,255,255,.85)}
+  conic-gradient(from 45deg,var(--red) 0 25%,var(--yellow) 0 50%,var(--green) 0 75%,var(--blue) 0))}
+.card-back::after{content:"";position:absolute;inset:30%;border-radius:50%;background:var(--back-mark,#17121f);box-shadow:inset 0 0 0 3px rgba(255,255,255,.85)}
 /* ---------- home ---------- */
 .fan{position:relative;height:118px;width:220px}
 .fan .card{--cw:70px;position:absolute;left:75px;top:6px;transform-origin:50% 120%}
@@ -464,6 +467,7 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
 <script src="avatars.js"></script>
 <script src="progress.js"></script>
 <script src="profile.js"></script>
+<script src="skins.js"></script>
 <script src="kit.js"></script>
 <script src="room-ui.js"></script>
 <script src="home-ui.js"></script>
