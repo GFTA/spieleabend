@@ -23,7 +23,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   const both = async () => { const l = await lobbyNames(A); return l.length === 2 && l.every((x) => x.on); };
 
   await A.p.goto(BASE + "/"); await A.p.fill("#myName", "Anna"); await tap(A, '[data-p="create"]');
-  const code = await until(() => A.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{4}$/.test(c) && c));
+  const code = await until(() => A.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{6}$/.test(c) && c));
   ok("a phone creates a party by touch", !!code);
   await B.p.goto(`${BASE}/?party=${code}`); await B.p.fill("#myName", "Ben"); await B.p.fill("#partyCode", code); await B.p.press("#partyCode", "Enter");
   ok("a second phone joins with the invitation link", !!(await until(() => B.p.$(".pcode"))));

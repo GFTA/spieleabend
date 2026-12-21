@@ -18,7 +18,7 @@ const GAMES_FILE = process.env.GAMES_FILE || path.join(__dirname, "games.json");
 // avatars.js and profile.js live only in ../shared (in the image: /app/shared); the page loads them from here
 const SHARED_FILES = new Set(["/avatars.js", "/progress.js", "/profile.js", "/skins.js", "/skins.css", "/fonts.css"]);
 const SHARED = [process.env.SHARED_DIR, path.join(__dirname, "shared"), path.join(__dirname, "..", "shared")].filter(Boolean).find((d) => fs.existsSync(path.join(d, "avatars.js")));
-const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".txt": "text/plain; charset=utf-8", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // the list is read again only when the file changed (every proxied request asks for it)
@@ -39,9 +39,8 @@ async function status() {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 1500);
       const r = await fetch(g.status, { signal: ctl.signal });
       clearTimeout(t);
-      const j = await r.json();
-      return { id: g.id, online: r.ok, rooms: +j.rooms || 0 };
-    } catch (e) { return { id: g.id, online: false, rooms: 0 }; }
+      return { id: g.id, online: r.ok }; // no room counts: this is public
+    } catch (e) { return { id: g.id, online: false }; }
   }));
   cache = { at: Date.now(), data };
   return data;
@@ -57,8 +56,8 @@ function embed(req, url) {
   const host = req.headers["x-forwarded-host"] || req.headers.host || "localhost";
   const proto = req.headers["x-forwarded-proto"] || (/^(localhost|[\d.]+)(:\d+)?$/.test(host) ? "http" : "https");
   const base = (process.env.PUBLIC_URL || `${proto}://${host}`).replace(/\/$/, "");
-  const code = String(url.searchParams.get("party") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
-  const p = code.length === 4 ? parties.peek(code) : null;
+  const code = String(url.searchParams.get("party") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 6);
+  const p = code.length >= 4 ? parties.peek(code, clientIp(req)) : null;
   const title = p ? `${p.host} lädt dich zum Spieleabend ein` : "Spieleabend";
   const desc = p
     ? `Party ${p.code} · ${p.count} ${p.count === 1 ? "Person ist" : "Leute sind"} schon dabei${p.game ? ` · gerade: ${p.game}` : ""}. Tippen und mitspielen, ohne Anmeldung.`
@@ -100,9 +99,23 @@ function readJson(req) {
     req.on("error", reject);
   });
 }
+// long-lived connections (party streams, game sockets) of one address; returns the release, or null when full
+const MAX_PER_IP = +process.env.MAX_PER_IP || 40, held = new Map();
+function slot(req) {
+  const ip = clientIp(req);
+  if (/^(::1|(::ffff:)?127\.0\.0\.1)$/.test(ip)) return () => {}; // the machine itself (tests, health checks)
+  const n = held.get(ip) || 0;
+  if (n >= MAX_PER_IP) return null;
+  held.set(ip, n + 1);
+  let done = false;
+  return () => { if (done) return; done = true; const left = held.get(ip) - 1; if (left > 0) held.set(ip, left); else held.delete(ip); };
+}
 async function partyRoute(req, res, url) {
   try {
     if (url.pathname === "/party/events" && req.method === "GET") {
+      const release = slot(req);
+      if (!release) return json(res, 429, { error: "Zu viele Verbindungen von deinem Anschluss." });
+      res.on("close", release);
       const detach = parties.attach(url.searchParams.get("code"), url.searchParams.get("secret"), res);
       const beat = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) { /* closed */ } }, 20000);
       req.on("close", () => { clearInterval(beat); detach(); });
@@ -133,7 +146,7 @@ function gameTarget(id) {
     return { host: u.hostname, port: +u.port || 80 };
   } catch (e) { return null; }
 }
-const hubHeaders = (req) => Object.assign({}, req.headers, { "x-hub": "1", "x-forwarded-host": req.headers["x-forwarded-host"] || req.headers.host || "" });
+const hubHeaders = (req) => Object.assign({}, req.headers, { "x-forwarded-for": req.headers["x-forwarded-for"] || req.socket.remoteAddress || "", "x-hub": "1", "x-forwarded-host": req.headers["x-forwarded-host"] || req.headers.host || "" });
 function proxyHttp(req, res, url, m) {
   const t = gameTarget(m[1]);
   if (!t) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); return res.end("Dieses Spiel gibt es nicht."); }
@@ -152,6 +165,9 @@ function proxyHttp(req, res, url, m) {
 function proxyUpgrade(req, socket, head) {
   const url = new URL(req.url, "http://x"), m = GAME_PATH.exec(url.pathname), t = m && m[2] === "/ws" && gameTarget(m[1]);
   if (!t) return socket.destroy();
+  const release = slot(req);
+  if (!release) return socket.end("HTTP/1.1 429 Too Many Requests\r\nconnection: close\r\n\r\n");
+  socket.on("close", release);
   const up = net.connect(t.port, t.host, () => {
     const h = hubHeaders(req);
     let raw = `${req.method} /ws${url.search} HTTP/1.1\r\n`;
@@ -161,7 +177,7 @@ function proxyUpgrade(req, socket, head) {
     socket.pipe(up); up.pipe(socket);
   });
   const end = () => { socket.destroy(); up.destroy(); };
-  up.on("error", end); socket.on("error", end); up.on("close", end); socket.on("close", end);
+  up.on("error", end); socket.on("error", end); socket.on("end", end); up.on("close", end); socket.on("close", end);
 }
 
 // Impressum / Datenschutz: the contact details are not in the repo, they come from data/legal.json
@@ -186,6 +202,8 @@ const server = http.createServer(async (req, res) => {
   const gm = GAME_PATH.exec(url.pathname);
   if (gm) return proxyHttp(req, res, url, gm);
   if (url.pathname.startsWith("/party/")) return partyRoute(req, res, url);
+  // everything below is read-only: status.json and friends are computed or served, never written from outside
+  if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405, { allow: "GET, HEAD", "content-type": "text/plain; charset=utf-8" }); return res.end("Nur lesen"); }
   if (url.pathname === "/status.json") {
     res.writeHead(200, { "content-type": TYPES[".json"], "cache-control": "no-store" });
     return res.end(JSON.stringify(await status()));

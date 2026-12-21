@@ -26,7 +26,8 @@ const GAME_TTL = 12 * 60 * 60 * 1000;  // the "running game" of a party is forgo
 const LATE_MS = 60 * 60 * 1000;        // somebody joining within this time after a launch may watch that room
 const STATUS_MS = 4000;                // how often the game servers are asked where the members of a running game are
 const TAKEOVER_MS = 15 * 1000;         // an offline member's seat can be taken back by the same name after this
-const BAD_CODES = /^(SEX.|FUCK|SHIT|NAZI|HURE|FICK|NUTT|PIMM|KACK|SCHW|ARSC|HASS|MORD|TOD.)$/;
+const BAD_CODES = /SEX|FUCK|SHIT|NAZI|HURE|FICK|NUTT|PIMM|KACK|SCHW|ARSC|HASS|MORD|TOD/;
+const CODE_LEN = 6; // long enough that guessing is hopeless with the limit on wrong codes
 const NAME_JUNK = new RegExp("[" + [[0, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x61c, 0x61c], [0x180e, 0x180e], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x206f], [0xfeff, 0xfeff], [0xfff9, 0xfffb]].map(([a, b]) => String.fromCharCode(a) + "-" + String.fromCharCode(b)).join("") + "]", "g");
 
 class PartyError extends Error {
@@ -34,7 +35,7 @@ class PartyError extends Error {
 }
 
 function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store = null, limits = {} }) {
-  const L = Object.assign({ createMax: 6, wrongMax: 20, perIp: 6, windowMs: 10 * 60 * 1000 }, limits);
+  const L = Object.assign({ createMax: 6, blockMax: 20, wrongMax: 20, perIp: 6, windowMs: 10 * 60 * 1000 }, limits);
   const parties = new Map();
   const online = (m) => m.streams.size > 0;
   const present = (m) => online(m) || now() - m.seen < PRESENT_MS;
@@ -56,15 +57,18 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
 
   // ---------- abuse limits (per client address; no address = no limit, e.g. in tests) ----------
   const hits = new Map();
+  const net = (ip) => (String(ip).includes(":") && !String(ip).includes(".") ? String(ip).split("::")[0].split(":").slice(0, 4).join(":") : ip);
   const recent = (k) => { const a = (hits.get(k) || []).filter((t) => now() - t < L.windowMs); hits.set(k, a); return a; };
-  const tooMany = (ip, kind, max) => !!ip && recent(kind + ":" + ip).length >= max;
-  const note = (ip, kind) => { if (ip) recent(kind + ":" + ip).push(now()); };
+  const tooMany = (ip, kind, max) => !!ip && recent(kind + ":" + net(ip)).length >= max;
+  const note = (ip, kind) => { if (ip) recent(kind + ":" + net(ip)).push(now()); };
+  // a load test spread over many addresses of one block (IPv4 /24, IPv6 /48) has its own, wider limit
+  const block = (ip) => "block:" + (String(ip).includes(".") ? String(ip).split(".").slice(0, 3).join(".") : String(ip).split(":").slice(0, 3).join(":"));
   const slow = () => new PartyError("Zu viele Versuche. Warte ein paar Minuten und probier es dann nochmal.", 429);
 
   function newCode() {
     for (let i = 0; i < 500; i++) {
       let c = "";
-      for (let j = 0; j < 4; j++) c += LETTERS[crypto.randomInt(LETTERS.length)];
+      for (let j = 0; j < CODE_LEN; j++) c += LETTERS[crypto.randomInt(LETTERS.length)];
       if (!parties.has(c) && !BAD_CODES.test(c)) return c;
     }
     throw new PartyError("Gerade sind zu viele Partys offen. Versuch es später nochmal.");
@@ -141,7 +145,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     if (!Array.isArray(list)) return;
     for (const d of list) {
       try {
-        if (!d || !/^[A-Z]{4}$/.test(d.code) || !Array.isArray(d.members) || !d.members.length || now() - d.touched > EXPIRE_MS) continue;
+        if (!d || !/^[A-Z]{4}([A-Z]{2})?$/.test(d.code) || !Array.isArray(d.members) || !d.members.length || now() - d.touched > EXPIRE_MS) continue;
         const members = d.members.map((m) => ({ id: String(m.id || id8()), name: clean(m.name), avatar: cleanAvatar(m.avatar), color: cleanColor(m.color), look: cleanLook(m.look),
           secret: String(m.secret), streams: new Set(), seen: now() })).filter((m) => m.name && m.secret);
         if (!members.length) continue;
@@ -159,14 +163,14 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   function create(name, avatar, color, ip, look) {
     name = clean(name);
     if (!name) throw new PartyError("Bitte gib deinen Namen ein.");
-    if (tooMany(ip, "create", L.createMax) || (ip && ownedBy(ip) >= L.perIp)) throw slow();
+    if (tooMany(ip, "create", L.createMax) || (ip && recent(block(ip)).length >= L.blockMax) || (ip && ownedBy(ip) >= L.perIp)) throw slow();
     if (parties.size >= MAX_PARTIES) throw new PartyError("Gerade sind zu viele Partys offen. Versuch es später nochmal.", 503);
     const me = member(name, avatar, color, look);
     const p = { code: newCode(), ip: ip || "", members: [me], host: me, game: null, launching: false, touched: now() };
-    parties.set(p.code, p); note(ip, "create"); save();
+    parties.set(p.code, p); note(ip, "create"); if (ip) recent(block(ip)).push(now()); save();
     return { secret: me.secret, view: view(p, me) };
   }
-  function find(code) { return parties.get(String(code == null ? "" : code).toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4)); }
+  function find(code) { return parties.get(String(code == null ? "" : code).toUpperCase().replace(/[^A-Z]/g, "").slice(0, CODE_LEN)); }
   function join(code, name, avatar, color, ip, look) {
     if (tooMany(ip, "wrong", L.wrongMax)) throw slow();
     const p = find(code);
@@ -340,9 +344,11 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   poller.unref();
 
   // public facts for a link preview (Discord & co): nothing that lets you into the party
-  function peek(code) {
+  // the link preview must not become a free way to try codes
+  function peek(code, ip) {
+    if (tooMany(ip, "wrong", L.wrongMax)) return null;
     const p = find(code);
-    if (!p) return null;
+    if (!p) { note(ip, "wrong"); return null; }
     const pg = liveGame(p), g = pg && games().find((x) => x.id === pg.id);
     return { code: p.code, host: p.host.name, avatar: p.host.avatar, count: p.members.length, game: g ? g.name : null };
   }

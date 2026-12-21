@@ -31,7 +31,7 @@ test("create and join: names are unique, the code works, everyone sees the same 
   const { parties } = setup();
   const a = parties.create("Anna", "🦊");
   assert.strictEqual(a.view.host, 0);
-  assert.match(a.view.code, /^[A-Z]{4}$/);
+  assert.match(a.view.code, /^[A-Z]{6}$/);
   assert.throws(() => parties.create("  ", "🦊"), PartyError);
   const b = parties.join(a.view.code.toLowerCase(), "Ben", "🐼");
   assert.deepStrictEqual(b.view.members.map((m) => m.name), ["Anna", "Ben"]);

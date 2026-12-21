@@ -248,7 +248,7 @@ test("code space: generated codes are four letters and avoid bad words", () => {
   const { parties } = setup({ limits: { perIp: 1e9, createMax: 1e9 } });
   for (let i = 0; i < 150; i++) {
     const a = parties.create("N" + i, "🦊");
-    assert.match(a.view.code, /^[A-Z]{4}$/);
+    assert.match(a.view.code, /^[A-Z]{6}$/);
     assert.ok(!/^(SEX.|FUCK|SHIT|NAZI|HURE|FICK)$/.test(a.view.code));
   }
 });

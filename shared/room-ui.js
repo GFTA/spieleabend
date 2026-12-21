@@ -201,7 +201,7 @@
         if (app.on.opened) app.on.opened();
         const s = store.get(app.onlineKey);
         if (s && !queue.some((m) => m.t === "create" || m.t === "join"))
-          sock.send(JSON.stringify(s.watch ? { t: "join", code: s.code, name: s.watch, watch: true } : s.token ? { t: "partyjoin", code: s.code, token: s.token } : { t: "resume", code: s.code, secret: s.secret }));
+          sock.send(JSON.stringify(s.token ? { t: "partyjoin", code: s.code, token: s.token } : s.watch ? { t: "join", code: s.code, name: s.watch, watch: true } : { t: "resume", code: s.code, secret: s.secret }));
         for (const m of queue.splice(0)) sock.send(JSON.stringify(m));
         app.render();
       };
@@ -259,7 +259,8 @@
     setInterval(() => { if (document.visibilityState === "visible" && Date.now() - lastRx > 25000) probe(); }, 10000);
     function onMsg(m) {
       if (m.t === "watching" || m.t === "joined") {
-        store.set(app.onlineKey, m.t === "watching" ? { code: m.code, watch: m.name } : { code: m.code, secret: m.secret });
+        const old = store.get(app.onlineKey);
+        store.set(app.onlineKey, m.t === "watching" ? { code: m.code, watch: m.name, ...(old && old.code === m.code && old.token ? { token: old.token } : {}) } : { code: m.code, secret: m.secret });
         wantOnline = true;
         if (location.search) history.replaceState(null, "", location.pathname);
         app.on.joined(m);
@@ -428,18 +429,15 @@
       }
       renderChat();
     }
-    // the server takes one line per second: a quicker one waits here instead of being refused
-    let chatAt = 0, chatWait = [];
+    // the server's limit (one line a second, five in ten seconds): a line over it is not sent and not kept for later
+    let chatSent = [];
     function sendChat(text) {
-      chatWait.push(text);
-      if (chatWait.length > 1) return;
-      (function next() {
-        const wait = chatAt + 1100 - Date.now();
-        if (wait > 0) return setTimeout(next, wait);
-        chatAt = Date.now();
-        send({ t: "chat", text: chatWait.shift() });
-        if (chatWait.length) setTimeout(next, 1100);
-      })();
+      const now = Date.now();
+      chatSent = chatSent.filter((t) => now - t < 10000);
+      if (chatSent.length >= 5 || now - (chatSent[chatSent.length - 1] || 0) < 1100) { app.toast("Nicht so schnell, warte kurz."); return false; }
+      chatSent.push(now);
+      send({ t: "chat", text });
+      return true;
     }
     // ---------- the hub (start page) shows the chat and the player list in its sidebars when it has them ----------
     // it says so ("mode"), reads the chat and the room from here and writes into the chat; the panels it replaces are hidden by css (.in-sidebars)
@@ -464,7 +462,8 @@
         else if (d.cmd === "chat" && typeof d.text === "string") {
           const text = d.text.trim().slice(0, 200);
           if (!text) return;
-          if (ws && ws.readyState === 1) sendChat(text); else app.toast("Keine Verbindung, die Nachricht wurde nicht gesendet.");
+          if (!(ws && ws.readyState === 1)) app.toast("Keine Verbindung, die Nachricht wurde nicht gesendet.");
+          else if (!sendChat(text)) tellHub({ ev: "chatslow", text });
         }
       });
       tellHub({ ev: "hi" });
@@ -474,7 +473,7 @@
       const input = f.querySelector("input"), text = input.value.trim();
       if (!text) return;
       if (!(ws && ws.readyState === 1)) { app.toast("Keine Verbindung, die Nachricht wurde nicht gesendet."); return; }
-      sendChat(text); input.value = "";
+      if (sendChat(text)) input.value = "";
     });
     renderChat();
     // on a wide screen the chat is a sidebar on the right that pushes the game aside, the button folds it in and out

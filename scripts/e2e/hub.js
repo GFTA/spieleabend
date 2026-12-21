@@ -25,7 +25,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
 
   // --- party
   await A.p.goto(BASE + "/"); await A.p.fill("#myName", "Anna"); await A.p.click('[data-p="create"]');
-  const code = await until(() => A.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{4}$/.test(c) && c));
+  const code = await until(() => A.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{6}$/.test(c) && c));
   ok("A creates a party", !!code, code);
   await B.p.goto(`${BASE}/?party=${code}`); await B.p.fill("#myName", "Ben"); await B.p.fill("#partyCode", code); await B.p.press("#partyCode", "Enter");
   ok("B joins by link + name", !!(await until(() => B.p.$$eval(".pmembers li", (l) => l.length === 2))));

@@ -1,5 +1,6 @@
 "use strict";
 const test = require("node:test");
+const crypto = require("crypto");
 const assert = require("node:assert");
 const os = require("os");
 const path = require("path");
@@ -8,6 +9,7 @@ const WebSocket = require("ws");
 
 process.env.PORT = "0";
 process.env.BOT_MS = "20";
+process.env.PARTY_SECRET = "test-geheim";
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "scrabble-"));
 const { server, wss, rooms } = require("../server.js");
 const Game = require("../public/game.js");
@@ -15,6 +17,8 @@ const Game = require("../public/game.js");
 const WORDS = ["AB", "AM", "AN", "AS", "DA", "EI", "ER", "ES", "HAUS", "HUT", "HAT", "HE", "IM", "IN", "IST", "NA", "NEU", "OB", "SAU", "SEE", "TAU", "TEE", "UM", "UND", "AUS", "AU", "EL", "LE", "TE", "ET", "RE", "EN", "NE", "SE", "DE", "ED", "AR", "RA", "AL", "LA", "AT", "TA", "UT", "UR"].sort();
 Game.setWords(WORDS);
 test.after(() => { for (const ws of wss.clients) ws.terminate(); server.close(); });
+
+const ticket = (room, name) => { const b = Buffer.from(JSON.stringify({ room, name, exp: Date.now() + 60000 })).toString("base64url"); return b + "." + crypto.createHmac("sha256", process.env.PARTY_SECRET).update(b).digest("base64url"); };
 
 function client(port) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
@@ -66,7 +70,7 @@ test("rooms, ready-up, a game with real moves, hidden racks, a spectator and a c
   const vb = (await b.next((m) => m.t === "room" && m.view)).view;
   assert.strictEqual(v.rack.length, 7); assert.strictEqual(vb.rack.length, 7);
   assert.ok(!JSON.stringify(v).includes(vb.rack.join("")) || v.rack.join("") === vb.rack.join(""), "nobody sees the other rack");
-  w.send({ t: "join", code: joined.code, name: "Zora", watch: true });
+  w.send({ t: "partyjoin", code: joined.code, token: ticket(joined.code, "Zora") });
   const spec = (await w.next((m) => m.t === "room" && m.view)).view;
   assert.deepStrictEqual(spec.rack, [], "a spectator sees no rack"); assert.strictEqual(spec.me, -1);
 
@@ -84,7 +88,7 @@ test("rooms, ready-up, a game with real moves, hidden racks, a spectator and a c
   }
   assert.ok(moves > 0, "somebody played a word");
   assert.ok(v.tiles.length >= 2);
-  assert.ok(v.players.some((p) => p.score > 0));
+  assert.ok(v.players.some((p) => p.score !== 0)); // the end of a round subtracts the rest tiles, so it may be negative
 
   // hostile: a move for the other player, tiles that are not mine, a bad word
   const room = rooms.get(joined.code);

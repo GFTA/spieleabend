@@ -14,6 +14,9 @@ process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "hangman-"));
 const { server, wss, rooms, saveNow } = require("../server.js");
 test.after(() => { for (const ws of wss.clients) ws.terminate(); server.close(); });
 
+const crypto = require("crypto");
+const ticket = (room, name) => { const b = Buffer.from(JSON.stringify({ room, name, exp: Date.now() + 60000 })).toString("base64url"); return b + "." + crypto.createHmac("sha256", process.env.PARTY_SECRET).update(b).digest("base64url"); };
+
 function client(port) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`);
   const inbox = [];
@@ -137,7 +140,7 @@ test("a party asks for a room: seats come pre-filled and resume, an oversize par
   assert.strictEqual(joined.party, "PART");
   assert.strictEqual(joined.members.length, 8);
   assert.deepStrictEqual(joined.members.map((m) => m.ready), [false, false, false, false, false, false, false, false], "everybody starts not ready: ready is pressed in the waiting room");
-  guest.send({ t: "join", code: out.code, name: "P8", watch: true });
+  guest.send({ t: "partyjoin", code: out.code, token: ticket(out.code, "P8") });
   const w = await guest.next((m) => m.t === "watching");
   assert.strictEqual(w.name, "P8");
   assert.strictEqual((await guest.next((m) => m.t === "room")).you, -1);
@@ -253,7 +256,7 @@ test("a party's room cannot be entered by code and name (no stolen seats), names
   c.send({ t: "join", code: made.code, name: "Zoe" });
   assert.match((await c.next((m) => m.t === "error")).msg, /Party/, "and no new seat either");
   c.send({ t: "join", code: made.code, name: "Zoe", watch: true });
-  assert.strictEqual((await c.next((m) => m.t === "watching")).name, "Zoe", "watching stays possible");
+  assert.match((await c.next((m) => m.t === "error")).msg, /Party/, "a guessed code does not even let one watch");
   c.send({ t: "join", code: made.code, name: "Ben​", watch: true });
   c.ws.close();
   assert.strictEqual(rooms.get(made.code).members.length, 2);
@@ -276,4 +279,18 @@ test("in production nobody can open a room by hand over the socket (only the par
     assert.match((await c.next((m) => m.t === "error")).msg, /Party/);
     c.ws.close();
   } finally { child.kill(); }
+});
+
+test("one address cannot hold hundreds of connections", async () => {
+  const port = server.address().port, open = [];
+  const connect = () => new Promise((resolve) => {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { "cf-connecting-ip": "203.0.113.9" } });
+    open.push(ws);
+    ws.on("close", (code) => resolve(code));
+    ws.on("open", () => setTimeout(() => resolve(0), 50));
+    ws.on("error", () => resolve(-1));
+  });
+  const codes = await Promise.all(Array.from({ length: 35 }, connect));
+  assert.strictEqual(codes.filter((c) => c === 1013).length, 5);
+  for (const ws of open) ws.terminate();
 });

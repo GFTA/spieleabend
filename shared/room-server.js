@@ -70,6 +70,7 @@ module.exports = function roomServer(g) {
   // A connection that is gone is not a "leave" at once: a server restart (deploy), a tunnel hiccup or a phone that changes network all
   // reconnect within seconds. Only after this long without a socket the others are asked (bot or wait). 0 = at once (tests).
   const DROP_GRACE_MS = process.env.DROP_GRACE_MS != null ? Math.max(0, +process.env.DROP_GRACE_MS || 0) : 12 * 1000;
+  const CHAT_BURST = 5, CHAT_WINDOW = 10000, chatTimes = new WeakMap(); // room -> who -> times of the last lines
   const graceTimers = new Map(); // "CODE:pid" -> timer
   const LOADING_MS = 30 * 1000;
   const loadTimers = new Map(); // code -> timer that re-announces the room when the "still loading" grace period ends
@@ -514,8 +515,8 @@ module.exports = function roomServer(g) {
         const name = cleanName(msg.name);
         if (!r) return err("Diesen Raum gibt es nicht. Prüf den Code.");
         if (!name) return err("Bitte gib deinen Namen ein.");
-        // a party's room is entered through the party (its seats and secrets); by code and name one can only watch
-        if (!msg.watch && (r.party || !OPEN_ROOMS)) return err("Dieser Raum gehört zu einer Party. Tritt über die Party bei.");
+        // a party's room is entered through the party only (tickets and seat secrets), also to watch
+        if (r.party || !OPEN_ROOMS) return err("Dieser Raum gehört zu einer Party. Tritt über die Party bei.");
         if (banned(r, name)) return err("Der Host hat dich aus diesem Raum entfernt. Versuch es in ein paar Minuten noch einmal.");
         const same = r.members.findIndex((m) => m.name.toLowerCase() === name.toLowerCase());
         if (same >= 0) {
@@ -704,6 +705,12 @@ module.exports = function roomServer(g) {
         if (!text) return;
         const now = Date.now();
         if (now - (ws.lastChat || 0) < 1000) return err("Nicht so schnell, eine Nachricht pro Sekunde.");
+        // per seat, not per connection: reconnecting does not start over
+        const who = ws.pid >= 0 ? ws.pid : "w:" + ws.watchName;
+        if (!chatTimes.has(room)) chatTimes.set(room, new Map());
+        const sent = (chatTimes.get(room).get(who) || []).filter((t) => now - t < CHAT_WINDOW);
+        if (sent.length >= CHAT_BURST) return err("Nicht so schnell, warte kurz mit der nächsten Nachricht.");
+        chatTimes.get(room).set(who, sent.concat(now));
         ws.lastChat = now;
         const me = ws.pid >= 0 ? room.members[ws.pid] : null;
         const line = { id: (room.chatSeq = (room.chatSeq || 0) + 1), at: now, pi: ws.pid, name: me ? me.name : ws.watchName, avatar: me ? avatarOf(me.avatar) : avatarOf(ws.watchAvatar), color: me ? colorOf(me.color) : colorOf(ws.watchColor), look: me ? me.look || null : ws.watchLook || null, text };
@@ -927,7 +934,9 @@ module.exports = function roomServer(g) {
     }
     if (url.pathname === "/info" || url.pathname === (g.legacyPath || `/${g.id}-server`)) {
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
-      return res.end(JSON.stringify({ [g.id]: true, version: VERSION, rooms: rooms.size, active: [...rooms.keys()].filter((c) => (sockets.get(c) || new Set()).size > 0).length }));
+      // room counts are for the hub and the deploy script only, not for whoever asks from outside
+      const outside = req.headers["cf-connecting-ip"] || req.headers["x-hub"];
+      return res.end(JSON.stringify({ [g.id]: true, version: VERSION, ...(outside ? {} : { rooms: rooms.size, active: [...rooms.keys()].filter((c) => (sockets.get(c) || new Set()).size > 0).length }) }));
     }
     if (url.pathname === "/party-room") { // only for the start page's party server, which knows PARTY_SECRET
       const reply = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
@@ -1008,7 +1017,21 @@ module.exports = function roomServer(g) {
   const wss = new WebSocketServer({ server, path: "/ws", maxPayload: 8192 });
   // one connection may send a burst, then RATE_PER_S messages a second; more is dropped, a flood is cut off
   const RATE_BURST = 40, RATE_PER_S = +process.env.RATE_PER_S || 15, FLOOD_CUT = 400;
-  wss.on("connection", (ws) => {
+  // one address may hold only so many connections, and open only so many a minute (a household shares one)
+  const MAX_PER_IP = +process.env.MAX_PER_IP || 30, NEW_PER_IP = 120, perIp = new Map();
+  wss.on("connection", (ws, req) => {
+    const ip = String(req.headers["cf-connecting-ip"] || String(req.headers["x-forwarded-for"] || "").split(",")[0] || req.socket.remoteAddress || "").trim().slice(0, 64);
+    if (!/^(::1|(::ffff:)?127\.0\.0\.1)$/.test(ip)) { // the machine itself (tests, health checks) is not limited
+      const now = Date.now(), c = perIp.get(ip) || { open: 0, at: now, fresh: 0 };
+      if (now - c.at > 60000) { c.at = now; c.fresh = 0; }
+      if (c.open >= MAX_PER_IP || c.fresh >= NEW_PER_IP) {
+        ws.on("error", () => {});
+        send(ws, { t: "error", msg: "Zu viele Verbindungen von deinem Anschluss. Schließ ein paar Tabs." });
+        return ws.close(1013, "too many connections");
+      }
+      c.open++; c.fresh++; perIp.set(ip, c);
+      ws.on("close", () => { c.open--; if (!c.open && Date.now() - c.at > 60000) perIp.delete(ip); });
+    }
     ws.alive = true; ws.tokens = RATE_BURST; ws.tokenAt = Date.now(); ws.dropped = 0; ws.warnAt = 0;
     ws.on("pong", () => { ws.alive = true; });
     ws.on("message", (raw) => {
@@ -1041,6 +1064,7 @@ module.exports = function roomServer(g) {
       ws.alive = false;
       ws.ping();
     }
+    for (const [ip, c] of perIp) if (!c.open && Date.now() - c.at > 60000) perIp.delete(ip);
     for (const [code, r] of rooms) {
       if (Date.now() - r.touched > IDLE_TTL) closeRoom(code, "idle");
     }
