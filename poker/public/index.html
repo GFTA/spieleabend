@@ -15,6 +15,7 @@
 <title>Poker</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="skins.css">
 <link rel="stylesheet" href="room-ui.css">
 <style>
 :root{--game-tint:#8a4fd0;--felt:#1f1a38;--ivory:#faf6ee;--pip:#1b1325}
@@ -35,7 +36,7 @@
 .card b{position:absolute;top:7%;left:10%;font-size:calc(var(--cw) * .34);letter-spacing:-.04em}
 .card i{font-style:normal;font-size:calc(var(--cw) * .56);margin-top:calc(var(--cw) * .1)}
 .card.s1,.card.s2{color:#d0242b}
-.card.back{background:repeating-linear-gradient(45deg,#3a2a78 0 5px,#4b3a96 5px 10px);box-shadow:inset 0 0 0 calc(var(--cw) * .08) var(--ivory),0 3px 8px rgba(0,0,0,.4)}
+.card.back{background:var(--back-bg,repeating-linear-gradient(45deg,#3a2a78 0 5px,#4b3a96 5px 10px));box-shadow:inset 0 0 0 calc(var(--cw) * .08) var(--ivory),0 3px 8px rgba(0,0,0,.4)}
 .card.back b,.card.back i{display:none}
 .card.slot{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);opacity:.55}
 .card.slot b,.card.slot i{display:none}
@@ -344,6 +345,7 @@
 <script src="avatars.js"></script>
 <script src="progress.js"></script>
 <script src="profile.js"></script>
+<script src="skins.js"></script>
 <script src="kit.js"></script>
 <script src="room-ui.js"></script>
 <script src="home-ui.js"></script>
