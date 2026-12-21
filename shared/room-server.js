@@ -300,13 +300,17 @@ module.exports = function roomServer(g) {
 
   function broadcast(room, events) {
     const on = online(room.code);
+    // in a party room the party host is the host whenever they are here, and nobody takes over while their page is still loading
+    const boss = room.partyHost ? room.members.findIndex((m) => !m.bot && m.pid === room.partyHost) : -1;
+    const awaited = boss >= 0 && !room.members[boss].connected && !on.has(boss) && Date.now() - room.partyAt < LOADING_MS;
     // the host went away: the next person who is still here takes over (games with hostHandover)
     // a computer standing in for the host cannot start, kick or close anything: a person who is here takes over (else the room would be stuck)
     if (room.members[room.host] && room.members[room.host].bot) {
       const h = room.members.findIndex((m, i) => !m.bot && on.has(i));
       if (h >= 0) room.host = h;
     }
-        if (g.hostHandover && !on.has(room.host)) { const h = room.members.findIndex((m, i) => !m.bot && on.has(i)); if (h >= 0) room.host = h; }
+        if (g.hostHandover && !awaited && !on.has(room.host)) { const h = room.members.findIndex((m, i) => !m.bot && on.has(i)); if (h >= 0) room.host = h; }
+    if (boss >= 0 && on.has(boss)) room.host = boss;
     schedule(room);
     const clock = turnTimers.get(room.code);
     const members = room.members.map((m, i) => ({
@@ -404,7 +408,7 @@ module.exports = function roomServer(g) {
     const rest = list.filter((m) => !seated.includes(m));
     const watch = MAX_WATCHERS ? rest.slice(0, MAX_WATCHERS) : [];
     const r = Object.assign({ code: newCode(), host: 0, party: String(body.party || "").replace(/[^A-Z]/g, "").slice(0, 8) || null }, g.newRoom({}), {
-      members: seated.map((m) => ({ name: m.name, secret: crypto.randomUUID(), avatar: m.avatar, color: m.color, look: m.look || null, ready: false, pid: m.id })), state: null, touched: Date.now(), partyAt: Date.now()
+      members: seated.map((m) => ({ name: m.name, secret: crypto.randomUUID(), avatar: m.avatar, color: m.color, look: m.look || null, ready: false, pid: m.id })), state: null, touched: Date.now(), partyAt: Date.now(), partyHost: seated[0].id
     });
     rooms.set(r.code, r); saveRooms();
     // the party matches people by id (names may be cleaned differently on the two sides), the names stay for older callers
