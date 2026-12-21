@@ -527,7 +527,7 @@
       const p = V.players[i];
       const you = i === V.me ? " (du)" : "";
       const info = left ? `${left[i]} im Vorrat` : `${p.stockN} im Vorrat`;
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${info}</small></span>` +
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${info}</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
   }
