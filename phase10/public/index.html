@@ -15,6 +15,7 @@
 <title>Phase 10</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="skins.css">
 <link rel="stylesheet" href="room-ui.css">
 <link rel="stylesheet" href="cards.css">
 <style>
@@ -38,7 +39,7 @@
 .phaselist li::marker{font-weight:800;color:var(--muted)}
 /* ---------- cards ---------- */
 .card{--cw:58px;--cc:var(--surface);position:relative;flex:none;display:block;width:var(--cw);aspect-ratio:2/3;border:0;padding:0;border-radius:calc(var(--cw)*.14);
-  background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.35);color:var(--cc);font-family:var(--display);line-height:1;overflow:hidden;user-select:none;-webkit-user-select:none}
+  background:var(--face-frame,#fff);box-shadow:0 2px 6px rgba(0,0,0,.35);color:var(--cc);font-family:var(--display);line-height:1;overflow:hidden;user-select:none;-webkit-user-select:none}
 .card::before{content:"";position:absolute;inset:calc(var(--cw)*.06);border-radius:calc(var(--cw)*.1);background:var(--cc)}
 .card .num{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.52);color:#fff;text-shadow:calc(var(--cw)*.03) calc(var(--cw)*.03) 0 rgba(0,0,0,.35)}
 .card .cor{position:absolute;top:calc(var(--cw)*.1);left:calc(var(--cw)*.12);font-size:calc(var(--cw)*.2);color:#fff}
@@ -419,6 +420,7 @@
 <script src="avatars.js"></script>
 <script src="progress.js"></script>
 <script src="profile.js"></script>
+<script src="skins.js"></script>
 <script src="kit.js"></script>
 <script src="room-ui.js"></script>
 <script src="home-ui.js"></script>
