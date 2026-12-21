@@ -128,10 +128,9 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .hero{border-radius:22px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden}
 .hero .ban{height:96px;border-radius:0;padding:0;display:block}
 .hero-body{padding:0 18px 18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;align-items:end}
-.ring{position:relative;width:108px;height:108px;margin-top:-54px;grid-row:span 2}
-.ring>svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.ring{position:relative;width:100px;height:100px;margin-top:-50px;grid-row:span 2}
 .ring .ringav{position:absolute;inset:0;display:grid;place-items:center}
-.lvbadge{position:absolute;right:-6px;bottom:0;z-index:5;background:var(--accent);color:#1b1500;font:800 13px/1 var(--ui);padding:6px 9px;border-radius:999px;box-shadow:0 0 0 3px var(--bg2)}
+.lvbadge{position:absolute;right:-8px;bottom:-2px;z-index:5;background:var(--accent);color:#1b1500;font:800 13px/1 var(--ui);padding:6px 9px;border-radius:999px;box-shadow:0 0 0 3px var(--bg2)}
 .hid{min-width:0;padding-top:8px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .hname{margin:0;font-size:clamp(24px,7vw,34px);line-height:1.15;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hname .sk-pname{display:inline-block;max-width:100%;padding-bottom:2px}
@@ -230,7 +229,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 @keyframes conf{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(420px) rotate(520deg)}}
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--surface);color:var(--text);padding:11px 16px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.4),inset 0 0 0 1.5px var(--line);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:60;max-width:calc(100vw - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-@media (max-width:480px){.hero-body{grid-template-columns:auto minmax(0,1fr);gap:6px 12px}.ring{width:92px;height:92px;margin-top:-46px}.hero .ban{height:80px}}
+@media (max-width:480px){.hero-body{grid-template-columns:auto minmax(0,1fr);gap:6px 12px}.ring{width:86px;height:86px;margin-top:-43px}.hero .ban{height:80px}}
 @media (min-width:1000px){main{max-width:920px}}
 </style>
 </head>
@@ -434,13 +433,13 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 
   // ---- the hero: plate as banner, level ring around the avatar, name in its font, XP, coins, medals ----
   function renderHero() {
-    const L = P.level(), e = ST().eq, C = 2 * Math.PI * 49;
+    const L = P.level(), e = ST().eq;
     const title = ACHL.find((a) => a.id === e.title);
     const medals = e.medals.map((id) => ACHL.find((a) => a.id === id)).filter(Boolean);
     $("#hero").innerHTML = `<div class="sk-plate ban ${SK.plateClass(e.plate)}" aria-hidden="true"></div>
       <div class="hero-body">
-        <div class="ring"><svg viewBox="0 0 108 108" aria-hidden="true"><circle cx="54" cy="54" r="49" fill="none" stroke="var(--bg)" stroke-width="6"/><circle cx="54" cy="54" r="49" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - L.pct / 100)).toFixed(1)}"/></svg>
-          <div class="ringav">${SK.avatar({ av: p.av, col: p.col, size: MOBILE() ? 66 : 78, hat: e.hat, frame: e.frame })}</div><span class="lvbadge">Lv ${L.level}</span></div>
+        <div class="ring">
+          <div class="ringav">${SK.avatar({ av: p.av, col: p.col, size: MOBILE() ? 76 : 88, hat: e.hat, frame: e.frame })}</div><span class="lvbadge">Lv ${L.level}</span></div>
         <div class="hid"><div class="hname">${SK.name({ name: p.name || "Dein Name", font: e.font, color: e.nameColor, fx: e.nameFx })}</div>${title ? `<span class="titlechip">${esc(title.name)}</span>` : ""}</div>
         <div class="hxp"><div class="xpbar" role="progressbar" aria-label="Fortschritt zum nächsten Level" aria-valuemin="0" aria-valuemax="${L.need}" aria-valuenow="${L.into}"><i style="width:${L.pct}%"></i></div>
           <div class="xptxt"><span>${L.into} / ${L.need} XP</span><span>noch ${L.toNext} bis Level ${L.level + 1}</span><span class="coin" title="Cool Coins">🪙 ${L.coins}</span></div></div>
