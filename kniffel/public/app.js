@@ -257,6 +257,8 @@
       box.innerHTML = Array.from({ length: G.DICE }, (_, i) => `<div class="slot" data-i="${i}">${dieHTML(1)}<span class="keep">BEHALTEN</span></div>`).join("");
     }
     const blank = !src.rolls && !hold;
+    const owner = V.players[src.pi];
+    Spieleabend.skin.set(box, "die", src.pi === V.me ? { me: true } : owner && owner.look ? { eq: owner.look.eq } : null); // the roller's own dice (players[i].look comes with the visiting card)
     const p = V.players[src.pi], you = src.pi === V.me && mode === "online";
     $("#turnWho").innerHTML = V.phase === "roundEnd" && !hold ? "Spiel vorbei"
       : hold ? `<span class="av">${p.avatar || (p.bot ? "🤖" : "")}</span><span>${esc(you ? "Du" : p.name)}: ${G.CAT[hold.c].name} <b>${hold.points}</b>${hold.bonus ? " + 100" : ""}</span>`
