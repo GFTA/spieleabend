@@ -1,4 +1,4 @@
-// Levels, XP, Cool Coins, unlocks and the catalogue of cosmetic items. Pure functions only: no DOM, no storage.
+// Levels, XP, CoolCoinz, unlocks and the catalogue of cosmetic items. Pure functions only: no DOM, no storage.
 // The browser keeps the state in the cookie "sa_look" (see profile.js); the servers use the same file to check what
 // a player may wear (Phase 5). Every balance number is in CONFIG, so the game can be tuned in one place.
 //

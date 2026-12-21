@@ -67,10 +67,11 @@
 /* ---------- avatar with hat and frame ---------- */
 .sk-av{--sz:40px;position:relative;display:inline-grid;place-items:center;flex:none;width:var(--sz);height:var(--sz);border-radius:50%;background:var(--avc,transparent);font-size:calc(var(--sz) * .56);line-height:1;isolation:isolate}
 .sk-av .sk-face{position:relative;z-index:1}
+.sk-ring{position:relative}
 .sk-hat{position:absolute;z-index:3;left:50%;top:0;width:calc(var(--sz) * .78);height:auto;transform:translate(-50%,-66%);pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 .sk-hat.sk-halo{transform:translate(-50%,-92%)}
 .sk-crown{position:absolute;z-index:3;left:50%;top:0;font-size:calc(var(--sz) * .42);line-height:1;transform:translate(-50%,-62%) rotate(-10deg);pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
-.sk-av[class*="fr-"]::before{content:"";position:absolute;inset:calc(var(--sz) * -.075);border-radius:50%;z-index:0;background:var(--fr);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--sz) * .075),#000 calc(100% - var(--sz) * .07));mask:radial-gradient(farthest-side,transparent calc(100% - var(--sz) * .075),#000 calc(100% - var(--sz) * .07));animation:var(--fr-an,none)}
+.sk-av[class*="fr-"]::before,.sk-ring[class*="fr-"]::before{content:"";position:absolute;inset:calc(var(--sz) * -.075);border-radius:50%;z-index:0;background:var(--fr);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - var(--sz) * .075),#000 calc(100% - var(--sz) * .07));mask:radial-gradient(farthest-side,transparent calc(100% - var(--sz) * .075),#000 calc(100% - var(--sz) * .07));animation:var(--fr-an,none)}
 .fr-silver{--fr:linear-gradient(135deg,#f4f6fa,#8f98a8 50%,#e8ecf3)}
 .fr-gold{--fr:linear-gradient(135deg,#7a5a10,#f6d866 30%,#c9961f 55%,#fff0a0 75%,#9b6f12)}
 .fr-flower{--fr:repeating-conic-gradient(#ff8fb8 0 10deg,#ffd6e6 10deg 20deg,#6fcf7a 20deg 30deg,#ffe36a 30deg 40deg)}
@@ -147,3 +148,11 @@
      --back-bg --back-mark --face-frame                cards: back, mark on the back, frame of the face (colour or var(--tx))
    A game reads them with its own look as the fallback, e.g.  .die{background:var(--die-bg,var(--ivory))}  .card-back{background:var(--back-bg,<old>)}.
    Nothing set means the game as it always was. Colour-blind mode and high contrast switch textures off in skins.js (flat). */
+
+/* ---------- the universal layer (SASkins.layer): classes it puts on a game's own elements ---------- */
+/* a plate on a player bar: only the background (and a readable text colour), nothing about the layout */
+.sk-pbg{background:var(--pl,var(--tx))!important;background-size:100px 100px;background-position:left center;color:var(--pn,inherit)}
+.pl-sun,.pl-plain{--pn:#fff}.pl-wood,.pl-carbon,.pl-lava,.pl-galaxy,.pl-neon{--pn:#fff}
+.pl-wood,.pl-ice,.pl-marble,.pl-carbon,.pl-lava,.pl-galaxy,.pl-neon,.pl-gold,.pl-prism{--pl:var(--tx)}
+.sk-nm{overflow-wrap:anywhere}
+.sk-lv[data-sk]{margin-left:6px;vertical-align:middle}

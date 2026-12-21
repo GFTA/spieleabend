@@ -140,6 +140,8 @@
   }
   if (document.body) applySkin(); else document.addEventListener("DOMContentLoaded", applySkin);
   P.onChange(applySkin);
+  // the universal layer (skins.js): the own look and the accessibility switches come from here, the others' looks from the room UI
+  if (SK && SK.layer) { SK.layer.bind({ mine: () => (P.card ? P.card() : null), flat }); P.onChange(() => SK.layer.refresh()); }
 
   // copy text: the clipboard API only exists on https/localhost, a LAN address needs the old way
   async function copy(text) {
@@ -595,5 +597,5 @@
   }
   // players with a colour: the original stays in color0 so switching the mode off brings it back
   function cbPlayers(list) { for (const p of list || []) { if (p.color0 === undefined) p.color0 = p.color; p.color = cbColor(p.color0); } return list; }
-  window.Spieleabend = { cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, skin, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
+  window.Spieleabend = { cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
 })();

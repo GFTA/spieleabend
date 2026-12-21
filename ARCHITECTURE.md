@@ -399,6 +399,18 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
 - **Neue Tische** (Sonnenuntergang, Nordlicht, Wüste, Weltraum, Arcade, Kirschnacht): Basisfarben in `kit.css` (mit etwas Hintergrund), die spielspezifischen Variablen kommen aus einem verwandten Tisch
   (`:root[data-table="vulkan"],:root[data-table="sunset"]{…}` in jedem Spiel). Freigeschaltet nach Level (`kit.js` TABLES, 4. Wert); wer eine Einstellung schon hat, behält sie. Neue Spiele brauchen für neue Tische keine Zeile, solange die Regeln der Vorlage verwendet werden.
 
+**Die universelle Skin-Schicht** (`SASkins.layer` in `shared/skins.js`, gestartet von `RoomUI`): ein Spiel baut keine Skins in sein Markup, die Schicht malt sie darüber.
+
+- Ein **Rule** sagt einmal, wo etwas liegt: `{ root, seat?, name?, avatar?, plate?, skin?, level? }` (Selektoren). `root` ist ein Element pro Spieler (Spielerleiste, Gegnerfeld, Tabellenkopf),
+  der Sitz kommt aus `data-seat` (oder `data-i`), sonst aus `seat(el)`. Die Schicht holt die Besuchskarte des Sitzes (`RoomUI` bindet `look(seat)` an `members[seat].look` und `me()` an den eigenen Sitz,
+  `kit.js` bindet den eigenen Look und die Barrierefreiheits-Schalter), und setzt: `name` Schrift/Farbe/Effekt auf das Namenselement, `avatar` Rahmenring und Hut (ein Kind `.sk-hat`),
+  `plate` das Schild als Hintergrund der Leiste (`.sk-pbg`, nur Hintergrund, keine Layout-Änderung), `skin` die Würfel-/Kartenvariablen des Besitzers auf das Element (gilt für alles darin), `level` ein „Lv n“-Chip.
+- **Es ist nichts zu tun**, wenn das Spiel die üblichen Klassen nutzt: Standardregeln für `.plate[data-seat]` (`.pname`, `.pav`), `.pcard[data-seat]`, `th[data-seat]`, `.opp[data-seat]`, `.obox[data-seat]`, `.foe[data-seat]` und jedes `[data-seat]` (Würfel/Karten darin) greifen automatisch.
+  Wer anderes Markup hat, übergibt eigene Regeln: `RoomUI({ skins: [{ root: ".badge[data-seat]", name: ".binfo > b", avatar: ".bav", plate: true, skin: true }], … })` (Beispiel: Mensch ärgere dich nicht). Eine eigene Regel mit gleichem `root` ersetzt die Standardregel.
+- **Wer keine Karte hat** (Computer, ältere Browser) bekommt das Spiel, wie es immer war (`reset`); der eigene Sitz zeigt den eigenen Look. Ein `MutationObserver` malt neu, wenn das Spiel sein Markup neu baut; `refresh()` bei neuen Raum-Daten und Profiländerungen.
+  Was die Schicht anfasst, nimmt sie wieder ab (Klassen `sk-*`, `fn-*`, `fr-*`, `pl-*`, `tx-*`, den Hut und den Chip), sie ersetzt nie Inhalt.
+- **Neue Spiele:** Spielerleisten mit `data-seat` und den Klassen oben bauen, dann stimmt alles. Würfel und Kartenrücken lesen die Variablen aus dem Vertrag (Checker). Mehr ist nicht nötig.
+
 - **Der Start-Server** liefert `.css`, `.js` und `.html` mit `no-store` aus (`start/server.js`), damit geänderte Skins nicht einen Tag lang im Cache hängen.
 
 ### Globale Einstellungen, Tastenkürzel, Anstupsen (`shared/profile.js`, `kit.js`, `room-ui.js`)

@@ -142,6 +142,15 @@
   window.RoomUI = function (app) {
     const R = () => app.room(), V = () => app.view();
     const store = window.Spieleabend.store, startUrl = window.Spieleabend.startUrl;
+    // skins everywhere: the universal layer paints player bars, names, avatars and dice/card areas of this game for their owners.
+    // A game only has to say more than the defaults when its markup is unusual: RoomUI({ skins: [{ root, name, avatar, plate, skin }] })
+    if (window.Spieleabend.skins) {
+      window.Spieleabend.skins.bind({
+        look: (seat) => { const r = R(); return r && r.members && r.members[seat] ? r.members[seat].look || null : null; },
+        me: () => { const r = R(); if (r && r.you >= 0) return r.you; const v = V(); return v && Number.isInteger(v.me) && v.me >= 0 ? v.me : null; }
+      });
+      window.Spieleabend.skins.map(); window.Spieleabend.skins.map(app.skins);
+    }
 
     // ---------- party hand-off: the start page opens the game with ?pr=ROOM and ?ps=SEAT-SECRET (or ?pw=NAME to watch) ----------
     // it lands in the same place a reload would: the stored room, which the game's own start code resumes
@@ -250,6 +259,7 @@
         if (m.t === "watching") app.toast(wanted === "watch" || !wanted || ticketBoot ? "Du schaust zu." : "Dein Platz wird geholt …");
       } else if (m.t === "room") {
         app.on.room(m);
+        if (window.Spieleabend.skins) window.Spieleabend.skins.refresh(); // someone joined or changed their look
         tellRoom();
         presence(m); timerWarn(m);
         trackRoom(R() && R().code);

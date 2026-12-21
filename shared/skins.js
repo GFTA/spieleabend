@@ -101,7 +101,6 @@
   const KEYS = ["--die-bg", "--die-pip", "--die-one", "--die-ring", "--die-glow", "--back-bg", "--back-mark", "--back-glow", "--face-frame"];
   function apply(el, a) {
     if (!el) return;
-    for (const c of Array.from(el.classList)) if (c.startsWith("tx-")) el.classList.remove(c);
     for (const k of KEYS) el.style.removeProperty(k);
     if (!a) return;
     if (a.cls) el.classList.add(a.cls);
@@ -125,5 +124,99 @@
     plate(m) { const e = eqOf(m); return e && hasItem(PR.PLATES, e.plate) && e.plate !== "plain" ? "sk-plate " + plateClass(e.plate) : ""; },
     level(m) { const n = m && m.look ? +m.look.lv | 0 : 0; return n > 0 ? `<span class="sk-lv">Lv ${Math.min(n, 999)}</span>` : ""; }
   };
-  return { resetStyle, member, dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
+
+  // ===================================================================================================================
+  // The universal layer. A game does not build skins into its markup: it (or the shared room UI) says once where its player
+  // bars, names, avatars and dice/card areas are, and this layer paints whatever is there for the seat's owner and keeps doing
+  // so when the game redraws. Rules: { root, seat?, name?, avatar?, plate?, skin?, level? } (selectors; root = one element per
+  // player, e.g. ".plate[data-seat]"). The seat comes from data-seat (or data-i) or rule.seat(el). A seat's card is looked up
+  // through bind({ look(seat), me(), mine(), flat() }); the own seat shows the own look, a computer player the game as it is.
+  //   name:   font, colour and effect on the name element          avatar: frame ring and hat on the avatar element
+  //   plate:  the plate as background of the root                  skin:   the owner's dice and card properties on the root
+  //   level:  a small "Lv n" chip after the name
+  // Nothing is replaced: the game's markup stays, classes and one child (the hat) are added and taken off again.
+  // ===================================================================================================================
+  const layer = (() => {
+    const RULES = []; let S = { look: () => null, me: () => null, mine: () => null, flat: () => false }, queued = 0, obs = null, done = new WeakMap(), mineCard, mineOk = false;
+    const DEFAULT = [
+      { root: ".plate[data-seat], .plate[data-i]", name: ".pname", avatar: ".pav", plate: true, skin: true },
+      { root: ".pcard[data-seat]", name: ".nm", avatar: ".av", plate: true, skin: true },
+      { root: "th[data-seat]", name: ".nm", avatar: ".av", skin: true },
+      { root: ".opp[data-seat]", name: ".oname > span", avatar: ".av-i", skin: true },
+      { root: ".obox[data-seat]", name: ".pname", avatar: ".pav", plate: true, skin: true },
+      { root: ".foe[data-seat]", name: ".oname" },
+      { root: "[data-seat]", name: ".sname", skin: true } // every seat element carries its owner's dice and card properties for whatever sits inside
+    ];
+    const cardOf = (seat) => {
+      const me = S.me();
+      if (seat === "me" || (me != null && seat === me)) { if (!mineOk) { mineCard = S.mine(); mineOk = true; } return mineCard; }
+      return S.look(seat) || null;
+    };
+    const seatOf = (el, r) => { const v = r.seat ? r.seat(el) : el.dataset.seat != null ? el.dataset.seat : el.dataset.i; if (v == null || v === "") return null; if (v === "me") return "me"; return Number.isInteger(+v) ? +v : null; };
+    const dropClasses = (el, test) => { for (const c of Array.from(el.classList)) if (test(c)) el.classList.remove(c); };
+    const px = (el) => { const w = Math.max(el.offsetWidth, el.offsetHeight); return w > 0 ? w : Math.round((parseFloat(getComputedStyle(el).fontSize) || 16) * 1.7); };
+
+    function paintName(n, eq) {
+      dropClasses(n, (c) => c === "sk-nm" || c.startsWith("fn-") || c.startsWith("nfx-")); n.style.removeProperty("color"); n.style.removeProperty("--nc");
+      if (!eq) return;
+      const hex = colorHex(eq.nameColor), f = hasItem(PR.FONTS, eq.font) ? eq.font : "", fx = eq.nameFx && PR.NAME_EFFECTS.includes(eq.nameFx) ? eq.nameFx : "";
+      if (!f && !hex && !fx) return;
+      n.classList.add("sk-nm"); if (f) n.classList.add("fn-" + f); if (fx) n.classList.add("nfx-" + fx);
+      if (hex) { n.style.color = hex; n.style.setProperty("--nc", hex); }
+    }
+    function paintAvatar(a, eq) {
+      dropClasses(a, (c) => c === "sk-ring" || c.startsWith("fr-")); Array.from(a.children).forEach((x) => { if (x.classList && x.classList.contains("sk-hat")) x.remove(); }); a.style.removeProperty("--sz");
+      if (!eq) return;
+      const hat = hasItem(PR.SHOP.hat, eq.hat) ? eq.hat : "", fr = hasItem(PR.SHOP.frame, eq.frame) ? eq.frame : "";
+      if (!hat && !fr) return;
+      a.classList.add("sk-ring"); a.style.setProperty("--sz", px(a) + "px");
+      if (fr) a.classList.add("fr-" + fr);
+      if (hat) a.insertAdjacentHTML("beforeend", hatSVG(hat));
+    }
+    function paintPlate(r, eq) {
+      dropClasses(r, (c) => c === "sk-pbg" || c === "shine" || c.startsWith("pl-") || c.startsWith("tx-"));
+      if (!eq || !hasItem(PR.PLATES, eq.plate) || eq.plate === "plain") return;
+      r.classList.add("sk-pbg"); for (const c of plateClass(eq.plate).split(" ")) r.classList.add(c);
+    }
+    function paintLevel(r, rule, card) {
+      r.querySelectorAll(".sk-lv[data-sk]").forEach((x) => x.remove());
+      const n = card ? +card.lv | 0 : 0, anchor = rule.name && r.querySelector(rule.name);
+      if (n > 0 && anchor && rule.level !== false) anchor.insertAdjacentHTML("afterend", `<span class="sk-lv" data-sk>Lv ${Math.min(n, 999)}</span>`);
+    }
+    function paintOne(el, rule) {
+      const seat = seatOf(el, rule); if (seat == null) return;
+      const card = cardOf(seat), flat = !!S.flat(), sig = JSON.stringify([seat, card, flat, el.isConnected]);
+      let m = done.get(el); if (!m) done.set(el, (m = new Map()));
+      if (m.get(rule) === sig) return;
+      m.set(rule, sig);
+      const eq = card && card.eq && typeof card.eq === "object" ? card.eq : null;
+      if (rule.plate) paintPlate(el, eq);
+      if (rule.skin) { if (eq) apply(el, { cls: "", style: dieAttrs(eq, { flat }).style + cardAttrs(eq, { flat }).style }); else reset(el); }
+      if (rule.name) el.querySelectorAll(rule.name).forEach((n) => paintName(n, eq));
+      if (rule.avatar) el.querySelectorAll(rule.avatar).forEach((a) => paintAvatar(a, eq));
+      if (rule.level) paintLevel(el, rule, card);
+    }
+    function run() { mineOk = false; for (const r of RULES) document.querySelectorAll(r.root).forEach((el) => { try { paintOne(el, r); } catch (e) { if (typeof console !== "undefined" && layer.debug) console.error(e); } }); }
+    function schedule() { if (queued || typeof requestAnimationFrame !== "function") return; queued = requestAnimationFrame(() => { queued = 0; run(); }); }
+    return {
+      // where the data comes from (the shared room UI and kit.js set this up)
+      bind(o) { S = Object.assign(S, o); },
+      // add rules; the first call also starts watching the page. Without arguments the defaults that fit most games are used.
+      map(rules) {
+        if (typeof document === "undefined") return;
+        for (const r of Array.isArray(rules) ? rules : DEFAULT) {
+          if (!r || !r.root) continue;
+          const i = RULES.findIndex((x) => x.root === r.root); // a game's own rule for the same root replaces the default one
+          if (i >= 0) { if (rules) RULES[i] = r; } else RULES.push(r);
+        }
+        if (!obs && document.body && typeof MutationObserver === "function") { obs = new MutationObserver(schedule); obs.observe(document.body, { childList: true, subtree: true }); }
+        schedule();
+      },
+      // something changed that the markup does not show (a new card arrived, the profile changed): paint everything again
+      refresh() { done = new WeakMap(); schedule(); },
+      rules: () => RULES.slice(), defaults: () => DEFAULT.slice()
+    };
+  })();
+
+  return { layer, resetStyle, member, dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
 });
