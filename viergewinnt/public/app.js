@@ -507,7 +507,7 @@
   function scoreList(el, winners) {
     el.innerHTML = V.players.map((p, i) => {
       const you = i === V.me && mode === "online" ? " (du)" : "";
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${G.COLORS[i]}</small></span>` +
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${G.COLORS[i]}</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("") + (V.draws ? `<li><span>Unentschieden</span><b>${V.draws}</b></li>` : "");
   }
