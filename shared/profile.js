@@ -8,6 +8,8 @@
   const A = window.SAAvatars;
   const COOKIE = "sa_profile", LS = "spieleabend.profile";
   const DOMAIN = /(^|\.)cool-kidz\.net$/.test(location.hostname) ? "; Domain=.cool-kidz.net" : "";
+  const PR = window.SAProgress; // levels, XP, coins, cosmetics (progress.js); everything below works without it too
+  const LOOK = "sa_look", LOOK_LS = "spieleabend.look";
   const listeners = [];
   const int = (x) => Math.max(0, Math.floor(+x) || 0);
 
@@ -122,6 +124,29 @@
     const raw = Object.entries(o).map(([g, r]) => `${g}.${r.code}.${Math.floor(r.at / 60000).toString(36)}`).join("~");
     try { document.cookie = `${ROOMS}=${encodeURIComponent(raw)}; Path=/; Max-Age=${raw ? 21600 : 0}; SameSite=Lax${DOMAIN}${location.protocol === "https:" ? "; Secure" : ""}`; } catch (e) {}
   }
+
+  // ---- level, XP, coins and cosmetics: its own cookie "sa_look" (the profile cookie is nearly full already) ----
+  function lookCookie() { try { const c = document.cookie.split("; ").find((x) => x.startsWith(LOOK + "=")); return c ? JSON.parse(decodeURIComponent(c.slice(LOOK.length + 1))) : null; } catch (e) { return null; } }
+  function lookStorage() { try { return JSON.parse(localStorage.getItem(LOOK_LS) || "null"); } catch (e) { return null; } }
+  // the newer copy wins; nothing yet (first visit with levels): worked out from the old statistics, once
+  function loadLook() {
+    if (!PR) return null;
+    const a = lookCookie(), b = lookStorage(), raw = [a, b].filter(Boolean).sort((x, y) => (+y.u || 0) - (+x.u || 0))[0];
+    return raw ? PR.clean(raw) : null;
+  }
+  function saveLook(st) {
+    st.u = Date.now();
+    const json = JSON.stringify(st);
+    try { localStorage.setItem(LOOK_LS, json); } catch (e) {}
+    try { document.cookie = `${LOOK}=${encodeURIComponent(json)}; Path=/; Max-Age=157680000; SameSite=Lax${DOMAIN}${location.protocol === "https:" ? "; Secure" : ""}`; } catch (e) {}
+    for (const f of listeners) try { f(load()); } catch (e) {}
+  }
+  function ensureLook() {
+    let st = loadLook();
+    if (!st) { st = PR.migrate(clean(load()).stats, PR.newSeed()); saveLook(st); }
+    return st;
+  }
+
   function update(fn) { const p = load(); fn(p); save(p); return p; }
 
   window.SAProfile = {
@@ -146,9 +171,10 @@
       });
     },
     // one finished game (or round, as the game counts it); the same key twice is ignored (page reloads)
-    result(game, key, { won, draw, online } = {}) {
+    result(game, key, { won, draw, online, place, players } = {}) {
       if (!/^[a-z0-9]{2,20}$/.test(game)) return false;
       let counted = false;
+      const before = PR ? ensureLook() : null; // before the statistics change, so old games are not counted twice
       update((p) => {
         const s = p.stats[game] || (p.stats[game] = clean({ stats: { [game]: {} } }).stats[game]);
         key = String(key == null ? "" : key).slice(0, 40);
@@ -161,6 +187,10 @@
         else if (draw) s.d++;
         else s.cs = 0;
       });
+      if (counted && PR) { // XP for the game, once (the result key above already ruled out a repeat)
+        const r = PR.award(before, { won, draw, online, place, players }, { day: dayNo(), streak: activity().streak });
+        saveLook(r.st);
+      }
       if (counted) { const a = readAct(); a.h.push({ game, res: won ? "w" : draw ? "d" : "l", at: Date.now() }); a.d.push(dayNo()); writeAct(a); }
       return counted;
     },
@@ -191,9 +221,26 @@
       if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
       const c = clean(obj);
       if (!c.name && !c.av && !Object.keys(c.stats).length && !Object.keys(c.pf).length) return null;
+      if (PR && obj.lk && typeof obj.lk === "object") { const lk = PR.clean(obj.lk), cur = loadLook(); if (!cur || lk.xp >= cur.xp) saveLook(lk); } // a backup never takes level away
       return update((p) => { Object.assign(p, c); });
     },
-    // name, avatar, colour, settings and statistics
+    // ---- level, XP, coins, cosmetics (see progress.js) ----
+    // the whole state, or null when progress.js is not on the page
+    look() { return PR ? ensureLook() : null; },
+    // level, XP bar and what is owned: { level, into, need, toNext, pct, xp, coins, owned }
+    level() { if (!PR) return null; const st = ensureLook(); return Object.assign(PR.levelOf(st.xp), { xp: st.xp, coins: st.coins, owned: PR.owned(st) }); },
+    // the level the player has not been shown yet (window after the game), or 0; ackLevel() marks it as seen
+    pendingLevel() { if (!PR) return 0; const st = ensureLook(), lv = PR.levelOf(st.xp).level; return lv > st.sl ? lv : 0; },
+    ackLevel() { if (!PR) return; const st = ensureLook(), lv = PR.levelOf(st.xp).level; if (st.sl !== lv) { st.sl = lv; saveLook(st); } },
+    // one free texture (levels 10, 20 ...): pickTexture("die", "ice")
+    pickTexture(type, id) { if (!PR) return { ok: false }; const r = PR.pick(ensureLook(), type, id); if (r.ok) saveLook(r.st); return r; },
+    // shop: buy("hat:crown") takes the price in coins, only when there are enough
+    buy(key) { if (!PR) return { ok: false }; const r = PR.buy(ensureLook(), key); if (r.ok) saveLook(r.st); return r; },
+    // wear something: equip({ hat: "crown", plate: "ice" }); what the player does not own is ignored
+    equip(patch) { if (!PR) return { ok: false }; const r = PR.equip(ensureLook(), patch); saveLook(r.st); return r; },
+    // everything that goes into a backup code: the profile plus its level and items
+    exportAll() { const o = load(); if (PR) o.lk = ensureLook(); return o; },
+    // name, avatar, colour, settings and statistics (level, coins and items stay: they are not statistics)
     resetAll() { writeAct({ h: [], p: {}, d: [] }); return update((p) => { p.name = ""; p.av = ""; p.col = ""; p.pf = {}; p.stats = {}; }); }
   };
 })();

@@ -1,0 +1,253 @@
+// Levels, XP, Cool Coins, unlocks and the catalogue of cosmetic items. Pure functions only: no DOM, no storage.
+// The browser keeps the state in the cookie "sa_look" (see profile.js); the servers use the same file to check what
+// a player may wear (Phase 5). Every balance number is in CONFIG, so the game can be tuned in one place.
+//
+// What comes from where:
+//   level      -> colours (one per level), textures (random at 5, 15 ... / free choice at 10, 20 ...), plates, fonts, tables
+//   coins      -> shop: hats and frames (they are never unlocked by level)
+// Everything that follows from the level is derived (not stored), so a reset of the statistics cannot take it away.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.SAProgress = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const CONFIG = {
+    xpPerLevel: 350, // a flat curve: every level costs the same
+    rewardLevels: 60, // the schedule of rewards below runs to this level; later levels still count and still give coins
+    xp: {
+      onlineGame: 30, onlineWin: 25, onlineDraw: 10, // a game with other people: 30 for playing, +25 for the win
+      botGame: 10, botWin: 8, botDraw: 3, // against the computer: less, and capped per day
+      botDayCap: 150,
+      place2: 12, place3: 6, // only for games that report a place (result(..., { place }))
+      firstOfDay: 30, streakPerDay: 5, streakMaxDays: 7
+    },
+    coins: { perLevel: 50, everyTenth: 250, duplicateTexture: 150 },
+    weights: { c: 40, r: 28, e: 18, l: 10, m: 4 }, // chance of a rarity in a random texture draw
+    prices: { c: 100, r: 250, e: 500, l: 1000, m: 2000 }
+  };
+
+  const RARITY = { c: "Gewöhnlich", r: "Selten", e: "Episch", l: "Legendär", m: "Mythisch" };
+  const int = (x) => Math.max(0, Math.floor(+x) || 0);
+  const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+
+  // 60 named colours: level n unlocks the (n+1)th, so a new player starts with two. Usable for dice, cards, names.
+  const COLORS = [["Elfenbein", "#f3ecd9"], ["Tiefschwarz", "#14141a"], ["Feuerrot", "#e0393e"], ["Schneeweiß", "#fafafa"], ["Königsblau", "#2d6fd6"], ["Sonnengelb", "#f2c230"], ["Waldgrün", "#2fa35b"], ["Orange", "#f28a30"], ["Violett", "#7b5bd6"], ["Türkis", "#1fb5a8"], ["Pink", "#e05a9c"], ["Silber", "#b8bfcc"], ["Bordeaux", "#7a1f35"], ["Limette", "#a6e22e"], ["Marine", "#14305e"], ["Koralle", "#ff7f6e"], ["Mint", "#7fe0c0"], ["Gold", "#d4a017"], ["Lavendel", "#b9a6f0"], ["Petrol", "#0f6670"], ["Pfirsich", "#ffc4a0"], ["Anthrazit", "#3a3d48"], ["Magenta", "#c2189a"], ["Himmel", "#6ec1f2"], ["Oliv", "#7a8a2a"], ["Rosé", "#f4b6c8"], ["Indigo", "#3b2f94"], ["Senf", "#d9a520"], ["Smaragd", "#0f9d6b"], ["Rost", "#b3541e"], ["Eisblau", "#bfe9ff"], ["Beere", "#8e2a6b"], ["Neongrün", "#39ff88"], ["Kupfer", "#b87333"], ["Nachtblau", "#0b1b3f"], ["Zitrone", "#fff176"], ["Purpur", "#5e2a8c"], ["Lachs", "#fa8072"], ["Jade", "#2aa876"], ["Graphit", "#23252c"], ["Kirsche", "#b0122e"], ["Himbeere", "#d8336f"], ["Aqua", "#3de0e0"], ["Karamell", "#c68642"], ["Flieder", "#cdb4ff"], ["Tannengrün", "#14532d"], ["Sand", "#e6d3a3"], ["Neonpink", "#ff2fa0"], ["Stahl", "#5d7388"], ["Mandarine", "#ff9a1f"], ["Ozean", "#0a6ebd"], ["Pistazie", "#b7d98b"], ["Weinrot", "#5b0f1f"], ["Perlmutt", "#f1e9f5"], ["Blutorange", "#f2542d"], ["Tinte", "#1d1b4d"], ["Gletscher", "#8fd3e8"], ["Honig", "#f0b429"], ["Obsidian", "#0d0d12"], ["Prisma", "#ff5fa2"]].map(([n, h]) => ({ n, h }));
+
+  // Textures for dice and cards (the pictures themselves come with skins.css in Phase 3). The mythic ones only drop at random.
+  const TEXTURES = [
+    { id: "wood", n: "Holz", r: "c" }, { id: "grass", n: "Gras", r: "c" }, { id: "water", n: "Wasser", r: "c" }, { id: "candy", n: "Zuckerstange", r: "c" },
+    { id: "marble", n: "Marmor", r: "r" }, { id: "carbon", n: "Carbon", r: "r" }, { id: "ice", n: "Eis", r: "r" }, { id: "sakura", n: "Sakura", r: "r" },
+    { id: "galaxy", n: "Galaxis", r: "e" }, { id: "neon", n: "Neon", r: "e" }, { id: "crystal", n: "Kristall", r: "e" }, { id: "lightning", n: "Blitz", r: "e" },
+    { id: "lava", n: "Lava", r: "l" }, { id: "inferno", n: "Inferno", r: "l" }, { id: "gold", n: "Gold", r: "l" },
+    { id: "void", n: "Leere", r: "m" }, { id: "rainbow", n: "Regenbogen", r: "m" }
+  ];
+  const PLATES = [ // name plates behind the player name; lv = level that unlocks it
+    { id: "plain", n: "Schlicht", lv: 1 }, { id: "sun", n: "Abendrot", lv: 3 }, { id: "wood", n: "Holz", lv: 9 }, { id: "ice", n: "Eis", lv: 15 }, { id: "marble", n: "Marmor", lv: 21 },
+    { id: "carbon", n: "Carbon", lv: 27 }, { id: "lava", n: "Lava", lv: 33 }, { id: "galaxy", n: "Galaxis", lv: 39 }, { id: "neon", n: "Neon", lv: 45 }, { id: "gold", n: "Gold", lv: 51 }, { id: "prism", n: "Prisma", lv: 57 }
+  ];
+  const FONTS = [ // name fonts; "bowlby" is the standard
+    { id: "bowlby", n: "Bowlby One", lv: 1 }, { id: "fredoka", n: "Fredoka", lv: 2 }, { id: "righteous", n: "Righteous", lv: 8 }, { id: "caveat", n: "Caveat", lv: 14 }, { id: "bungee", n: "Bungee", lv: 20 },
+    { id: "orbitron", n: "Orbitron", lv: 26 }, { id: "cinzel", n: "Cinzel", lv: 32 }, { id: "pacifico", n: "Pacifico", lv: 38 }, { id: "elite", n: "Special Elite", lv: 44 }, { id: "pixel", n: "Press Start 2P", lv: 50 }, { id: "marker", n: "Permanent Marker", lv: 56 }
+  ];
+  const TABLES = [ // new table designs on top of the eight that everybody has
+    { id: "sunset", n: "Sonnenuntergang", lv: 7 }, { id: "aurora", n: "Nordlicht", lv: 17 }, { id: "desert", n: "Wüste", lv: 27 }, { id: "space", n: "Weltraum", lv: 37 }, { id: "arcade", n: "Arcade", lv: 47 }, { id: "blossom2", n: "Kirschnacht", lv: 57 }
+  ];
+  const NAME_EFFECTS = ["", "glow", "grad", "outline"];
+  // shop items: only these cost coins. e = the emoji that sits on the avatar.
+  const SHOP = {
+    hat: [
+      { id: "cap", e: "🧢", n: "Baseballkappe", r: "c" }, { id: "sunhat", e: "👒", n: "Sonnenhut", r: "c" }, { id: "grad", e: "🎓", n: "Doktorhut", r: "c" },
+      { id: "top", e: "🎩", n: "Zylinder", r: "r" }, { id: "cowboy", e: "🤠", n: "Cowboyhut", r: "r" }, { id: "santa", e: "🎅", n: "Weihnachtsmütze", r: "r" },
+      { id: "helmet", e: "🪖", n: "Ritterhelm", r: "e" }, { id: "horns", e: "😈", n: "Teufelshörner", r: "e" }, { id: "halo", e: "😇", n: "Heiligenschein", r: "e" }, { id: "wizard", e: "🧙", n: "Zaubererhut", r: "e" },
+      { id: "crown", e: "👑", n: "Königskrone", r: "l" }
+    ],
+    frame: [
+      { id: "silver", n: "Silber", r: "c" }, { id: "gold", n: "Gold", r: "r" }, { id: "flower", n: "Blumen", r: "r" },
+      { id: "neon", n: "Neon", r: "e", anim: 1 }, { id: "fire", n: "Feuer", r: "e", anim: 1 }, { id: "ice", n: "Eis", r: "e" },
+      { id: "galaxy", n: "Galaxis", r: "l", anim: 1 }, { id: "crystal", n: "Kristall", r: "l" }, { id: "royal", n: "Königlich", r: "l" },
+      { id: "rainbow", n: "Regenbogen", r: "m", anim: 1 }
+    ]
+  };
+  for (const k of Object.keys(SHOP)) for (const it of SHOP[k]) it.price = CONFIG.prices[it.r];
+  const SLOTS = Object.keys(SHOP);
+
+  const find = (list, id) => list.find((x) => x.id === id) || null;
+
+  // ---- level ----
+  function levelOf(xp) {
+    xp = int(xp);
+    const per = CONFIG.xpPerLevel, level = Math.floor(xp / per) + 1, into = xp - (level - 1) * per;
+    return { level, into, need: per, toNext: per - into, pct: Math.round(into / per * 100) };
+  }
+  const xpFor = (level) => (Math.max(1, int(level)) - 1) * CONFIG.xpPerLevel;
+  const randomLevels = () => { const o = []; for (let l = 5; l <= CONFIG.rewardLevels; l += 10) o.push(l); return o; }; // 5, 15, 25 ...
+  const pickLevels = () => { const o = []; for (let l = 10; l <= CONFIG.rewardLevels; l += 10) o.push(l); return o; }; // 10, 20, 30 ...
+  const coinsAt = (level) => CONFIG.coins.perLevel + (level % 10 === 0 ? CONFIG.coins.everyTenth : 0);
+
+  // ---- seeded random: the same seed always gives the same draws, so reloading or restoring a backup never rerolls ----
+  function hashSeed(str) { let h = 1779033703 ^ str.length; for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); } return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; }; }
+  function rng(seed) { let a = hashSeed(String(seed))(); return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const newSeed = (r = Math.random) => Array.from({ length: 8 }, () => "0123456789abcdef"[Math.floor(r() * 16)]).join("");
+
+  // The random texture drops of a player up to a level: [{ level, type: "die"|"card", id }]. A draw never repeats a texture
+  // of the same type; rarer ones are less likely (CONFIG.weights).
+  function draws(seed, level) {
+    const r = rng("draw:" + seed), out = [], taken = { die: new Set(), card: new Set() };
+    for (const l of randomLevels()) {
+      const type = r() < 0.5 ? "die" : "card", pool = TEXTURES.filter((t) => !taken[type].has(t.id));
+      const total = pool.reduce((n, t) => n + CONFIG.weights[t.r], 0);
+      let x = r() * total, pick = pool[pool.length - 1];
+      for (const t of pool) { x -= CONFIG.weights[t.r]; if (x < 0) { pick = t; break; } }
+      taken[type].add(pick.id);
+      if (l <= level) out.push({ level: l, type, id: pick.id });
+    }
+    return out;
+  }
+
+  // ---- state ----
+  // { v, u, seed, xp, coins, rl (rewards were paid up to this level), sl (level the player has been shown up to), day, botDay, botXp,
+  //   mig (1 = XP was worked out from old statistics once), picks: ["die:ice"], bought: ["hat:crown"], eq: {...} }
+  const EQ0 = { dieBody: -1, diePip: -1, dieTex: "", cardBack: -1, cardMark: -1, cardTex: "", plate: "plain", font: "bowlby", nameColor: -1, nameFx: "", hat: "", frame: "" };
+  function blank(seed) { return { v: 1, u: 0, seed: seed || newSeed(), xp: 0, coins: 0, rl: 1, sl: 1, day: 0, botDay: 0, botXp: 0, mig: 0, picks: [], bought: [], eq: Object.assign({}, EQ0) }; }
+
+  function owned(st) {
+    const level = levelOf(st.xp).level, tex = { die: {}, card: {} };
+    for (const d of draws(st.seed, level)) tex[d.type][d.id] = "drop";
+    for (const p of st.picks) { const [t, id] = p.split(":"); if (!tex[t][id]) tex[t][id] = "pick"; }
+    const byLevel = (list) => list.filter((x) => x.lv <= level).map((x) => x.id);
+    const boughtOf = (slot) => st.bought.filter((b) => b.startsWith(slot + ":")).map((b) => b.slice(slot.length + 1));
+    return {
+      level, colors: Math.min(COLORS.length, level + 1), textures: tex, plates: byLevel(PLATES), fonts: byLevel(FONTS), tables: byLevel(TABLES),
+      hats: boughtOf("hat"), frames: boughtOf("frame"),
+      picksLeft: Math.max(0, pickLevels().filter((l) => l <= level).length - st.picks.length)
+    };
+  }
+
+  // Validation of anything that came from a cookie, a backup code or a message. Equipped things the player does not own fall back to the default.
+  function clean(x) {
+    const st = blank(typeof (x && x.seed) === "string" && /^[0-9a-f]{8}$/.test(x.seed) ? x.seed : newSeed());
+    if (!x || typeof x !== "object") return st;
+    st.u = +x.u || 0; st.xp = int(x.xp); st.coins = int(x.coins); st.day = int(x.day); st.botDay = int(x.botDay); st.botXp = Math.min(int(x.botXp), CONFIG.xp.botDayCap); st.mig = x.mig ? 1 : 0;
+    const lv = levelOf(st.xp).level;
+    st.rl = Math.min(lv, Math.max(1, int(x.rl) || 1)); st.sl = Math.min(lv, Math.max(1, int(x.sl) || 1));
+    const slots = pickLevels().filter((l) => l <= lv).length;
+    const seen = new Set();
+    for (const p of Array.isArray(x.picks) ? x.picks : []) {
+      const [t, id] = String(p).split(":"), tx = find(TEXTURES, id);
+      if ((t === "die" || t === "card") && tx && tx.r !== "m" && !seen.has(p) && st.picks.length < slots) { seen.add(p); st.picks.push(t + ":" + id); }
+    }
+    for (const b of Array.isArray(x.bought) ? x.bought : []) {
+      const [slot, id] = String(b).split(":");
+      if (has(SHOP, slot) && find(SHOP[slot], id) && !st.bought.includes(b)) st.bought.push(b);
+    }
+    const own = owned(st), e = x.eq && typeof x.eq === "object" ? x.eq : {};
+    const col = (v) => (Number.isInteger(v) && v >= 0 && v < own.colors ? v : -1);
+    const tex = (v, type) => (typeof v === "string" && has(own.textures[type], v) ? v : "");
+    Object.assign(st.eq, {
+      dieBody: col(e.dieBody), diePip: col(e.diePip), dieTex: tex(e.dieTex, "die"), cardBack: col(e.cardBack), cardMark: col(e.cardMark), cardTex: tex(e.cardTex, "card"),
+      plate: own.plates.includes(e.plate) ? e.plate : "plain", font: own.fonts.includes(e.font) ? e.font : "bowlby", nameColor: col(e.nameColor),
+      nameFx: NAME_EFFECTS.includes(e.nameFx) ? e.nameFx : "", hat: own.hats.includes(e.hat) ? e.hat : "", frame: own.frames.includes(e.frame) ? e.frame : ""
+    });
+    return st;
+  }
+
+  // What a level gives (for the reward overview and the level-up window).
+  function rewardsAt(level) {
+    const r = { level, coins: coinsAt(level), color: level + 1 <= COLORS.length ? COLORS[level] : null, randomTexture: randomLevels().includes(level), pick: pickLevels().includes(level) };
+    r.plate = PLATES.find((p) => p.lv === level) || null; r.font = FONTS.find((f) => f.lv === level) || null; r.table = TABLES.find((t) => t.lv === level) || null;
+    return r;
+  }
+  // The next level that gives a texture (random or free choice), from a level on.
+  function nextTexture(level) { const all = randomLevels().concat(pickLevels()).sort((a, b) => a - b); const n = all.find((l) => l > level); return n ? { level: n, pick: pickLevels().includes(n) } : null; }
+
+  // Pay out everything up to the level the XP says. Safe to call any number of times: rl remembers what was paid.
+  function grant(st) {
+    const lv = levelOf(st.xp).level, ups = [], dr = draws(st.seed, lv);
+    for (let l = st.rl + 1; l <= lv; l++) {
+      const rw = rewardsAt(l);
+      let coins = rw.coins;
+      const drop = dr.find((d) => d.level === l);
+      if (drop) { rw.drop = { type: drop.type, id: drop.id }; if (st.picks.includes(drop.type + ":" + drop.id)) { rw.duplicate = true; coins += CONFIG.coins.duplicateTexture; } }
+      st.coins += coins; rw.coinsTotal = coins; ups.push(rw);
+    }
+    if (lv > st.rl) st.rl = lv;
+    return ups;
+  }
+
+  // XP for one finished game. ev: { online, won, draw, place, players }, ctx: { day (days since 1970), streak (days in a row) }.
+  // Returns { st, xp, parts: [{ why, xp }], levelUps } and does not change the state it was given.
+  function award(st0, ev, ctx) {
+    const st = JSON.parse(JSON.stringify(st0)), X = CONFIG.xp, parts = [];
+    ev = ev || {}; ctx = ctx || {};
+    const online = !!ev.online, won = !!ev.won || ev.place === 1, draw = !!ev.draw && !won;
+    let base = online ? X.onlineGame : X.botGame, extra = 0, extraWhy = "Sieg";
+    if (won) extra = online ? X.onlineWin : X.botWin;
+    else if (draw) { extra = online ? X.onlineDraw : X.botDraw; extraWhy = "Unentschieden"; }
+    else if (online && ev.players >= 3 && ev.place === 2) { extra = X.place2; extraWhy = "Platz 2"; }
+    else if (online && ev.players >= 4 && ev.place === 3) { extra = X.place3; extraWhy = "Platz 3"; }
+    if (!online) { // against the computer: a daily cap, so grinding bots does not level you up
+      if (st.botDay !== ctx.day) { st.botDay = int(ctx.day); st.botXp = 0; }
+      const room = Math.max(0, X.botDayCap - st.botXp), got = Math.min(room, base + extra);
+      base = Math.min(base, got); extra = got - base; st.botXp += got;
+    }
+    parts.push({ why: online ? "Online-Partie" : "Gegen den Computer", xp: base });
+    if (extra) parts.push({ why: extraWhy, xp: extra });
+    if (ctx.day && st.day !== ctx.day) {
+      st.day = int(ctx.day);
+      const s = Math.min(Math.max(0, int(ctx.streak)), X.streakMaxDays);
+      parts.push({ why: "Erste Partie des Tages", xp: X.firstOfDay });
+      if (s > 1) parts.push({ why: s + " Tage in Folge", xp: X.streakPerDay * (s - 1) });
+    }
+    const xp = parts.reduce((n, p) => n + p.xp, 0);
+    st.xp += xp;
+    return { st, xp, parts, levelUps: grant(st) };
+  }
+
+  // XP for what was played before levels existed: worked out once from the old statistics. stats: { game: { g, w, d, og, ow } }
+  function fromStats(stats) {
+    const X = CONFIG.xp; let xp = 0;
+    for (const s of Object.values(stats || {})) {
+      const g = int(s.g), w = int(s.w), og = Math.min(g, int(s.og)), ow = Math.min(w, int(s.ow));
+      xp += og * X.onlineGame + ow * X.onlineWin + (g - og) * X.botGame + (w - ow) * X.botWin + int(s.d) * X.botDraw;
+    }
+    return xp;
+  }
+  function migrate(stats, seed) {
+    const st = blank(seed); st.xp = fromStats(stats); st.mig = 1;
+    grant(st); st.sl = st.rl; // a veteran gets the coins of the levels already reached, and the window shows it once (mig) instead of one by one
+    return st;
+  }
+
+  // ---- actions (each returns { ok, st, error? }; the state is copied) ----
+  const copy = (st) => JSON.parse(JSON.stringify(st));
+  function pick(st0, type, id) {
+    const st = copy(st0), own = owned(st0);
+    if (type !== "die" && type !== "card") return { ok: false, st: st0, error: "type" };
+    const tx = find(TEXTURES, id);
+    if (!tx || tx.r === "m") return { ok: false, st: st0, error: "texture" };
+    if (own.picksLeft < 1) return { ok: false, st: st0, error: "no pick" };
+    if (own.textures[type][id]) return { ok: false, st: st0, error: "owned" };
+    st.picks.push(type + ":" + id);
+    return { ok: true, st };
+  }
+  // buy("hat:crown")
+  function buy(st0, key) {
+    const [slot, id] = String(key).split(":");
+    if (!has(SHOP, slot)) return { ok: false, st: st0, error: "item" };
+    const it = find(SHOP[slot], id);
+    if (!it) return { ok: false, st: st0, error: "item" };
+    if (st0.bought.includes(slot + ":" + id)) return { ok: false, st: st0, error: "owned" };
+    if (st0.coins < it.price) return { ok: false, st: st0, error: "coins" };
+    const st = copy(st0); st.coins -= it.price; st.bought.push(slot + ":" + id);
+    return { ok: true, st, item: it };
+  }
+  // equip({ hat: "crown", plate: "ice" }): only what the player owns is taken, the rest is ignored
+  function equip(st0, patch) {
+    const st = copy(st0); Object.assign(st.eq, patch && typeof patch === "object" ? patch : {});
+    const c = clean(st); c.u = st.u;
+    return { ok: true, st: c };
+  }
+
+  return { CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, EQ0, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip, isLook: (x) => !!x && typeof x === "object" };
+});
