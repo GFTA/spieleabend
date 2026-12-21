@@ -721,3 +721,22 @@ test("play on: not after a bankruptcy win, a rematch has the limit again, hostil
   Game.act(T, 0, { t: "next" });
   assert.strictEqual(T.rules.limit, 1, "restored for the next game");
 });
+
+test("trades: the other side can answer with a counter offer, and the turn stays where it was", () => {
+  const S = setup(3);
+  give(S, 0, 1); give(S, 1, 3);
+  ok(Game.act(S, 0, { t: "trade", to: 1, give: { cash: 10 }, take: { props: [3] } }));
+  const counter = { t: "counter", give: { props: [3] }, take: { cash: 300 } };
+  assert.strictEqual(Game.act(S, 0, counter).ok, false, "not the one who asked");
+  assert.strictEqual(Game.act(S, 2, counter).ok, false, "not a third seat");
+  assert.strictEqual(Game.act(S, 1, { t: "counter", give: { props: [3] }, take: { cash: 10 } }).ok, false, "same offer");
+  const res = ok(Game.act(S, 1, counter));
+  assert.ok(res.events.some((e) => e.t === "tradeOffer" && e.counter && e.from === 1 && e.to === 0));
+  assert.strictEqual(Game.actorOf(S), 0);
+  assert.strictEqual(Game.act(S, 1, { t: "accept" }).ok, false);
+  ok(Game.act(S, 0, { t: "accept" }));
+  assert.strictEqual(S.props[3].owner, 0);
+  assert.deepStrictEqual([S.players[0].cash, S.players[1].cash], [1200, 1800]);
+  assert.strictEqual(S.cur, 0);
+  ok(Game.act(S, 0, { t: "roll" }));
+});

@@ -6,7 +6,7 @@
   const M = (n) => G.money(n);
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   let ctx = null, kind = null, popIdx = null, popAt = null, popW = 0, fresh = false; // fresh: the card flips in once, not on every redraw
-  let T = null; // trade being put together { to, give, take }
+  let T = null; // trade being put together { to, give, take, counter }
 
   const colorOf = (i) => (BOARD[i].k === "prop" ? Spieleabend.cbColor(GROUPS[BOARD[i].g].color) : BOARD[i].k === "station" ? "#64748b" : "#a3a3a3");
   const rank = (i) => (BOARD[i].k === "prop" ? BOARD[i].g : BOARD[i].k === "station" ? 8 : 9);
@@ -14,10 +14,18 @@
   const ownable = (i) => ["prop", "station", "util"].includes(BOARD[i].k);
   const v = () => ctx.view();
 
-  function open(k, a) { closeInfo(); kind = k; fresh = true; if (k === "manage") selIdx = null; if (k === "trade") T = { to: a == null ? -1 : a, give: { cash: 0, props: [], card: 0 }, take: { cash: 0, props: [], card: 0 } }; draw(); $("#sheet").hidden = false; }
+  const answering = () => { const V = v(); return !!V.trade && V.trade.to === V.me && V.trade.from === T.to; };
+  function open(k, a) {
+    closeInfo();
+    if (k === "counter") { // the trade sheet, filled with their offer turned around
+      const O = v().trade; if (!O) return;
+      T = { to: O.from, give: { ...O.take, props: [...O.take.props] }, take: { ...O.give, props: [...O.give.props] }, counter: true };
+      kind = "trade"; $("#sheet").hidden = false; return draw();
+    }
+    kind = k; fresh = true; if (k === "manage") selIdx = null; if (k === "trade") T = { to: a == null ? -1 : a, give: { cash: 0, props: [], card: 0 }, take: { cash: 0, props: [], card: 0 } }; draw(); $("#sheet").hidden = false; }
   function close() { closeInfo(); kind = null; $("#sheet").hidden = true; }
   const isOpen = () => kind !== null && !$("#sheet").hidden;
-  function refresh() { if (isOpen()) draw(); if (popIdx !== null) drawInfo(); }
+  function refresh() { if (isOpen() && kind === "trade" && T.counter && !answering()) close(); else if (isOpen()) draw(); if (popIdx !== null) drawInfo(); }
 
   // a small card next to the tapped field, not a dialog: the game goes on and a tap anywhere else puts it away
   function info(idx, anchor) {
@@ -141,17 +149,19 @@
   function cashStep(side, max) {
     return `<div class="step"><button data-s="${side}" data-d="-50">−50</button><button data-s="${side}" data-d="-10">−10</button><b>${M(T[side].cash)}</b><button data-s="${side}" data-d="10">+10</button><button data-s="${side}" data-d="50">+50</button></div><div class="hint">höchstens ${M(max)}</div>`;
   }
+  const offerError = (V, give, take) => (!give || !take ? "Ungültiges Angebot." : T.counter ? G.counterError(V, V.me, give, take) : G.tradeError(V, V.me, T.to, give, take));
   function tradeHTML() {
     const V = v(), me = V.me, others = V.players.map((p, i) => i).filter((i) => i !== me && !V.players[i].out);
-    let h = `<h2>Tauschen</h2><div class="partner">` + others.map((i) => `<button type="button" data-p="${i}" aria-pressed="${T.to === i}">${V.players[i].avatar} ${esc(V.players[i].name)}</button>`).join("") + `</div>`;
+    let h = T.counter ? `<h2>Gegenangebot an ${esc(V.players[T.to].name)}</h2>`
+      : `<h2>Tauschen</h2><div class="partner">` + others.map((i) => `<button type="button" data-p="${i}" aria-pressed="${T.to === i}">${V.players[i].avatar} ${esc(V.players[i].name)}</button>`).join("") + `</div>`;
     if (T.to < 0 || !V.players[T.to] || V.players[T.to].out) return h + `<p class="hint">Mit wem möchtest du tauschen?</p><button class="btn btn-block" data-close>Abbrechen</button>`;
     const mineP = G.ownedBy(V, me).sort(order), theirP = G.ownedBy(V, T.to).sort(order);
     T.give.cash = Math.min(T.give.cash, V.players[me].cash); T.take.cash = Math.min(T.take.cash, V.players[T.to].cash);
-    const give = sideOf(T.give), take = sideOf(T.take), err = give && take ? G.tradeError(V, me, T.to, give, take) : "Ungültiges Angebot.";
+    const give = sideOf(T.give), take = sideOf(T.take), err = offerError(V, give, take);
     h += `<div class="twocol"><div><div class="gh">Du gibst</div>${cashStep("give", V.players[me].cash)}${chips("give", me, mineP)}</div>` +
       `<div><div class="gh">Du bekommst</div>${cashStep("take", V.players[T.to].cash)}${chips("take", T.to, theirP)}</div></div>`;
     h += err ? `<p class="hint" style="color:var(--red)">${esc(err)}</p>` : "";
-    return h + `<div class="row"><button class="btn" data-close>Abbrechen</button><button class="btn btn-primary ${err ? "off" : ""}" data-send>Anbieten</button></div>`;
+    return h + `<div class="row"><button class="btn" data-close>Abbrechen</button><button class="btn btn-primary ${err ? "off" : ""}" data-send>${T.counter ? "Gegenangebot senden" : "Anbieten"}</button></div>`;
   }
 
   function draw() {
@@ -179,9 +189,9 @@
       else if (t.dataset.i && t.dataset.s) { const l = T[t.dataset.s].props, i = +t.dataset.i, k = l.indexOf(i); if (k >= 0) l.splice(k, 1); else l.push(i); }
       else if (t.hasAttribute("data-card")) T[t.dataset.s].card = T[t.dataset.s].card ? 0 : 1;
       else if (t.hasAttribute("data-send")) {
-        const give = sideOf(T.give), take = sideOf(T.take), err = give && take ? G.tradeError(V, V.me, T.to, give, take) : "Ungültiges Angebot.";
+        const give = sideOf(T.give), take = sideOf(T.take), err = offerError(V, give, take);
         if (err) { ctx.toast(err); return; }
-        if (ctx.act({ t: "trade", to: T.to, give, take })) close();
+        if (ctx.act(T.counter ? { t: "counter", give, take } : { t: "trade", to: T.to, give, take })) close();
         return;
       }
       draw();

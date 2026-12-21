@@ -156,7 +156,7 @@
       B.restart(plate(e.pi), "bad");
       return 1600;
     },
-    tradeOffer(e, v) { if (e.to === v.me) { ctx.toast(`${v.players[e.from].name} bietet dir einen Tausch an.`); ctx.buzz(30); } ctx.sfx("pop"); return 350; },
+    tradeOffer(e, v) { if (e.to === v.me) { ctx.toast(`${v.players[e.from].name} ${e.counter ? "macht dir ein Gegenangebot" : "bietet dir einen Tausch an"}.`); ctx.buzz(30); } ctx.sfx("pop"); return 350; },
     tradeDone(e, v) {
       ctx.board(v);
       if (e.from != null && e.to != null) { B.coins(plate(e.from), plate(e.to), 3, "🤝"); B.coins(plate(e.to), plate(e.from), 3, "🤝"); }

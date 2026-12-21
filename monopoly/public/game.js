@@ -467,6 +467,14 @@
     if (!give.cash && !give.props.length && !give.card && !take.cash && !take.props.length && !take.card) return "Das Angebot ist leer.";
     return sideError(S, from, give) || sideError(S, to, take);
   }
+  // the answer to the open offer, seen from the one who got it
+  function counterError(S, pi, give, take) {
+    const T = S.trade;
+    if (!T || T.to !== pi) return "Kein Angebot an dich.";
+    if (!give || !take) return "Ungültiges Angebot.";
+    if (JSON.stringify([give, take]) === JSON.stringify([T.take, T.give])) return "Das ist dasselbe Angebot. Du kannst es annehmen.";
+    return tradeError(S, pi, T.from, give, take);
+  }
   function doTrade(S, T, events) {
     const A = S.players[T.from], B = S.players[T.to];
     A.cash += T.take.cash - T.give.cash; B.cash += T.give.cash - T.take.cash;
@@ -677,6 +685,15 @@
       ev.push({ t: "tradeNo", from: T.from, to: T.to });
       log(S, `${S.players[pi].name} lehnt ab.`);
     },
+    counter(S, pi, a, ev) {
+      const T = S.trade, give = cleanSide(a.give), take = cleanSide(a.take);
+      const err = counterError(S, pi, give, take);
+      if (err) return err;
+      refuse(S, T);
+      S.trade = { from: pi, to: T.from, give, take, counter: true };
+      ev.push({ t: "tradeOffer", from: pi, to: T.from, counter: true });
+      log(S, `${S.players[pi].name} macht ${S.players[T.from].name} ein Gegenangebot.`);
+    },
     cancel(S, pi, a, ev) {
       const T = S.trade;
       if (!T || T.from !== pi) return "Du hast kein Angebot offen.";
@@ -699,7 +716,7 @@
 
   // Apply an action by player `pi`. Returns { ok, error?, events }.
   // Actions: roll payJail useCard buy decline bid{amount} pass build{idx} sell{idx} mortgage{idx} unmortgage{idx} end bankrupt
-  //          trade{to,give:{cash,props,card},take:{...}} accept reject cancel skip next
+  //          trade{to,give:{cash,props,card},take:{...}} accept reject counter{give,take} cancel skip next
   function act(S, pi, a) {
     const events = [];
     const fail = (error) => ({ ok: false, error, events: [] });
@@ -858,6 +875,6 @@
     MAX_PLAYERS, CUR, money, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CASHES, LIMITS, RULE_DEFAULTS, GO_PAY, JAIL_FEE, BOARD, GROUPS, CARDS,
     normGoal, normLevel, normRules, newGame, startRound, canPlayOn, playOn, act, botMove, botPlan, view,
     actorOf, worth, rentFor, ownsSet, ownedBy, active, mortgageValue, unmortgageCost,
-    buildError, sellError, mortError, unmortError, cleanSide, tradeError
+    buildError, sellError, mortError, unmortError, cleanSide, tradeError, counterError
   };
 });

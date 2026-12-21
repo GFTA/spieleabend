@@ -12,6 +12,7 @@ Monopoly für 2–6 Spieler (Mensch oder Computer), lokal oder online im Raum. D
 - Pleite an die Bank: Grundstücke werden wieder frei. Pleite an einen Spieler: Häuser werden entfernt, Hypotheken bleiben.
 - Keine 10 % Gebühr beim Tausch hypothekarisch belasteter Grundstücke.
 - „Alle zahlen“-Karten: Wer nicht zahlen kann, gibt ab, was er hat.
+- Auf ein Tauschangebot kann man mit einem Gegenangebot antworten. Computer machen selbst keine Gegenangebote.
 - Computer bieten nur Tausche an, die ihnen die letzte Straße einer Farbgruppe bringen. Gebäude in einer Gruppe blockieren Tausche.
 - Nur Computer mit „Ohne Limit“ können ewig weiterspielen, deshalb gilt standardmäßig das Zuglimit.
 

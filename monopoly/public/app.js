@@ -261,8 +261,8 @@
       if (busy) hint = "";
       else if (V.trade) {
         const T = V.trade, f = V.players[T.from], t = V.players[T.to];
-        now = `<div class="card"><div class="ct"><b>${esc(f.name)}</b> bietet <b>${esc(t.name)}</b> einen Tausch an:<br>gibt: ${esc(sideText(T.give))}<br>will: ${esc(sideText(T.take))}</div></div>`;
-        if (T.to === V.me) { who = "Tauschangebot für dich"; acts.push(btn("Annehmen", "btn-primary", () => act({ t: "accept" })), btn("Ablehnen", "", () => act({ t: "reject" }))); }
+        now = `<div class="card"><div class="ct">${T.counter ? `Gegenangebot von <b>${esc(f.name)}</b> an <b>${esc(t.name)}</b>` : `<b>${esc(f.name)}</b> bietet <b>${esc(t.name)}</b> einen Tausch an`}:<br>gibt: ${esc(sideText(T.give))}<br>will: ${esc(sideText(T.take))}</div></div>`;
+        if (T.to === V.me) { who = T.counter ? "Gegenangebot für dich" : "Tauschangebot für dich"; acts.push(btn("Annehmen", "btn-primary", () => act({ t: "accept" })), btn("Gegenangebot", "", () => SH.open("counter")), btn("Ablehnen", "", () => act({ t: "reject" }))); }
         else if (T.from === V.me) { who = "Du wartest auf eine Antwort"; acts.push(btn("Zurückziehen", "", () => act({ t: "cancel" }))); }
       } else if (V.auction) {
         const A = V.auction, bid = A.bid ? `${M(A.bid)} von ${esc(V.players[A.who].name)}` : "noch keins";
