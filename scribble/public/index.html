@@ -172,7 +172,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .wd{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;border:0;background:var(--surface);color:var(--text);padding:0}
 .wd[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
 .wd i{display:block;border-radius:50%;background:currentColor}
-.tool{white-space:nowrap;height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--surface);color:var(--text);font-weight:700;font-size:14px}
+.tool{flex:none;white-space:nowrap;height:36px;padding:0 12px;border-radius:10px;border:0;background:var(--surface);color:var(--text);font-weight:700;font-size:14px}
 .tool:disabled{opacity:.4}
 .tool.on{box-shadow:inset 0 0 0 2px var(--accent)}
 .guessform{display:flex;gap:8px}
@@ -189,6 +189,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .tools{gap:5px}
   .dock.myturn .who small{display:none}
 }
+.no-plates .plates{display:none}
+.no-plates .topbar{justify-content:flex-end}
 /* ---------- desktop ---------- */
 @media (hover:hover) and (pointer:fine){
   .btn:not(:disabled):hover{filter:brightness(1.08)}

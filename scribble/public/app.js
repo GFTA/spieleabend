@@ -154,7 +154,10 @@
     for (const s of ["home", "lobby", "game"]) $("#" + s).hidden = s !== id;
   }
 
+  // inside the hub with a party of people only (no computers), the party list in the sidebar shows the players: no strip on top
+  const partyList = () => document.documentElement.classList.contains("in-sidebars") && mode === "online" && !!R && !!R.party && R.members.every((m) => !m.bot);
   function render() {
+    document.documentElement.classList.toggle("no-plates", partyList());
     if (mode === "local" && L) {
       V = G.view(L, ME);
       showScreen("game");
@@ -599,6 +602,8 @@
       left() { R = null; mode = null; turnKey = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
+    // what the hub's party list shows next to a name while the game runs: points, and who draws / has it
+    memberInfo: (i) => { const p = V && V.players[i]; if (!p) return ""; const on = (V.phase === "play" || V.phase === "choose") ? (V.cur === i ? "✏️ " : p.solved != null ? "✓ " : "") : ""; return `${on}${p.score}`; },
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
     avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
     // the settings the host picks in the waiting room; everyone sees them
