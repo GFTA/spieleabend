@@ -154,10 +154,7 @@
     for (const s of ["home", "lobby", "game"]) $("#" + s).hidden = s !== id;
   }
 
-  // inside the hub with a party of people only (no computers), the party list in the sidebar shows the players: no strip on top
-  const partyList = () => document.documentElement.classList.contains("in-sidebars") && mode === "online" && !!R && !!R.party && R.members.every((m) => !m.bot);
   function render() {
-    document.documentElement.classList.toggle("no-plates", partyList());
     if (mode === "local" && L) {
       V = G.view(L, ME);
       showScreen("game");
@@ -185,7 +182,8 @@
     let tag = p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
     if (on) tag = V.phase === "choose" ? "wählt ein Wort" : "zeichnet";
     else if (playing && p.solved != null) tag = `+${p.solved}`;
-    return `<div class="${cls}" data-seat="${i}">${playing && p.solved != null ? '<span class="tick">✓</span>' : ""}<span class="pav" aria-hidden="true">${p.avatar}</span>` +
+    const rank = 1 + V.players.filter((q) => q.score > p.score).length;
+    return `<div class="${cls}" data-seat="${i}">${playing && p.solved != null ? '<span class="tick">✓</span>' : ""}<span class="rank">#${rank}</span><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${esc(tag) || "&nbsp;"}</span></span>` +
       `<span class="pscore">${p.score}</span>` +
       `<span class="pwins" title="Siege">${p.wins}</span></div>`;
@@ -483,11 +481,10 @@
 
   function buildTools() {
     const t = $("#tools");
-    t.innerHTML = PAL.map((c, i) => `<button type="button" class="sw${i === PAL.length - 1 ? " erase" : ""}" data-c="${i}" style="background:${c}" aria-label="${i === PAL.length - 1 ? "Radierer" : "Farbe " + (i + 1)}" aria-pressed="${i === pen.c}">${i === PAL.length - 1 ? "⌫" : ""}</button>`).join("") +
-      '<span class="sep"></span>' +
-      WID.map((w, i) => `<button type="button" class="wd" data-w="${i}" aria-label="Dicke ${i + 1}" aria-pressed="${!pen.fill && i === pen.w}"><i style="width:${4 + i * 4}px;height:${4 + i * 4}px"></i></button>`).join("") +
-      `<button type="button" class="tool${pen.fill ? " on" : ""}" data-fill="1" aria-pressed="${pen.fill}" aria-label="Farbeimer">🪣 Füllen</button>` +
-      '<span class="sep"></span><button type="button" class="tool" data-u="1" aria-label="Rückgängig">↶ Zurück</button><button type="button" class="tool" data-x="1" aria-label="Alles löschen">Löschen</button>';
+    t.innerHTML = `<div class="swgrid">${PAL.map((c, i) => `<button type="button" class="sw${i === PAL.length - 1 ? " erase" : ""}" data-c="${i}" style="background:${c}" aria-label="${i === PAL.length - 1 ? "Radierer" : "Farbe " + (i + 1)}" aria-pressed="${i === pen.c}">${i === PAL.length - 1 ? "⌫" : ""}</button>`).join("")}</div>` +
+      `<div class="toolgrp">${WID.map((w, i) => `<button type="button" class="wd" data-w="${i}" aria-label="Dicke ${i + 1}" aria-pressed="${!pen.fill && i === pen.w}"><i style="width:${4 + i * 4}px;height:${4 + i * 4}px"></i></button>`).join("")}</div>` +
+      `<div class="toolgrp"><button type="button" class="tool${pen.fill ? " on" : ""}" data-fill="1" aria-pressed="${pen.fill}" aria-label="Farbeimer">🪣<span class="lbl"> Füllen</span></button>` +
+      '<button type="button" class="tool" data-u="1" aria-label="Rückgängig">↶ Zurück</button><button type="button" class="tool" data-x="1" aria-label="Alles löschen">Löschen</button></div>';
   }
   buildTools();
   $("#tools").addEventListener("click", (e) => {
@@ -602,8 +599,6 @@
       left() { R = null; mode = null; turnKey = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    // what the hub's party list shows next to a name while the game runs: points, and who draws / has it
-    memberInfo: (i) => { const p = V && V.players[i]; if (!p) return ""; const on = (V.phase === "play" || V.phase === "choose") ? (V.cur === i ? "✏️ " : p.solved != null ? "✓ " : "") : ""; return `${on}${p.score}`; },
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
     avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
     // the settings the host picks in the waiting room; everyone sees them

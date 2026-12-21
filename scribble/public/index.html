@@ -47,7 +47,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 /* ---------- game ---------- */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
 .roundinfo{display:none;flex:none;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
-.plates{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
+.plates{min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
 .plate{position:relative;min-width:0;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s,background .2s}
 .plate.active{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--accent)}
 .plate.away{opacity:.55}
@@ -181,34 +181,52 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .hist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);max-height:150px;overflow-y:auto}
 .hist li{display:flex;gap:6px;justify-content:space-between}
 .hist b{color:var(--text);font-weight:800}
-.plate .pscore small{display:none}
+
 .plate .tick{position:absolute;left:-6px;top:-6px;width:22px;height:22px;border-radius:11px;background:var(--green);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center;box-shadow:0 0 0 2px var(--bg);animation:pop .3s}
-@media (max-width:899px){
-  .sw{width:26px;height:26px}
-  .wd{width:32px;height:32px}
-  .tools{gap:5px}
-  .dock.myturn .who small{display:none}
-}
-.no-plates .plates{display:none}
-.no-plates .topbar{justify-content:flex-end}
 /* ---------- desktop ---------- */
 @media (hover:hover) and (pointer:fine){
   .btn:not(:disabled):hover{filter:brightness(1.08)}
 }
-@media (min-width:900px) and (min-height:700px){
-  #home > *{width:100%;max-width:560px;align-self:center}
-  #game{display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto minmax(0,1fr);column-gap:24px;padding:0 24px 20px}
-  .topbar{grid-column:1/-1;padding:14px 0 4px;gap:12px}
-  .roundinfo{display:block}
-  .plates{max-width:760px}
-  .plate .pav{font-size:30px}
+/* ---------- the table: players | picture and tools | chat (like skribbl.io) ---------- */
+#game:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"plates top" "arena arena" "dock dock"}
+.plates{grid-area:plates;padding:10px 0 0 16px}
+.topbar{grid-area:top;padding:10px 16px 0 8px}
+.arena{grid-area:arena}
+.dock{grid-area:dock}
+.roundinfo{display:none!important}
+.sw{width:26px;height:26px}
+.wd{width:32px;height:32px}
+.dock.myturn .who small{display:none}
+@media (max-width:899px){
+  .plates{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:12px}
+  .plates::-webkit-scrollbar{display:none}
+  .plate{flex:none;min-width:112px;max-width:150px}
+  .plate .rank{display:none}
+  .tools{gap:6px 8px}
+  .tool{padding:0 9px;font-size:13px}
+  .tool .lbl{display:none}
+  .dock.myturn .who,.dock.myturn #giveBtn{display:none}
+}
+.tools{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;justify-content:center}
+.swgrid{display:grid;grid-template-columns:repeat(9,auto);gap:4px}
+.toolgrp{display:flex;gap:5px;align-items:center}
+.plate .rank{flex:none;font-size:11px;font-weight:800;color:var(--muted);min-width:1.6em}
+@media (min-width:900px) and (min-height:600px){
+  #app{--appw:min(2000px,100%)}
+  #game:not([hidden]){grid-template-columns:230px minmax(0,1fr) clamp(300px,24vw,400px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"plates arena top" "plates arena dock";column-gap:20px;padding:0 24px 16px}
+  .plates{padding:12px 0 0;display:flex;flex-direction:column;gap:6px;align-self:stretch;overflow-y:auto;overscroll-behavior:contain;min-height:0;grid-template-columns:none}
+  .plate{padding:8px 10px;flex:none}
+  .plate .pav{font-size:28px}
   .plate .pname{font-size:15px}
-  .arena{padding:8px 0 0}
-  .dock{align-self:start;margin-top:48px;border-radius:22px;padding:18px;gap:14px;box-shadow:inset 0 0 0 1.5px var(--line)}
+  .plate .pmeta{font-size:12px}
+  .plate .pscore{font-size:19px}
+  .topbar{padding:12px 0 6px;justify-content:flex-end}
+  .arena{padding:8px 0 0;justify-content:flex-start}
+  .stage{max-width:min(100%,max(320px,calc((100dvh - 285px) * 1.3333)));margin:0 auto}
+  .dock{align-self:stretch;min-height:0;margin:0;border-radius:22px;padding:14px;gap:10px;box-shadow:inset 0 0 0 1.5px var(--line)}
   .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
-  .acts{flex-direction:column}
-  .dock .feed{max-height:none;min-height:180px;height:calc(100dvh - 520px);}
-  .who b{font-size:20px}
+  .dock .feed{flex:1 1 0;max-height:none;min-height:0}
+  .who b{font-size:18px}
   .dock .keys{display:block}
 }
 .keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
@@ -304,9 +322,9 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 
   <!-- ===== table ===== -->
   <section id="game" hidden aria-label="Spieltisch">
+    <div class="plates" id="plates" aria-label="Spieler"></div>
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
-      <div class="plates" id="plates"></div>
       <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg>
       </button>
@@ -321,6 +339,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
         <div class="wordline" id="wordLine" aria-live="polite"></div>
         <div class="wordsub" id="wordSub"></div>
         <div class="canvaswrap" id="canvasWrap" hidden><canvas id="board" aria-label="Zeichnung"></canvas></div>
+        <div class="tools" id="tools" hidden></div>
         <div class="picks" id="picks" hidden></div>
         <div class="card" id="card" hidden><div class="big" id="cardBig"></div><b class="bigw" id="cardTitle"></b><span class="help" id="cardHelp"></span></div>
       </div>
@@ -328,7 +347,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 
     <div class="dock" id="dock">
       <div class="who"><span class="wav" id="whoAv"></span><div><b id="whoName"></b><small id="whoHint"></small></div></div>
-      <div class="tools" id="tools" hidden></div>
       <div class="feed" id="feed" aria-live="polite"></div>
       <form class="guessform" id="guessForm" hidden autocomplete="off">
         <input class="field" id="guessInput" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="send" placeholder="Dein Tipp …" aria-label="Dein Tipp oder Nachricht">
