@@ -281,7 +281,8 @@
       h += `<span class="hitmark${o.mark.mine ? "" : " other c" + o.mark.seat}" style="${at(o.mark.cell)}${o.mark.mine ? "" : `;animation-delay:-${Date.now() - o.mark.t}ms`}" aria-hidden="true"></span>`;
     }
     if (o.dice != null && o.diceSeat != null) {
-      const d = `class="d6${o.canRoll ? " go" : ""}" data-f="${o.dice}" style="${at(DICE_AT[o.diceSeat])}"`;
+      const sk = Spieleabend.skin.style("die", o.diceSeat === v.me ? { me: true } : UI.look(o.diceSeat) ? { eq: UI.look(o.diceSeat).eq } : null); // each seat's die in its owner's skin
+      const d = `class="d6${o.canRoll ? " go" : ""}" data-f="${o.dice}" style="${at(DICE_AT[o.diceSeat])};${sk}"`;
       h += o.canRoll ? `<button type="button" ${d} data-roll aria-label="Würfeln">${DIE}</button>` : `<span ${d}>${DIE}</span>`;
     }
     const can = new Map((o.moves || []).map((m, i) => [m.k, i]));
