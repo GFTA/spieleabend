@@ -72,3 +72,47 @@ test("profile.html: five tabs, loads the scripts in order, no inline handlers", 
   assert.ok(!/\son(click|load|error)=/i.test(h));
   for (const id of ["hero", "next", "wear", "dieEd", "cardEd", "shopGrid", "path", "achs", "lvwin", "toast"]) assert.ok(h.includes(`id="${id}"`), id);
 });
+
+test("dieAttrs: nothing chosen changes nothing; textures bring a readable pip colour and a ring", () => {
+  assert.deepStrictEqual(SK.dieAttrs({}), { cls: "", style: "" });
+  assert.deepStrictEqual(SK.dieAttrs(null), { cls: "", style: "" });
+  const a = SK.dieAttrs({ dieBody: 2, diePip: 3, dieTex: "lava" });
+  assert.match(a.style, /--die-bg:var\(--tx-lava\)/);
+  assert.match(a.style, /--die-pip:#fafafa/);
+  assert.match(a.style, /--die-ring/);
+  assert.ok(!SK.dieAttrs({ dieTex: "lava" }, { flat: true }).style.includes("--tx-"), "colour-blind mode and high contrast drop the texture");
+  // a pip colour that vanishes on the body is replaced by black or white
+  const same = SK.dieAttrs({ dieBody: 0, diePip: 0 });
+  assert.ok(SK.ratio("#f3ecd9", same.style.match(/--die-pip:(#\w+)/)[1]) >= 3);
+  for (const t of PR.TEXTURES) { const s = SK.dieAttrs({ dieTex: t.id }).style; assert.ok(SK.ratio(t.b, s.match(/--die-pip:(#\w+)/)[1]) >= 3, "pips readable on " + t.id); }
+  assert.ok(!SK.dieAttrs({ dieTex: "nonsense", dieBody: 999 }).style.includes("nonsense"));
+});
+
+test("cardAttrs: back, mark and frame", () => {
+  assert.deepStrictEqual(SK.cardAttrs({}), { cls: "", style: "" });
+  const c = SK.cardAttrs({ cardBack: 4, cardMark: 5 });
+  assert.match(c.style, /--back-bg:#2d6fd6/);
+  assert.match(c.style, /--face-frame:#2d6fd6/);
+  assert.match(c.style, /--back-mark:#f2c230/);
+  const g = SK.cardAttrs({ cardTex: "galaxy" });
+  assert.match(g.style, /--back-bg:var\(--tx-galaxy\)/);
+  assert.ok(SK.ratio("#2a1259", g.style.match(/--back-mark:(#\w+)/)[1]) >= 3, "the mark shows on the texture");
+  assert.ok(!SK.cardAttrs({ cardTex: "galaxy" }, { flat: true }).style.includes("--tx-"));
+});
+
+test("every texture is a custom property on :root, so any element can use any of them", () => {
+  const css = fs.readFileSync(path.join(shared, "skins.css"), "utf8"), root = css.slice(css.indexOf(":root{"), css.indexOf("}", css.indexOf(":root{")));
+  for (const t of PR.TEXTURES) assert.ok(root.includes(`--tx-${t.id}:`), t.id);
+});
+
+test("games: dice and card backs read the skin variables and fall back to their own look", () => {
+  const repo = path.join(__dirname, "..", "..");
+  const html = (g) => fs.readFileSync(path.join(repo, g, "public", "index.html"), "utf8");
+  for (const g of ["kniffel", "wuerfelpoker", "catan", "monopoly"]) assert.match(html(g), /\.die\{[^}]*var\(--die-bg,/, g);
+  for (const g of ["uno", "skipbo", "skyjo", "poker", "explodingkittens", "rummikub"]) assert.match(html(g), /var\(--back-bg,/, g);
+  assert.match(fs.readFileSync(path.join(shared, "kit.css"), "utf8"), /\.d6\{[^}]*var\(--die-bg,/, "the shared .d6 die (Mensch ärgere dich nicht, Machi Koro)");
+  for (const g of fs.readdirSync(repo).filter((d) => fs.existsSync(path.join(repo, d, "public", "index.html")) && d !== "start")) {
+    const h = html(g);
+    assert.ok(h.includes('href="skins.css"') && h.includes('src="skins.js"'), g + " loads the skins");
+  }
+});
