@@ -194,6 +194,20 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .who b{font-size:20px}
   .dock .keys{display:block}
 }
+/* big screens: the players stand in a column on the left, cards and grids grow with the window */
+@media (min-width:1200px) and (min-height:700px){
+  #game{grid-template-columns:230px minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}
+  .topbar{grid-column:1;grid-row:1;flex-wrap:wrap;align-content:flex-start;min-height:0;padding:16px 0 0;gap:8px}
+  .roundinfo{width:100%}
+  .plates{flex:0 1 auto;flex-basis:100%;max-width:none;max-height:calc(100% - 90px);flex-direction:column;overflow-x:hidden;overflow-y:auto}
+  .plates .plate{min-width:0}
+  .arena{justify-content:center;gap:28px;padding:16px 0}
+  :root{--cw:calc(clamp(86px,min(12vh,7vw),140px) * var(--cs));--mw:calc(clamp(34px,min(5.4vh,3vw),62px) * var(--cs))}
+  .opps.many{--mw:calc(clamp(28px,min(3.8vh,2.3vw),46px) * var(--cs))}
+  .opps:has(>:nth-child(4):last-child){--mw:calc(min(4.6vh,2.6vw,52px) * var(--cs));max-width:calc(var(--mw) * 9 + 80px)}
+  #myGrid{--w:min(calc(13vh * var(--cs)),7.4vw,140px)}
+  .dock{align-self:center;margin-top:0}
+}
 .keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
 .keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
 @media (prefers-reduced-motion: reduce){
