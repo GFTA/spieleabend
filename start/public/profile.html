@@ -354,7 +354,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   const dec = (c) => JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(c.replace(/-/g, "+").replace(/_/g, "/")), (ch) => ch.charCodeAt(0))));
   const say = (t) => { $("#bkMsg").textContent = t; };
   $("#bkCopy").addEventListener("click", async () => {
-    const code = "SA1." + enc(P.get());
+    const code = "SA1." + enc(P.exportAll()); // the profile plus level, coins and items (lk)
     try { await navigator.clipboard.writeText(code); say("Code kopiert. Auf dem anderen Gerät bei „Code einfügen“ eintragen."); }
     catch (e) { $("#bkCode").value = code; $("#bkCode").select(); say("Kopiere den Code aus dem Feld."); }
   });

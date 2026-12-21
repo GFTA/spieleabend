@@ -21,7 +21,7 @@ const bad = (id, msg) => problems.push(`${id}: ${msg}`);
 const warnings = []; // older games may lack these; they are reported but do not fail the CI
 const warn = (id, msg) => (strict ? bad : (i, m) => warnings.push(`warning ` + i + `: ` + m))(id, msg);
 
-const PAGE_ORDER = ["kit.css", "room-ui.css", "avatars.js", "profile.js", "kit.js", "room-ui.js", "home-ui.js", "game.js", "app.js"];
+const PAGE_ORDER = ["kit.css", "room-ui.css", "avatars.js", "progress.js", "profile.js", "kit.js", "room-ui.js", "home-ui.js", "game.js", "app.js"];
 const REQUIRED_FILES = [
   "server.js", "Dockerfile", "docker-compose.yml", "docker-compose.tunnel.yml", "package.json", "package-lock.json", "README.md",
   "public/index.html", "public/app.js", "public/game.js", "public/sw.js", "public/tour.js", "public/manifest.webmanifest", "public/icon.svg",

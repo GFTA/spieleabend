@@ -1,0 +1,375 @@
+"use strict";
+// Levels, XP, coins, unlocks, shop and storage (shared/progress.js + the look part of shared/profile.js)
+const test = require("node:test");
+const assert = require("node:assert");
+const fs = require("fs");
+const path = require("path");
+const vm = require("vm");
+
+const shared = path.join(__dirname, "..", "..", "shared");
+const PR = require(path.join(shared, "progress.js"));
+const C = PR.CONFIG;
+
+// the pure engine -------------------------------------------------------------------------------------------
+test("levels are flat: every level costs the same and level 1 starts at 0 XP", () => {
+  assert.deepStrictEqual(PR.levelOf(0), { level: 1, into: 0, need: C.xpPerLevel, toNext: C.xpPerLevel, pct: 0 });
+  assert.strictEqual(PR.levelOf(C.xpPerLevel - 1).level, 1);
+  assert.strictEqual(PR.levelOf(C.xpPerLevel).level, 2);
+  assert.strictEqual(PR.levelOf(C.xpPerLevel * 59).level, 60);
+  assert.strictEqual(PR.levelOf(PR.xpFor(25)).level, 25);
+  assert.strictEqual(PR.levelOf(-5).level, 1);
+  assert.strictEqual(PR.levelOf(NaN).level, 1);
+  assert.ok(PR.levelOf(1e9).level > 100, "levels continue past the reward schedule");
+});
+
+test("catalogue: unique ids, rarities known, prices set, schedule matches the plan", () => {
+  for (const list of [PR.TEXTURES, PR.PLATES, PR.FONTS, PR.TABLES, ...Object.values(PR.SHOP)]) {
+    assert.strictEqual(new Set(list.map((x) => x.id)).size, list.length);
+  }
+  for (const t of PR.TEXTURES) assert.ok(PR.RARITY[t.r], t.id);
+  for (const list of Object.values(PR.SHOP)) for (const it of list) assert.ok(it.price > 0 && PR.RARITY[it.r], it.id);
+  assert.strictEqual(PR.COLORS.length, 60);
+  assert.ok(PR.COLORS.every((c) => /^#[0-9a-f]{6}$/.test(c.h)));
+  assert.deepStrictEqual(PR.randomLevels(), [5, 15, 25, 35, 45, 55]);
+  assert.deepStrictEqual(PR.pickLevels(), [10, 20, 30, 40, 50, 60]);
+  assert.strictEqual(PR.FONTS.length, 11);
+  assert.strictEqual(PR.PLATES.length, 11);
+  assert.strictEqual(PR.TABLES.length, 6);
+});
+
+test("XP: a win online is 55, a lost online game 30, against the computer less", () => {
+  const st = PR.blank("00000000");
+  const win = PR.award(st, { online: true, won: true }, { day: 0 });
+  assert.strictEqual(win.xp, C.xp.onlineGame + C.xp.onlineWin);
+  assert.strictEqual(PR.award(st, { online: true }, { day: 0 }).xp, C.xp.onlineGame);
+  assert.strictEqual(PR.award(st, { online: false, won: true }, { day: 0 }).xp, C.xp.botGame + C.xp.botWin);
+  assert.strictEqual(PR.award(st, { online: true, draw: true }, { day: 0 }).xp, C.xp.onlineGame + C.xp.onlineDraw);
+  assert.strictEqual(st.xp, 0, "award does not touch the state it is given");
+});
+
+test("XP: places count only where a game reports them", () => {
+  const st = PR.blank("00000000"), f = (ev) => PR.award(st, Object.assign({ online: true }, ev), { day: 0 }).xp;
+  assert.strictEqual(f({ place: 1, players: 4 }), C.xp.onlineGame + C.xp.onlineWin);
+  assert.strictEqual(f({ place: 2, players: 4 }), C.xp.onlineGame + C.xp.place2);
+  assert.strictEqual(f({ place: 3, players: 4 }), C.xp.onlineGame + C.xp.place3);
+  assert.strictEqual(f({ place: 4, players: 4 }), C.xp.onlineGame);
+  assert.strictEqual(f({ place: 2, players: 2 }), C.xp.onlineGame, "second of two is simply a loss");
+  assert.strictEqual(f({}), C.xp.onlineGame);
+});
+
+test("XP: first game of the day and the streak count once per day", () => {
+  let st = PR.blank("00000000");
+  const a = PR.award(st, { online: true }, { day: 100, streak: 3 });
+  assert.strictEqual(a.xp, C.xp.onlineGame + C.xp.firstOfDay + C.xp.streakPerDay * 2);
+  const b = PR.award(a.st, { online: true }, { day: 100, streak: 3 });
+  assert.strictEqual(b.xp, C.xp.onlineGame, "no second bonus on the same day");
+  const c = PR.award(b.st, { online: true }, { day: 101, streak: 99 });
+  assert.strictEqual(c.xp, C.xp.onlineGame + C.xp.firstOfDay + C.xp.streakPerDay * (C.xp.streakMaxDays - 1), "the streak bonus has a ceiling");
+});
+
+test("XP: playing the computer is capped per day, a new day starts fresh", () => {
+  let st = PR.blank("00000000"), total = 0;
+  for (let i = 0; i < 40; i++) { const r = PR.award(st, { online: false, won: true }, { day: 5 }); st = r.st; total += r.xp - (i === 0 ? C.xp.firstOfDay : 0); }
+  assert.strictEqual(total, C.xp.botDayCap);
+  const next = PR.award(st, { online: false, won: true }, { day: 6 });
+  assert.ok(next.xp > C.xp.firstOfDay, "a new day pays again");
+});
+
+test("10 wins online and 0 XP before: the player is past level 2", () => {
+  let st = PR.blank("00000000");
+  for (let i = 0; i < 7; i++) st = PR.award(st, { online: true, won: true }, { day: 1 }).st;
+  assert.ok(PR.levelOf(st.xp).level >= 2);
+});
+
+test("level up pays coins once and names what was unlocked", () => {
+  const st = PR.blank("11111111");
+  st.xp = C.xpPerLevel - 1;
+  const r = PR.award(st, { online: true }, { day: 0 });
+  assert.strictEqual(PR.levelOf(r.st.xp).level, 2);
+  assert.strictEqual(r.levelUps.length, 1);
+  assert.strictEqual(r.levelUps[0].level, 2);
+  assert.strictEqual(r.levelUps[0].color.n, PR.COLORS[2].n);
+  assert.strictEqual(r.st.coins, C.coins.perLevel);
+  assert.strictEqual(PR.grant(r.st).length, 0, "paying again does nothing");
+  assert.strictEqual(r.st.coins, C.coins.perLevel);
+});
+
+test("one award can cross several levels and every level is paid", () => {
+  const st = PR.blank("11111111");
+  st.xp = PR.xpFor(10) - 5;
+  const r = PR.award(st, { online: true, won: true }, { day: 1, streak: 7 });
+  const lv = PR.levelOf(r.st.xp).level;
+  assert.ok(lv >= 10);
+  assert.strictEqual(r.levelUps.map((u) => u.level).join(), Array.from({ length: lv - 1 }, (_, i) => i + 2).join());
+  const sum = r.levelUps.reduce((n, u) => n + u.coinsTotal, 0);
+  assert.strictEqual(r.st.coins, sum);
+  assert.strictEqual(PR.coinsAt(10), C.coins.perLevel + C.coins.everyTenth);
+});
+
+test("random textures: stable per seed, never twice per type, in the plan's levels", () => {
+  for (const seed of ["00000000", "deadbeef", "12345678", "ffffffff", "0badf00d"]) {
+    const d = PR.draws(seed, 60);
+    assert.deepStrictEqual(d.map((x) => x.level), PR.randomLevels());
+    assert.deepStrictEqual(PR.draws(seed, 60), d, "same seed, same draws");
+    for (const t of ["die", "card"]) { const ids = d.filter((x) => x.type === t).map((x) => x.id); assert.strictEqual(new Set(ids).size, ids.length); }
+    assert.deepStrictEqual(PR.draws(seed, 24).map((x) => x.level), [5, 15]);
+    assert.strictEqual(PR.draws(seed, 4).length, 0);
+  }
+  assert.notDeepStrictEqual(PR.draws("00000000", 60), PR.draws("deadbeef", 60), "different seeds differ");
+});
+
+test("random textures: rarity weights, every rarity can drop", () => {
+  const seen = new Set();
+  for (let i = 0; i < 400; i++) for (const d of PR.draws(PR.newSeed(), 60)) seen.add(PR.find(PR.TEXTURES, d.id).r);
+  assert.deepStrictEqual([...seen].sort(), ["c", "e", "l", "m", "r"]);
+});
+
+test("free choice: a pick from level 10, not mythic, not owned, one per slot", () => {
+  let st = PR.blank("22222222");
+  assert.strictEqual(PR.pick(st, "die", "ice").ok, false, "no pick before level 10");
+  st.xp = PR.xpFor(10); st.rl = 10; st.sl = 10;
+  assert.strictEqual(PR.owned(st).picksLeft, 1);
+  assert.strictEqual(PR.pick(st, "die", "void").ok, false, "mythic only drops");
+  assert.strictEqual(PR.pick(st, "die", "nonsense").ok, false);
+  assert.strictEqual(PR.pick(st, "x", "ice").ok, false);
+  const r = PR.pick(st, "die", "lava");
+  assert.ok(r.ok);
+  assert.strictEqual(PR.owned(r.st).picksLeft, 0);
+  assert.ok(PR.owned(r.st).textures.die.lava);
+  assert.strictEqual(PR.pick(r.st, "card", "ice").ok, false, "second pick has to wait for level 20");
+});
+
+test("a drop that repeats a picked texture pays coins instead", () => {
+  const seed = "deadbeef", drop = PR.draws(seed, 60)[1]; // the drop of level 15
+  const st = PR.blank(seed);
+  st.xp = PR.xpFor(15) - 1; st.rl = 14; st.sl = 14;
+  st.picks.push(drop.type + ":" + drop.id); // picked earlier with the free choice of level 10
+  const r = PR.award(st, { online: true }, { day: 1 });
+  const up = r.levelUps.find((u) => u.level === 15);
+  assert.ok(up, "level 15 was reached");
+  assert.strictEqual(up.duplicate, true);
+  assert.strictEqual(up.coinsTotal, PR.coinsAt(15) + C.coins.duplicateTexture);
+  const fresh = PR.blank(seed); fresh.xp = PR.xpFor(15) - 1; fresh.rl = 14; fresh.sl = 14;
+  const f = PR.award(fresh, { online: true }, { day: 1 }).levelUps.find((u) => u.level === 15);
+  assert.ok(!f.duplicate && f.drop.id === drop.id, "without the pick there is the drop and no extra coins");
+});
+
+test("migration: old statistics become XP once, with the coins of the levels reached", () => {
+  const st = PR.migrate({ kniffel: { g: 100, w: 40, d: 0, og: 60, ow: 25 }, uno: { g: 20, w: 5, d: 2, og: 0, ow: 0 } }, "33333333");
+  const xp = 60 * C.xp.onlineGame + 25 * C.xp.onlineWin + 40 * C.xp.botGame + 15 * C.xp.botWin + 20 * C.xp.botGame + 5 * C.xp.botWin + 2 * C.xp.botDraw;
+  assert.strictEqual(st.xp, xp);
+  assert.strictEqual(st.mig, 1);
+  const lv = PR.levelOf(xp).level;
+  assert.strictEqual(st.rl, lv);
+  assert.strictEqual(st.sl, lv);
+  assert.strictEqual(st.coins, Array.from({ length: lv - 1 }, (_, i) => PR.coinsAt(i + 2)).reduce((a, b) => a + b, 0));
+  assert.strictEqual(PR.migrate({}, "33333333").xp, 0);
+  assert.strictEqual(PR.fromStats({ x: { g: "abc", w: -4 } }), 0);
+});
+
+test("balance: the profile used in the plan (212 games, 96 wins) lands in the middle, level 60 is a few months away", () => {
+  const lv = PR.levelOf(PR.fromStats({ all: { g: 212, w: 96, d: 0, og: 212, ow: 96 } })).level;
+  assert.ok(lv >= 20 && lv <= 32, "veteran level " + lv);
+  const evening = 6 * C.xp.onlineGame + 3 * C.xp.onlineWin + C.xp.firstOfDay;
+  const evenings = (PR.xpFor(60)) / evening;
+  assert.ok(evenings > 40 && evenings < 120, "evenings to level 60: " + evenings);
+});
+
+test("shop: a purchase needs the coins, takes exactly the price, and only once", () => {
+  let st = PR.blank("44444444");
+  assert.strictEqual(PR.buy(st, "hat:crown").error, "coins");
+  assert.strictEqual(PR.buy(st, "hat:nothing").error, "item");
+  assert.strictEqual(PR.buy(st, "toString:x").error, "item");
+  assert.strictEqual(PR.buy(st, "__proto__:cap").error, "item");
+  st.coins = 1000;
+  const r = PR.buy(st, "hat:crown");
+  assert.ok(r.ok);
+  assert.strictEqual(r.st.coins, 1000 - PR.find(PR.SHOP.hat, "crown").price);
+  assert.ok(PR.owned(r.st).hats.includes("crown"));
+  assert.strictEqual(PR.buy(r.st, "hat:crown").error, "owned");
+  assert.strictEqual(st.coins, 1000, "the old state is untouched");
+  let s2 = PR.buy(PR.buy(Object.assign(PR.blank("44444444"), { coins: 150 }), "hat:cap").st, "hat:sunhat");
+  assert.strictEqual(s2.ok, false, "150 coins do not cover two 100-coin hats");
+  assert.ok(s2.st.coins >= 0);
+});
+
+test("equip: only owned things stick, nothing breaks on garbage", () => {
+  let st = PR.blank("55555555");
+  st.coins = 5000; st.xp = PR.xpFor(16); st.rl = 16; st.sl = 16;
+  st = PR.buy(st, "frame:gold").st;
+  const r = PR.equip(st, { frame: "gold", hat: "crown", plate: "ice", font: "caveat", dieBody: 4, diePip: 99, nameFx: "glow", dieTex: "void" });
+  assert.strictEqual(r.st.eq.frame, "gold");
+  assert.strictEqual(r.st.eq.hat, "", "crown was not bought");
+  assert.strictEqual(r.st.eq.plate, "ice");
+  assert.strictEqual(r.st.eq.font, "caveat");
+  assert.strictEqual(r.st.eq.dieBody, 4);
+  assert.strictEqual(r.st.eq.diePip, -1, "colour 99 does not exist");
+  assert.strictEqual(r.st.eq.nameFx, "glow");
+  assert.strictEqual(r.st.eq.dieTex, "");
+  const g = PR.equip(r.st, { plate: { x: 1 }, font: null, dieBody: "7", frame: ["gold"], nameFx: "rm -rf" });
+  assert.strictEqual(g.st.eq.plate, "plain");
+  assert.strictEqual(g.st.eq.dieBody, -1);
+  assert.strictEqual(g.st.eq.nameFx, "");
+});
+
+test("clean: hostile state from a cookie or a message comes out valid", () => {
+  const bad = [null, 5, "x", [], { xp: "NaN", coins: -50, picks: "x", bought: {}, eq: [], seed: "zz" }, { xp: 1e30, coins: 1e30, picks: new Array(1000).fill("die:ice"), bought: ["hat:crown", "hat:crown", "constructor:x", "hat:__proto__"] }];
+  for (const x of bad) {
+    const s = PR.clean(x);
+    assert.ok(Number.isInteger(s.xp) && s.xp >= 0 && Number.isInteger(s.coins) && s.coins >= 0);
+    assert.match(s.seed, /^[0-9a-f]{8}$/);
+    assert.ok(s.picks.length <= 6 && new Set(s.bought).size === s.bought.length);
+    assert.ok(!s.bought.some((b) => !/^(hat|frame):[a-z]+$/.test(b)));
+    assert.ok(s.rl >= 1 && s.rl <= PR.levelOf(s.xp).level);
+  }
+  assert.ok(PR.clean({ xp: 0, picks: ["die:ice"] }).picks.length === 0, "no pick slot at level 1");
+});
+
+test("rewards preview and next texture", () => {
+  assert.strictEqual(PR.rewardsAt(10).pick, true);
+  assert.strictEqual(PR.rewardsAt(15).randomTexture, true);
+  assert.strictEqual(PR.rewardsAt(15).plate.id, "ice");
+  assert.strictEqual(PR.rewardsAt(2).font.id, "fredoka");
+  assert.strictEqual(PR.rewardsAt(7).table.id, "sunset");
+  assert.deepStrictEqual(PR.nextTexture(0), { level: 5, pick: false });
+  assert.deepStrictEqual(PR.nextTexture(27), { level: 30, pick: true });
+  assert.strictEqual(PR.nextTexture(60), null);
+  assert.strictEqual(PR.rewardsAt(61).color, null);
+});
+
+// profile.js in a fake browser -------------------------------------------------------------------------------
+function browser(host = "kniffel.cool-kidz.net", cookies = {}, ls = {}) {
+  const win = {
+    location: { hostname: host, protocol: "https:" },
+    localStorage: { getItem: (k) => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: (k) => { delete ls[k]; } },
+    document: {
+      get cookie() { return Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join("; "); },
+      set cookie(s) { const [kv] = s.split(";"); const i = kv.indexOf("="); cookies[kv.slice(0, i)] = kv.slice(i + 1); win.cookieWrites = (win.cookieWrites || []).concat(s); }
+    }
+  };
+  win.window = win;
+  vm.createContext(win);
+  for (const f of ["avatars.js", "progress.js"]) vm.runInContext(fs.readFileSync(path.join(shared, f), "utf8"), win);
+  vm.runInContext("window.SAAvatars = SAAvatars; window.SAProgress = SAProgress;", win);
+  vm.runInContext(fs.readFileSync(path.join(shared, "profile.js"), "utf8"), win);
+  return { P: vm.runInContext("SAProfile", win), win, cookies, ls };
+}
+
+test("profile: a finished game gives XP, the same game again does not", () => {
+  const { P } = browser();
+  assert.strictEqual(P.level().level, 1);
+  assert.ok(P.result("kniffel", "r1", { won: true, online: true }));
+  const xp = P.level().xp;
+  assert.ok(xp >= C.xp.onlineGame + C.xp.onlineWin, "game + win (+ first of the day)");
+  assert.ok(!P.result("kniffel", "r1", { won: true, online: true }));
+  assert.strictEqual(P.level().xp, xp, "no second payout for the same game");
+});
+
+test("profile: old statistics turn into a level the first time, and are not counted twice", () => {
+  const cookies = { sa_profile: encodeURIComponent(JSON.stringify({ v: 1, name: "Ben", u: 5, stats: { uno: { g: 30, w: 10, d: 0, cs: 0, bs: 2, og: 30, ow: 10, k: "x" } } })) };
+  const { P } = browser("uno.cool-kidz.net", cookies);
+  const want = 30 * C.xp.onlineGame + 10 * C.xp.onlineWin;
+  assert.strictEqual(P.level().xp, want);
+  assert.strictEqual(P.look().mig, 1);
+  P.result("uno", "z", { won: false, online: true });
+  assert.strictEqual(P.level().xp, want + C.xp.onlineGame + C.xp.firstOfDay);
+  assert.strictEqual(browser("uno.cool-kidz.net", cookies).P.level().xp, P.level().xp, "another game page reads the same state");
+});
+
+test("profile: a new player starts at level 1 with nothing, the first result does not migrate twice", () => {
+  const { P } = browser();
+  const l = P.level();
+  assert.deepStrictEqual([l.level, l.xp, l.coins], [1, 0, 0]);
+  assert.strictEqual(P.look().mig, 1, "marked as worked out, so the statistics are never counted again");
+  assert.strictEqual(P.pendingLevel(), 0);
+});
+
+test("profile: levelling up shows a pending level until it is acknowledged", () => {
+  const { P } = browser();
+  const st = P.look(); // level 1
+  for (let i = 0; i < 12; i++) P.result("kniffel", "w" + i, { won: true, online: true });
+  assert.ok(P.level().level >= 2);
+  assert.strictEqual(P.pendingLevel(), P.level().level);
+  assert.ok(P.level().coins >= C.coins.perLevel);
+  P.ackLevel();
+  assert.strictEqual(P.pendingLevel(), 0);
+  assert.ok(st);
+});
+
+test("profile: the shop and the equipment survive a reload on another game page", () => {
+  const a = browser();
+  for (let i = 0; i < 40; i++) a.P.result("kniffel", "g" + i, { won: true, online: true });
+  const coins = a.P.level().coins;
+  assert.ok(coins >= 100, "coins " + coins);
+  assert.ok(a.P.buy("hat:cap").ok);
+  assert.strictEqual(a.P.level().coins, coins - 100);
+  assert.ok(a.P.equip({ hat: "cap" }).ok);
+  const b = browser("uno.cool-kidz.net", a.cookies);
+  assert.strictEqual(b.P.look().eq.hat, "cap");
+  assert.strictEqual(b.P.level().coins, coins - 100);
+  assert.strictEqual(b.P.buy("hat:cap").ok, false);
+  assert.strictEqual(b.P.buy("hat:crown").ok, false, "not enough coins");
+});
+
+test("profile: the look cookie is its own and stays small, also at the top level with every item", () => {
+  const { P, cookies } = browser();
+  const st = PR.blank("abcdef01");
+  Object.assign(st, { xp: PR.xpFor(60), coins: 99999, rl: 60, sl: 60 });
+  st.picks = ["die:wood", "card:grass", "die:ice", "card:sakura", "die:marble", "card:candy"];
+  st.bought = PR.SHOP.hat.map((h) => "hat:" + h.id).concat(PR.SHOP.frame.map((f) => "frame:" + f.id));
+  st.eq = Object.assign({}, st.eq, { dieBody: 40, diePip: 41, dieTex: "wood", cardBack: 30, cardMark: 31, cardTex: "grass", plate: "prism", font: "marker", nameColor: 55, nameFx: "outline", hat: "crown", frame: "rainbow" });
+  assert.ok(P.importAll({ v: 1, name: "Max", lk: st }), "restored through a backup, so it takes the real path through clean() and the cookie");
+  assert.ok(cookies.sa_look, "the look has its own cookie");
+  assert.ok(cookies.sa_look.length < 1500, "cookie value is " + cookies.sa_look.length + " bytes");
+  const l = P.look();
+  assert.deepStrictEqual([l.eq.hat, l.eq.frame, l.eq.plate, l.eq.font, l.eq.dieTex, l.eq.cardTex], ["crown", "rainbow", "prism", "marker", "wood", "grass"]);
+  assert.strictEqual(l.picks.length, 6);
+  assert.strictEqual(l.bought.length, PR.SHOP.hat.length + PR.SHOP.frame.length);
+  assert.strictEqual(browser("uno.cool-kidz.net", cookies).P.look().eq.hat, "crown", "another game page reads it from the cookie");
+});
+
+test("profile: a backup code carries the look, and a restore never lowers the level", () => {
+  const a = browser();
+  for (let i = 0; i < 30; i++) a.P.result("kniffel", "g" + i, { won: true, online: true });
+  const exp = JSON.parse(JSON.stringify(a.P.exportAll()));
+  exp.name = "Mara";
+  assert.ok(exp.lk && exp.lk.xp === a.P.level().xp);
+  const b = browser();
+  assert.ok(b.P.importAll(exp));
+  assert.strictEqual(b.P.level().xp, a.P.level().xp);
+  assert.strictEqual(b.P.look().seed, a.P.look().seed, "the seed travels, so the random textures are the same");
+  // a weaker backup does not overwrite a stronger device
+  const weak = JSON.parse(JSON.stringify(exp)); weak.lk.xp = 10;
+  assert.ok(a.P.importAll(weak));
+  assert.strictEqual(a.P.level().xp, exp.lk.xp);
+  // a backup from before levels existed: still works, no look in it
+  const old = browser();
+  assert.ok(old.P.importAll({ v: 1, name: "Alt", stats: { uno: { g: 5, w: 1 } } }));
+  assert.ok(old.P.level().level >= 1);
+});
+
+test("profile: reset of the statistics keeps level, coins and items", () => {
+  const { P } = browser();
+  for (let i = 0; i < 20; i++) P.result("kniffel", "g" + i, { won: true, online: true });
+  const xp = P.level().xp;
+  P.resetAll();
+  assert.strictEqual(P.level().xp, xp);
+  P.reset("kniffel");
+  assert.strictEqual(P.level().xp, xp);
+});
+
+test("profile: without progress.js the profile still works", () => {
+  const ls = {}, cookies = {};
+  const win = { location: { hostname: "x.test", protocol: "http:" }, localStorage: { getItem: (k) => ls[k] ?? null, setItem: (k, v) => { ls[k] = v; } }, document: { get cookie() { return ""; }, set cookie(s) {} } };
+  win.window = win; vm.createContext(win);
+  vm.runInContext(fs.readFileSync(path.join(shared, "avatars.js"), "utf8"), win);
+  vm.runInContext("window.SAAvatars = SAAvatars;", win);
+  vm.runInContext(fs.readFileSync(path.join(shared, "profile.js"), "utf8"), win);
+  const P = vm.runInContext("SAProfile", win);
+  assert.ok(P.result("uno", "a", { won: true }));
+  assert.strictEqual(P.level(), null);
+  assert.strictEqual(P.pendingLevel(), 0);
+  assert.strictEqual(P.buy("hat:cap").ok, false);
+  assert.ok(P.exportAll());
+  assert.ok(cookies);
+});

@@ -4,7 +4,7 @@ FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production PORT=8080
 COPY start/package.json start/server.js start/party.js start/games.json ./
-COPY shared/avatars.js shared/profile.js ./shared/
+COPY shared/avatars.js shared/progress.js shared/profile.js ./shared/
 COPY start/public ./public
 USER node
 EXPOSE 8080

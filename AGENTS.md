@@ -90,7 +90,7 @@ Keine fremden Server einbinden (Schriften, Skripte, Bilder, Analytics): die Schr
 - **Rundenende immer mit `UI.roundEndFooter({ over, next })`**, darin stecken „Zurück in den Warteraum“ (online), „Revanche“/„Zurück zum Start“ (lokal) und die
   Abstimmung. Danach `Spieleabend.profile.result(...)` und bei Sieg `confetti()`, genau einmal pro Runde.
 - **Weiterspielen nach dem Sieg** (Spiele, in denen der Erste gewinnt und die anderen noch im Rennen sind: Skip-Bo, Rummikub, Uno, Mensch ärgere dich nicht, Sudoku, Catan, Machi Koro, Monopoly): Die Engine hat `canPlayOn(S)` und `playOn(S)` (nur über diese Funktion, nie als `act`-Aktion, ein Client darf es nicht auslösen), `view()` meldet `playOn` (Zahl der noch Spielenden, sonst 0), Plätze stehen in `last.places` mit `last.played`, der Sieger behält seinen einen Sieg. `UI.roundEndFooter({ …, playOn: () => … })` zeigt online die Abstimmung (`playon`/`playonGo` im Raum-Server), lokal einen Knopf. Spiele, deren Rangfolge schon durch Punkte feststeht (Phase 10, Skyjo, Kniffel, Scrabble …) brauchen das nicht.
-- **Skriptreihenfolge in `index.html`**: `kit.css`, `room-ui.css`, `avatars.js`, `profile.js`, `kit.js`, `room-ui.js`,
+- **Skriptreihenfolge in `index.html`**: `kit.css`, `room-ui.css`, `avatars.js`, `progress.js`, `profile.js`, `kit.js`, `room-ui.js`,
   `home-ui.js`, `game.js`, `app.js` (Kartenspiele laden zusätzlich `cards.css` nach `room-ui.css` und `cards.js` nach `home-ui.js`). Gemeinsames liegt in `shared/`. Wird dort etwas geändert, betrifft es alle Spiele gleichzeitig:
   Änderungen sind additiv (neue optionale Parameter mit altem Standardwert).
 - **Kein Hot-Seat / „Ein Handy für alle“.** Einzelspieler heißt: Mensch plus Computer-Gegner. Darf ein Spiel auch allein

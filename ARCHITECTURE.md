@@ -147,7 +147,7 @@ betrifft, auch das Bot-Timing (`Game.botPlan`, s. „Bots & Zug-Timer“);
 |---|---|
 | `kit.css` | Basis-Palette, die acht Tisch-Designs (Nacht, Schwarz, Filz, Ozean, Hell, Blüte, Vulkan, Minze) (nur Basisfarben) und alle Bausteine, die überall gleich aussehen (Knöpfe-Grundlagen, Felder, Panels, Segmente, Toggles, Toast, Avatar-Raster, Reaktionsblasen, Konfetti, Startseiten-Link …) |
 | `kit.js` | `window.Spieleabend`: `store`, `look()` (Design + Größe inkl. `?table=`-Übernahme, `LOOK.render()`/`.apply()`/`.get()`), `identity()` (Profil + `?name=`/`?av=`), `avatarPicker()`/`pickerHTML()`, `profile`, `toast`, `confetti`, `showBubble`, `sortToggle()`/`sortToggleHTML()` (Sortier-Schalter 123 / Regenbogen für Kartenhände), Startseiten-Link im WLAN |
-| `avatars.js` / `profile.js` | Avatar-Liste, Farben; Profil mit Statistik (s. „Profil, Avatar & Statistik“) |
+| `avatars.js` / `progress.js` / `profile.js` | Avatar-Liste, Farben; Level, XP, Coins und Katalog der Kosmetik; Profil mit Statistik (s. „Profil, Avatar & Statistik“ und „Level, XP, Coins & Kosmetik“) |
 | `room-ui.css` / `room-ui.js` | Warteraum und Spielmenü (s. u.) |
 | `cards.css` / `cards.js` | Kartentisch-Mechanik für alle Kartenspiele (s. „Karten: `shared/cards.js`“) |
 
@@ -326,6 +326,33 @@ ersten `applyLook()`-Aufruf, damit kein falsches Design kurz aufblitzt.
 - App-Vertrag für `RoomUI`: `avatars: G.AVATARS` und `setAvatar(a)` (statt früher `cycleAvatar`).
 
 `#myName` hat überall `maxlength="18"`.
+
+### Level, XP, Coins & Kosmetik (`shared/progress.js`, Teil von `shared/profile.js`)
+
+Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche dafür, nur den Kern.
+
+- **`shared/progress.js`** (UMD, im Browser `SAProgress`, serverseitig `require`bar): reine Funktionen und der Katalog, keine Speicherung.
+  `CONFIG` enthält jede Balance-Zahl (XP pro Partie/Sieg, XP pro Level = 350, Coins, Seltenheits-Gewichte, Preise); nur dort ändern.
+  Der Katalog: 60 Farben, 17 Texturen (Seltenheit c/r/e/l/m = gewöhnlich bis mythisch), 11 Schilder, 11 Schriften, 6 neue Tische (Level-Belohnungen)
+  und Hüte/Rahmen (Shop, kosten Coins). `levelOf`, `award`, `grant`, `draws`, `owned`, `clean`, `pick`, `buy`, `equip`, `migrate`.
+- **Wann was freigeschaltet wird:** Level n → Farbe n+1 (zwei Farben zu Beginn); Level 5, 15 … 55 → Zufallstextur (Würfel *oder* Karte, aus dem Seed
+  der Person gezogen, nie doppelt pro Typ); Level 10, 20 … 60 → eine frei gewählte Textur (nicht mythisch); Schilder, Schriften und Tische je nach `lv` im Katalog.
+  Alles davon wird **abgeleitet**, nicht gespeichert (`owned(state)`): Statistik zurücksetzen nimmt kein Level weg. Gespeichert werden nur XP, Coins,
+  Seed, die Wunschtexturen, die gekauften Shop-Dinge und was gerade getragen wird.
+- **Zufall ist fest:** `draws(seed, level)` liefert bei gleichem Seed immer dasselbe. Neuladen oder ein Backup-Code würfelt nichts neu. Der Seed
+  reist im Backup mit.
+- **Speicherort:** eigener Cookie `sa_look` (Domain `.cool-kidz.net`) plus localStorage `spieleabend.look`, neuerer Zeitstempel `u` gewinnt, ca. 0,5 bis 1,2 KB.
+  Er ist getrennt vom Profil-Cookie, weil dieser mit 4 KB schon knapp ist. `SAProfile.look()` / `level()` / `pendingLevel()` / `ackLevel()` /
+  `pickTexture()` / `buy("hat:crown")` / `equip({...})` / `exportAll()`.
+- **XP kommt aus `profile.result(game, key, { won, draw, online, place, players })`.** Der Ergebnis-Schlüssel schützt schon vor Doppelzählung. Online-Partie 30 XP,
+  Sieg +25; gegen den Computer 10 und +8, höchstens 150 XP pro Tag; erste Partie des Tages +30, Tage in Folge +5 je Tag (bis 7). `place`/`players` sind
+  optional: ein Spiel, das einen Platz kennt, gibt ihn mit, dann gibt es auch für Platz 2 und 3 etwas. Kein Spiel muss etwas ändern.
+- **Bestehende Spieler:** beim ersten Aufruf wird das Level einmalig aus der alten Statistik berechnet (`migrate`), samt der Coins der erreichten Level.
+  Das Fenster dazu liest `look().mig`.
+- **Backup:** `exportAll()` hängt den Look als `lk` an das Profil; `importAll()` übernimmt ihn nur, wenn er nicht weniger XP hat als das Gerät.
+- **Grenze:** Alles liegt im Browser und ist dort veränderbar (Cookie bearbeiten). Es gibt keine Konten und damit keine serverseitig beglaubigten XP.
+  Für eine Runde unter Freunden gewollt. Eine Bestenliste bräuchte Server-Beglaubigung.
+- Tests: `start/test/progress.test.js`.
 
 ### Globale Einstellungen, Tastenkürzel, Anstupsen (`shared/profile.js`, `kit.js`, `room-ui.js`)
 
