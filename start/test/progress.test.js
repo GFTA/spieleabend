@@ -464,3 +464,19 @@ test("visiting card: hostile title, medal text and numbers are plain and small",
   const d = PR.cleanCard({ s: { g: 5, w: 2, t: [["uno", 1e12, "x"], ["ok", 3, 2], ["__proto__", 1, 1]] } });
   assert.deepStrictEqual(d.s, { g: 5, w: 2, t: [["uno", 99999, 0], ["ok", 3, 2]] });
 });
+
+test("profile: a counted game tells the listeners what it earned, a repeat does not", () => {
+  const { P } = browser();
+  const got = [];
+  P.onResult((i) => got.push(i));
+  P.result("kniffel", "x1", { won: true, online: true });
+  P.result("kniffel", "x1", { won: true, online: true });
+  assert.strictEqual(got.length, 1);
+  assert.strictEqual(got[0].game, "kniffel");
+  assert.ok(got[0].xp >= C.xp.onlineGame + C.xp.onlineWin);
+  assert.ok(got[0].parts.length >= 2 && got[0].parts.every((p) => typeof p.why === "string" && p.xp > 0));
+  assert.strictEqual(got[0].level.level, P.level().level);
+  assert.ok(Array.isArray(got[0].levelUps));
+  P.onResult(() => { throw new Error("a broken listener must not break the game"); });
+  assert.ok(P.result("kniffel", "x2", { online: true }));
+});

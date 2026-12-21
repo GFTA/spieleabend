@@ -70,7 +70,7 @@ test("profile.html: five tabs, loads the scripts in order, no inline handlers", 
   assert.ok(["avatars.js", "progress.js", "profile.js", "skins.js", "achievements.js"].every((f, i, a) => !i || h.indexOf(`src="${f}"`) > h.indexOf(`src="${a[i - 1]}"`)));
   assert.ok(h.includes('href="skins.css"'));
   assert.ok(!/\son(click|load|error)=/i.test(h));
-  for (const id of ["hero", "next", "wear", "dieEd", "cardEd", "shopGrid", "path", "achs", "lvwin", "toast"]) assert.ok(h.includes(`id="${id}"`), id);
+  for (const id of ["hero", "next", "wear", "dieEd", "cardEd", "shopGrid", "path", "achs", "toast"]) assert.ok(h.includes(`id="${id}"`), id);
 });
 
 test("dieAttrs: nothing chosen changes nothing; textures bring a readable pip colour and a ring", () => {
@@ -204,4 +204,23 @@ test("profile card: names and texts are escaped, no card says so, every game has
   assert.match(SK.profileCard.html({ name: "Robo", avatar: "🤖", color: "" }), /teilt kein Profil/);
   const games = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "games.json"), "utf8"));
   for (const g of games) assert.strictEqual(SK.GAME_NAMES[g.id], g.name, g.id);
+});
+
+test("reward note and level window: text is escaped, a window only opens when there is something new", () => {
+  const made = [];
+  global.document = Object.assign(fakeDocument(() => []), { documentElement: { dataset: {} }, createElement() { const e = { firstChild: { appendChild() {} }, setAttribute() {}, addEventListener() {}, querySelector() { return null; }, appendChild() {}, remove() { e.removed = true; }, innerHTML: "", className: "", style: {} }; made.push(e); return e; } });
+  global.matchMedia = () => ({ matches: false });
+  SK.rewardToast.show({ xp: 0, parts: [], level: { level: 1 }, levelUps: [] });
+  assert.strictEqual(made.length, 0, "nothing earned, no note");
+  SK.rewardToast.show({ xp: 55, parts: [{ why: "<b>Sieg</b>", xp: 25 }, { why: "Online-Partie", xp: 30 }], level: { level: 4 }, levelUps: [{}] });
+  const note = made.find((e) => e.className === "rwt").innerHTML;
+  assert.match(note, /\+55 XP/); assert.ok(!note.includes("<b>Sieg"), "escaped"); assert.match(note, /Level 4/);
+  SK.rewardToast.hide();
+  assert.strictEqual(SK.levelWindow.show({ levels: [], coins: 0, colors: [], drops: [], plates: [], fonts: [], tables: [], picks: 0, from: 1, to: 1 }), false, "no levels, no window");
+  const pend = PR.pending(Object.assign(PR.blank("12121212"), { xp: PR.xpFor(8), sl: 1 }));
+  assert.strictEqual(SK.levelWindow.show(pend, { see: { label: "<i>Ansehen", href: "javascript:alert(1)" } }), true);
+  const w = made.find((e) => e.className === "lvwin").innerHTML;
+  assert.match(w, /WILLKOMMEN/); assert.match(w, /CoolCoinz/); assert.ok(!w.includes("<i>Ansehen"));
+  assert.strictEqual(SK.levelWindow.show(pend), false, "only one window at a time");
+  SK.levelWindow.close();
 });
