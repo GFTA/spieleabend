@@ -16,7 +16,7 @@ const HOST = process.env.HOST || "0.0.0.0";
 const PUBLIC = path.join(__dirname, "public");
 const GAMES_FILE = process.env.GAMES_FILE || path.join(__dirname, "games.json");
 // avatars.js and profile.js live only in ../shared (in the image: /app/shared); the page loads them from here
-const SHARED_FILES = new Set(["/avatars.js", "/progress.js", "/profile.js", "/fonts.css"]);
+const SHARED_FILES = new Set(["/avatars.js", "/progress.js", "/profile.js", "/skins.js", "/skins.css", "/fonts.css"]);
 const SHARED = [process.env.SHARED_DIR, path.join(__dirname, "shared"), path.join(__dirname, "..", "shared")].filter(Boolean).find((d) => fs.existsSync(path.join(d, "avatars.js")));
 const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
 
@@ -208,7 +208,7 @@ const server = http.createServer(async (req, res) => {
     const ext = path.extname(file);
     if (p === "/impressum.html" || p === "/datenschutz.html") body = Buffer.from(legalFill(String(body)));
     if (p === "/index.html") body = Buffer.from(String(body).replace("<!--embed-->", () => embed(req, url)));
-    sendBody(req, res, 200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": ext === ".html" || ext === ".js" ? "no-store" : "public, max-age=86400" }, body);
+    sendBody(req, res, 200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": ext === ".html" || ext === ".js" || ext === ".css" ? "no-store" : "public, max-age=86400" }, body);
   });
 });
 

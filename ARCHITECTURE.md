@@ -354,6 +354,25 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
   Für eine Runde unter Freunden gewollt. Eine Bestenliste bräuchte Server-Beglaubigung.
 - Tests: `start/test/progress.test.js`.
 
+**Phase 2: Profilseite, Shop, Erfolge** (`start/public/profile.html`, `shared/skins.css`, `shared/skins.js`, `start/public/achievements.js`)
+
+- `profile.html` hat fünf Reiter (Übersicht, Anpassen, Shop, Level & Erfolge, Statistik; Hash `#anpassen` usw.). Über den Reitern steht der Kopfbereich:
+  Schild als Banner, Level-Ring um den Avatar, Name in der gewählten Schrift, Titel, XP-Balken, Coins, bis zu drei Medaillen. Einstellungen und
+  Sicherung stecken in einem einklappbaren Block unter „Übersicht“. Nicht noch mehr Reiter anlegen.
+- **`shared/skins.css` + `skins.js`** sind die einzige Quelle für das Aussehen: Texturen (`.tx-<id>` setzt nur `--tx`), Rahmen (`.fr-<id>`), Hüte
+  (SVG in `SASkins.HATS`), Schilder (`.pl-<id>`), Schriften (`.fn-<id>`), Namenseffekte (`.nfx-*`), Würfel und Karten (`.sk-die`, `.sk-card` mit
+  `--body`, `--pip`, `--mark`). `SASkins.avatar/name/plate/die/cardBack/cardFace` liefern HTML (Namen werden dort escaped, nur Katalog-IDs
+  werden übernommen). Prozent-Padding in Skin-Bausteinen vermeiden: es bezieht sich auf die Breite des Elternelements (`calc(var(--s) * …)` nehmen).
+  Die Spiele laden `skins.css` noch nicht, das kommt mit Phase 3 (Würfel/Karten) und Phase 4 (Schilder in Lobby und Leisten).
+- **Schriften:** `shared/fonts.css` hat jetzt 14 Gesichter (Bowlby One, Figtree, 10 Namensschriften), selbst ausgeliefert, Lizenzen in `shared/fonts/LICENSE-*.txt`
+  (Special Elite und Permanent Marker stehen unter Apache 2.0, der Rest unter OFL). Der Browser lädt nur, was auf der Seite vorkommt.
+- **Erfolge** (`achievements.js`): 28 Stück mit Stufe (Bronze 50 XP, Silber 150, Gold 400, Platin 1000), Kategorie und optionalen Level-/Shop-Werten
+  (`ctx.look`). Wer einen Erfolg schafft, bekommt seine XP **einmal** (`SAProfile.claimAchievements`, `claimed` im Look-Cookie); die Seite zahlt beim Öffnen aus.
+  Titel und Medaillen kann nur tragen, wer den Erfolg schon ausgezahlt bekommen hat. Neue Erfolge: nie eine bestehende ID ändern.
+- **Level-Fenster** (`#lvwin`): zeigt beim Öffnen der Profilseite, was seit dem letzten `ackLevel()` dazukam, zusammengefasst; ein Vielspieler sieht
+  „Willkommen“ einmal. In den Spielen kommt es erst nach dem Rundenende (spätere Phase).
+- **Der Start-Server** liefert `.css`, `.js` und `.html` mit `no-store` aus (`start/server.js`), damit geänderte Skins nicht einen Tag lang im Cache hängen.
+
 ### Globale Einstellungen, Tastenkürzel, Anstupsen (`shared/profile.js`, `kit.js`, `room-ui.js`)
 
 - **Prefs** (`SAProfile.prefs()` / `setPrefs(patch)`, im Profil-Cookie als `pf`, gelten in allen Spielen und auf der Startseite):

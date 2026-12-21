@@ -161,7 +161,13 @@ test("migration: old statistics become XP once, with the coins of the levels rea
   assert.strictEqual(st.mig, 1);
   const lv = PR.levelOf(xp).level;
   assert.strictEqual(st.rl, lv);
-  assert.strictEqual(st.sl, lv);
+  assert.strictEqual(st.sl, 1, "the window has not shown anything yet");
+  const pen = PR.pending(st);
+  assert.strictEqual(pen.to, lv);
+  assert.strictEqual(pen.levels.length, lv - 1);
+  assert.strictEqual(pen.colors.length, lv - 1);
+  assert.strictEqual(pen.picks, PR.pickLevels().filter((l) => l <= lv).length);
+  assert.strictEqual(pen.coins, st.coins, "the window adds up to what was paid");
   assert.strictEqual(st.coins, Array.from({ length: lv - 1 }, (_, i) => PR.coinsAt(i + 2)).reduce((a, b) => a + b, 0));
   assert.strictEqual(PR.migrate({}, "33333333").xp, 0);
   assert.strictEqual(PR.fromStats({ x: { g: "abc", w: -4 } }), 0);
@@ -372,4 +378,40 @@ test("profile: without progress.js the profile still works", () => {
   assert.strictEqual(P.buy("hat:cap").ok, false);
   assert.ok(P.exportAll());
   assert.ok(cookies);
+});
+
+test("pending: the window sums up the levels not shown yet and is empty when nothing is new", () => {
+  const st = PR.blank("66666666");
+  assert.strictEqual(PR.pending(st).levels.length, 0);
+  st.xp = PR.xpFor(16); st.rl = 16; st.sl = 9;
+  const p = PR.pending(st);
+  assert.deepStrictEqual(p.levels.map((l) => l.level), [10, 11, 12, 13, 14, 15, 16]);
+  assert.strictEqual(p.picks, 1);
+  assert.strictEqual(p.drops.length, 1, "level 15 has a drop");
+  assert.deepStrictEqual(p.plates.map((x) => x.id), ["ice"]);
+  assert.deepStrictEqual(p.fonts.map((x) => x.id), ["caveat"]);
+  assert.deepStrictEqual(p.tables.map((x) => x.id), []);
+  assert.strictEqual(p.coins, [10, 11, 12, 13, 14, 15, 16].reduce((n, l) => n + PR.coinsAt(l), 0));
+});
+
+test("achievements: each one is paid once, XP can level up, bad ids are ignored", () => {
+  const st = PR.blank("77777777");
+  const r = PR.claim(st, [{ id: "first", xp: 50 }, { id: "win1", xp: 50 }, { id: "first", xp: 50 }, { id: "__proto__", xp: 9 }, { id: "Bad Id", xp: 9 }, null, { id: "big", xp: 99999 }]);
+  assert.deepStrictEqual(r.got.map((g) => g.id), ["first", "win1", "big"]);
+  assert.strictEqual(r.xp, 50 + 50 + 2000, "a single achievement is capped");
+  assert.ok(PR.levelOf(r.st.xp).level > 1 && r.levelUps.length > 0, "the XP is paid out as levels");
+  assert.strictEqual(PR.claim(r.st, [{ id: "first", xp: 50 }]).got.length, 0);
+  assert.strictEqual(st.xp, 0);
+  assert.strictEqual(PR.claim(st, "x").got.length, 0);
+});
+
+test("title and medals only come from claimed achievements", () => {
+  let st = PR.blank("88888888");
+  st.claimed = ["first", "win1", "g10", "g50"];
+  const r = PR.equip(st, { title: "win1", medals: ["first", "nope", "first", "g10", "g50", "win1"] });
+  assert.strictEqual(r.st.eq.title, "win1");
+  assert.deepStrictEqual(r.st.eq.medals, ["first", "g10", "g50"]);
+  assert.strictEqual(PR.equip(st, { title: "legend" }).st.eq.title, "");
+  assert.deepStrictEqual(PR.equip(st, { medals: "first" }).st.eq.medals, []);
+  assert.deepStrictEqual(PR.clean({ claimed: ["a1", "a1", "X", 5, "ok-no"] }).claimed, ["a1"]);
 });
