@@ -72,6 +72,7 @@
   for (const k of Object.keys(SHOP)) for (const it of SHOP[k]) it.price = CONFIG.prices[it.r];
   const SLOTS = Object.keys(SHOP);
 
+  const copy = (st) => JSON.parse(JSON.stringify(st));
   const find = (list, id) => list.find((x) => x.id === id) || null;
 
   // ---- level ----
@@ -107,9 +108,9 @@
 
   // ---- state ----
   // { v, u, seed, xp, coins, rl (rewards were paid up to this level), sl (level the player has been shown up to), day, botDay, botXp,
-  //   mig (1 = XP was worked out from old statistics once), picks: ["die:ice"], bought: ["hat:crown"], eq: {...} }
-  const EQ0 = { dieBody: -1, diePip: -1, dieTex: "", cardBack: -1, cardMark: -1, cardTex: "", plate: "plain", font: "bowlby", nameColor: -1, nameFx: "", hat: "", frame: "" };
-  function blank(seed) { return { v: 1, u: 0, seed: seed || newSeed(), xp: 0, coins: 0, rl: 1, sl: 1, day: 0, botDay: 0, botXp: 0, mig: 0, picks: [], bought: [], eq: Object.assign({}, EQ0) }; }
+  //   mig (1 = XP was worked out from old statistics once), claimed (achievements already paid), picks: ["die:ice"], bought: ["hat:crown"], eq: {...} }
+  const EQ0 = { title: "", medals: [], dieBody: -1, diePip: -1, dieTex: "", cardBack: -1, cardMark: -1, cardTex: "", plate: "plain", font: "bowlby", nameColor: -1, nameFx: "", hat: "", frame: "" };
+  function blank(seed) { return { v: 1, u: 0, seed: seed || newSeed(), xp: 0, coins: 0, rl: 1, sl: 1, day: 0, botDay: 0, botXp: 0, mig: 0, picks: [], bought: [], claimed: [], eq: Object.assign({}, EQ0) }; }
 
   function owned(st) {
     const level = levelOf(st.xp).level, tex = { die: {}, card: {} };
@@ -141,10 +142,13 @@
       const [slot, id] = String(b).split(":");
       if (has(SHOP, slot) && find(SHOP[slot], id) && !st.bought.includes(b)) st.bought.push(b);
     }
+    for (const c of Array.isArray(x.claimed) ? x.claimed : []) if (typeof c === "string" && /^[a-z0-9]{2,24}$/.test(c) && !st.claimed.includes(c) && st.claimed.length < 120) st.claimed.push(c);
     const own = owned(st), e = x.eq && typeof x.eq === "object" ? x.eq : {};
     const col = (v) => (Number.isInteger(v) && v >= 0 && v < own.colors ? v : -1);
     const tex = (v, type) => (typeof v === "string" && has(own.textures[type], v) ? v : "");
     Object.assign(st.eq, {
+      title: typeof e.title === "string" && st.claimed.includes(e.title) ? e.title : "",
+      medals: (Array.isArray(e.medals) ? e.medals : []).filter((m, i, a) => typeof m === "string" && st.claimed.includes(m) && a.indexOf(m) === i).slice(0, 3),
       dieBody: col(e.dieBody), diePip: col(e.diePip), dieTex: tex(e.dieTex, "die"), cardBack: col(e.cardBack), cardMark: col(e.cardMark), cardTex: tex(e.cardTex, "card"),
       plate: own.plates.includes(e.plate) ? e.plate : "plain", font: own.fonts.includes(e.font) ? e.font : "bowlby", nameColor: col(e.nameColor),
       nameFx: NAME_EFFECTS.includes(e.nameFx) ? e.nameFx : "", hat: own.hats.includes(e.hat) ? e.hat : "", frame: own.frames.includes(e.frame) ? e.frame : ""
@@ -161,18 +165,42 @@
   // The next level that gives a texture (random or free choice), from a level on.
   function nextTexture(level) { const all = randomLevels().concat(pickLevels()).sort((a, b) => a - b); const n = all.find((l) => l > level); return n ? { level: n, pick: pickLevels().includes(n) } : null; }
 
+  // What one level gives this player, drops included (a drop that repeats a picked texture pays coins instead).
+  function rewardsFor(st, l, dr) {
+    const rw = rewardsAt(l);
+    let coins = rw.coins;
+    const drop = (dr || draws(st.seed, l)).find((d) => d.level === l);
+    if (drop) { rw.drop = { type: drop.type, id: drop.id }; if (st.picks.includes(drop.type + ":" + drop.id)) { rw.duplicate = true; coins += CONFIG.coins.duplicateTexture; } }
+    rw.coinsTotal = coins;
+    return rw;
+  }
   // Pay out everything up to the level the XP says. Safe to call any number of times: rl remembers what was paid.
   function grant(st) {
     const lv = levelOf(st.xp).level, ups = [], dr = draws(st.seed, lv);
-    for (let l = st.rl + 1; l <= lv; l++) {
-      const rw = rewardsAt(l);
-      let coins = rw.coins;
-      const drop = dr.find((d) => d.level === l);
-      if (drop) { rw.drop = { type: drop.type, id: drop.id }; if (st.picks.includes(drop.type + ":" + drop.id)) { rw.duplicate = true; coins += CONFIG.coins.duplicateTexture; } }
-      st.coins += coins; rw.coinsTotal = coins; ups.push(rw);
-    }
+    for (let l = st.rl + 1; l <= lv; l++) { const rw = rewardsFor(st, l, dr); st.coins += rw.coinsTotal; ups.push(rw); }
     if (lv > st.rl) st.rl = lv;
     return ups;
+  }
+  // What the player has not been shown yet (levels sl+1 .. level), summed up for the level-up window.
+  function pending(st) {
+    const lv = levelOf(st.xp).level, out = { from: st.sl, to: lv, levels: [], coins: 0, colors: [], drops: [], plates: [], fonts: [], tables: [], picks: 0 };
+    if (lv <= st.sl) return out;
+    const dr = draws(st.seed, lv);
+    for (let l = st.sl + 1; l <= lv; l++) {
+      const rw = rewardsFor(st, l, dr); out.levels.push(rw); out.coins += rw.coinsTotal;
+      if (rw.color) out.colors.push(rw.color); if (rw.drop) out.drops.push(rw.drop); if (rw.plate) out.plates.push(rw.plate);
+      if (rw.font) out.fonts.push(rw.font); if (rw.table) out.tables.push(rw.table); if (rw.pick) out.picks++;
+    }
+    return out;
+  }
+  // Achievements that were reached and not paid yet: items = [{ id, xp }]. Each one is paid once.
+  function claim(st0, items) {
+    const st = copy(st0), got = [];
+    for (const it of Array.isArray(items) ? items : []) {
+      if (!it || typeof it.id !== "string" || !/^[a-z0-9]{2,24}$/.test(it.id) || st.claimed.includes(it.id) || st.claimed.length >= 120) continue;
+      st.claimed.push(it.id); st.xp += Math.min(2000, int(it.xp)); got.push(it);
+    }
+    return { st, got, xp: got.reduce((n, g) => n + Math.min(2000, int(g.xp)), 0), levelUps: grant(st) };
   }
 
   // XP for one finished game. ev: { online, won, draw, place, players }, ctx: { day (days since 1970), streak (days in a row) }.
@@ -215,12 +243,11 @@
   }
   function migrate(stats, seed) {
     const st = blank(seed); st.xp = fromStats(stats); st.mig = 1;
-    grant(st); st.sl = st.rl; // a veteran gets the coins of the levels already reached, and the window shows it once (mig) instead of one by one
+    grant(st); // a veteran gets the coins of the levels already reached; sl stays 1, so the level-up window shows everything once, summed up
     return st;
   }
 
   // ---- actions (each returns { ok, st, error? }; the state is copied) ----
-  const copy = (st) => JSON.parse(JSON.stringify(st));
   function pick(st0, type, id) {
     const st = copy(st0), own = owned(st0);
     if (type !== "die" && type !== "card") return { ok: false, st: st0, error: "type" };
@@ -249,5 +276,5 @@
     return { ok: true, st: c };
   }
 
-  return { CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, EQ0, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip, isLook: (x) => !!x && typeof x === "object" };
+  return { CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, EQ0, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, rewardsFor, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip, isLook: (x) => !!x && typeof x === "object" };
 });

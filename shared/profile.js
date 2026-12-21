@@ -238,6 +238,10 @@
     buy(key) { if (!PR) return { ok: false }; const r = PR.buy(ensureLook(), key); if (r.ok) saveLook(r.st); return r; },
     // wear something: equip({ hat: "crown", plate: "ice" }); what the player does not own is ignored
     equip(patch) { if (!PR) return { ok: false }; const r = PR.equip(ensureLook(), patch); saveLook(r.st); return r; },
+    // what the level-up window shows: the levels reached since the last ackLevel(), summed up (see progress.js pending)
+    pendingRewards() { return PR ? PR.pending(ensureLook()) : null; },
+    // pay XP for achievements that were reached: items = [{ id, xp }]; returns the ones that were new (each is paid once)
+    claimAchievements(items) { if (!PR) return []; const r = PR.claim(ensureLook(), items); if (r.got.length) saveLook(r.st); return r.got; },
     // everything that goes into a backup code: the profile plus its level and items
     exportAll() { const o = load(); if (PR) o.lk = ensureLook(); return o; },
     // name, avatar, colour, settings and statistics (level, coins and items stay: they are not statistics)
