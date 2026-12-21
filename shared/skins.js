@@ -148,6 +148,7 @@
       { root: ".opp[data-seat]", name: ".oname > span", avatar: ".av-i", skin: true },
       { root: ".obox[data-seat]", name: ".pname", avatar: ".pav", plate: true, skin: true },
       { root: ".foe[data-seat]", name: ".oname" },
+      { root: "li[data-seat]", avatar: ".av-i, .av" }, // the result lists at the end of a round: the avatars wear their hat and frame
       { root: "[data-seat]", name: ".sname", skin: true } // every seat element carries its owner's dice and card properties for whatever sits inside
     ];
     const cardOf = (seat) => {
@@ -290,5 +291,74 @@
     return { open, close, html, isOpen: () => !!box };
   })();
 
-  return { profileCard, GAME_NAMES, layer, resetStyle, member, dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
+
+  // ===================================================================================================================
+  // What a finished game earns: a small "+55 XP" note after the game and, on a level-up, the level-up window with everything that is new.
+  // ===================================================================================================================
+  const RAR_COLOR = { c: "#9aa4b8", r: "#4aa3ff", e: "#b36bff", l: "#ffae42", m: "#ff5470" };
+  const levelWindow = (() => {
+    let el = null, onKey = null;
+    function lines(pend) {
+      const it = [`<li>🪙 <span><b>+${pend.coins | 0}</b> CoolCoinz</span></li>`];
+      if (pend.colors.length) it.push(`<li>🎨 <span>${pend.colors.length === 1 ? "Neue Farbe: " : pend.colors.length + " neue Farben: "}${pend.colors.slice(-6).map((c) => `<i class="lvdot" style="background:${esc(c.h)}"></i>`).join(" ")} ${pend.colors.length === 1 ? esc(pend.colors[0].n) : ""}</span></li>`);
+      for (const d of pend.drops) { const t = PR.find(PR.TEXTURES, d.id); if (t) it.push(`<li>🎲 <span>Neue Textur für ${d.type === "die" ? "Würfel" : "Karten"}: <b style="color:${RAR_COLOR[t.r]}">${esc(t.n)}</b> <small>(${PR.RARITY[t.r]})</small></span></li>`); }
+      if (pend.picks) it.push(`<li>⭐ <span>${pend.picks === 1 ? "Eine Textur zum Aussuchen" : pend.picks + " Texturen zum Aussuchen"}</span></li>`);
+      if (pend.plates.length) it.push(`<li>🏷️ <span>Schild: ${pend.plates.map((x) => esc(x.n)).join(", ")}</span></li>`);
+      if (pend.fonts.length) it.push(`<li>🔤 <span>Schrift: ${pend.fonts.map((x) => esc(x.n)).join(", ")}</span></li>`);
+      if (pend.tables.length) it.push(`<li>🎨 <span>Tisch-Design: ${pend.tables.map((x) => esc(x.n)).join(", ")}</span></li>`);
+      return it.join("");
+    }
+    function confetti(box) {
+      if (document.documentElement.dataset.motion === "off" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+      const cols = ["#f2c230", "#e0393e", "#2d9fd6", "#2fa35b", "#b04fd0", "#f28a30"];
+      for (let i = 0; i < 28; i++) { const s = document.createElement("i"); s.className = "lvconf"; s.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${(Math.random() * 0.7).toFixed(2)}s`; box.appendChild(s); }
+    }
+    function close(o) {
+      if (!el) return;
+      el.remove(); el = null;
+      if (onKey) { document.removeEventListener("keydown", onKey); onKey = null; }
+      if (typeof window !== "undefined" && window.SAProfile && window.SAProfile.ackLevel) window.SAProfile.ackLevel();
+      if (o && o.onClose) o.onClose();
+    }
+    // pend = SAProfile.pendingRewards(); o = { see: { label, href? | fn }, onClose }
+    function show(pend, o) {
+      o = o || {};
+      if (el || !pend || !pend.levels || !pend.levels.length || typeof document === "undefined") return false;
+      const welcome = pend.from <= 1 && pend.levels.length > 3;
+      el = document.createElement("div"); el.className = "lvwin"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "lvTitle");
+      const see = o.see ? (o.see.href ? `<a class="lvb" href="${esc(o.see.href)}" data-lvsee>${esc(o.see.label || "Ansehen")}</a>` : `<button type="button" class="lvb" data-lvsee>${esc(o.see.label || "Ansehen")}</button>`) : "";
+      el.innerHTML = `<div class="lvbox"><div class="lvup" id="lvTitle">${welcome ? "WILLKOMMEN" : "LEVEL UP!"}</div><div class="lvbig">${pend.to | 0}</div>` +
+        `<p class="lvhint">${welcome ? "Aus deinen bisherigen Partien hast du schon Level " + (pend.to | 0) + ". Das ist alles, was dir bisher zusteht:" : pend.levels.length > 1 ? "Du bist ein paar Level aufgestiegen:" : "Neues Level erreicht!"}</p><ul>${lines(pend)}</ul>` +
+        `<div class="lvbtns">${see}<button type="button" class="lvb lvok" data-lvok>Weiter</button></div></div>`;
+      el.addEventListener("click", (e) => {
+        const t = e.target;
+        if (t.closest && t.closest("[data-lvsee]")) { const f = o.see && o.see.fn; if (o.see && o.see.href) { return; } close(); if (f) f(); return; }
+        if ((t.closest && t.closest("[data-lvok]")) || t === el) close(o);
+      });
+      onKey = (e) => { if (e.key === "Escape") close(o); };
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(el); confetti(el.firstChild);
+      const ok = el.querySelector("[data-lvok]"); if (ok && ok.focus) ok.focus();
+      return true;
+    }
+    return { show, close, isOpen: () => !!el };
+  })();
+  const rewardToast = (() => {
+    let el = null, timer = 0;
+    function hide() { clearTimeout(timer); if (el) { el.remove(); el = null; } }
+    // info = what SAProfile.onResult hands over; o.open() shows the level-up window
+    function show(info, o) {
+      if (!info || !(info.xp > 0) || typeof document === "undefined") return;
+      hide(); o = o || {};
+      const up = info.levelUps && info.levelUps.length;
+      el = document.createElement("div"); el.className = "rwt"; el.setAttribute("role", "status");
+      el.innerHTML = `<b>+${info.xp | 0} XP</b><span>${info.parts.map((p) => esc(p.why) + " " + (p.xp | 0)).join(" · ")}</span>` + (up ? `<button type="button" data-rwt>⭐ Level ${info.level.level | 0}: Belohnungen ansehen</button>` : "");
+      el.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-rwt]")) { hide(); if (o.open) o.open(); } });
+      document.body.appendChild(el);
+      timer = setTimeout(hide, up ? 14000 : 6000);
+    }
+    return { show, hide };
+  })();
+
+  return { levelWindow, rewardToast, profileCard, GAME_NAMES, layer, resetStyle, member, dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
 });

@@ -141,6 +141,11 @@
   if (document.body) applySkin(); else document.addEventListener("DOMContentLoaded", applySkin);
   P.onChange(applySkin);
   // the universal layer (skins.js): the own look and the accessibility switches come from here, the others' looks from the room UI
+  // after a counted game: "+55 XP" a moment later (the round-end sheet is up by then), and on a level-up a button for the window with everything that is new
+  if (SK && SK.rewardToast && P.onResult) {
+    const showWindow = () => { const pend = P.pendingRewards && P.pendingRewards(); if (pend && pend.levels.length) SK.levelWindow.show(pend, { see: { label: "Im Profil ansehen", href: startUrl("profile.html#" + (pend.picks ? "level" : "anpassen")) } }); };
+    P.onResult((info) => setTimeout(() => SK.rewardToast.show(info, { open: showWindow }), 1400));
+  }
   if (SK && SK.layer) { SK.layer.bind({ mine: () => (P.card ? P.card() : null), flat }); P.onChange(() => SK.layer.refresh()); }
 
   // copy text: the clipboard API only exists on https/localhost, a LAN address needs the old way

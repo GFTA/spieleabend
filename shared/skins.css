@@ -188,3 +188,26 @@
 .pchint{margin:6px 0 0;color:var(--muted,#a99cc2);font-size:13px}
 
 [data-pc],[data-pcl]{cursor:pointer}
+
+/* ---------- the level-up window and the "+55 XP" note ---------- */
+.lvwin{position:fixed;inset:0;z-index:2100;display:grid;place-items:center;padding:20px;background:rgba(10,6,18,.78);overflow:auto}
+.lvbox{position:relative;overflow:hidden;width:min(100%,440px);background:var(--bg2,#231a33);color:var(--text,#f4effb);border-radius:26px;padding:24px 20px 20px;text-align:center;box-shadow:inset 0 0 0 2px var(--accent,#f2c230),0 20px 60px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:12px;font-family:var(--ui,"Figtree",system-ui,sans-serif)}
+.lvup{font:400 15px/1 var(--display,"Bowlby One",sans-serif);letter-spacing:.14em;color:var(--accent,#f2c230)}
+.lvbig{font:400 clamp(52px,16vw,76px)/1 var(--display,"Bowlby One",sans-serif)}
+.lvhint{margin:0;color:var(--muted,#a99cc2);font-size:13px}
+.lvbox ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px;text-align:left}
+.lvbox li{display:flex;gap:10px;align-items:center;background:var(--bg,#1a1426);border-radius:12px;padding:9px 12px;font-size:14.5px}
+.lvdot{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;box-shadow:inset 0 0 0 1.5px rgba(128,128,128,.5)}
+.lvbtns{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.lvb{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:14px;padding:12px 18px;font:800 15px/1 var(--ui,sans-serif);background:var(--surface,#2b2140);color:var(--text,#f4effb);cursor:pointer;text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--line,#3d3057)}
+.lvb.lvok{background:var(--accent,#f2c230);color:#1b1500;box-shadow:none}
+.lvb:focus-visible{outline:3px solid var(--accent,#f2c230);outline-offset:2px}
+.lvconf{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;opacity:0;animation:lvconf 2.4s ease-in forwards;pointer-events:none}
+@keyframes lvconf{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(420px) rotate(520deg)}}
+.rwt{position:fixed;left:50%;top:max(10px,calc(env(safe-area-inset-top,0px) + 8px));transform:translateX(-50%);z-index:2050;display:flex;flex-direction:column;align-items:center;gap:3px;max-width:min(92vw,420px);padding:10px 16px;border-radius:16px;background:var(--surface,#2b2140);color:var(--text,#f4effb);box-shadow:inset 0 0 0 1.5px var(--accent,#f2c230),0 10px 30px rgba(0,0,0,.45);font-family:var(--ui,sans-serif);text-align:center;animation:rwtin .35s ease-out}
+.rwt b{font:400 20px/1.1 var(--display,"Bowlby One",sans-serif);color:var(--accent,#f2c230)}
+.rwt span{font-size:12px;color:var(--muted,#a99cc2)}
+.rwt button{margin-top:6px;border:0;border-radius:999px;padding:8px 14px;font:800 13px/1 var(--ui,sans-serif);background:var(--accent,#f2c230);color:#1b1500;cursor:pointer}
+@keyframes rwtin{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+:root[data-motion="off"] .lvconf,:root[data-motion="off"] .rwt{animation:none!important}
+@media (prefers-reduced-motion:reduce){.lvconf,.rwt{animation:none!important}}

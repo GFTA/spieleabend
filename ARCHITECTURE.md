@@ -421,6 +421,15 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
   (`layer.bind({ member(seat) })`, von `RoomUI` gesetzt, auch im Einzelspieler-Spiel). Das Drücken schluckt den folgenden Klick, ein normaler Tipp bleibt Sache des Spiels.
 - **„Zuletzt mit dir gespielt“:** `SAProfile.seen` (localStorage `spieleabend.seen`, 30 Einträge, neueste zuerst) wird von `RoomUI` (bei Raum-Nachrichten, nur wenn sich die Runde ändert) und von der Startseite (Party) gefüllt, ohne mich und ohne Computer. Die Profilseite zeigt die Liste, ein Tipp öffnet die Karte.
 
+**Phase 6: Belohnung nach der Partie, Ergebnislisten, Playtest**
+
+- **`SAProfile.onResult(fn)`** meldet nach jeder gezählten Partie `{ game, xp, parts: [{ why, xp }], level, levelUps }`. `kit.js` zeigt darauf **1,4 s später** (das Rundenende-Blatt steht dann schon) eine kleine Notiz „+85 XP“ mit den Posten
+  (`SASkins.rewardToast`, oben mittig, 6 s, bei Levelaufstieg 14 s mit Knopf). Der Knopf öffnet das **Level-Fenster** (`SASkins.levelWindow`, dieselbe Komponente wie auf der Profilseite): Level, CoolCoinz, neue Farben,
+  Texturen, Schild, Schrift, Tisch; „Weiter“ bestätigt (`ackLevel`), „Im Profil ansehen“ ist ein Link auf die Profilseite (im Hub-Rahmen ersetzt er das ganze Fenster). Es unterbricht nie ein Spiel: erst nach der Partie, nur auf Wunsch.
+- **Ergebnislisten:** Die Zeilen der Rundenende-Listen tragen `data-seat`, die Skin-Schicht gibt den Avataren dort Hut und Rahmen (`li[data-seat]`). Neue Spiele: `<li data-seat="${i}" …>` in Ergebnislisten.
+- **Playtest mit Skins:** `SKINS=1 scripts/e2e/playtest` (auch mit `GAMES=…`, `T=…`) gibt jedem Browser (Host, Zuschauer, Einzelspieler) ein voll ausgerüstetes Profil (Level 60, Hut, Rahmen, Schild, Schrift, Würfel- und Kartentexturen).
+  Das prüft Schicht, Besuchskarte und Texturen in jedem Spiel auf Fehler; ohne `SKINS` läuft er wie vorher.
+
 - **Der Start-Server** liefert `.css`, `.js` und `.html` mit `no-store` aus (`start/server.js`), damit geänderte Skins nicht einen Tag lang im Cache hängen.
 
 ### Globale Einstellungen, Tastenkürzel, Anstupsen (`shared/profile.js`, `kit.js`, `room-ui.js`)

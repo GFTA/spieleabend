@@ -10,7 +10,7 @@
   const DOMAIN = /(^|\.)cool-kidz\.net$/.test(location.hostname) ? "; Domain=.cool-kidz.net" : "";
   const PR = window.SAProgress; // levels, XP, coins, cosmetics (progress.js); everything below works without it too
   const LOOK = "sa_look", LOOK_LS = "spieleabend.look";
-  const listeners = [];
+  const listeners = [], resultListeners = [];
   const int = (x) => Math.max(0, Math.floor(+x) || 0);
 
   // settings that travel with the player: table design, sound on/off, volume 0-100, less motion,
@@ -152,6 +152,8 @@
   window.SAProfile = {
     get: load,
     onChange: (f) => listeners.push(f),
+    // called after every game that was counted, with { game, xp, parts: [{ why, xp }], level, levelUps }: the kit shows "+55 XP" and level-ups after the game
+    onResult: (f) => resultListeners.push(f),
     // patch: any of { name, av, col }; invalid values are ignored
     set(patch) {
       return update((p) => {
@@ -190,6 +192,8 @@
       if (counted && PR) { // XP for the game, once (the result key above already ruled out a repeat)
         const r = PR.award(before, { won, draw, online, place, players }, { day: dayNo(), streak: activity().streak });
         saveLook(r.st);
+        const info = { game, xp: r.xp, parts: r.parts, level: PR.levelOf(r.st.xp), levelUps: r.levelUps };
+        for (const f of resultListeners) try { f(info); } catch (e) {}
       }
       if (counted) { const a = readAct(); a.h.push({ game, res: won ? "w" : draw ? "d" : "l", at: Date.now() }); a.d.push(dayNo()); writeAct(a); }
       return counted;
