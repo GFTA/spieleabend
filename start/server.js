@@ -178,6 +178,10 @@ function legalFill(html) {
 }
 
 const server = http.createServer(async (req, res) => {
+  res.setHeader("x-content-type-options", "nosniff");
+  res.setHeader("referrer-policy", "same-origin");
+  res.setHeader("x-frame-options", "SAMEORIGIN"); // the party frame is same-origin, foreign pages may not embed the hub
+  res.setHeader("content-security-policy", "frame-ancestors 'self'");
   const url = new URL(req.url, "http://x");
   const gm = GAME_PATH.exec(url.pathname);
   if (gm) return proxyHttp(req, res, url, gm);
