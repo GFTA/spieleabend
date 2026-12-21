@@ -19,11 +19,18 @@
     for (let i = 0; i < 9; i++) pips += `<i${(PIPS[value] || []).includes(i) ? ' class="on"' : ""}></i>`;
     return `<div class="die ${cls || ""}" aria-label="${value ? "Würfel zeigt " + value : "Würfel"}">${pips}</div>`;
   }
+  // the dice are the roller's own: their skin from the visiting card, mine from the body, the game's own for a computer player
+  function rollerSkin(el) {
+    const v = ctx.view(); if (!v) return;
+    const l = v.cur === v.me ? { me: true } : ctx.look && ctx.look(v.cur) ? { eq: ctx.look(v.cur).eq } : null;
+    Spieleabend.skin.set(el, "die", l);
+  }
   function drawDice(d, tumble) {
     const el = $("#dice"); if (!el) return;
     const k = d ? d.join() + (tumble ? "t" : "") : "";
     if (!tumble && el.dataset.k === k) return;
     el.dataset.k = k;
+    rollerSkin(el);
     el.innerHTML = d ? dieHTML(d[0], tumble ? "tumble" : "") + dieHTML(d[1], tumble ? "tumble" : "") : "";
   }
 

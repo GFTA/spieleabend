@@ -73,7 +73,7 @@
     })
   });
 
-  FX.init({ view: () => V, sfx, buzz, toast, plate: plateEl, hand: handEl });
+  FX.init({ view: () => V, look: (i) => (R && R.members[i] && R.members[i].look) || null, sfx, buzz, toast, plate: plateEl, hand: handEl });
   FX.onIdle(() => render());
   SH.init({ view: () => V, act: (a) => doAct(a), freeRoads: () => startFreeRoads() });
 
