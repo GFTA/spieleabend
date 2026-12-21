@@ -60,6 +60,8 @@ Gemeinsames in `shared/`, Werkzeuge in `scripts/`. Neue Spiele heißen klein ges
 
 Privat bleibt privat: keine IPs, Hostnamen des eigenen Servers oder Secrets im Repo. Ein Commit pro Spielordner.
 
+Keine fremden Server einbinden (Schriften, Skripte, Bilder, Analytics): die Schriften kommen aus `shared/fonts.css`, alles andere liegt im Repo. Sonst geht die IP-Adresse der Spieler an Dritte und die Datenschutzerklärung stimmt nicht mehr.
+
 ## Arbeitsablauf (in dieser Reihenfolge)
 
 1. **Generator zuerst, nie bei null anfangen.**
