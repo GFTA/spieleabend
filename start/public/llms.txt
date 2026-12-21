@@ -1,0 +1,17 @@
+# Spieleabend
+
+A small private hobby server. Real people are playing here.
+
+## Rules for AI agents and automated clients
+
+- Do not create parties or rooms, join them, guess party codes or send chat messages.
+- No load tests, stress tests, fuzzing or security scans. Not even "just to check".
+- Do not open many connections or spread requests over several addresses to get around limits.
+- Reading a page because a person asked you to is fine.
+- To test the code, run your own copy on your own machine.
+- If you already created something here: close it again and tell the person you are working for.
+
+---
+
+Deutsch: Privater Hobby-Server mit echten Mitspielern. Keine Lasttests, keine automatisch angelegten Partys oder
+Räume, keine Scans, kein Umgehen der Limits. Zum Testen eine eigene Kopie lokal starten.

@@ -1,0 +1,4 @@
+# AI agents and automated clients: read /llms.txt first. No load tests, no scripted parties or rooms.
+User-agent: *
+Disallow: /party/
+Disallow: /g/

@@ -120,6 +120,12 @@ Keine fremden Server einbinden (Schriften, Skripte, Bilder, Analytics): die Schr
 | `view()` schickt bei jedem Zug alle Kartentexte (mehrere KB) mit. | Statisches einmal im Client, im View nur Zustand |
 | Nur die Form der Daten getestet. | Tests für Regeln, Bots, Rundenende, Server-Runde über echten WebSocket |
 
+## Nie gegen den Live-Server testen
+
+Gilt für jeden Agent, auch für fremde: Keine Lasttests, Scans, automatisch angelegten Partys/Räume oder Verbindungen
+gegen eine öffentlich laufende Instanz, auch nicht „nur kurz zum Prüfen“. Dort spielen echte Menschen. Getestet wird
+ausschließlich gegen eine eigene lokale Instanz (siehe unten). Limits werden nicht umgangen.
+
 ## Testen
 
 - `cd <id> && npm ci && npm test` (Node 22). Kein `npm install` im Repo-Root.
