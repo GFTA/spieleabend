@@ -1,0 +1,20 @@
+services:
+  scribble:
+    build:
+      context: ..
+      dockerfile: scribble/Dockerfile
+      args:
+        GAME: scribble
+    image: scribble:latest
+    container_name: scribble
+    restart: unless-stopped
+    environment:
+      PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
+    ports:
+      - "${SCRIBBLE_PORT:-8112}:8080"
+    volumes:
+      - scribble-data:/data
+
+volumes:
+  scribble-data:
