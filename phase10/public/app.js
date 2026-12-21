@@ -814,7 +814,7 @@
     el.innerHTML = standings().map((i) => {
       const p = V.players[i], you = i === V.me && mode === "online" ? " (du)" : "", r = res && res[i];
       const note = r ? (r.done ? `<small class="ok">Phase ${r.phase} ✓</small>` : `<small>Phase ${r.phase} ✗</small>`) : `<small>Phase ${p.phase}</small>`;
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}${note}</span>` +
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}${note}</span>` +
         `<b>${r && r.bonus ? `<span class="bon">−${r.bonus}</span>` : ""}${r && r.pen ? `<span class="pen">+${r.pen}</span>` : ""}${p.score} Pkt.</b></li>`;
     }).join("");
   }
