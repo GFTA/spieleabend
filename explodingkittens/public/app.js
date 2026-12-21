@@ -947,7 +947,7 @@
     el.innerHTML = V.players.map((p, i) => {
       const you = i === V.me ? " (du)" : "";
       const info = p.out ? "💥 raus" : V.phase === "roundEnd" ? "übrig" : `${p.handN} Karten`;
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${info}</small></span>` +
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${info}</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
   }
