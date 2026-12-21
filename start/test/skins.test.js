@@ -118,6 +118,12 @@ test("games: dice and card backs read the skin variables and fall back to their 
 });
 
 // ---- the universal layer, with a tiny fake DOM ----
+const listeners = {};
+const fakeDocument = (query) => ({
+  body: { appended: [], appendChild(x) { this.appended.push(x); } }, activeElement: null, querySelectorAll: query,
+  addEventListener(t, f) { (listeners[t] = listeners[t] || []).push(f); }, removeEventListener(t, f) { listeners[t] = (listeners[t] || []).filter((x) => x !== f); },
+  createElement() { return { setAttribute() {}, addEventListener() {}, querySelector() { return null; }, remove() { this.removed = true; }, innerHTML: "", className: "" }; }
+});
 function fakeDom() {
   const mk = (cls = "", data = {}) => {
     const el = { dataset: data, children: [], parts: {}, offsetWidth: 30, offsetHeight: 30, isConnected: true, html: [],
@@ -138,7 +144,7 @@ test("layer: paints name, avatar, plate and skin for a seat, takes it all off wh
   const looks = { 1: { lv: 12, eq: { plate: "lava", font: "bungee", nameColor: 2, nameFx: "glow", hat: "top", frame: "gold", dieTex: "ice", cardBack: 4 } } };
   const g = global; g.requestAnimationFrame = (f) => { f(); return 0; }; g.MutationObserver = class { observe() {} };
   g.getComputedStyle = () => ({ fontSize: "16px" });
-  g.document = { body: {}, querySelectorAll: (sel) => (sel.includes(".plate[data-seat]") ? [row] : []) };
+  g.document = fakeDocument((sel) => (sel.includes(".plate[data-seat]") ? [row] : []));
   SKl.bind({ look: (s) => looks[s] || null, me: () => 0, mine: () => null, flat: () => false });
   SKl.map();
   assert.ok(row.classList.contains("sk-pbg") && row.classList.contains("pl-lava") && row.classList.contains("tx-lava"), "plate");
@@ -159,10 +165,43 @@ test("layer: the own seat shows the own look, hostile cards paint nothing odd", 
   const row = mk("plate", { seat: "0" }), nm = mk("pname"), bad = mk("plate", { seat: "2" }), nm2 = mk("pname");
   row.parts[".pname"] = [nm]; bad.parts[".pname"] = [nm2];
   const mine = { lv: 3, eq: { font: "orbitron" } };
-  global.document = { body: {}, querySelectorAll: (sel) => (sel.includes(".plate[data-seat]") ? [row, bad] : []) };
+  global.document = fakeDocument((sel) => (sel.includes(".plate[data-seat]") ? [row, bad] : []));
   SKl.bind({ look: (s) => (s === 2 ? { lv: 1, eq: { font: "<script>", nameColor: 9999, plate: "__proto__", hat: "x" } } : null), me: () => 0, mine: () => mine, flat: () => false });
   SKl.refresh();
   assert.ok(nm.classList.contains("fn-orbitron"));
   assert.deepStrictEqual(nm2.classList.toArray(), ["pname"], "nothing known, nothing painted");
   assert.deepStrictEqual(Object.keys(bad._style).filter((k) => !k.startsWith("--")), []);
+});
+
+test("layer: a long press on a player's bar opens their card, a short tap does not, a moved finger cancels", async () => {
+  const mk = fakeDom(), SKl = SK.layer, opened = [];
+  const row = mk("plate", { seat: "1" });
+  row.closest = (sel) => (sel.includes(".plate[data-seat]") ? row : null);
+  const doc = global.document = fakeDocument((sel) => (sel.includes(".plate[data-seat]") ? [row] : []));
+  global.requestAnimationFrame = (f) => { f(); return 0; }; global.MutationObserver = class { observe() {} };
+  SKl.bind({ look: () => null, me: () => 0, mine: () => null, flat: () => false, member: (seat) => { opened.push(seat); return { name: "Mara", avatar: "🦄", color: "", look: { lv: 4, eq: {} } }; } });
+  SKl.map();
+  const fire = (t, e) => (listeners[t] || []).forEach((f) => f(e));
+  const down = () => fire("pointerdown", { target: row, button: 0, clientX: 5, clientY: 5 });
+  down(); fire("pointerup", {});
+  await new Promise((r) => setTimeout(r, 650));
+  assert.deepStrictEqual(opened, [], "a tap is not a long press");
+  down(); fire("pointermove", { clientX: 60, clientY: 5 });
+  await new Promise((r) => setTimeout(r, 650));
+  assert.deepStrictEqual(opened, [], "moving away cancels");
+  down();
+  await new Promise((r) => setTimeout(r, 650));
+  assert.deepStrictEqual(opened, [1], "held: the card of seat 1");
+  assert.strictEqual(doc.body.appended.length, 1, "the card is on the page");
+  let stopped = false; fire("click", { preventDefault() {}, stopPropagation() { stopped = true; } });
+  assert.ok(stopped, "the click that ends the press is swallowed");
+  SK.profileCard.close();
+});
+
+test("profile card: names and texts are escaped, no card says so, every game has a name", () => {
+  const h = SK.profileCard.html({ name: "<b onclick=1>Max</b>", avatar: "<i>", color: "red", look: { lv: 7, eq: {}, ti: "<u>x</u>", md: [{ i: "<", n: "<s>", t: "b" }], s: { g: 4, w: 2, t: [["nogame<", 1, 1]] } } });
+  assert.ok(!h.includes("<b onclick") && !h.includes("<u>x") && !h.includes("<s>") && !h.includes("nogame<"));
+  assert.match(SK.profileCard.html({ name: "Robo", avatar: "🤖", color: "" }), /teilt kein Profil/);
+  const games = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "games.json"), "utf8"));
+  for (const g of games) assert.strictEqual(SK.GAME_NAMES[g.id], g.name, g.id);
 });

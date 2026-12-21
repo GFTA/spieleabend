@@ -422,16 +422,45 @@ test("visiting card: only catalogue ids and small numbers get through, defaults 
   st.eq = Object.assign(st.eq, { hat: "crown", frame: "gold", plate: "ice", font: "caveat", nameColor: 4, nameFx: "glow", dieTex: "lava", dieBody: 2, title: "win1", medals: ["first", "win1"] });
   const c = PR.card(PR.clean(st));
   assert.strictEqual(c.lv, 30);
-  assert.deepStrictEqual(Object.keys(c.eq).sort(), ["dieBody", "dieTex", "font", "frame", "hat", "medals", "nameColor", "nameFx", "plate", "title"]);
+  assert.deepStrictEqual(Object.keys(c.eq).sort(), ["dieBody", "dieTex", "font", "frame", "hat", "nameColor", "nameFx", "plate"]);
   assert.ok(JSON.stringify(c).length < 330, "a normal card is small: " + JSON.stringify(c).length);
   assert.deepStrictEqual(PR.card(PR.blank("99999999")), { lv: 1, eq: {} }, "a new player sends next to nothing");
+  assert.deepStrictEqual(PR.cleanCard(c), c, "cleaning a clean card changes nothing");
   assert.deepStrictEqual(PR.cleanCard(c), c, "cleaning a clean card changes nothing");
 });
 
 test("visiting card: hostile input from the wire", () => {
   for (const x of [null, undefined, 5, "x", [], true]) assert.strictEqual(PR.cleanCard(x), null);
-  const c = PR.cleanCard({ lv: 1e12, eq: { hat: "__proto__", frame: "constructor", plate: "x", font: { a: 1 }, nameColor: 999, nameFx: "<script>", dieTex: "nope", cardTex: ["lava"], dieBody: "3", cardBack: -4, title: "A B", medals: ["ok1", "ok1", "BAD", 7, "ok2", "ok3", "ok4"], extra: "x", __proto__: { evil: 1 } } });
-  assert.deepStrictEqual(c, { lv: 999, eq: { medals: ["ok1", "ok2", "ok3"] } });
+  const c = PR.cleanCard({ lv: 1e12, eq: { hat: "__proto__", frame: "constructor", plate: "x", font: { a: 1 }, nameColor: 999, nameFx: "<script>", dieTex: "nope", cardTex: ["lava"], dieBody: "3", cardBack: -4, extra: "x", __proto__: { evil: 1 } } });
+  assert.deepStrictEqual(c, { lv: 999, eq: {} });
   assert.deepStrictEqual(PR.cleanCard({ lv: -5, eq: "x" }), { lv: 1, eq: {} });
   assert.ok(!("evil" in PR.cleanCard({ eq: JSON.parse('{"__proto__":{"evil":1}}') }).eq));
+});
+
+test("visiting card: title, medals and numbers only with full visibility; hidden means no card", () => {
+  const st = PR.blank("55555555"); st.xp = PR.xpFor(12);
+  st.ds = { ti: "Seriensieger", md: [{ i: "🏆", n: "Siegertyp", t: "g" }, { i: "🔥", n: "Auf Kurs", t: "s" }] };
+  const stats = { g: 212, w: 96, t: [["kniffel", 90, 55], ["uno", 70, 30], ["skyjo", 40, 11], ["x1", 1, 0]] };
+  const full = PR.card(st, stats);
+  assert.strictEqual(full.ti, "Seriensieger");
+  assert.deepStrictEqual(full.md.map((m) => m.n), ["Siegertyp", "Auf Kurs"]);
+  assert.deepStrictEqual(full.s, { g: 212, w: 96, t: [["kniffel", 90, 55], ["uno", 70, 30], ["skyjo", 40, 11]] });
+  assert.ok(JSON.stringify(full).length < 700, "size " + JSON.stringify(full).length);
+  assert.deepStrictEqual(PR.cleanCard(full), full);
+  st.vis = "s";
+  assert.deepStrictEqual(PR.card(st, stats), { lv: 12, eq: {} }, "skins and level only");
+  st.vis = "h";
+  assert.strictEqual(PR.card(st, stats), null, "nothing at all");
+  assert.strictEqual(PR.clean({ vis: "x" }).vis, "a");
+  assert.strictEqual(PR.clean({ vis: "h" }).vis, "h");
+});
+
+test("visiting card: hostile title, medal text and numbers are plain and small", () => {
+  const c = PR.cleanCard({ lv: 3, ti: "<img src=x onerror=1>" + "x".repeat(80), md: [{ i: "🏆", n: "A\u202eB<script>", t: "z" }, { i: "", n: "x" }, null, { i: "🔥", n: "ok", t: "p" }, 5], s: { g: "abc", w: -4, t: [["__proto__", 1, 1], ["uno", 1e12, "x"], 7, ["ok", 3, 2]] } });
+  assert.ok(!/[<>]/.test(c.ti) && c.ti.length <= 24);
+  assert.deepStrictEqual(c.md.map((m) => [m.i, m.t]), [["🏆", "b"], ["🔥", "p"]]);
+  assert.ok(!/[<>]/.test(c.md[0].n) && !c.md[0].n.includes("\u202e"));
+  assert.strictEqual(c.s, undefined, "no games, no numbers");
+  const d = PR.cleanCard({ s: { g: 5, w: 2, t: [["uno", 1e12, "x"], ["ok", 3, 2], ["__proto__", 1, 1]] } });
+  assert.deepStrictEqual(d.s, { g: 5, w: 2, t: [["uno", 99999, 0], ["ok", 3, 2]] });
 });
