@@ -217,7 +217,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 @media (min-width:900px) and (min-height:600px){
   #app{--appw:min(2000px,100%)}
   #game:not([hidden]){grid-template-columns:230px minmax(0,1fr) clamp(300px,24vw,400px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"plates arena top" "plates arena dock";column-gap:20px;padding:0 24px 16px}
-  .plates{padding:12px 0 0;display:flex;flex-direction:column;gap:6px;align-self:stretch;overflow-y:auto;overscroll-behavior:contain;min-height:0;grid-template-columns:none}
+  .plates{padding:12px 6px 0 0;display:flex;flex-direction:column;gap:6px;align-self:stretch;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;min-height:0;grid-template-columns:none}
   .plate{padding:8px 10px;flex:none}
   .plate .pav{font-size:28px}
   .plate .pname{font-size:15px}
