@@ -198,7 +198,9 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .wd{width:32px;height:32px}
 .dock.myturn .who small{display:none}
 @media (max-width:899px){
-  .plates{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-top:12px}
+  #game:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "plates" "arena" "dock"}
+  .topbar{padding:8px 16px 0;justify-content:flex-end}
+  .plates{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 16px 4px}
   .plates::-webkit-scrollbar{display:none}
   .plate{flex:none;min-width:112px;max-width:150px}
   .plate .rank{display:none}
