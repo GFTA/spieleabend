@@ -901,6 +901,8 @@ module.exports = function roomServer(g) {
     res.setHeader("x-content-type-options", "nosniff");
     res.setHeader("referrer-policy", "same-origin");
     res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=()");
+    res.setHeader("x-frame-options", "SAMEORIGIN"); // only the hub (same origin) may embed a game, no foreign page
+    res.setHeader("content-security-policy", "frame-ancestors 'self'");
     const url = new URL(req.url, "http://x");
     // the old public address of this game (<game>.cool-kidz.net): everything lives at HUB_URL/g/<id>/ now
     if (HUB_URL && /\.cool-kidz\.net$/i.test(String(req.headers.host || "").split(":")[0]) && !req.headers["x-hub"] && !/^\/(info|party-room|party-status|party-seat)$/.test(url.pathname)) {
@@ -910,7 +912,7 @@ module.exports = function roomServer(g) {
     }
     if (url.pathname === "/info" || url.pathname === (g.legacyPath || `/${g.id}-server`)) {
       res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
-      return res.end(JSON.stringify({ [g.id]: true, version: VERSION, ips: lanIps(), port: PORT, rooms: rooms.size, active: [...rooms.keys()].filter((c) => (sockets.get(c) || new Set()).size > 0).length }));
+      return res.end(JSON.stringify({ [g.id]: true, version: VERSION, rooms: rooms.size, active: [...rooms.keys()].filter((c) => (sockets.get(c) || new Set()).size > 0).length }));
     }
     if (url.pathname === "/party-room") { // only for the start page's party server, which knows PARTY_SECRET
       const reply = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
