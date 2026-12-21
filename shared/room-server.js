@@ -58,7 +58,7 @@ module.exports = function roomServer(g) {
 
   const TYPES = {
     ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
-    ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".json": "application/json"
+    ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json", ".json": "application/json", ".woff2": "font/woff2"
   };
 
   // ---------- rooms ----------
@@ -820,7 +820,8 @@ module.exports = function roomServer(g) {
   // Scripts get a content hash in their URL (app.js?v=1a2b3c4d), so a phone or a CDN
   // holding an old copy can never mix old and new files after an update.
   // The shared base (kit.css/.js) and waiting room + menu (room-ui.css/.js) are served next to the game's files.
-  const SHARED = { "/avatars.js": path.join(__dirname, "avatars.js"), "/profile.js": path.join(__dirname, "profile.js"), "/kit.css": path.join(__dirname, "kit.css"), "/kit.js": path.join(__dirname, "kit.js"), "/room-ui.js": path.join(__dirname, "room-ui.js"), "/room-ui.css": path.join(__dirname, "room-ui.css"), "/home-ui.js": path.join(__dirname, "home-ui.js"), "/cards.js": path.join(__dirname, "cards.js"), "/cards.css": path.join(__dirname, "cards.css"), "/tutorial.js": path.join(__dirname, "tutorial.js"), "/tutorial.css": path.join(__dirname, "tutorial.css") };
+  const SHARED = { "/avatars.js": path.join(__dirname, "avatars.js"), "/profile.js": path.join(__dirname, "profile.js"), "/kit.css": path.join(__dirname, "kit.css"), "/kit.js": path.join(__dirname, "kit.js"), "/room-ui.js": path.join(__dirname, "room-ui.js"), "/room-ui.css": path.join(__dirname, "room-ui.css"), "/home-ui.js": path.join(__dirname, "home-ui.js"), "/cards.js": path.join(__dirname, "cards.js"), "/cards.css": path.join(__dirname, "cards.css"), "/tutorial.js": path.join(__dirname, "tutorial.js"), "/tutorial.css": path.join(__dirname, "tutorial.css"), "/fonts.css": path.join(__dirname, "fonts.css") };
+  const FONT_DIR = path.join(__dirname, "fonts");
   const SCRIPTS = ["/kit.css", "/room-ui.css", "/cards.css", "/avatars.js", "/profile.js", "/kit.js", "/room-ui.js", "/home-ui.js", "/cards.js", "/game.js", "/app.js", "/tutorial.js", "/tutorial.css", "/tour.js"];
   const fileOf = (p) => SHARED[p] || path.join(PUBLIC, p);
   const hash = crypto.createHash("sha1");
@@ -935,8 +936,9 @@ module.exports = function roomServer(g) {
     if (p === "/" || p === "/index.html") {
       return reply(req, res, 200, { "content-type": TYPES[".html"], "cache-control": "no-store" }, INDEX, "/");
     }
-    const file = SHARED[p] || path.normalize(path.join(PUBLIC, p));
-    if (!SHARED[p] && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
+    const font = /^\/fonts\/[\w-]+\.woff2$/.test(p) ? path.join(FONT_DIR, path.basename(p)) : null; // the self-hosted fonts of fonts.css
+    const file = font || SHARED[p] || path.normalize(path.join(PUBLIC, p));
+    if (!font && !SHARED[p] && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
     fs.readFile(file, (e, data) => {
       if (e) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); return res.end("Nicht gefunden"); }
       const ext = path.extname(file);
@@ -944,7 +946,7 @@ module.exports = function roomServer(g) {
       reply(req, res, 200, {
         "content-type": TYPES[ext] || "application/octet-stream",
         "cache-control": versioned ? "public, max-age=31536000, immutable"
-          : ext === ".png" || ext === ".svg" ? "public, max-age=86400" : "no-store"
+          : ext === ".png" || ext === ".svg" ? "public, max-age=86400" : ext === ".woff2" ? "public, max-age=604800" : "no-store"
       }, data, file);
     });
   });
