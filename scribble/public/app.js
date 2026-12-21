@@ -494,7 +494,7 @@
     const t = $("#tools");
     t.innerHTML = `<div class="swgrid">${PAL.map((c, i) => `<button type="button" class="sw${i === PAL.length - 1 ? " erase" : ""}" data-c="${i}" style="background:${c}" aria-label="${i === PAL.length - 1 ? "Radierer" : "Farbe " + (i + 1)}" aria-pressed="${i === pen.c}">${i === PAL.length - 1 ? "⌫" : ""}</button>`).join("")}</div>` +
       `<div class="toolgrp">${WID.map((w, i) => `<button type="button" class="wd" data-w="${i}" aria-label="Dicke ${i + 1}" aria-pressed="${!pen.fill && i === pen.w}"><i style="width:${4 + i * 4}px;height:${4 + i * 4}px"></i></button>`).join("")}</div>` +
-      `<div class="toolgrp"><button type="button" class="tool${pen.fill ? " on" : ""}" data-fill="1" aria-pressed="${pen.fill}" aria-label="Farbeimer">🪣<span class="lbl"> Füllen</span></button>` +
+      `<div class="toolgrp"><button type="button" class="tool${pen.fill ? " active" : ""}" data-fill="1" aria-pressed="${pen.fill}" aria-label="Farbeimer">🪣<span class="lbl"> Füllen</span></button>` +
       '<button type="button" class="tool" data-u="1" aria-label="Rückgängig">↶ Zurück</button><button type="button" class="tool" data-x="1" aria-label="Alles löschen">Löschen</button></div>';
   }
   buildTools();
@@ -507,7 +507,7 @@
     else if (b.dataset.x) { flush(); if (strokes.length) { strokes.length = 0; queue(["x"]); paintSoon(); flush(); } }
     for (const x of $("#tools").querySelectorAll("[data-c]")) x.setAttribute("aria-pressed", String(+x.dataset.c === pen.c));
     for (const x of $("#tools").querySelectorAll("[data-w]")) x.setAttribute("aria-pressed", String(!pen.fill && +x.dataset.w === pen.w));
-    const fb = $("#tools").querySelector("[data-fill]"); fb.setAttribute("aria-pressed", String(pen.fill)); fb.classList.toggle("on", pen.fill);
+    const fb = $("#tools").querySelector("[data-fill]"); fb.setAttribute("aria-pressed", String(pen.fill)); fb.classList.toggle("active", pen.fill);
   });
 
   document.addEventListener("keydown", (e) => {
