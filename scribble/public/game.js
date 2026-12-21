@@ -175,11 +175,12 @@
     const base = { 1: 0.5, 2: 0.78, 3: 0.95 }[S.level] * (1.08 - 0.13 * S.word.d);
     const early = { 1: 0.35, 2: 0.22, 3: 0.12 }[S.level];
     S.bots = {};
-    const pool = WORDS.flat().map((w) => w.split("|")[0]).filter((w) => w !== S.word.text);
+    const shape = (w) => Array.from(w, (ch) => (isLetter(ch) ? "_" : ch)).join("");
+    const pool = WORDS.flat().map((w) => w.split("|")[0]).filter((w) => w !== S.word.text && shape(w) === shape(S.word.text));
     S.players.forEach((p, i) => {
       if (!p.bot || i === S.cur) return;
       const q = [];
-      const wrongs = Math.random() < 0.55 ? 1 + rand(3) : 0;
+      const wrongs = pool.length && Math.random() < 0.55 ? 1 + rand(3) : 0;
       for (let k = 0; k < wrongs; k++) q.push({ at: Math.round(total * (0.08 + Math.random() * 0.6)), text: pool[rand(pool.length)], ok: false });
       if (Math.random() < base) q.push({ at: Math.round(total * (early + Math.random() * 0.62)), text: S.word.text, ok: true });
       S.bots[i] = q.sort((x, y) => x.at - y.at);
