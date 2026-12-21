@@ -520,7 +520,7 @@
     const order = V.players.map((p, i) => i).sort((a, b) => V.players[b].score - V.players[a].score);
     el.innerHTML = order.map((i) => {
       const p = V.players[i], you = i === V.me ? " (du)" : "";
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.score} Punkte</small></span>` +
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.score} Punkte</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
   }
