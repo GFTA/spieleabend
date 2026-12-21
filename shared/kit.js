@@ -97,6 +97,36 @@
   applyPrefs();
   P.onChange(applyPrefs);
 
+  // ---------- the player's own dice and cards (shared/skins.js, progress.js) ----------
+  // The skin rides on the body as custom properties; a game's CSS reads them (see the contract in skins.css) and falls back to its own look.
+  // Someone else's skin goes on that player's own tray or hand: Spieleabend.skin.apply(el, "die", theirEq).
+  const SK = window.SASkins;
+  const flat = () => document.documentElement.dataset.cb === "on" || document.documentElement.dataset.contrast === "high";
+  const myEq = () => { const l = P.look && P.look(); return l ? l.eq : null; };
+  const skin = {
+    mine: myEq,
+    attrs(kind, eq) { return SK ? (kind === "card" ? SK.cardAttrs(eq, { flat: flat() }) : SK.dieAttrs(eq, { flat: flat() })) : { cls: "", style: "" }; },
+    // el gets the dice ("die") or card ("card") skin of the equipment eq; eq = null clears it
+    apply(el, kind, eq) { if (!SK || !el) return; SK.apply(el, eq ? this.attrs(kind, eq) : null); },
+    // the skin of whoever owns this tray / hand: who = { me: true } (the body's skin flows in), { eq } (their equipment) or null (the game's own look)
+    set(el, kind, who) {
+      if (!SK || !el) return;
+      if (who && who.me) SK.apply(el, null);
+      else if (who && who.eq) SK.apply(el, this.attrs(kind, who.eq));
+      else SK.reset(el);
+    }
+  };
+  function applySkin() {
+    if (!SK) return;
+    const eq = myEq(), b = document.body;
+    if (!b) return;
+    // the two kinds share one set of properties, so apply them together
+    const d = SK.dieAttrs(eq, { flat: flat() }), c = SK.cardAttrs(eq, { flat: flat() });
+    SK.apply(b, { cls: "", style: d.style + c.style });
+  }
+  if (document.body) applySkin(); else document.addEventListener("DOMContentLoaded", applySkin);
+  P.onChange(applySkin);
+
   // copy text: the clipboard API only exists on https/localhost, a LAN address needs the old way
   async function copy(text) {
     try { await navigator.clipboard.writeText(text); return true; } catch (e) {}
@@ -551,5 +581,5 @@
   }
   // players with a colour: the original stays in color0 so switching the mode off brings it back
   function cbPlayers(list) { for (const p of list || []) { if (p.color0 === undefined) p.color0 = p.color; p.color = cbColor(p.color0); } return list; }
-  window.Spieleabend = { cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
+  window.Spieleabend = { cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, skin, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
 })();

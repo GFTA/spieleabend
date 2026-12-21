@@ -250,18 +250,18 @@ body{background:radial-gradient(80% 340px at 50% -70px,color-mix(in srgb,var(--g
    .d6: data-f 0 = not rolled ("?"), 1..6 = pips. button.d6 is tappable, .go pulses, .roll tumbles. Nine <b> children.
    .tdock (next to .dock): phones = sheet on the bottom edge, desktop = bar across the bottom like Uno.
    Markup: .who (.wav, div > b + small, then the die/.dice) · optional .pick · .acts · .keys. Games only add game-specific overrides. */
-.d6{--ds:56px;position:relative;flex:none;width:var(--ds);height:var(--ds);border:0;padding:calc(var(--ds) * .14);border-radius:calc(var(--ds) * .22);background:#fffdf7;color:#1b1325;
-  box-shadow:inset 0 calc(var(--ds) * -.07) 0 rgba(0,0,0,.14),0 calc(var(--ds) * .06) calc(var(--ds) * .14) rgba(0,0,0,.35);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr)}
-.d6 b{width:72%;height:72%;margin:auto;border-radius:50%;background:currentColor;visibility:hidden}
+.d6{--ds:56px;position:relative;flex:none;width:var(--ds);height:var(--ds);border:0;padding:calc(var(--ds) * .14);border-radius:calc(var(--ds) * .22);background:var(--die-bg,#fffdf7);color:var(--die-pip,#1b1325);
+  box-shadow:inset 0 calc(var(--ds) * -.07) 0 rgba(0,0,0,.14),0 calc(var(--ds) * .06) calc(var(--ds) * .14) rgba(0,0,0,.35),0 0 calc(var(--ds) * .3) var(--die-glow,transparent);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr)}
+.d6 b{width:72%;height:72%;margin:auto;border-radius:50%;background:currentColor;visibility:hidden;box-shadow:0 0 0 1.5px var(--die-ring,transparent)}
 .d6[data-f="1"] b:nth-child(5),
 .d6[data-f="2"] b:nth-child(1),.d6[data-f="2"] b:nth-child(9),
 .d6[data-f="3"] b:nth-child(1),.d6[data-f="3"] b:nth-child(5),.d6[data-f="3"] b:nth-child(9),
 .d6[data-f="4"] b:is(:nth-child(1),:nth-child(3),:nth-child(7),:nth-child(9)),
 .d6[data-f="5"] b:is(:nth-child(1),:nth-child(3),:nth-child(5),:nth-child(7),:nth-child(9)),
 .d6[data-f="6"] b:is(:nth-child(1),:nth-child(3),:nth-child(4),:nth-child(6),:nth-child(7),:nth-child(9)){visibility:visible}
-.d6[data-f="6"]{color:var(--red)}
+.d6[data-f="6"]{color:var(--die-one,var(--red))}
 .d6[data-f="0"]{opacity:.55}
-.d6[data-f="0"]::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:400 calc(var(--ds) * .5)/1 var(--display);color:#1b1325}
+.d6[data-f="0"]::after{content:"?";position:absolute;inset:0;display:grid;place-items:center;font:400 calc(var(--ds) * .5)/1 var(--display);color:var(--die-pip,#1b1325)}
 button.d6.go[data-f="0"]{opacity:1}
 .d6.roll{animation:tumble .5s cubic-bezier(.3,.7,.4,1)}
 @keyframes tumble{0%{transform:rotate(-200deg) scale(.6)}60%{transform:rotate(20deg) scale(1.1)}100%{transform:none}}

@@ -21,7 +21,7 @@ const bad = (id, msg) => problems.push(`${id}: ${msg}`);
 const warnings = []; // older games may lack these; they are reported but do not fail the CI
 const warn = (id, msg) => (strict ? bad : (i, m) => warnings.push(`warning ` + i + `: ` + m))(id, msg);
 
-const PAGE_ORDER = ["kit.css", "room-ui.css", "avatars.js", "progress.js", "profile.js", "kit.js", "room-ui.js", "home-ui.js", "game.js", "app.js"];
+const PAGE_ORDER = ["kit.css", "skins.css", "room-ui.css", "avatars.js", "progress.js", "profile.js", "skins.js", "kit.js", "room-ui.js", "home-ui.js", "game.js", "app.js"];
 const REQUIRED_FILES = [
   "server.js", "Dockerfile", "docker-compose.yml", "docker-compose.tunnel.yml", "package.json", "package-lock.json", "README.md",
   "public/index.html", "public/app.js", "public/game.js", "public/sw.js", "public/tour.js", "public/manifest.webmanifest", "public/icon.svg",
@@ -106,6 +106,10 @@ for (const id of ids) {
   const name = compose.match(/container_name:\s*(\S+)/);
   if (entry && name && !entry.status.startsWith(`http://${name[1]}:8080/`)) bad(id, `games.json status ${entry.status} does not point at container_name ${name[1]}`);
   if (!/PARTY_SECRET/.test(compose)) bad(id, "docker-compose.yml must pass PARTY_SECRET through");
+
+  // skins (shared/skins.css contract): dice and card backs of a game take the player's look and fall back to the game's own
+  if (/^\.die\{/m.test(page) && !/\.die\{[^}]*var\(--die-bg/.test(page)) bad(id, "public/index.html: .die must read the skin: background:var(--die-bg,<own colour>) (see the contract in shared/skins.css)");
+  if (/^\.(card\.back|card-back|tile\.back)\s*\{/m.test(page) && !/var\(--back-bg/.test(page)) bad(id, "public/index.html: the card back must read the skin: background:var(--back-bg,<own look>) (see the contract in shared/skins.css)");
 
   const sw = read(id, "public", "sw.js") || "";
   if (sw && !/\bSHELL\b|\bASSETS\b|addAll/.test(sw)) bad(id, "public/sw.js has no precache list");

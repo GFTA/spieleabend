@@ -371,6 +371,20 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
   Titel und Medaillen kann nur tragen, wer den Erfolg schon ausgezahlt bekommen hat. Neue Erfolge: nie eine bestehende ID ändern.
 - **Level-Fenster** (`#lvwin`): zeigt beim Öffnen der Profilseite, was seit dem letzten `ackLevel()` dazukam, zusammengefasst; ein Vielspieler sieht
   „Willkommen“ einmal. In den Spielen kommt es erst nach dem Rundenende (spätere Phase).
+**Phase 3: Würfel und Karten in den Spielen** (`shared/skins.css` Vertrag, `shared/kit.js` `Spieleabend.skin`, CSS der Spiele)
+
+- **Vertrag (Custom Properties, in `skins.css` beschrieben):** Würfel `--die-bg`, `--die-pip`, `--die-one`, `--die-ring`, `--die-glow`; Karten `--back-bg`, `--back-mark`, `--back-glow`, `--face-frame`.
+  Das Spiel liest sie mit seinem alten Aussehen als Rückfall, z. B. `.die{background:var(--die-bg,var(--ivory))}`. Nichts gesetzt = das Spiel wie bisher.
+  `scripts/check-games` prüft das für `.die` und Kartenrücken (`.card.back`, `.card-back`, `.tile.back`). Das geteilte `.d6` (Mensch ärgere dich nicht, Machi Koro) steht in `kit.css`.
+- **Wer trägt was:** `kit.js` setzt den eigenen Look auf `<body>` (`applySkin`, bei jeder Profiländerung). Ein fremder Becher oder eine fremde Hand bekommt seinen Look auf dem eigenen Element:
+  `Spieleabend.skin.set(el, "die" | "card", who)` mit `{ me: true }` (der Look vom Body fließt durch), `{ eq }` (deren Ausrüstung) oder `null` (das Spiel wie es ist, auch wenn der Body etwas trägt).
+  Kniffel und Würfelpoker machen das schon pro Würfler (`players[i].look.eq`, kommt mit der Visitenkarte in Phase 5); in den anderen Spielen gilt vorerst der eigene Look für alles.
+- **Texturen sind `--tx-<id>` auf `:root`**, nicht Klassen: Würfel und Karten eines Spielers können so verschiedene Texturen tragen. Pip-/Markenfarbe wird auf Kontrast geprüft (`readable()`),
+  Farbenblind-Modus und Hoher Kontrast schalten Texturen ab (`flat`), die Farben bleiben.
+- **Kartenvorderseite mit Rahmen (Uno, Phase 10):** Das Element trägt den Rahmen (`background:var(--face-frame,#fff)` mit transparentem Rand), die Fläche liegt auf `::before`.
+  Ein Hintergrund aus mehreren Ebenen lässt sich nicht auf Rahmen und Fläche aufteilen (`background-clip` wird zyklisch wiederholt).
+- **Phase 3 ist angeschlossen für:** Kniffel, Würfelpoker, Catan, Monopoly (Würfel); Mensch ärgere dich nicht, Machi Koro (`.d6`); Uno, Phase 10 (Rahmen), Skip-Bo, Skyjo, Exploding Kittens, Poker, Rummikub (Rücken).
+
 - **Der Start-Server** liefert `.css`, `.js` und `.html` mit `no-store` aus (`start/server.js`), damit geänderte Skins nicht einen Tag lang im Cache hängen.
 
 ### Globale Einstellungen, Tastenkürzel, Anstupsen (`shared/profile.js`, `kit.js`, `room-ui.js`)

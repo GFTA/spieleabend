@@ -64,5 +64,50 @@
   }
   function cardBack(o) { o = o || {}; const v = vars(o, o.size ? `--cw:${+o.size | 0}px;` : ""); return `<span class="sk-card back${v.cls}" style="${v.style}" role="img" aria-label="Kartenrücken"></span>`; }
   function cardFace(rank, suit, o) { o = o || {}; const v = vars(o, o.size ? `--cw:${+o.size | 0}px;` : ""); return `<span class="sk-card face${suit === "♥" || suit === "♦" ? " red" : ""}${v.cls}" style="${v.style}" role="img" aria-label="Karte ${esc(rank)}"><span class="in"><span class="rk">${esc(rank)}</span><span class="st">${esc(suit)}</span></span></span>`; }
-  return { HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
+
+  // ---- what the games use: custom properties on a container (a player's dice tray, the body for "mine") ----
+  // The contract (also in skins.css): --die-bg, --die-pip, --die-one, --die-ring for dice; --back-bg, --back-mark, --face-frame for cards.
+  // A game's own CSS reads them with its old look as the fallback: background: var(--die-bg, var(--ivory)). Nothing set = the game as it was.
+  const lum = (h) => { const c = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const readable = (bg) => (ratio(bg, "#14141a") >= ratio(bg, "#fafafa") ? "#14141a" : "#fafafa"); // black or white, whichever contrasts more
+  const GAME_DIE = "#f3ecd9"; // about the body of the games' own dice: a pip colour is checked against it when only the pip was chosen
+  // eq: the equipped part of a player's look (progress.js eq); o.flat = no textures (colour-blind mode, high contrast)
+  function dieAttrs(eq, o) {
+    eq = eq || {}; o = o || {};
+    const body = colorHex(eq.dieBody), pip0 = colorHex(eq.diePip), t = !o.flat && eq.dieTex && PR.find(PR.TEXTURES, eq.dieTex);
+    if (!body && !pip0 && !t) return { cls: "", style: "" };
+    const base = t ? t.b : body || GAME_DIE;
+    const pip = pip0 && ratio(base, pip0) >= 2.2 ? pip0 : pip0 || t || body ? readable(base) : "";
+    const st = [];
+    if (t) st.push("--die-bg:var(--tx-" + t.id + ")"); else if (body) st.push("--die-bg:" + body);
+    if (pip) st.push("--die-pip:" + pip, "--die-one:" + pip);
+    if (t) st.push("--die-ring:rgba(0,0,0,.4)");
+    if (t && t.g) st.push("--die-glow:" + t.g);
+    return { cls: "", style: st.join(";") + ";" };
+  }
+  function cardAttrs(eq, o) {
+    eq = eq || {}; o = o || {};
+    const back = colorHex(eq.cardBack), mark = colorHex(eq.cardMark), t = !o.flat && eq.cardTex && PR.find(PR.TEXTURES, eq.cardTex);
+    if (!back && !mark && !t) return { cls: "", style: "" };
+    const base = t ? t.b : back || "#2d6fd6", st = [];
+    if (t && t.g) st.push("--back-glow:" + t.g);
+    if (t) st.push("--back-bg:var(--tx-" + t.id + ")", "--face-frame:var(--tx-" + t.id + ")"); else if (back) st.push("--back-bg:" + back, "--face-frame:" + back);
+    const m = mark || (t || back ? readable(base) : "");
+    if (m) st.push("--back-mark:" + m);
+    return { cls: "", style: st.join(";") + ";" };
+  }
+  // put attributes on an element and take the old ones away (so a change of skin leaves nothing behind)
+  const KEYS = ["--die-bg", "--die-pip", "--die-one", "--die-ring", "--die-glow", "--back-bg", "--back-mark", "--back-glow", "--face-frame"];
+  function apply(el, a) {
+    if (!el) return;
+    for (const c of Array.from(el.classList)) if (c.startsWith("tx-")) el.classList.remove(c);
+    for (const k of KEYS) el.style.removeProperty(k);
+    if (!a) return;
+    if (a.cls) el.classList.add(a.cls);
+    for (const part of String(a.style || "").split(";")) { const i = part.indexOf(":"); if (i > 0) el.style.setProperty(part.slice(0, i).trim(), part.slice(i + 1).trim()); }
+  }
+  // the defaults of the game on an element, whatever its parents carry (another player without a skin of their own)
+  function reset(el) { if (!el) return; apply(el, null); for (const k of KEYS) el.style.setProperty(k, "initial"); }
+  return { dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
 });

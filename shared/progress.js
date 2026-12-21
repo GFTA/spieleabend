@@ -36,11 +36,11 @@
 
   // Textures for dice and cards (the pictures themselves come with skins.css in Phase 3). The mythic ones only drop at random.
   const TEXTURES = [
-    { id: "wood", n: "Holz", r: "c" }, { id: "grass", n: "Gras", r: "c" }, { id: "water", n: "Wasser", r: "c" }, { id: "candy", n: "Zuckerstange", r: "c" },
-    { id: "marble", n: "Marmor", r: "r" }, { id: "carbon", n: "Carbon", r: "r" }, { id: "ice", n: "Eis", r: "r" }, { id: "sakura", n: "Sakura", r: "r" },
-    { id: "galaxy", n: "Galaxis", r: "e" }, { id: "neon", n: "Neon", r: "e" }, { id: "crystal", n: "Kristall", r: "e" }, { id: "lightning", n: "Blitz", r: "e" },
-    { id: "lava", n: "Lava", r: "l" }, { id: "inferno", n: "Inferno", r: "l" }, { id: "gold", n: "Gold", r: "l" },
-    { id: "void", n: "Leere", r: "m" }, { id: "rainbow", n: "Regenbogen", r: "m" }
+    { id: "wood", n: "Holz", r: "c", b: "#8b5a2b" }, { id: "grass", n: "Gras", r: "c", b: "#3fa34d" }, { id: "water", n: "Wasser", r: "c", b: "#2a9be0", g: "#4cc5ff" }, { id: "candy", n: "Zuckerstange", r: "c", b: "#ff7fa3", g: "#ff6fa3" },
+    { id: "marble", n: "Marmor", r: "r", b: "#e5e6ec" }, { id: "carbon", n: "Carbon", r: "r", b: "#222222" }, { id: "ice", n: "Eis", r: "r", b: "#b7e3f5", g: "#7fdcff" }, { id: "sakura", n: "Sakura", r: "r", b: "#ffa8c9", g: "#ff9cc4" },
+    { id: "galaxy", n: "Galaxis", r: "e", b: "#2a1259", g: "#a35bff" }, { id: "neon", n: "Neon", r: "e", b: "#0a0620", g: "#ff2fc8" }, { id: "crystal", n: "Kristall", r: "e", b: "#8a6bff", g: "#b79bff" }, { id: "lightning", n: "Blitz", r: "e", b: "#16318a", g: "#66ccff" },
+    { id: "lava", n: "Lava", r: "l", b: "#3a0d05", g: "#ff6a00" }, { id: "inferno", n: "Inferno", r: "l", b: "#7a1a0a", g: "#ff7a1c" }, { id: "gold", n: "Gold", r: "l", b: "#c9961f", g: "#ffd84d" },
+    { id: "void", n: "Leere", r: "m", b: "#12041f", g: "#9a4dff" }, { id: "rainbow", n: "Regenbogen", r: "m", b: "#a47bff", g: "#ff8ad8" }
   ];
   const PLATES = [ // name plates behind the player name; lv = level that unlocks it
     { id: "plain", n: "Schlicht", lv: 1 }, { id: "sun", n: "Abendrot", lv: 3 }, { id: "wood", n: "Holz", lv: 9 }, { id: "ice", n: "Eis", lv: 15 }, { id: "marble", n: "Marmor", lv: 21 },

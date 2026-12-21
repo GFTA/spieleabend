@@ -3,24 +3,44 @@
    (about the colour of the surface, for contrast checks), so dice, cards, plates and previews all use the same pictures.
    Animations are few and slow; they stop with "less motion" (data-motion="off") and prefers-reduced-motion. */
 
-/* ---------- textures: .tx-<id> ---------- */
-.tx-ice{--tx-base:#b7e3f5;--tx:repeating-linear-gradient(62deg,transparent 0 16px,rgba(255,255,255,.55) 16px 17px),linear-gradient(135deg,#e8f8ff,#9fd8f0 45%,#d9f2ff 62%,#7ec0e6)}
-.tx-lava{--tx-base:#3a0d05;--tx:radial-gradient(circle at 28% 72%,#ff7a18 0 14%,transparent 38%),radial-gradient(circle at 72% 28%,#ffb21e 0 10%,transparent 32%),radial-gradient(circle at 80% 80%,#ff3d00 0 12%,transparent 30%),#2a0a05}
-.tx-wood{--tx-base:#8b5a2b;--tx:repeating-linear-gradient(90deg,#8b5a2b 0 6px,#7a4c22 6px 9px,#9a6a38 9px 15px,#82502a 15px 17px)}
-.tx-marble{--tx-base:#e5e6ec;--tx:repeating-linear-gradient(118deg,transparent 0 22px,rgba(110,120,150,.35) 22px 23px,transparent 23px 41px,rgba(110,120,150,.2) 41px 42px),linear-gradient(135deg,#f6f6f8,#dcdde6)}
-.tx-gold{--tx-base:#c9961f;--tx:linear-gradient(135deg,#7a5a10,#f6d866 25%,#c9961f 48%,#fff0a0 68%,#9b6f12)}
-.tx-carbon{--tx-base:#222;--tx:radial-gradient(#0a0a0a 38%,transparent 40%) 0 0/8px 8px,radial-gradient(#0a0a0a 38%,transparent 40%) 4px 4px/8px 8px,#2a2a2e}
-.tx-galaxy{--tx-base:#2a1259;--tx:radial-gradient(circle at 18% 28%,#fff 0 1px,transparent 2px),radial-gradient(circle at 70% 20%,#fff 0 1.2px,transparent 2.2px),radial-gradient(circle at 44% 68%,#fff 0 1px,transparent 2px),radial-gradient(circle at 86% 78%,#ffd9ff 0 1.4px,transparent 2.4px),radial-gradient(ellipse at 30% 40%,#7a3fd6,transparent 60%),#1a0b3d}
-.tx-neon{--tx-base:#0a0620;--tx:linear-gradient(rgba(0,255,230,.55) 1px,transparent 1px) 0 0/11px 11px,linear-gradient(90deg,rgba(255,40,200,.55) 1px,transparent 1px) 0 0/11px 11px,#0a0620}
-.tx-crystal{--tx-base:#8a6bff;--tx:conic-gradient(from 20deg at 50% 50%,#b388ff,#7c4dff,#e1bee7,#7c4dff,#b388ff,#5e35b1,#d1c4e9,#7c4dff,#b388ff)}
-.tx-grass{--tx-base:#3fa34d;--tx:conic-gradient(#3fa34d 25%,#2f8a3d 0 50%,#3fa34d 0 75%,#2f8a3d 0) 0 0/14px 14px}
-.tx-water{--tx-base:#2a9be0;--tx:repeating-radial-gradient(circle at 50% 130%,#1e90d6 0 7px,#46b3ee 7px 14px)}
-.tx-candy{--tx-base:#ff7fa3;--tx:repeating-linear-gradient(45deg,#ff5c8a 0 8px,#fff 8px 16px)}
-.tx-sakura{--tx-base:#ffa8c9;--tx:radial-gradient(circle at 20% 30%,#fff 0 3px,transparent 4px),radial-gradient(circle at 70% 60%,#fff 0 2.5px,transparent 3.5px),radial-gradient(circle at 45% 85%,#ffe3ef 0 3px,transparent 4px),radial-gradient(circle at 85% 20%,#fff 0 2px,transparent 3px),linear-gradient(135deg,#ffc2d9,#ff8fb8)}
-.tx-lightning{--tx-base:#16318a;--tx:linear-gradient(115deg,transparent 44%,#fff 45% 46.5%,transparent 48%),linear-gradient(62deg,transparent 30%,#9fd8ff 31% 32%,transparent 33%),radial-gradient(circle at 50% 50%,#2d6fd6,#0a1a5c)}
-.tx-inferno{--tx-base:#7a1a0a;--tx:radial-gradient(ellipse at 50% 110%,#ffd24d 0 14%,#ff7a18 34%,#c0180d 62%,#2a0505)}
-.tx-void{--tx-base:#12041f;--tx:radial-gradient(circle at 50% 50%,#000 0 24%,#4a1a8a 58%,#0a0214)}
-.tx-rainbow{--tx-base:#a47bff;--tx:conic-gradient(from 0deg,#ff5fa2,#ffd45f,#6fe38a,#5fc8ff,#a47bff,#ff5fa2)}
+/* ---------- textures: the pictures are custom properties on :root (--tx-<id>), so any element can use any of them;
+   .tx-<id> only sets --tx for the pieces that take one texture (plates, samples) ---------- */
+:root{
+  --tx-ice:linear-gradient(135deg,rgba(255,255,255,.4) 0,rgba(255,255,255,.1) 26%,transparent 46%,rgba(0,0,0,.2) 100%),linear-gradient(115deg,transparent 30%,rgba(255,255,255,.8) 31% 32%,transparent 33.5%),linear-gradient(65deg,transparent 52%,rgba(255,255,255,.6) 53% 54%,transparent 55.5%),linear-gradient(160deg,transparent 62%,rgba(90,170,220,.55) 63% 64.5%,transparent 66%),radial-gradient(circle at 24% 24%,#fff 0 2.2%,transparent 7%),radial-gradient(circle at 76% 72%,rgba(255,255,255,.85) 0 1.6%,transparent 6%),radial-gradient(circle at 60% 18%,rgba(255,255,255,.8) 0 1.1%,transparent 4%),conic-gradient(from 200deg at 60% 40%,#effcff,#9fd8f0,#d4f1fd,#6fb8e2,#effcff);
+  --tx-lava:linear-gradient(135deg,rgba(255,255,255,.14),transparent 40%),linear-gradient(120deg,transparent 40%,#ffd45a 41% 42%,#ff6a00 42% 44.5%,transparent 46%),linear-gradient(40deg,transparent 55%,#ffd45a 56% 57%,#ff4d00 57% 59.5%,transparent 61.5%),linear-gradient(170deg,transparent 20%,#ffb12e 21% 22%,#ff5a00 22% 24.5%,transparent 26.5%),radial-gradient(circle at 72% 80%,#ff8a1c 0,rgba(255,90,0,.6) 18%,transparent 42%),radial-gradient(circle at 22% 22%,rgba(255,130,30,.6),transparent 38%),linear-gradient(160deg,#2b0d08,#120403);
+  --tx-wood:linear-gradient(135deg,rgba(255,255,255,.4) 0,rgba(255,255,255,.1) 26%,transparent 46%,rgba(0,0,0,.2) 100%),radial-gradient(ellipse 14% 7% at 32% 40%,#3d210c 0 45%,transparent 50%),radial-gradient(ellipse 28% 13% at 32% 40%,rgba(70,36,12,.55) 0 50%,transparent 56%),radial-gradient(ellipse 22% 9% at 74% 74%,rgba(70,36,12,.45) 0 50%,transparent 58%),repeating-linear-gradient(90deg,rgba(0,0,0,.2) 0 1.2%,transparent 1.2% 4.5%,rgba(255,225,170,.14) 4.5% 5.6%,transparent 5.6% 9%),linear-gradient(180deg,#b17a42,#8a5428 52%,#a86f35);
+  --tx-marble:linear-gradient(135deg,rgba(255,255,255,.4) 0,rgba(255,255,255,.1) 26%,transparent 46%,rgba(0,0,0,.2) 100%),linear-gradient(120deg,transparent 35%,rgba(80,90,125,.5) 36% 36.9%,transparent 38.5%),linear-gradient(75deg,transparent 58%,rgba(110,120,155,.4) 59% 59.8%,transparent 61.5%),linear-gradient(20deg,transparent 17%,rgba(95,105,140,.32) 18% 18.7%,transparent 20.5%),radial-gradient(ellipse at 20% 82%,rgba(185,190,215,.6),transparent 52%),linear-gradient(135deg,#fbfbfd,#e1e3ed 55%,#f5f6fa);
+  --tx-gold:linear-gradient(135deg,rgba(255,255,255,.4) 0,rgba(255,255,255,.1) 26%,transparent 46%,rgba(0,0,0,.2) 100%),radial-gradient(circle at 22% 24%,#fff 0 2%,transparent 6%),radial-gradient(circle at 78% 70%,#fff8d0 0 1.5%,transparent 5%),radial-gradient(circle at 60% 14%,#fff 0 1%,transparent 4%),repeating-linear-gradient(100deg,rgba(255,255,255,.13) 0 1%,transparent 1% 3%),linear-gradient(135deg,#8a6310,#f7dc6f 22%,#c9961f 45%,#fff2a8 62%,#b8860b 80%,#f2cf5c);
+  --tx-carbon:linear-gradient(135deg,rgba(255,255,255,.4) 0,rgba(255,255,255,.1) 26%,transparent 46%,rgba(0,0,0,.2) 100%),linear-gradient(45deg,rgba(255,255,255,.09) 25%,transparent 25% 75%,rgba(255,255,255,.09) 75%) 0 0/14% 14%,linear-gradient(-45deg,rgba(0,0,0,.4) 25%,transparent 25% 75%,rgba(0,0,0,.4) 75%) 0 0/14% 14%,linear-gradient(135deg,#34343a,#131316);
+  --tx-galaxy:radial-gradient(circle at 14% 22%,#fff 0 .9%,transparent 1.8%),radial-gradient(circle at 36% 12%,#cfe5ff 0 .7%,transparent 1.5%),radial-gradient(circle at 82% 18%,#fff 0 1.1%,transparent 2.2%),radial-gradient(circle at 66% 48%,#ffd9ff 0 .8%,transparent 1.6%),radial-gradient(circle at 20% 70%,#fff 0 .8%,transparent 1.6%),radial-gradient(circle at 88% 82%,#fff 0 1%,transparent 2%),radial-gradient(circle at 48% 86%,#cfe5ff 0 .7%,transparent 1.5%),radial-gradient(ellipse at 30% 35%,rgba(165,80,255,.8),transparent 56%),radial-gradient(ellipse at 76% 72%,rgba(255,80,170,.6),transparent 52%),radial-gradient(ellipse at 62% 18%,rgba(60,130,255,.6),transparent 46%),linear-gradient(160deg,#170a38,#080318);
+  --tx-neon:linear-gradient(rgba(0,255,230,.75) 0 2.2%,transparent 2.2%) 0 0/16.66% 16.66%,linear-gradient(90deg,rgba(255,40,200,.75) 0 2.2%,transparent 2.2%) 0 0/16.66% 16.66%,radial-gradient(circle at 50% 115%,rgba(255,40,200,.7),transparent 58%),radial-gradient(circle at 50% -10%,rgba(0,255,230,.45),transparent 50%),linear-gradient(180deg,#14073a,#05010f);
+  --tx-crystal:linear-gradient(135deg,rgba(255,255,255,.45) 0,transparent 35%),linear-gradient(60deg,transparent 47%,rgba(255,255,255,.75) 48% 49%,transparent 50.5%),linear-gradient(125deg,transparent 62%,rgba(255,255,255,.5) 63% 64%,transparent 65.5%),conic-gradient(from 10deg at 36% 42%,#f4ecff,#a98bff,#6a3fe0,#dccbff,#8a5cff,#f8f3ff,#7c4dff,#cbb7ff,#f4ecff);
+  --tx-grass:linear-gradient(135deg,rgba(255,255,255,.4) 0,rgba(255,255,255,.1) 26%,transparent 46%,rgba(0,0,0,.2) 100%),repeating-linear-gradient(80deg,rgba(15,80,25,.38) 0 1.5%,transparent 1.5% 5%),repeating-linear-gradient(100deg,rgba(170,240,120,.32) 0 1%,transparent 1% 4.2%),radial-gradient(ellipse at 80% 90%,rgba(20,90,30,.5),transparent 55%),linear-gradient(180deg,#62c95e,#2f8f3c);
+  --tx-water:linear-gradient(135deg,rgba(255,255,255,.4) 0,rgba(255,255,255,.1) 26%,transparent 46%,rgba(0,0,0,.2) 100%),radial-gradient(ellipse 24% 8% at 25% 30%,rgba(255,255,255,.5),transparent 72%),radial-gradient(ellipse 24% 8% at 72% 62%,rgba(255,255,255,.4),transparent 72%),repeating-radial-gradient(circle at 50% 140%,rgba(255,255,255,.2) 0 4%,transparent 4% 8%),linear-gradient(180deg,#4cc7f7,#1570c0);
+  --tx-candy:linear-gradient(135deg,rgba(255,255,255,.5) 0,transparent 38%),repeating-conic-gradient(from 0deg at 50% 50%,#ff3d7f 0 12deg,#ffffff 12deg 24deg);
+  --tx-sakura:radial-gradient(ellipse 7% 4.5% at 22% 28%,#fff 0 55%,#ffd9e8 75%,transparent 82%),radial-gradient(ellipse 6% 4% at 74% 22%,#fff 0 55%,#ffd9e8 75%,transparent 82%),radial-gradient(ellipse 7% 4.5% at 62% 62%,#fff 0 55%,#ffd9e8 75%,transparent 82%),radial-gradient(ellipse 6% 4% at 28% 78%,#fff 0 55%,#ffd9e8 75%,transparent 82%),radial-gradient(ellipse 5% 3.5% at 86% 84%,#fff 0 55%,#ffd9e8 75%,transparent 82%),radial-gradient(circle at 50% 125%,rgba(255,255,255,.55),transparent 62%),linear-gradient(160deg,#ffd3e4,#ff8fbd 60%,#ff6fa6);
+  --tx-lightning:linear-gradient(135deg,rgba(255,255,255,.4) 0,rgba(255,255,255,.1) 26%,transparent 46%,rgba(0,0,0,.2) 100%),linear-gradient(110deg,transparent 40%,#fff 41% 42%,#9fe3ff 42% 44.5%,transparent 47%),linear-gradient(70deg,transparent 52%,#fff 53% 54%,#9fe3ff 54% 56.5%,transparent 59%),linear-gradient(150deg,transparent 22%,#fff 23% 23.8%,#9fe3ff 23.8% 25.5%,transparent 28%),radial-gradient(circle at 50% 50%,rgba(120,200,255,.6),transparent 58%),linear-gradient(160deg,#16318a,#0a1245);
+  --tx-inferno:radial-gradient(ellipse 15% 42% at 20% 100%,#ffe25a 0,#ff8a1c 45%,transparent 74%),radial-gradient(ellipse 15% 58% at 50% 100%,#fff2a0 0,#ff9a1c 40%,transparent 74%),radial-gradient(ellipse 15% 40% at 80% 100%,#ffe25a 0,#ff6a1c 45%,transparent 74%),radial-gradient(ellipse 62% 42% at 50% 112%,#ffcf4d,transparent 72%),linear-gradient(135deg,rgba(255,255,255,.12),transparent 40%),linear-gradient(180deg,#3a0505,#b3200c 70%,#ff5a14);
+  --tx-void:radial-gradient(circle at 50% 50%,#000 0 14%,transparent 15%),radial-gradient(circle at 50% 50%,transparent 0 16%,rgba(215,125,255,.95) 17% 19%,rgba(120,40,200,.6) 20% 25%,transparent 34%),radial-gradient(circle at 18% 20%,#fff 0 .8%,transparent 1.6%),radial-gradient(circle at 84% 78%,#e9cfff 0 .8%,transparent 1.6%),conic-gradient(from 0deg at 50% 50%,#12041f,#3d1177,#12041f,#5a1aa8,#12041f);
+  --tx-rainbow:linear-gradient(135deg,rgba(255,255,255,.5) 0,rgba(255,255,255,.1) 30%,transparent 48%),repeating-linear-gradient(115deg,rgba(255,255,255,0) 0 6%,rgba(255,255,255,.3) 7% 8.2%,rgba(255,255,255,0) 9.5% 14%),radial-gradient(circle at 80% 20%,#fff 0 1.2%,transparent 4%),conic-gradient(from 20deg at 50% 50%,#ff5fa2,#ffd45f,#6fe38a,#5fc8ff,#a47bff,#ff5fa2)
+}
+.tx-ice{--tx-base:#b7e3f5;--tx:var(--tx-ice)}
+.tx-lava{--tx-base:#3a0d05;--tx:var(--tx-lava)}
+.tx-wood{--tx-base:#8b5a2b;--tx:var(--tx-wood)}
+.tx-marble{--tx-base:#e5e6ec;--tx:var(--tx-marble)}
+.tx-gold{--tx-base:#c9961f;--tx:var(--tx-gold)}
+.tx-carbon{--tx-base:#222;--tx:var(--tx-carbon)}
+.tx-galaxy{--tx-base:#2a1259;--tx:var(--tx-galaxy)}
+.tx-neon{--tx-base:#0a0620;--tx:var(--tx-neon)}
+.tx-crystal{--tx-base:#8a6bff;--tx:var(--tx-crystal)}
+.tx-grass{--tx-base:#3fa34d;--tx:var(--tx-grass)}
+.tx-water{--tx-base:#2a9be0;--tx:var(--tx-water)}
+.tx-candy{--tx-base:#ff7fa3;--tx:var(--tx-candy)}
+.tx-sakura{--tx-base:#ffa8c9;--tx:var(--tx-sakura)}
+.tx-lightning{--tx-base:#16318a;--tx:var(--tx-lightning)}
+.tx-inferno{--tx-base:#7a1a0a;--tx:var(--tx-inferno)}
+.tx-void{--tx-base:#12041f;--tx:var(--tx-void)}
+.tx-rainbow{--tx-base:#a47bff;--tx:var(--tx-rainbow)}
 .tx{background:var(--tx)}
 
 /* a small round or square sample of a texture (shop, pick lists) */
@@ -82,15 +102,15 @@
 .fn-marker{font-family:"Permanent Marker","Comic Sans MS",cursive;font-weight:400}
 
 /* ---------- dice and cards (the pieces of the games use the same variables: --body, --pip, --mark, --tx) ---------- */
-.sk-die{--s:56px;width:var(--s);height:var(--s);border-radius:22%;flex:none;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:calc(var(--s) * .05);padding:calc(var(--s) * .15);background:var(--body,#f3ecd9);box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.35),0 6px 12px rgba(0,0,0,.4)}
+.sk-die{--s:56px;width:var(--s);height:var(--s);border-radius:22%;flex:none;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:calc(var(--s) * .05);padding:calc(var(--s) * .15);background:var(--die-bg,var(--body,#f3ecd9));box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.35),0 6px 12px rgba(0,0,0,.4),0 0 calc(var(--s) * .3) var(--die-glow,transparent)}
 .sk-die.tx{background:var(--tx)}
-.sk-die i{border-radius:50%;background:var(--pip,#14141a);box-shadow:inset 0 2px 2px rgba(0,0,0,.45)}
+.sk-die i{border-radius:50%;background:var(--die-pip,var(--pip,#14141a));box-shadow:inset 0 2px 2px rgba(0,0,0,.45),0 0 0 1.5px var(--die-ring,transparent)}
 .sk-die i.off{visibility:hidden}
 .sk-die.tx i{outline:2px solid rgba(0,0,0,.4)}
-.sk-card{--cw:72px;width:var(--cw);aspect-ratio:5/7;border-radius:9%;position:relative;flex:none;overflow:hidden;background:var(--body,#2d6fd6);box-shadow:0 5px 12px rgba(0,0,0,.45)}
+.sk-card{--cw:72px;width:var(--cw);aspect-ratio:5/7;border-radius:9%;position:relative;flex:none;overflow:hidden;background:var(--body,#2d6fd6);box-shadow:0 5px 12px rgba(0,0,0,.45),0 0 calc(var(--cw) * .22) var(--back-glow,transparent)}
 .sk-card.tx{background:var(--tx)}
-.sk-card.back::before{content:"";position:absolute;inset:9%;border:2px solid var(--mark,#f2c230);border-radius:6%;background:repeating-linear-gradient(45deg,transparent 0 7px,color-mix(in srgb,var(--mark,#f2c230) 45%,transparent) 7px 8px)}
-.sk-card.back::after{content:"";position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);background:var(--mark,#f2c230);border:3px solid rgba(0,0,0,.28);border-radius:14%}
+.sk-card.back::before{content:"";position:absolute;inset:9%;border:2px solid var(--back-mark,var(--mark,#f2c230));border-radius:6%;background:repeating-linear-gradient(45deg,transparent 0 7px,color-mix(in srgb,var(--back-mark,var(--mark,#f2c230)) 45%,transparent) 7px 8px)}
+.sk-card.back::after{content:"";position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);background:var(--back-mark,var(--mark,#f2c230));border:3px solid rgba(0,0,0,.28);border-radius:14%}
 .sk-card.face{background:var(--body,#2d6fd6)}
 .sk-card.face.tx{background:var(--tx)}
 .sk-card.face .in{position:absolute;inset:7%;background:#fbf7ec;border-radius:6%;color:#1d1a24;display:grid;grid-template-rows:auto 1fr;padding:6%}
@@ -100,3 +120,10 @@
 
 :root[data-motion="off"] .sk-av::before,:root[data-motion="off"] .sk-plate::after,:root[data-motion="off"] .nfx-grad{animation:none!important}
 @media (prefers-reduced-motion:reduce){.sk-av::before,.sk-plate::after,.nfx-grad{animation:none!important}}
+
+/* ---------- contract for the games (see skins.js dieAttrs / cardAttrs) ----------
+   A container (the body for the player's own things, a tray or a hand for another player's) carries these custom properties:
+     --die-bg  --die-pip  --die-one  --die-ring        dice: body (colour or var(--tx)), pip colour, colour of the single pip, outline of pips
+     --back-bg --back-mark --face-frame                cards: back, mark on the back, frame of the face (colour or var(--tx))
+   A game reads them with its own look as the fallback, e.g.  .die{background:var(--die-bg,var(--ivory))}  .card-back{background:var(--back-bg,<old>)}.
+   Nothing set means the game as it always was. Colour-blind mode and high contrast switch textures off in skins.js (flat). */
