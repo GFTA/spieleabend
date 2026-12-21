@@ -144,8 +144,7 @@
         if (stackTok[i] !== tok) return;
         const t = Math.min(1, (now - t0) / 800), v = t >= 1 ? b : Math.round(a + (b - a) * (1 - Math.pow(1 - t, 3)));
         stackShown[i] = v;
-        const el = document.querySelector(`.sv[data-seat="${i}"]`);
-        if (el) el.textContent = money(v);
+        document.querySelectorAll(`.sv[data-seat="${i}"]`).forEach((el) => (el.textContent = money(v)));
         if (t < 1) requestAnimationFrame(step);
       };
       requestAnimationFrame(step);
@@ -343,9 +342,8 @@
 
   let lastTurnKey = null, lastHand = null, lastBoard = 0, overReady = 0, overKey = null;
   function renderGame() {
-    const me = V.players[V.me];
     $("#roundInfo").innerHTML = `Hand <b>${V.hand}</b> · Blinds <b>${money(V.blinds.sb)}/${money(V.blinds.bb)}</b>${V.ante ? ` · Ante <b>${money(V.ante)}</b>` : ""}` +
-      `${V.nextBlinds === 1 ? " · steigen nach dieser Hand" : ""}${me && mode === "online" ? ` · du: <b>${money(me.chips)}</b>` : ""}`;
+      `${V.nextBlinds === 1 ? " · steigen nach dieser Hand" : ""}`;
     $("#reactBtn").hidden = mode !== "online";
     if (V.hand !== lastHand) { lastHand = V.hand; lastBoard = 0; raiseOpen = false; }
     renderPlayers();
@@ -403,18 +401,23 @@
       return `<div class="pcard${active ? " active" : ""}${ended && winners.includes(i) ? " win" : ""}${p.folded && !p.out ? " fold" : ""}${p.out ? " out" : ""}" data-seat="${i}" style="${away ? "opacity:.5" : ""}">` +
         `<div class="who"><span class="av">${p.avatar || (p.bot ? "🤖" : "")}</span><span class="nm">${esc(i === V.me && mode === "online" ? `${p.name} (du)` : p.name)}</span><span class="tags">${tags}</span></div>` +
         `<div class="stack"><span class="coin"></span><span class="sv" data-seat="${i}">${money(shown)}</span></div>` +
-        `<div class="cards">${cards}</div><div class="act${cls}">${esc(act)}</div>` +
+        `<div class="cards">${cards}<span class="chips" aria-hidden="true">${chipStacks(p.chips, 3)}</span></div><div class="act${cls}">${esc(act)}</div>` +
         (p.bet ? `<span class="bet">${money(p.bet)}</span>` : "") + `</div>`;
     }).join("");
     syncStacks();
   }
 
   // the pot as stacks of chips: the big values on the left, at most six chips high, at most four stacks
-  function chipStacks(amount) {
-    const u = (V && V.blinds && V.blinds.bb) || 20, vals = [u * 125, u * 25, u * 5, u, 1];
+  function chipStacks(amount, max = 4) {
+    const vals = [500, 100, 25, 5];
     const cols = []; let rest = Math.max(0, Math.round(amount));
-    vals.forEach((v, d) => { const n = Math.floor(rest / v); rest -= n * v; if (n > 0) cols.push([4 - d, n]); });
-    return cols.slice(0, 4).map(([d, n]) => `<span class="chipcol">${Array.from({ length: Math.min(6, n) }, () => `<i class="ch d${d}"></i>`).join("")}</span>`).join("") || `<span class="chipcol"><i class="ch d0"></i></span>`;
+    vals.forEach((v, d) => {
+      let n = Math.floor(rest / v);
+      if (n > 1 && d < vals.length - 1) n--; // keep some back, so that smaller colours show up too
+      rest -= n * v; if (n > 0) cols.push([4 - d, n]);
+    });
+    if (!cols.length && amount > 0) cols.push([0, 1]);
+    return cols.slice(0, max).map(([d, n]) => `<span class="chipcol">${Array.from({ length: Math.min(8, n) }, () => `<i class="ch d${d}"></i>`).join("")}</span>`).join("");
   }
 
   const STREET = { pre: "Vor dem Flop", flop: "Flop", turn: "Turn", river: "River" };
@@ -470,6 +473,8 @@
     // own cards
     $("#hole").innerHTML = spectator ? "" : V.hole.map((c) => cardHTML(c, p && p.folded ? "dim" : "")).join("");
     $("#hole").hidden = spectator;
+    $("#myStack").hidden = spectator || !p;
+    if (p) $("#myStack").innerHTML = `<span class="coin"></span><span class="sv" data-seat="${V.me}">${money(stackShown[V.me] == null ? p.chips : stackShown[V.me])}</span>`;
     const hi = V.handNow, live = !spectator && hi && !(p && (p.folded || p.out)) && (V.phase === "play" || V.phase === "runout");
     $("#handNow").textContent = live ? G.label(hi.key) + (hi.tableOnly ? " · liegt am Tisch" : "") : "";
     const meter = $("#meter");
