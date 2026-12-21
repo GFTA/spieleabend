@@ -103,6 +103,8 @@ test("rooms, ready-up, a game with real moves, hidden racks, a spectator and a c
   }
   assert.strictEqual(rooms.get(joined.code).state.phase, "roundEnd");
 
+  w.send({ t: "leave" }); // a party ticket gives the spectator a seat as soon as the table is back in the lobby
+  await w.next((m) => m.t === "left");
   a.send({ t: "end" });
   await a.next((m) => m.t === "room" && !m.view);
   b.send({ t: "leave" });
