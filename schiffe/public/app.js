@@ -1076,6 +1076,7 @@
 
   // ---------- waiting room and menu: shared (room-ui.js), plus this game's own parts ----------
   const UI = window.RoomUI({
+    skins: [{ root: ".opp[data-seat]", name: ".oname", avatar: ".av-i", skin: true }], // the name sits right behind the avatar here (universal skin layer, shared/skins.js)
     room: () => R, view: () => V, mode: () => mode, server: () => server,
     watching: (v) => (v === undefined ? watching : (watching = v)),
     onlineKey: K.online,
