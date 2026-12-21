@@ -16,9 +16,9 @@ const HOST = process.env.HOST || "0.0.0.0";
 const PUBLIC = path.join(__dirname, "public");
 const GAMES_FILE = process.env.GAMES_FILE || path.join(__dirname, "games.json");
 // avatars.js and profile.js live only in ../shared (in the image: /app/shared); the page loads them from here
-const SHARED_FILES = new Set(["/avatars.js", "/profile.js"]);
+const SHARED_FILES = new Set(["/avatars.js", "/profile.js", "/fonts.css"]);
 const SHARED = [process.env.SHARED_DIR, path.join(__dirname, "shared"), path.join(__dirname, "..", "shared")].filter(Boolean).find((d) => fs.existsSync(path.join(d, "avatars.js")));
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 // the list is read again only when the file changed (every proxied request asks for it)
@@ -195,7 +195,8 @@ const server = http.createServer(async (req, res) => {
   try { p = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400); return res.end(); }
   if (p === "/") p = "/index.html";
   if (p === "/impressum" || p === "/datenschutz") p += ".html";
-  const shared = SHARED_FILES.has(p) && SHARED;
+  const font = /^\/fonts\/[\w-]+\.woff2$/.test(p) && SHARED; // self-hosted fonts, see shared/fonts.css
+  const shared = (SHARED_FILES.has(p) || font) && SHARED;
   const file = shared ? path.join(SHARED, p) : path.normalize(path.join(PUBLIC, p));
   if (!shared && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (e, body) => {
