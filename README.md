@@ -35,6 +35,7 @@ Das ist der Bauplan für jedes neue Spiel in diesem Repo. Arbeitsanweisung für 
 | Catan | [`catan/`](catan/) | Siedeln, handeln, bauen auf dem Sechseckbrett, Bauen und Räuber per Drag & Drop, Handel mit Bank und Spielern, 2–4 Spieler plus Zuschauer, Computer-Gegner · Port 8101 |
 | Scrabble | [`scrabble/`](scrabble/) | Wörter legen auf dem 15×15-Brett, Plättchen und Prämienfelder, Ziehen per Drag & Drop, deutsches Wörterbuch, 2–4 Spieler plus Zuschauer, Computer-Gegner · Port 8110 |
 | Skyjo | [`skyjo/`](skyjo/) | Karten aufdecken und tauschen im 4×3-Raster, Dreierspalten räumen, 2–8 Spieler plus Zuschauer, Computer-Gegner in drei Stufen · Port 8111 |
+| Scribble | [`scribble/`](scribble/) | Vorlage „Pig“, 2–10 Spieler plus Zuschauer, Computer-Gegner · Port 8112 |
 
 Alle Spiele auf einen Blick: **https://games.cool-kidz.net** (Ordner [`start/`](start/)).
 
