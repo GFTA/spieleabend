@@ -116,3 +116,53 @@ test("games: dice and card backs read the skin variables and fall back to their 
     assert.ok(h.includes('href="skins.css"') && h.includes('src="skins.js"'), g + " loads the skins");
   }
 });
+
+// ---- the universal layer, with a tiny fake DOM ----
+function fakeDom() {
+  const mk = (cls = "", data = {}) => {
+    const el = { dataset: data, children: [], parts: {}, offsetWidth: 30, offsetHeight: 30, isConnected: true, html: [],
+      classList: { _s: new Set(cls.split(" ").filter(Boolean)), add(c) { this._s.add(c); }, remove(c) { this._s.delete(c); }, contains(c) { return this._s.has(c); }, [Symbol.iterator]() { return this._s[Symbol.iterator](); } },
+      _style: {}, style: null, querySelectorAll(sel) { return el.parts[sel] || []; }, querySelector(sel) { return (el.parts[sel] || [])[0] || null; },
+      insertAdjacentHTML(pos, h) { const c = mk(/sk-hat/.test(h) ? "sk-hat" : "sk-lv", /data-sk/.test(h) ? { sk: "" } : {}); c.html = [h]; c.remove = () => { el.children = el.children.filter((x) => x !== c); if (el._after) el._after = null; }; el.children.push(c); } };
+    el.classList.toArray = () => Array.from(el.classList._s);
+    el.style = { setProperty(k, v) { el._style[k] = v; }, removeProperty(k) { delete el._style[k]; }, set color(v) { el._style.color = v; }, get color() { return el._style.color; } };
+    el.remove = () => {};
+    return el;
+  };
+  return mk;
+}
+test("layer: paints name, avatar, plate and skin for a seat, takes it all off when the look goes", () => {
+  const mk = fakeDom(), SKl = SK.layer;
+  const row = mk("plate", { seat: "1" }), nm = mk("pname"), av = mk("pav");
+  row.parts[".pname"] = [nm]; row.parts[".pav"] = [av];
+  const looks = { 1: { lv: 12, eq: { plate: "lava", font: "bungee", nameColor: 2, nameFx: "glow", hat: "top", frame: "gold", dieTex: "ice", cardBack: 4 } } };
+  const g = global; g.requestAnimationFrame = (f) => { f(); return 0; }; g.MutationObserver = class { observe() {} };
+  g.getComputedStyle = () => ({ fontSize: "16px" });
+  g.document = { body: {}, querySelectorAll: (sel) => (sel.includes(".plate[data-seat]") ? [row] : []) };
+  SKl.bind({ look: (s) => looks[s] || null, me: () => 0, mine: () => null, flat: () => false });
+  SKl.map();
+  assert.ok(row.classList.contains("sk-pbg") && row.classList.contains("pl-lava") && row.classList.contains("tx-lava"), "plate");
+  assert.ok(nm.classList.contains("fn-bungee") && nm.classList.contains("nfx-glow") && nm._style.color === PR.COLORS[2].h, "name");
+  assert.ok(av.classList.contains("sk-ring") && av.classList.contains("fr-gold") && av.children.some((c) => c.classList.contains("sk-hat")), "avatar");
+  assert.match(row._style["--die-bg"], /tx-ice/);
+  assert.match(row._style["--back-bg"], /#2d6fd6/);
+  // the player leaves or has no card: everything is taken off again and the dice go back to the game's own look
+  delete looks[1]; SKl.refresh();
+  assert.ok(!row.classList.contains("sk-pbg") && !row.classList.contains("pl-lava"));
+  assert.ok(!nm.classList.contains("fn-bungee") && nm._style.color === undefined);
+  assert.ok(!av.classList.contains("fr-gold") && !av.children.some((c) => c.classList.contains("sk-hat")));
+  assert.strictEqual(row._style["--die-bg"], "initial", "a computer player gets the game's own dice, whatever the body wears");
+});
+
+test("layer: the own seat shows the own look, hostile cards paint nothing odd", () => {
+  const mk = fakeDom(), SKl = SK.layer;
+  const row = mk("plate", { seat: "0" }), nm = mk("pname"), bad = mk("plate", { seat: "2" }), nm2 = mk("pname");
+  row.parts[".pname"] = [nm]; bad.parts[".pname"] = [nm2];
+  const mine = { lv: 3, eq: { font: "orbitron" } };
+  global.document = { body: {}, querySelectorAll: (sel) => (sel.includes(".plate[data-seat]") ? [row, bad] : []) };
+  SKl.bind({ look: (s) => (s === 2 ? { lv: 1, eq: { font: "<script>", nameColor: 9999, plate: "__proto__", hat: "x" } } : null), me: () => 0, mine: () => mine, flat: () => false });
+  SKl.refresh();
+  assert.ok(nm.classList.contains("fn-orbitron"));
+  assert.deepStrictEqual(nm2.classList.toArray(), ["pname"], "nothing known, nothing painted");
+  assert.deepStrictEqual(Object.keys(bad._style).filter((k) => !k.startsWith("--")), []);
+});

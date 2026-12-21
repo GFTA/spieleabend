@@ -329,7 +329,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   <div class="pane" id="tab-shop" role="tabpanel" aria-labelledby="t-shop" hidden>
     <section class="card" aria-label="Shop">
       <div class="shophead"><h2>Shop</h2><span class="coin big" id="shopCoin"></span></div>
-      <p class="hint">Cool Coins gibt es nur fürs Spielen: bei jedem Level, mehr bei jedem zehnten. Der Shop verkauft nur Aussehen, keine Vorteile.</p>
+      <p class="hint">CoolCoinz gibt es nur fürs Spielen: bei jedem Level, mehr bei jedem zehnten. Der Shop verkauft nur Aussehen, keine Vorteile.</p>
       <div class="chips2" id="shopTabs" role="group" aria-label="Kategorie"></div>
       <div class="shopgrid" id="shopGrid"></div>
     </section>
@@ -448,7 +448,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
           <div class="ringav">${SK.avatar({ av: p.av, col: p.col, size: MOBILE() ? 76 : 88, hat: e.hat, frame: e.frame })}</div><span class="lvbadge">Lv ${L.level}</span></div>
         <div class="hid"><div class="hname">${SK.name({ name: p.name || "Dein Name", font: e.font, color: e.nameColor, fx: e.nameFx })}</div>${title ? `<span class="titlechip">${esc(title.name)}</span>` : ""}</div>
         <div class="hxp"><div class="xpbar" role="progressbar" aria-label="Fortschritt zum nächsten Level" aria-valuemin="0" aria-valuemax="${L.need}" aria-valuenow="${L.into}"><i style="width:${L.pct}%"></i></div>
-          <div class="xptxt"><span>${L.into} / ${L.need} XP</span><span>noch ${L.toNext} bis Level ${L.level + 1}</span><span class="coin" title="Cool Coins">🪙 ${L.coins}</span></div></div>
+          <div class="xptxt"><span>${L.into} / ${L.need} XP</span><span>noch ${L.toNext} bis Level ${L.level + 1}</span><span class="coin" title="CoolCoinz">🪙 ${L.coins}</span></div></div>
         <div class="medals">${medals.map((a) => `<div class="medal tier-${a.tier}" title="${esc(a.name)}"><div class="m">${a.icon}</div><span>${esc(a.name)}</span></div>`).join("")}${Array.from({ length: 3 - medals.length }, () => `<button type="button" class="medal empty" data-go="anpassen" aria-label="Medaille wählen" style="background:none;border:0;padding:0;cursor:pointer"><div class="m">+</div><span>frei</span></button>`).join("")}</div>
       </div>`;
     $("#tcoin").textContent = "🪙 " + L.coins;
@@ -754,7 +754,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     if (lvOpen) return;
     const pend = P.pendingRewards(); if (!pend || !pend.levels.length) return;
     const welcome = pend.from <= 1 && pend.levels.length > 3, items = [];
-    items.push(`<li>🪙 <span><b>+${pend.coins}</b> Cool Coins</span></li>`);
+    items.push(`<li>🪙 <span><b>+${pend.coins}</b> CoolCoinz</span></li>`);
     if (pend.colors.length) items.push(`<li>🎨 <span>${pend.colors.length === 1 ? "Neue Farbe: " : pend.colors.length + " neue Farben: "}${pend.colors.slice(-6).map((c) => `<i class="dot" style="display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;background:${c.h};box-shadow:inset 0 0 0 1.5px rgba(128,128,128,.5)"></i>`).join(" ")} ${pend.colors.length === 1 ? esc(pend.colors[0].n) : ""}</span></li>`);
     for (const d of pend.drops) { const t = PR.find(PR.TEXTURES, d.id); items.push(`<li>🎲 <span>Neue Textur für ${d.type === "die" ? "Würfel" : "Karten"}: <b class="${RAR(t.r)}" style="color:var(--rc)">${esc(t.n)}</b> <small>(${PR.RARITY[t.r]})</small></span></li>`); }
     if (pend.picks) items.push(`<li>⭐ <span>${pend.picks === 1 ? "Eine Textur zum Aussuchen" : pend.picks + " Texturen zum Aussuchen"}</span></li>`);
