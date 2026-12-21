@@ -443,7 +443,7 @@
     const order = V.players.map((_, i) => i).sort((a, b) => V.players[b].score - V.players[a].score);
     el.innerHTML = order.map((i) => {
       const p = V.players[i], you = i === V.me && mode === "online" ? " (du)" : "", g = gains && gains[i];
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}${i === V.chooser ? "<small>hat ausgesucht</small>" : ""}</span>` +
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}${i === V.chooser ? "<small>hat ausgesucht</small>" : ""}</span>` +
         `<b>${g ? `<span class="gain">+${g}</span>` : ""}${p.score} ${p.score === 1 ? "Punkt" : "Punkte"}</b></li>`;
     }).join("");
   }
