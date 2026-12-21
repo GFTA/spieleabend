@@ -683,6 +683,7 @@
 
   // ---------- waiting room and menu: shared (room-ui.js), plus this game's own parts ----------
   const UI = window.RoomUI({
+    skins: [{ root: ".badge[data-seat]", name: ".binfo > b", avatar: ".bav", plate: true, skin: true }], // the seat badges (see the universal skin layer in shared/skins.js)
     room: () => R, view: () => V, mode: () => mode, server: () => server,
     watching: (v) => (v === undefined ? watching : (watching = v)),
     onlineKey: K.online,
