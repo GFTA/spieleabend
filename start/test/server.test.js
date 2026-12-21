@@ -11,6 +11,8 @@ const up = http.createServer((req, res) => res.end(JSON.stringify({ uno: true, r
 const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "start-")), "games.json");
 process.env.PORT = "0";
 process.env.GAMES_FILE = file;
+const legal = path.join(path.dirname(file), "legal.json");
+process.env.LEGAL_FILE = legal;
 
 test.after(() => { up.close(); setImmediate(() => process.exit()); });
 
@@ -63,5 +65,13 @@ test("lists games and reports which servers are up", async () => {
   assert.strictEqual(none.enc, undefined);
   assert.ok(zlib.brotliDecompressSync(br.body).equals(none.body));
   assert.ok(br.body.length < none.body.length / 2);
+  // Impressum / Datenschutz: contact data from legal.json, escaped; a gap is visible when it is missing
+  const imp = await (await fetch(base + "/impressum")).text();
+  assert.ok(/fehlt in legal\.json/.test(imp) && !imp.includes("{{"), "a missing legal.json is visible, not silent");
+  assert.ok((await (await fetch(base + "/datenschutz")).text()).includes("Datenschutzerklärung"));
+  assert.strictEqual((await fetch(base + "/impressum.html")).status, 200);
+  fs.writeFileSync(legal, JSON.stringify({ name: "Max <b>Muster</b>", anschrift: "Weg 1\n12345 Ort", email: "a@b.de" }));
+  const ok = await (await fetch(base + "/impressum")).text();
+  assert.ok(ok.includes("Max &lt;b&gt;Muster&lt;/b&gt;") && ok.includes("a@b.de") && !/fehlt/.test(ok) && !ok.includes("{{"));
   server.close();
 });

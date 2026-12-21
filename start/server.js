@@ -164,6 +164,19 @@ function proxyUpgrade(req, socket, head) {
   up.on("error", end); socket.on("error", end); up.on("close", end); socket.on("close", end);
 }
 
+// Impressum / Datenschutz: the contact details are not in the repo, they come from data/legal.json
+// ({ "name", "anschrift", "email", "telefon" }) or LEGAL_FILE; a missing one shows up as a visible gap
+const LEGAL_FILE = process.env.LEGAL_FILE || path.join(__dirname, "data", "legal.json");
+const escLegal = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+function legalFill(html) {
+  let d = {};
+  try { d = JSON.parse(fs.readFileSync(LEGAL_FILE, "utf8")) || {}; } catch (e) { /* not set up yet */ }
+  const v = (k) => (typeof d[k] === "string" && d[k].trim() ? escLegal(d[k].trim()) : "");
+  const gap = (k) => v(k) || "[" + k + " fehlt in legal.json]";
+  return html.replace("{{name}}", gap("name")).replace("{{anschrift}}", gap("anschrift")).replace("{{email}}", gap("email"))
+    .replace("{{telefon}}", v("telefon") ? "<br>Telefon: " + v("telefon") : "");
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://x");
   const gm = GAME_PATH.exec(url.pathname);
@@ -181,12 +194,14 @@ const server = http.createServer(async (req, res) => {
   let p;
   try { p = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400); return res.end(); }
   if (p === "/") p = "/index.html";
+  if (p === "/impressum" || p === "/datenschutz") p += ".html";
   const shared = SHARED_FILES.has(p) && SHARED;
   const file = shared ? path.join(SHARED, p) : path.normalize(path.join(PUBLIC, p));
   if (!shared && !file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (e, body) => {
     if (e) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); return res.end("Nicht gefunden"); }
     const ext = path.extname(file);
+    if (p === "/impressum.html" || p === "/datenschutz.html") body = Buffer.from(legalFill(String(body)));
     if (p === "/index.html") body = Buffer.from(String(body).replace("<!--embed-->", () => embed(req, url)));
     sendBody(req, res, 200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": ext === ".html" || ext === ".js" ? "no-store" : "public, max-age=86400" }, body);
   });
