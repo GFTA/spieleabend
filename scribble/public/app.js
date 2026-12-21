@@ -243,7 +243,7 @@
       const k = `${V.round}:${V.turn}`;
       if (picks.dataset.k !== k) {
         picks.dataset.k = k;
-        picks.innerHTML = '<div class="pickhead">Dein Wort:</div>' + V.cands.map((c, i) => `<button type="button" data-i="${i}">${esc(c.text)}<small>${G.letterCount(c.text)} Buchstaben${"★".repeat(c.d)}</small></button>`).join("");
+        picks.innerHTML = '<div class="pickhead">Dein Wort:</div>' + V.cands.map((c, i) => `<button type="button" data-i="${i}">${esc(c.text)}<small>${G.letterCount(c.text)} Buchstaben ${"★".repeat(c.d)}</small></button>`).join("");
       }
     } else picks.dataset.k = "";
     const card = $("#card");
