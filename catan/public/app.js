@@ -499,7 +499,7 @@
     el.innerHTML = order.map((i) => {
       const p = V.players[i];
       const you = i === V.me ? " (du)" : "";
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${pts ? pts[i] : vpOf(i)} Punkte</small></span>` +
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${pts ? pts[i] : vpOf(i)} Punkte</small></span>` +
         `<b>${V.last && V.last.played ? MEDAL(p.fin) : `${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}`}</b></li>`;
     }).join("");
   }
