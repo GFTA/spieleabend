@@ -438,7 +438,7 @@
     el.innerHTML = order.map((i) => {
       const p = V.players[i], you = i === V.me ? " (du)" : "";
       const round = last && V.phase === "roundEnd" ? `${p.score >= 0 ? "+" : ""}${p.score} in dieser Runde${last.doubled && last.ender === i ? " (doppelt!)" : ""}` : "";
-      return `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${round}</small></span><b>${p.total} ${p.total === 1 || p.total === -1 ? "Punkt" : "Punkte"}</b></li>`;
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${round}</small></span><b>${p.total} ${p.total === 1 || p.total === -1 ? "Punkt" : "Punkte"}</b></li>`;
     }).join("");
   }
 
