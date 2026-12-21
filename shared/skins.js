@@ -304,7 +304,7 @@
     function lines(pend) {
       const it = [`<li>🪙 <span><b>+${pend.coins | 0}</b> CoolCoinz</span></li>`];
       if (pend.colors.length) it.push(`<li>🎨 <span>${pend.colors.length === 1 ? "Neue Farbe: " : pend.colors.length + " neue Farben: "}${pend.colors.slice(-6).map((c) => `<i class="lvdot" style="background:${esc(c.h)}"></i>`).join(" ")} ${pend.colors.length === 1 ? esc(pend.colors[0].n) : ""}</span></li>`);
-      for (const d of pend.drops) { const t = PR.find(PR.TEXTURES, d.id); if (t) it.push(`<li>🎲 <span>Neue Textur für ${d.type === "die" ? "Würfel" : "Karten"}: <b style="color:${RAR_COLOR[t.r]}">${esc(t.n)}</b> <small>(${PR.RARITY[t.r]})</small></span></li>`); }
+      for (const d of pend.drops) { const t = PR.find(PR.TEXTURES, d.id); if (t) it.push(`<li>🎲 <span>Neue Textur: <b style="color:${RAR_COLOR[t.r]}">${esc(t.n)}</b> <small>(${PR.RARITY[t.r]})</small></span></li>`); }
       if (pend.picks) it.push(`<li>⭐ <span>${pend.picks === 1 ? "Eine Textur zum Aussuchen" : pend.picks + " Texturen zum Aussuchen"}</span></li>`);
       if (pend.plates.length) it.push(`<li>🏷️ <span>Schild: ${pend.plates.map((x) => esc(x.n)).join(", ")}</span></li>`);
       if (pend.fonts.length) it.push(`<li>🔤 <span>Schrift: ${pend.fonts.map((x) => esc(x.n)).join(", ")}</span></li>`);

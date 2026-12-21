@@ -37,7 +37,7 @@
     { id: "lvl60", cat: "Level", t: "p", icon: "🚀", name: "Ganz oben", desc: "Erreiche Level 60", goal: 60, val: lvl },
     { id: "shop1", cat: "Shop", t: "b", icon: "🛍️", name: "Erster Einkauf", desc: "Kaufe etwas im Shop", goal: 1, val: (c) => (c.look && c.look.bought) || 0 },
     { id: "shop10", cat: "Shop", t: "s", icon: "🎩", name: "Sammler", desc: "Kaufe 10 Dinge im Shop", goal: 10, val: (c) => (c.look && c.look.bought) || 0 },
-    { id: "tex6", cat: "Shop", t: "s", icon: "🧊", name: "Texturen-Fan", desc: "Besitze 6 Würfel- und Kartentexturen", goal: 6, val: (c) => (c.look && c.look.textures) || 0 }
+    { id: "tex6", cat: "Shop", t: "s", icon: "🧊", name: "Texturen-Fan", desc: "Besitze 6 Texturen", goal: 6, val: (c) => (c.look && c.look.textures) || 0 }
   ];
   for (const a of ACH) if (!TIERS[a.t]) throw new Error("achievement without tier: " + a.id);
   // ctx: { stats, games: [{id}], activity: { streak, play }, look: { level, bought (items), textures (owned) } (look is optional) }

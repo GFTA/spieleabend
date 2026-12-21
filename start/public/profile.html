@@ -199,6 +199,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .plsample{display:block;height:34px;border-radius:9px;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.25)}
 /* shop */
 .shophead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.texwear{display:flex;gap:6px}.texwear .btn{flex:1;min-width:0;padding-inline:2px;font-size:.82rem;white-space:nowrap}
+.texpv{display:flex;align-items:center;gap:10px}
 .shopgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .item{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center;padding:14px 10px 12px;border-radius:18px;background:var(--bg);box-shadow:inset 0 0 0 2px var(--rc,var(--line))}
 .item .pv{height:92px;display:grid;place-items:end center;padding-bottom:2px}
@@ -345,7 +347,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     <section class="card" aria-label="Wunschtextur" id="pickCard" hidden>
       <h2>Du darfst dir eine Textur aussuchen</h2>
       <p class="hint" id="pickHint"></p>
-      <div class="chips2" id="pickType" role="group" aria-label="Für Würfel oder Karten"></div>
       <div class="texgrid" id="pickGrid"></div>
     </section>
     <section class="card" aria-label="Level-Pfad">
@@ -502,7 +503,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     const ids = Object.keys(own.textures[type]);
     return `<div class="texgrid"><button type="button" class="tex" aria-pressed="${cur === ""}" data-eq='${attr({ [key]: "" })}'><span class="tx-sample" style="background:var(--bg2)"></span>Keine<small>glatt</small></button>` +
       ids.map((id) => { const t = PR.find(PR.TEXTURES, id); return `<button type="button" class="tex ${RAR(t.r)}" aria-pressed="${cur === id}" data-eq='${attr({ [key]: id })}'>${SK.sample(id)}${esc(t.n)}<span class="rar">${PR.RARITY[t.r]}</span></button>`; }).join("") + `</div>` +
-      (ids.length ? "" : `<p class="hint">Noch keine Textur. Die erste gibt es auf Level 5 (Zufall) oder 10 (zum Aussuchen).</p>`);
+      (ids.length ? "" : `<p class="hint">Noch keine Textur. Die erste gibt es auf Level 5 (Zufall), 10 (zum Aussuchen) oder im Shop.</p>`);
   }
   function renderPlPreview() {
     const e = ST().eq, L = P.level();
@@ -548,13 +549,14 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function renderShop() {
     const st = ST(), e = st.eq, L = P.level(), own = PR.owned(st);
     $("#shopCoin").textContent = "🪙 " + L.coins;
-    $("#shopTabs").innerHTML = [["hat", "🎩 Hüte"], ["frame", "🖼️ Rahmen"]].map(([k, n]) => `<button type="button" data-shop="${k}" aria-pressed="${shopTab === k}">${n}</button>`).join("");
-    const have = shopTab === "hat" ? own.hats : own.frames;
+    $("#shopTabs").innerHTML = [["hat", "🎩 Hüte"], ["frame", "🖼️ Rahmen"], ["tex", "✨ Texturen"]].map(([k, n]) => `<button type="button" data-shop="${k}" aria-pressed="${shopTab === k}">${n}</button>`).join("");
+    const have = shopTab === "hat" ? own.hats : shopTab === "frame" ? own.frames : Object.keys(own.textures.die);
     $("#shopGrid").innerHTML = PR.SHOP[shopTab].slice().sort((a, b) => a.price - b.price).map((it) => {
-      const key = shopTab + ":" + it.id, bought = have.includes(it.id), worn = e[shopTab] === it.id;
-      const pv = SK.avatar({ av: p.av, col: p.col, size: 64, [shopTab]: it.id });
+      const key = shopTab + ":" + it.id, bought = have.includes(it.id), worn = e[shopTab] === it.id, isTex = shopTab === "tex";
+      const pv = isTex ? `<span class="texpv">${SK.die(5, { size: 46, tex: it.id })}${SK.cardBack({ size: 40, tex: it.id })}</span>` : SK.avatar({ av: p.av, col: p.col, size: 64, [shopTab]: it.id });
+      const texBtn = (slot, label) => `<button type="button" class="btn" aria-pressed="${e[slot] === it.id}" data-eq='${attr({ [slot]: e[slot] === it.id ? "" : it.id })}'>${label}${e[slot] === it.id ? " ✓" : ""}</button>`;
       const btn = bought
-        ? `<button type="button" class="btn" data-eq='${attr({ [shopTab]: worn ? "" : it.id })}'>${worn ? "Ablegen" : "Anlegen"}</button>`
+        ? isTex ? `<div class="texwear">${texBtn("dieTex", "Würfel")}${texBtn("cardTex", "Karten")}</div>` : `<button type="button" class="btn" data-eq='${attr({ [shopTab]: worn ? "" : it.id })}'>${worn ? "Ablegen" : "Anlegen"}</button>`
         : `<button type="button" class="btn" data-buy="${key}" data-confirm="Kaufen" ${L.coins >= it.price ? "" : "disabled"}>${L.coins >= it.price ? "🪙 " + it.price : "Noch " + (it.price - L.coins) + " 🪙"}</button>`;
       return `<div class="item ${RAR(it.r)}"><div class="pv">${pv}</div><b>${esc(it.n)}</b><span class="rar">${PR.RARITY[it.r]}</span>${bought ? `<span class="own">✓ Besitzt du</span>` : ""}${btn}</div>`;
     }).join("");
@@ -562,7 +564,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   $("#shopTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-shop]"); if (!b) return; shopTab = b.dataset.shop; renderShop(); });
 
   // ---- level path, free texture choice ----
-  let pathPage = 1, pickType = "die", pickSel = "";
+  let pathPage = 1, pickSel = "";
   function renderLevel() {
     const st = ST(), L = P.level(), own = PR.owned(st), dr = PR.draws(st.seed, 60);
     $("#pathTabs").innerHTML = [[1, "1–20"], [2, "21–40"], [3, "41–60"]].map(([n, l]) => `<button type="button" data-path="${n}" aria-pressed="${pathPage === n}">${l}</button>`).join("");
@@ -571,7 +573,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
       const rw = PR.rewardsAt(l), rows = [];
       if (rw.color) rows.push(`<div class="rw"><i class="dot" style="background:${rw.color.h}"></i>${esc(rw.color.n)}</div>`);
       rows.push(`<div class="rw"><span class="ic">🪙</span>${PR.coinsAt(l)}</div>`);
-      if (rw.randomTexture) { const d = dr.find((x) => x.level === l); rows.push(l <= L.level && d ? `<div class="rw"><span class="ic">🎲</span>${esc(PR.find(PR.TEXTURES, d.id).n)} (${d.type === "die" ? "Würfel" : "Karte"})</div>` : `<div class="rw"><span class="ic">🎲</span>Zufallstextur</div>`); }
+      if (rw.randomTexture) { const d = dr.find((x) => x.level === l); rows.push(l <= L.level && d ? `<div class="rw"><span class="ic">🎲</span>${esc(PR.find(PR.TEXTURES, d.id).n)}</div>` : `<div class="rw"><span class="ic">🎲</span>Zufallstextur</div>`); }
       if (rw.pick) rows.push(`<div class="rw"><span class="ic">⭐</span>Textur aussuchen</div>`);
       if (rw.plate) rows.push(`<div class="rw"><span class="ic">🏷️</span>${esc(rw.plate.n)}</div>`);
       if (rw.font) rows.push(`<div class="rw"><span class="ic">🔤</span>${esc(rw.font.n)}</div>`);
@@ -581,22 +583,20 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     $("#path").innerHTML = h;
     // the free choice
     const card = $("#pickCard");
-    card.hidden = own.picksLeft < 1;
+    card.hidden = own.picksLeft < 1 || PR.TEXTURES.every((t) => t.r === "m" || own.textures.die[t.id]);
     if (own.picksLeft >= 1) {
       $("#pickHint").textContent = own.picksLeft === 1 ? "Eine Textur wartet auf dich. Seltene Mythische gibt es nur per Zufall." : `${own.picksLeft} Texturen warten auf dich. Mythische gibt es nur per Zufall.`;
-      $("#pickType").innerHTML = [["die", "🎲 Würfel"], ["card", "🃏 Karten"]].map(([k, n]) => `<button type="button" data-ptype="${k}" aria-pressed="${pickType === k}">${n}</button>`).join("");
-      const free = PR.TEXTURES.filter((t) => t.r !== "m" && !own.textures[pickType][t.id]);
+      const free = PR.TEXTURES.filter((t) => t.r !== "m" && !own.textures.die[t.id]);
       $("#pickGrid").innerHTML = free.map((t) => `<button type="button" class="tex ${RAR(t.r)}" data-ptex="${t.id}" aria-pressed="${pickSel === t.id}">${SK.sample(t.id)}${esc(t.n)}<span class="rar">${PR.RARITY[t.r]}</span></button>`).join("") +
-        (pickSel && free.some((t) => t.id === pickSel) ? `<button type="button" class="btn" data-pickgo="1" style="grid-column:1/-1">${esc(PR.find(PR.TEXTURES, pickSel).n)} für ${pickType === "die" ? "Würfel" : "Karten"} nehmen</button>` : "");
+        (pickSel && free.some((t) => t.id === pickSel) ? `<button type="button" class="btn" data-pickgo="1" style="grid-column:1/-1">${esc(PR.find(PR.TEXTURES, pickSel).n)} nehmen (Würfel und Karten)</button>` : "");
     }
   }
   $("#pathTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-path]"); if (!b) return; pathPage = +b.dataset.path; renderLevel(); });
   $("#pickCard").addEventListener("click", (e) => {
-    const t = e.target.closest("[data-ptype]"), x = e.target.closest("[data-ptex]"), g = e.target.closest("[data-pickgo]");
-    if (t) { pickType = t.dataset.ptype; pickSel = ""; renderLevel(); }
-    else if (x) { pickSel = x.dataset.ptex; renderLevel(); }
+    const x = e.target.closest("[data-ptex]"), g = e.target.closest("[data-pickgo]");
+    if (x) { pickSel = x.dataset.ptex; renderLevel(); }
     else if (g && pickSel) {
-      const r = P.pickTexture(pickType, pickSel);
+      const r = P.pickTexture("die", pickSel);
       if (r.ok) { const n = PR.find(PR.TEXTURES, pickSel).n; pickSel = ""; toast(`${n} gehört dir.`); renderAll(); }
     }
   });
@@ -656,7 +656,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   // achievements (achievements.js): worked out from the statistics and the level; each one pays its XP once
   function achCtx() {
     const st = ST(), own = PR.owned(st);
-    return { stats: p.stats, games, activity: P.activity(), look: { level: own.level, bought: st.bought.length, textures: Object.keys(own.textures.die).length + Object.keys(own.textures.card).length } };
+    return { stats: p.stats, games, activity: P.activity(), look: { level: own.level, bought: st.bought.length, textures: Object.keys(own.textures.die).length } };
   }
   function computeAch() { ACHL = AC.list(achCtx()); }
   function claimAchs() {
@@ -740,7 +740,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function buyItem(key) {
     const r = P.buy(key);
     if (!r.ok) { toast(r.error === "coins" ? "Dafür reichen die Coins noch nicht." : "Das klappt gerade nicht."); return; }
-    const [slot, id] = key.split(":"); P.equip({ [slot]: id });
+    const [slot, id] = key.split(":"); P.equip(slot === "tex" ? { dieTex: id, cardTex: id } : { [slot]: id });
     toast(`${r.item.n} gehört dir und ist angelegt.`);
   }
   // ---- tabs ----

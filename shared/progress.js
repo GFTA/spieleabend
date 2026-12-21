@@ -4,7 +4,8 @@
 //
 // What comes from where:
 //   level      -> colours (one per level), textures (random at 5, 15 ... / free choice at 10, 20 ...), plates, fonts, tables
-//   coins      -> shop: hats and frames (they are never unlocked by level)
+//   coins      -> shop: hats and frames (never unlocked by level) and every texture the levels did not give
+// A texture that is owned counts for dice and for cards.
 // Everything that follows from the level is derived (not stored), so a reset of the statistics cannot take it away.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -22,7 +23,7 @@
       place2: 12, place3: 6, // only for games that report a place (result(..., { place }))
       firstOfDay: 30, streakPerDay: 5, streakMaxDays: 7
     },
-    coins: { perLevel: 50, everyTenth: 250, duplicateTexture: 150 },
+    coins: { perLevel: 150, everyTenth: 500, duplicateTexture: 150 },
     weights: { c: 40, r: 28, e: 18, l: 10, m: 4 }, // chance of a rarity in a random texture draw
     prices: { c: 100, r: 250, e: 500, l: 1000, m: 2000 }
   };
@@ -67,7 +68,8 @@
       { id: "neon", n: "Neon", r: "e", anim: 1 }, { id: "fire", n: "Feuer", r: "e", anim: 1 }, { id: "ice", n: "Eis", r: "e" },
       { id: "galaxy", n: "Galaxis", r: "l", anim: 1 }, { id: "crystal", n: "Kristall", r: "l" }, { id: "royal", n: "Königlich", r: "l" },
       { id: "rainbow", n: "Regenbogen", r: "m", anim: 1 }
-    ]
+    ],
+    tex: TEXTURES.map((t) => ({ id: t.id, n: t.n, r: t.r }))
   };
   for (const k of Object.keys(SHOP)) for (const it of SHOP[k]) it.price = CONFIG.prices[it.r];
   const SLOTS = Object.keys(SHOP);
@@ -91,17 +93,18 @@
   function rng(seed) { let a = hashSeed(String(seed))(); return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   const newSeed = (r = Math.random) => Array.from({ length: 8 }, () => "0123456789abcdef"[Math.floor(r() * 16)]).join("");
 
-  // The random texture drops of a player up to a level: [{ level, type: "die"|"card", id }]. A draw never repeats a texture
-  // of the same type; rarer ones are less likely (CONFIG.weights).
+  // The random texture drops of a player up to a level: [{ level, id }]. A draw never repeats a texture; rarer ones are
+  // less likely (CONFIG.weights).
   function draws(seed, level) {
-    const r = rng("draw:" + seed), out = [], taken = { die: new Set(), card: new Set() };
+    const r = rng("draw:" + seed), out = [], taken = new Set();
     for (const l of randomLevels()) {
-      const type = r() < 0.5 ? "die" : "card", pool = TEXTURES.filter((t) => !taken[type].has(t.id));
+      r(); // once chose dice or cards; still consumed so existing players keep their drops
+      const pool = TEXTURES.filter((t) => !taken.has(t.id));
       const total = pool.reduce((n, t) => n + CONFIG.weights[t.r], 0);
       let x = r() * total, pick = pool[pool.length - 1];
       for (const t of pool) { x -= CONFIG.weights[t.r]; if (x < 0) { pick = t; break; } }
-      taken[type].add(pick.id);
-      if (l <= level) out.push({ level: l, type, id: pick.id });
+      taken.add(pick.id);
+      if (l <= level) out.push({ level: l, id: pick.id });
     }
     return out;
   }
@@ -110,16 +113,17 @@
   // { v, u, seed, xp, coins, rl (rewards were paid up to this level), sl (level the player has been shown up to), day, botDay, botXp,
   //   vis (what others may see: a = everything, s = skins and level, h = nothing), ds (display text of the shown title and medals), mig (1 = XP was worked out from old statistics once), claimed (achievements already paid), picks: ["die:ice"], bought: ["hat:crown"], eq: {...} }
   const EQ0 = { title: "", medals: [], dieBody: -1, diePip: -1, dieTex: "", cardBack: -1, cardMark: -1, cardTex: "", plate: "plain", font: "bowlby", nameColor: -1, nameFx: "", hat: "", frame: "" };
-  function blank(seed) { return { v: 1, u: 0, seed: seed || newSeed(), xp: 0, coins: 0, rl: 1, sl: 1, day: 0, botDay: 0, botXp: 0, mig: 0, vis: "a", ds: { ti: "", md: [] }, picks: [], bought: [], claimed: [], eq: Object.assign({}, EQ0) }; }
+  function blank(seed) { return { v: 1, cr: 2, u: 0, seed: seed || newSeed(), xp: 0, coins: 0, rl: 1, sl: 1, day: 0, botDay: 0, botXp: 0, mig: 0, vis: "a", ds: { ti: "", md: [] }, picks: [], bought: [], claimed: [], eq: Object.assign({}, EQ0) }; }
 
   function owned(st) {
-    const level = levelOf(st.xp).level, tex = { die: {}, card: {} };
-    for (const d of draws(st.seed, level)) tex[d.type][d.id] = "drop";
-    for (const p of st.picks) { const [t, id] = p.split(":"); if (!tex[t][id]) tex[t][id] = "pick"; }
+    const level = levelOf(st.xp).level, tex = {};
+    for (const d of draws(st.seed, level)) tex[d.id] = "drop";
+    for (const p of st.picks) { const id = p.split(":")[1]; if (!tex[id]) tex[id] = "pick"; }
     const byLevel = (list) => list.filter((x) => x.lv <= level).map((x) => x.id);
     const boughtOf = (slot) => st.bought.filter((b) => b.startsWith(slot + ":")).map((b) => b.slice(slot.length + 1));
+    for (const id of boughtOf("tex")) if (!tex[id]) tex[id] = "buy";
     return {
-      level, colors: Math.min(COLORS.length, level + 1), textures: tex, plates: byLevel(PLATES), fonts: byLevel(FONTS), tables: byLevel(TABLES),
+      level, colors: Math.min(COLORS.length, level + 1), textures: { die: tex, card: tex }, plates: byLevel(PLATES), fonts: byLevel(FONTS), tables: byLevel(TABLES),
       hats: boughtOf("hat"), frames: boughtOf("frame"),
       picksLeft: Math.max(0, pickLevels().filter((l) => l <= level).length - st.picks.length)
     };
@@ -146,11 +150,13 @@
     st.u = +x.u || 0; st.xp = int(x.xp); st.coins = int(x.coins); st.day = int(x.day); st.botDay = int(x.botDay); st.botXp = Math.min(int(x.botXp), CONFIG.xp.botDayCap); st.mig = x.mig ? 1 : 0;
     const lv = levelOf(st.xp).level;
     st.rl = Math.min(lv, Math.max(1, int(x.rl) || 1)); st.sl = Math.min(lv, Math.max(1, int(x.sl) || 1));
+    // levels paid at the old coin rate (50, tenth 250) get the difference once
+    if (x.cr !== 2) st.coins += (st.rl - 1) * 100 + Math.floor(st.rl / 10) * 250;
     const slots = pickLevels().filter((l) => l <= lv).length;
     const seen = new Set();
     for (const p of Array.isArray(x.picks) ? x.picks : []) {
       const [t, id] = String(p).split(":"), tx = find(TEXTURES, id);
-      if ((t === "die" || t === "card") && tx && tx.r !== "m" && !seen.has(p) && st.picks.length < slots) { seen.add(p); st.picks.push(t + ":" + id); }
+      if ((t === "die" || t === "card") && tx && tx.r !== "m" && !seen.has(id) && st.picks.length < slots) { seen.add(id); st.picks.push(t + ":" + id); }
     }
     for (const b of Array.isArray(x.bought) ? x.bought : []) {
       const [slot, id] = String(b).split(":");
@@ -186,7 +192,11 @@
     const rw = rewardsAt(l);
     let coins = rw.coins;
     const drop = (dr || draws(st.seed, l)).find((d) => d.level === l);
-    if (drop) { rw.drop = { type: drop.type, id: drop.id }; if (st.picks.includes(drop.type + ":" + drop.id)) { rw.duplicate = true; coins += CONFIG.coins.duplicateTexture; } }
+    if (drop) { // already picked: compensation; already bought: the price comes back
+      rw.drop = { id: drop.id };
+      const bought = st.bought.includes("tex:" + drop.id);
+      if (bought || st.picks.some((p) => p.split(":")[1] === drop.id)) { rw.duplicate = true; coins += bought ? find(SHOP.tex, drop.id).price : CONFIG.coins.duplicateTexture; }
+    }
     rw.coinsTotal = coins;
     return rw;
   }

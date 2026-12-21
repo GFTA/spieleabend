@@ -106,12 +106,12 @@ test("one award can cross several levels and every level is paid", () => {
   assert.strictEqual(PR.coinsAt(10), C.coins.perLevel + C.coins.everyTenth);
 });
 
-test("random textures: stable per seed, never twice per type, in the plan's levels", () => {
+test("random textures: stable per seed, never twice, in the plan's levels", () => {
   for (const seed of ["00000000", "deadbeef", "12345678", "ffffffff", "0badf00d"]) {
     const d = PR.draws(seed, 60);
     assert.deepStrictEqual(d.map((x) => x.level), PR.randomLevels());
     assert.deepStrictEqual(PR.draws(seed, 60), d, "same seed, same draws");
-    for (const t of ["die", "card"]) { const ids = d.filter((x) => x.type === t).map((x) => x.id); assert.strictEqual(new Set(ids).size, ids.length); }
+    assert.strictEqual(new Set(d.map((x) => x.id)).size, d.length);
     assert.deepStrictEqual(PR.draws(seed, 24).map((x) => x.level), [5, 15]);
     assert.strictEqual(PR.draws(seed, 4).length, 0);
   }
@@ -143,7 +143,7 @@ test("a drop that repeats a picked texture pays coins instead", () => {
   const seed = "deadbeef", drop = PR.draws(seed, 60)[1]; // the drop of level 15
   const st = PR.blank(seed);
   st.xp = PR.xpFor(15) - 1; st.rl = 14; st.sl = 14;
-  st.picks.push(drop.type + ":" + drop.id); // picked earlier with the free choice of level 10
+  st.picks.push("die:" + drop.id); // picked earlier with the free choice of level 10
   const r = PR.award(st, { online: true }, { day: 1 });
   const up = r.levelUps.find((u) => u.level === 15);
   assert.ok(up, "level 15 was reached");
@@ -152,6 +152,36 @@ test("a drop that repeats a picked texture pays coins instead", () => {
   const fresh = PR.blank(seed); fresh.xp = PR.xpFor(15) - 1; fresh.rl = 14; fresh.sl = 14;
   const f = PR.award(fresh, { online: true }, { day: 1 }).levelUps.find((u) => u.level === 15);
   assert.ok(!f.duplicate && f.drop.id === drop.id, "without the pick there is the drop and no extra coins");
+});
+
+test("textures count for dice and cards, can be bought, and everything is reachable", () => {
+  const st = Object.assign(PR.blank("22222222"), { coins: 100000 });
+  const r = PR.buy(st, "tex:void");
+  assert.ok(r.ok, "even mythic textures are for sale");
+  const own = PR.owned(r.st);
+  assert.ok(own.textures.die.void && own.textures.card.void);
+  assert.strictEqual(PR.equip(r.st, { dieTex: "void", cardTex: "void" }).st.eq.cardTex, "void");
+  assert.strictEqual(PR.buy(r.st, "tex:void").error, "owned");
+  let all = r.st;
+  for (const slot of PR.SLOTS) for (const it of PR.SHOP[slot]) { const b = PR.buy(all, slot + ":" + it.id); if (b.ok) all = b.st; }
+  assert.strictEqual(Object.keys(PR.clean(all).bought).length, PR.SLOTS.reduce((n, s) => n + PR.SHOP[s].length, 0));
+  assert.strictEqual(Object.keys(PR.owned(all).textures.die).length, PR.TEXTURES.length);
+  const twice = PR.clean({ xp: PR.xpFor(20), picks: ["die:ice", "card:ice"] });
+  assert.strictEqual(PR.owned(twice).picksLeft, 1, "the same texture twice gives the second choice back");
+});
+
+test("a drop that was bought before pays the price back", () => {
+  const seed = "deadbeef", drop = PR.draws(seed, 60)[1];
+  const st = Object.assign(PR.blank(seed), { xp: PR.xpFor(15) - 1, rl: 14, sl: 14, bought: ["tex:" + drop.id] });
+  const up = PR.award(st, { online: true }, { day: 1 }).levelUps.find((u) => u.level === 15);
+  assert.strictEqual(up.coinsTotal, PR.coinsAt(15) + PR.find(PR.SHOP.tex, drop.id).price);
+});
+
+test("coins of levels paid at the old rate are topped up once", () => {
+  const old = { seed: "22222222", xp: PR.xpFor(20), rl: 20, sl: 20, coins: 19 * 50 + 2 * 250 };
+  const st = PR.clean(old);
+  assert.strictEqual(st.coins, 19 * PR.CONFIG.coins.perLevel + 2 * PR.CONFIG.coins.everyTenth);
+  assert.strictEqual(PR.clean(st).coins, st.coins);
 });
 
 test("migration: old statistics become XP once, with the coins of the levels reached", () => {
