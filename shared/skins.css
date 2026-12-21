@@ -68,6 +68,8 @@
 .sk-av{--sz:40px;position:relative;display:inline-grid;place-items:center;flex:none;width:var(--sz);height:var(--sz);border-radius:50%;background:var(--avc,transparent);font-size:calc(var(--sz) * .56);line-height:1;isolation:isolate}
 .sk-av .sk-face{position:relative;z-index:1}
 .sk-ring{position:relative}
+.sk-ring.sk-sq{display:grid;place-items:center;width:var(--sz);height:var(--sz);margin-inline:auto;line-height:1}
+th .sk-ring.sk-sq{margin-top:8px}
 .sk-hat{position:absolute;z-index:3;left:50%;top:0;width:calc(var(--sz) * .78);height:auto;transform:translate(-50%,-66%);pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.5))}
 .sk-hat.sk-halo{transform:translate(-50%,-92%)}
 .sk-crown{position:absolute;z-index:3;left:50%;top:0;font-size:calc(var(--sz) * .42);line-height:1;transform:translate(-50%,-62%) rotate(-10deg);pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45))}
@@ -152,6 +154,7 @@
 /* ---------- the universal layer (SASkins.layer): classes it puts on a game's own elements ---------- */
 /* a plate on a player bar: only the background (and a readable text colour), nothing about the layout */
 .sk-pbg{background:var(--pl,var(--tx))!important;background-size:100px 100px;background-position:left center;color:var(--pn,inherit)}
+.sk-pbg.sk-pbg small{color:inherit}
 .pl-sun,.pl-plain{--pn:#fff}.pl-wood,.pl-carbon,.pl-lava,.pl-galaxy,.pl-neon{--pn:#fff}
 .pl-wood,.pl-ice,.pl-marble,.pl-carbon,.pl-lava,.pl-galaxy,.pl-neon,.pl-gold,.pl-prism{--pl:var(--tx)}
 .sk-nm{overflow-wrap:anywhere}

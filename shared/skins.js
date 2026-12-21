@@ -169,11 +169,14 @@
       if (hex) { n.style.color = hex; n.style.setProperty("--nc", hex); }
     }
     function paintAvatar(a, eq) {
-      dropClasses(a, (c) => c === "sk-ring" || c.startsWith("fr-")); Array.from(a.children).forEach((x) => { if (x.classList && x.classList.contains("sk-hat")) x.remove(); }); a.style.removeProperty("--sz");
+      dropClasses(a, (c) => c === "sk-ring" || c === "sk-sq" || c.startsWith("fr-")); Array.from(a.children).forEach((x) => { if (x.classList && x.classList.contains("sk-hat")) x.remove(); }); a.style.removeProperty("--sz");
       if (!eq) return;
       const hat = hasItem(PR.SHOP.hat, eq.hat) ? eq.hat : "", fr = hasItem(PR.SHOP.frame, eq.frame) ? eq.frame : "";
       if (!hat && !fr) return;
-      a.classList.add("sk-ring"); a.style.setProperty("--sz", px(a) + "px");
+      // an avatar written as a block over the whole column would take the column's width as its size: make it a square first
+      const stretched = a.offsetWidth > a.offsetHeight * 1.6 && a.offsetHeight > 0;
+      if (stretched) a.classList.add("sk-sq");
+      a.classList.add("sk-ring"); a.style.setProperty("--sz", (stretched ? Math.round((parseFloat(getComputedStyle(a).fontSize) || 16) * 1.5) : px(a)) + "px");
       if (fr) a.classList.add("fr-" + fr);
       if (hat) a.insertAdjacentHTML("beforeend", hatSVG(hat));
     }

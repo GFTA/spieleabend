@@ -77,7 +77,7 @@ test("majority wait leaves the seat offline for a later host standIn", async () 
   await a.open; await b.open; await c.open;
   a.send({ t: "create", name: "Anna", goal: 1 });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code, name: "Ben" });
+  b.send({ t: "join", code: joined.code, name: "Ben", look: { lv: 7, eq: { frame: "gold" } } });
   await b.next((m) => m.t === "joined");
   await a.next((m) => m.t === "room" && m.members && m.members.length === 2);
   c.send({ t: "join", code: joined.code, name: "Cleo" });
@@ -101,5 +101,6 @@ test("majority wait leaves the seat offline for a later host standIn", async () 
   a.send({ t: "standIn", seat: 1 });
   const si = await a.next((m) => m.t === "room" && m.members[1].bot);
   assert.strictEqual(rooms.get(joined.code).members[1].standIn, true);
+  assert.deepStrictEqual(si.members[1].look, { lv: 7, eq: { frame: "gold" } }, "the computer plays for Ben, Ben keeps the skins");
   a.ws.close(); c.ws.close();
 });
