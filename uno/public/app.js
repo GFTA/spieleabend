@@ -712,7 +712,7 @@
     const played = V.last && V.last.played && winner >= 0;
     const ranked = V.players.map((p, i) => ({ ...p, i })).sort((a, b) => (played ? a.fin - b.fin : b.score - a.score));
     el.innerHTML = ranked.map((p) =>
-      `<li class="${p.i === winner ? "win" : ""}"><span>${avi(p.avatar || (p.bot ? "🤖" : ""))}${esc(p.name)}${p.i === V.me && mode === "online" ? " (du)" : ""}</span><b>${played ? MEDAL(p.fin) : `${p.score} Pkt.`}</b></li>`).join("");
+      `<li data-seat="${p.i}" class="${p.i === winner ? "win" : ""}"><span>${avi(p.avatar || (p.bot ? "🤖" : ""))}${esc(p.name)}${p.i === V.me && mode === "online" ? " (du)" : ""}</span><b>${played ? MEDAL(p.fin) : `${p.score} Pkt.`}</b></li>`).join("");
   }
 
   function histHTML() {
