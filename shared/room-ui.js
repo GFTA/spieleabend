@@ -414,7 +414,7 @@
     // it says so ("mode"), reads the chat and the room from here and writes into the chat; the panels it replaces are hidden by css (.in-sidebars)
     function tellRoom() {
       const r = R();
-      tellHub({ ev: "room", room: r ? { code: r.code, phase: r.view ? "game" : "lobby", you: r.you, host: r.host, members: r.members.map((x) => ({ name: x.name, online: !!x.online, bot: !!x.bot, ready: !!x.ready, lobby: !!x.lobby, loading: !!x.loading })) } : null });
+      tellHub({ ev: "room", room: r ? { code: r.code, phase: r.view ? "game" : "lobby", you: r.you, host: r.host, members: r.members.map((x, i) => ({ name: x.name, online: !!x.online, bot: !!x.bot, ready: !!x.ready, lobby: !!x.lobby, loading: !!x.loading, info: typeof app.memberInfo === "function" && r.view ? String(app.memberInfo(i) || "").slice(0, 24) : "" })) } : null });
     }
     // the table size of this game (the start page's settings sidebar shows it next to the global settings)
     function tellLook() {

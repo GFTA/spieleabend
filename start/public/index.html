@@ -284,6 +284,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .pmembers .dot.off{background:var(--muted);opacity:.6}
 .tag{flex:none;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;background:var(--bg);color:var(--muted)}
 .tag.ok{background:var(--green);color:#fff}
+.tag.pts{background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line);font-variant-numeric:tabular-nums}
 .tag.wait{background:var(--accent);color:#231a05;display:inline-grid;place-items:center;width:24px;height:20px;padding:0}
 .tag.wait svg{width:13px;height:13px;display:block}
 .pmembers .rm{flex:none;border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
@@ -961,6 +962,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     renderParty();
   }
   // somebody in the game room is ready (the room's own "Bereit") as far as the people list is concerned
+  // what the game shows next to a person while it runs (Scribble: points, who draws), from the room's own list
+  const infoOf = (m) => { const x = roomInfo && roomInfo.phase === "game" && roomInfo.byName.get(String(m.name).toLowerCase()); return x && x.info ? x.info : ""; };
   const readyOf = (m) => !!(roomInfo && roomInfo.byName.has(String(m.name).toLowerCase()) && roomInfo.byName.get(String(m.name).toLowerCase()).ready);
   $("#meTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-v]"); if (b) setRight(b.dataset.v); });
   $("#hubChatForm").addEventListener("submit", (e) => {
@@ -1009,7 +1012,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     box.innerHTML = `<h3>Deine Party</h3>
       <div class="pinvite"><div class="pcode" aria-label="Party-Code">${esc(party.code)}</div>
       <button class="btn pshare" type="button" data-p="share">${SHARE_ICON}<span>Teilen</span></button></div>
-      <ul class="pmembers">${party.members.map((m, i) => `<li class="${i === party.you ? "you" : ""}"><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span class="av avc${i === party.host ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(m.color) ? m.color : "transparent")}" title="${i === party.host ? "Host" : ""}">${esc(m.avatar)}</span><span class="nm" title="${esc(m.name)}${i === party.you ? " (du)" : ""}">${esc(m.name)}</span>${m.loc !== "menu" && LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${readyOf(m) ? '<span class="tag ok" title="Bereit">✓</span>' : `<span class="tag wait" title="Noch nicht bereit" aria-label="Noch nicht bereit">${CLOCK}</span>`}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
+      <ul class="pmembers">${party.members.map((m, i) => `<li class="${i === party.you ? "you" : ""}"><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span class="av avc${i === party.host ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(m.color) ? m.color : "transparent")}" title="${i === party.host ? "Host" : ""}">${esc(m.avatar)}</span><span class="nm" title="${esc(m.name)}${i === party.you ? " (du)" : ""}">${esc(m.name)}</span>${m.loc !== "menu" && LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${infoOf(m) ? `<span class="tag pts">${esc(infoOf(m))}</span>` : readyOf(m) ? '<span class="tag ok" title="Bereit">✓</span>' : `<span class="tag wait" title="Noch nicht bereit" aria-label="Noch nicht bereit">${CLOCK}</span>`}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
       ${!host && party.members[party.host] && !party.members[party.host].online ? '<div class="pgame"><span class="pnote">Der Host ist gerade nicht da.</span><button class="btn" type="button" data-p="takehost">Host übernehmen</button></div>' : ""}
       ${game}
       <p>${host ? "Wähl unten ein Spiel und tippe auf „Spielen“: Alle aus der Party kommen mit." : "Der Host wählt das Spiel und startet es."}</p>

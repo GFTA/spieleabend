@@ -220,5 +220,15 @@
     "url": "/g/skyjo/",
     "max": 8,
     "status": "http://skyjo:8080/info"
+  },
+  {
+    "id": "scribble",
+    "name": "Scribble",
+    "title": "Scribble",
+    "desc": "Zeichnen und raten wie skribbl.io",
+    "players": "2–10 Spieler + Zuschauer",
+    "url": "/g/scribble/",
+    "max": 10,
+    "status": "http://scribble:8080/info"
   }
 ]
