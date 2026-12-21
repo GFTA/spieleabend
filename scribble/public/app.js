@@ -268,7 +268,6 @@
     }).join("");
     if (V.feed.length) feedSeen = Math.max(feedSeen, V.feed[V.feed.length - 1].n);
     fe.scrollTop = fe.scrollHeight;
-    fe.hidden = !V.feed.length;
 
     // dock
     let who = "", hint = "", av = "";
