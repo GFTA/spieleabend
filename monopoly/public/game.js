@@ -1,5 +1,5 @@
 // Monopoly engine. Pure state + rules, shared by the browser (single player) and the Node
-// server (online). No DOM, no I/O. Own street names and card texts, classic rules (buy or auction,
+// server (online). No DOM, no I/O. Street names of the classic Austrian edition, own card texts, classic rules (buy or auction,
 // rent, building houses evenly, mortgages, jail, trades, bankruptcy) plus house rules the host sets
 // in the waiting room (rules: goDouble, parking, auction, cash, limit).
 (function (root, factory) {
@@ -39,29 +39,29 @@
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   // ---------- the board ----------
-  const GROUPS = [ // name, colour, house price
-    ["Braun", "#8d5a2b", 50], ["Hellblau", "#7dd3fc", 50], ["Pink", "#f472b6", 100], ["Orange", "#fb923c", 100],
-    ["Rot", "#ef4444", 150], ["Gelb", "#facc15", 150], ["Grün", "#22c55e", 200], ["Dunkelblau", "#3b5bdb", 200]
-  ].map(([name, color, house]) => ({ name, color, house, m: [] }));
+  const GROUPS = [ // name, colour, house price, city
+    ["Braun", "#8d5a2b", 50, "Eisenstadt"], ["Hellblau", "#7dd3fc", 50, "Graz"], ["Pink", "#f472b6", 100, "Linz"], ["Orange", "#fb923c", 100, "Klagenfurt"],
+    ["Rot", "#ef4444", 150, "Salzburg"], ["Gelb", "#facc15", 150, "Innsbruck"], ["Grün", "#22c55e", 200, "Wien"], ["Dunkelblau", "#3b5bdb", 200, "Bregenz"]
+  ].map(([name, color, house, city]) => ({ name, color, house, city, m: [] }));
   const P = (n, g, p, r) => ({ n, k: "prop", g, p, r, h: GROUPS[g].house });
   const ST = (n) => ({ n, k: "station", p: 200 });
   const UT = (n) => ({ n, k: "util", p: 150 });
   const CH = { n: "Ereignis", k: "chance" }, CC = { n: "Gemeinschaft", k: "chest" };
   const BOARD = [
-    { n: "Los", k: "go" }, P("Mühlenweg", 0, 60, [2, 10, 30, 90, 160, 250]), CC, P("Bäckergasse", 0, 60, [4, 20, 60, 180, 320, 450]),
-    { n: "Einkommensteuer", k: "tax", t: 200 }, ST("Hauptbahnhof"), P("Birkenallee", 1, 100, [6, 30, 90, 270, 400, 550]), CH,
-    P("Lindenstraße", 1, 100, [6, 30, 90, 270, 400, 550]), P("Rosenweg", 1, 120, [8, 40, 100, 300, 450, 600]),
-    { n: "Gefängnis", k: "jail" }, P("Kastanienplatz", 2, 140, [10, 50, 150, 450, 625, 750]), UT("Stadtwerke"),
-    P("Eichenring", 2, 140, [10, 50, 150, 450, 625, 750]), P("Ahornstieg", 2, 160, [12, 60, 180, 500, 700, 900]), ST("Nordbahnhof"),
-    P("Hafenstraße", 3, 180, [14, 70, 200, 550, 750, 950]), CC, P("Werftgasse", 3, 180, [14, 70, 200, 550, 750, 950]),
-    P("Kaianlage", 3, 200, [16, 80, 220, 600, 800, 1000]), { n: "Frei Parken", k: "park" },
-    P("Marktplatz", 4, 220, [18, 90, 250, 700, 875, 1050]), CH, P("Rathausgasse", 4, 220, [18, 90, 250, 700, 875, 1050]),
-    P("Schlossallee", 4, 240, [20, 100, 300, 750, 925, 1100]), ST("Ostbahnhof"), P("Seeblick", 5, 260, [22, 110, 330, 800, 975, 1150]),
-    P("Uferpromenade", 5, 260, [22, 110, 330, 800, 975, 1150]), UT("Wasserwerk"), P("Gartenstadt", 5, 280, [24, 120, 360, 850, 1025, 1200]),
-    { n: "Ab ins Gefängnis", k: "gojail" }, P("Bergstraße", 6, 300, [26, 130, 390, 900, 1100, 1275]),
-    P("Gipfelweg", 6, 300, [26, 130, 390, 900, 1100, 1275]), CC, P("Almwiese", 6, 320, [28, 150, 450, 1000, 1200, 1400]), ST("Südbahnhof"), CH,
-    P("Königsallee", 7, 350, [35, 175, 500, 1100, 1300, 1500]), { n: "Zusatzsteuer", k: "tax", t: 100 },
-    P("Kaiserplatz", 7, 400, [50, 200, 600, 1400, 1700, 2000])
+    { n: "Los", k: "go" }, P("Esterhazystraße", 0, 60, [2, 10, 30, 90, 160, 250]), CC, P("Schloßpark", 0, 60, [4, 20, 60, 180, 320, 450]),
+    { n: "Einkommensteuer", k: "tax", t: 200 }, ST("Südbahnhof"), P("Grieskai", 1, 100, [6, 30, 90, 270, 400, 550]), CH,
+    P("Herrengasse", 1, 100, [6, 30, 90, 270, 400, 550]), P("Schloßberg", 1, 120, [8, 40, 100, 300, 450, 600]),
+    { n: "Gefängnis", k: "jail" }, P("Wiener Straße", 2, 140, [10, 50, 150, 450, 625, 750]), UT("Elektrizitätswerk"),
+    P("Bismarckstraße", 2, 140, [10, 50, 150, 450, 625, 750]), P("Mozartstraße", 2, 160, [12, 60, 180, 500, 700, 900]), ST("Westbahnhof"),
+    P("Beethovenstraße", 3, 180, [14, 70, 200, 550, 750, 950]), CC, P("St. Veiter Straße", 3, 180, [14, 70, 200, 550, 750, 950]),
+    P("Viktringer Ring", 3, 200, [16, 80, 220, 600, 800, 1000]), { n: "Frei Parken", k: "park" },
+    P("Ignaz-Harrer-Straße", 4, 220, [18, 90, 250, 700, 875, 1050]), CH, P("Auerspergstraße", 4, 220, [18, 90, 250, 700, 875, 1050]),
+    P("Hellbrunner Straße", 4, 240, [20, 100, 300, 750, 925, 1100]), ST("Nordbahnhof"), P("Salurner Straße", 5, 260, [22, 110, 330, 800, 975, 1150]),
+    P("Herzog-Otto-Straße", 5, 260, [22, 110, 330, 800, 975, 1150]), UT("Wasserwerk"), P("Kaiserjägerstraße", 5, 280, [24, 120, 360, 850, 1025, 1200]),
+    { n: "Ab ins Gefängnis", k: "gojail" }, P("Opernring", 6, 300, [26, 130, 390, 900, 1100, 1275]),
+    P("Hoher Markt", 6, 300, [26, 130, 390, 900, 1100, 1275]), CC, P("Graben", 6, 320, [28, 150, 450, 1000, 1200, 1400]), ST("Franz-Josef-Bahnhof"), CH,
+    P("Römerstraße", 7, 350, [35, 175, 500, 1100, 1300, 1500]), { n: "Luxussteuer", k: "tax", t: 100 },
+    P("Rheinstraße", 7, 400, [50, 200, 600, 1400, 1700, 2000])
   ];
   BOARD.forEach((f, i) => { if (f.k === "prop") GROUPS[f.g].m.push(i); });
   const ownable = (i) => Number.isInteger(i) && i >= 0 && i < 40 && (BOARD[i].k === "prop" || BOARD[i].k === "station" || BOARD[i].k === "util");
@@ -71,10 +71,10 @@
   const CARDS = {
     chance: [
       { text: "Rücke vor bis auf Los.", to: 0 },
-      { text: "Fahre zum Hauptbahnhof. Kommst du über Los, ziehst du Gehalt ein.", to: 5 },
-      { text: "Spaziere zum Kaiserplatz.", to: 39 },
-      { text: "Rücke vor zur Hafenstraße.", to: 16 },
-      { text: "Rücke vor zum Marktplatz.", to: 21 },
+      { text: "Fahre zum Südbahnhof. Kommst du über Los, ziehst du Gehalt ein.", to: 5 },
+      { text: "Spaziere zur Rheinstraße.", to: 39 },
+      { text: "Rücke vor zur Beethovenstraße.", to: 16 },
+      { text: "Rücke vor zur Ignaz-Harrer-Straße.", to: 21 },
       { text: "Rücke zum nächsten Bahnhof vor und zahle dem Besitzer das Doppelte.", near: "station" },
       { text: "Rücke zum nächsten Bahnhof vor und zahle dem Besitzer das Doppelte.", near: "station" },
       { text: "Rücke zum nächsten Versorgungswerk vor. Gehört es jemandem, zahlst du das Zehnfache der Augenzahl.", near: "util" },
@@ -102,7 +102,7 @@
       { text: "Du gewinnst den Backwettbewerb: €10.", m: 10 },
       { text: "Erbschaft: €100.", m: 100 },
       { text: "Steuerrückzahlung: €20.", m: 20 },
-      { text: "Rücke vor zum Mühlenweg. Kommst du über Los, ziehst du Gehalt ein.", to: 1 },
+      { text: "Rücke vor zur Esterhazystraße. Kommst du über Los, ziehst du Gehalt ein.", to: 1 },
       { text: "Flohmarkt: Du verkaufst Krimskrams für €30.", m: 30 }
     ]
   };

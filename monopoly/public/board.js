@@ -14,7 +14,7 @@
   const mid = (c) => (c === 1 ? 0.75 : c === 11 ? 11.25 : c);
   const centerPct = (i) => { const [c, r] = gridPos(i); return [(mid(c) / 12) * 100, (mid(r) / 12) * 100]; };
   // soft hyphens before common endings so long German names break at sensible places
-  const soft = (n) => esc(n).split(" ").map((w) => (w.length > 8 ? w.replace(/(gasse|allee|straße|strasse|schaft|steuer|promenade|bahnhof|hof|platz|werke|wiese|steig|ring|weg)$/i, "\u00ad$1") : w)).join(" ");
+  const soft = (n) => esc(n).split(" ").map((w) => (w.length > 8 ? w.replace(/(gasse|allee|straße|strasse|schaft|steuer|promenade|bahnhof|hof|platz|werke|werk|park|berg|wiese|steig|ring|weg)$/i, "\u00ad$1") : w)).join(" ");
   const iconOf = (f, i) => (f.k === "util" ? (i === 12 ? "💡" : "🚰") : ICON[f.k] || "");
 
   let root, cells = [], toks = [], tokLayer, fxLayer, sig = [], seen = [];

@@ -5,7 +5,7 @@
   const $ = (s) => document.querySelector(s);
   const M = (n) => G.money(n);
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  let ctx = null, kind = null, arg = null;
+  let ctx = null, kind = null, arg = null, fresh = false; // fresh: the card flips in once, not on every redraw
   let T = null; // trade being put together { to, give, take }
 
   const colorOf = (i) => (BOARD[i].k === "prop" ? Spieleabend.cbColor(GROUPS[BOARD[i].g].color) : BOARD[i].k === "station" ? "#64748b" : "#a3a3a3");
@@ -14,35 +14,45 @@
   const ownable = (i) => ["prop", "station", "util"].includes(BOARD[i].k);
   const v = () => ctx.view();
 
-  function open(k, a) { kind = k; arg = a; if (k === "manage") selIdx = null; if (k === "trade") T = { to: a == null ? -1 : a, give: { cash: 0, props: [], card: 0 }, take: { cash: 0, props: [], card: 0 } }; draw(); $("#sheet").hidden = false; }
+  function open(k, a) { kind = k; arg = a; fresh = true; if (k === "manage") selIdx = null; if (k === "trade") T = { to: a == null ? -1 : a, give: { cash: 0, props: [], card: 0 }, take: { cash: 0, props: [], card: 0 } }; draw(); $("#sheet").hidden = false; }
   function close() { kind = null; $("#sheet").hidden = true; }
   const isOpen = () => kind !== null && !$("#sheet").hidden;
   function refresh() { if (isOpen()) draw(); }
 
-  // ---------- property info ----------
+  // ---------- property info: the field as its title deed card ----------
+  const TEXT = (V, f) => ({ go: `Wer über Los zieht, bekommt ${M(G.GO_PAY)}.${V.rules.goDouble ? ` Wer genau darauf landet, bekommt ${M(G.GO_PAY * 2)}.` : ""}`,
+    jail: `Nur zu Besuch, solange du nicht verhaftet wurdest. Raus kommst du mit Pasch, ${M(G.JAIL_FEE)} oder einer Freikarte.`,
+    gojail: "Wer hier landet, geht direkt ins Gefängnis.",
+    park: V.rules.parking ? "Steuern und Strafen landen im Jackpot. Wer hier landet, kassiert ihn." : "Hier passiert nichts. Du ruhst dich aus.",
+    tax: `Zahle ${M(f.t)} an die Bank.`, chance: "Ziehe eine Ereigniskarte.", chest: "Ziehe eine Gemeinschaftskarte." }[f.k]);
+  const BIG = { go: "➜", jail: "⛓️", gojail: "👮", park: "🅿️", tax: "💸", chance: "❓", chest: "🎁" };
+  const row = (label, value, now, cls) => `<div class="tr${now ? " cur" : ""}${cls ? " " + cls : ""}"><span>${label}</span><b>${value}</b></div>`;
   function infoHTML(idx) {
     const V = v(), f = BOARD[idx], pr = V.props[idx];
-    let h = `<h2>${esc(f.n)}</h2>`;
+    const count = pr ? G.ownedBy(V, pr.owner).filter((j) => BOARD[j].k === f.k).length : 0;
+    let head, body;
     if (f.k === "prop") {
-      const here = pr ? pr.houses : -1, labels = ["Miete", "Mit Farbgruppe", "1 Haus", "2 Häuser", "3 Häuser", "4 Häuser", "Hotel"];
-      const rows = [f.r[0], f.r[0] * 2, f.r[1], f.r[2], f.r[3], f.r[4], f.r[5]];
-      h += `<div class="label" style="color:${colorOf(idx)}">${GROUPS[f.g].name} · Preis ${M(f.p)}</div><table class="rent">` +
-        rows.map((r, i) => `<tr class="${pr && (i === 0 ? here === 0 : i === 1 ? false : here === i - 1) ? "here" : ""}"><td>${labels[i]}</td><td>${M(r)}</td></tr>`).join("") +
-        `<tr><td>Haus / Hotel kostet</td><td>${M(f.h)}</td></tr><tr><td>Hypothek</td><td>${M(G.mortgageValue(idx))}</td></tr></table>`;
+      const c = colorOf(idx);
+      const level = !pr ? -1 : pr.houses ? pr.houses + 1 : G.ownsSet(V, pr.owner, f.g) ? 1 : 0;
+      const labels = ["Miete Grundstück allein", "Miete mit ganzer Farbgruppe", "Mit 1 Haus", "Mit 2 Häusern", "Mit 3 Häusern", "Mit 4 Häusern", "Mit Hotel"];
+      head = `<div class="th" style="--bc:${c};--ink:${ink(c)}"><small>Besitzrecht · ${GROUPS[f.g].city}</small><h2>${esc(f.n)}</h2></div>`;
+      body = [f.r[0], f.r[0] * 2, f.r[1], f.r[2], f.r[3], f.r[4], f.r[5]].map((r, i) => row(labels[i], M(r), i === level)).join("") +
+        `<hr>` + row("Kaufpreis", M(f.p)) + row("Hypothekenwert", M(G.mortgageValue(idx))) + row("1 Haus kostet", M(f.h)) + row("1 Hotel kostet", `${M(f.h)} + 4 Häuser`);
     } else if (f.k === "station") {
-      h += `<div class="label">Bahnhof · Preis ${M(f.p)}</div><table class="rent"><tr><td>1 Bahnhof</td><td>${M(25)}</td></tr><tr><td>2 Bahnhöfe</td><td>${M(50)}</td></tr><tr><td>3 Bahnhöfe</td><td>${M(100)}</td></tr><tr><td>4 Bahnhöfe</td><td>${M(200)}</td></tr><tr><td>Hypothek</td><td>${G.mortgageValue(idx)}</td></tr></table>`;
+      head = `<div class="th plain"><span class="tic">🚂</span><h2>${esc(f.n)}</h2></div>`;
+      body = [25, 50, 100, 200].map((r, i) => row(i ? `Mit ${i + 1} Bahnhöfen` : "Miete", M(r), count === i + 1)).join("") +
+        `<hr>` + row("Kaufpreis", M(f.p)) + row("Hypothekenwert", M(G.mortgageValue(idx)));
     } else if (f.k === "util") {
-      h += `<div class="label">Versorgungswerk · Preis ${M(f.p)}</div><table class="rent"><tr><td>Eins gehört dir</td><td>4 × Augenzahl</td></tr><tr><td>Beide gehören dir</td><td>10 × Augenzahl</td></tr><tr><td>Hypothek</td><td>${G.mortgageValue(idx)}</td></tr></table>`;
+      head = `<div class="th plain"><span class="tic">${idx === 12 ? "💡" : "🚰"}</span><h2>${esc(f.n)}</h2></div>`;
+      body = row("Ein Werk: Miete", "4 × Augenzahl", count === 1) + row("Beide Werke: Miete", "10 × Augenzahl", count === 2) +
+        `<hr>` + row("Kaufpreis", M(f.p)) + row("Hypothekenwert", M(G.mortgageValue(idx)));
     } else {
-      const text = { go: `Wer über Los zieht, bekommt ${M(G.GO_PAY)}.${V.rules.goDouble ? ` Wer genau darauf landet, bekommt ${M(G.GO_PAY * 2)}.` : ""}`,
-        jail: "Nur zu Besuch, solange du nicht verhaftet wurdest. Raus kommst du mit Pasch, €50 oder einer Freikarte.",
-        gojail: "Wer hier landet, geht direkt ins Gefängnis.",
-        park: V.rules.parking ? "Steuern und Strafen landen im Jackpot. Wer hier landet, kassiert ihn." : "Hier passiert nichts. Du ruhst dich aus.",
-        tax: `Zahle ${M(f.t)} an die Bank.`, chance: "Ziehe eine Ereigniskarte.", chest: "Ziehe eine Gemeinschaftskarte." }[f.k];
-      h += `<p class="hint">${text}</p>`;
+      head = `<div class="th plain"><span class="tic">${BIG[f.k]}</span><h2>${esc(f.n)}</h2></div>`;
+      body = `<p>${TEXT(V, f)}</p>`;
     }
+    let h = `<div class="title${fresh ? " fresh" : ""}${pr && pr.mort ? " mort" : ""}"><div class="tin">${head}<div class="tb">${body}</div></div>${pr && pr.mort ? `<span class="stamp">Beliehen</span>` : ""}</div>`;
     if (ownable(idx)) {
-      h += pr ? `<p class="hint">Gehört <b>${esc(V.players[pr.owner].name)}</b>${pr.mort ? " (beliehen)" : ""}${pr.houses ? `, ${pr.houses === 5 ? "mit Hotel" : pr.houses + " Haus/Häuser"}` : ""}.</p>` : `<p class="hint">Noch frei.</p>`;
+      h += pr ? `<p class="hint">Gehört <b>${esc(V.players[pr.owner].name)}</b>${pr.mort ? " (beliehen)" : ""}${pr.houses ? `, ${pr.houses === 5 ? "mit Hotel" : pr.houses === 1 ? "1 Haus" : pr.houses + " Häuser"}` : ""}.</p>` : `<p class="hint">Noch frei.</p>`;
     }
     return h + `<button class="btn btn-primary btn-block" data-close>Schließen</button>`;
   }
@@ -130,7 +140,7 @@
     const el = $("#sheetBody"), scroll = el.scrollTop, d0 = el.querySelector(".deck"), page = d0 ? Math.round(d0.scrollLeft / Math.max(1, d0.clientWidth)) : 0;
     el.classList.toggle("deckmode", kind === "manage");
     el.innerHTML = kind === "info" ? infoHTML(arg) : kind === "manage" ? manageHTML() : kind === "trade" ? tradeHTML() : "";
-    el.scrollTop = scroll; wireDeck(el, page);
+    el.scrollTop = scroll; wireDeck(el, page); fresh = false;
   }
 
   function click(e) {

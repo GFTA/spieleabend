@@ -76,7 +76,7 @@ test("landing exactly on Los pays 400 with the house rule and 200 without", () =
 test("passing Los always pays 200, even with the double house rule", () => {
   const S = setup(2, { goDouble: true });
   S.players[0].pos = 38;
-  const res = ok(roll(S, 3, 4)); // 7 -> Hauptbahnhof
+  const res = ok(roll(S, 3, 4)); // 7 -> Südbahnhof
   assert.strictEqual(S.players[0].pos, 5);
   assert.strictEqual(S.players[0].cash, 1700);
   const move = res.events.find((e) => e.t === "move");
@@ -87,7 +87,7 @@ test("passing Los always pays 200, even with the double house rule", () => {
 
 test("buying takes the money, declining starts an auction that the highest bidder wins", () => {
   const S = setup(3);
-  ok(roll(S, 1, 2)); // Bäckergasse (3)
+  ok(roll(S, 1, 2)); // Schloßpark (3)
   assert.strictEqual(S.step, "buy");
   assert.strictEqual(S.buy, 3);
   ok(Game.act(S, 0, { t: "buy" }));
@@ -96,7 +96,7 @@ test("buying takes the money, declining starts an auction that the highest bidde
   assert.strictEqual(S.step, "after");
   ok(Game.act(S, 0, { t: "end" }));
   assert.strictEqual(S.cur, 1);
-  ok(roll(S, 2, 3)); // 5 = Hauptbahnhof
+  ok(roll(S, 2, 3)); // 5 = Südbahnhof
   ok(Game.act(S, 1, { t: "decline" }));
   assert.strictEqual(S.step, "auction");
   assert.strictEqual(Game.actorOf(S), 2, "the bidding starts after the player on turn");
@@ -266,7 +266,7 @@ test("three failed tries in jail cost 50 and you move on", () => {
   ok(roll(S, 1, 2));
   assert.strictEqual(S.players[0].jail, 3);
   S.cur = 0; S.step = "roll";
-  ok(roll(S, 1, 2)); // third failure: pay and move 3 -> Bäckergasse... 13
+  ok(roll(S, 1, 2)); // third failure: pay and move 3 -> Schloßpark... 13
   assert.strictEqual(S.players[0].jail, 0);
   assert.strictEqual(S.players[0].cash, 1450);
   assert.strictEqual(S.players[0].pos, 13);
@@ -374,7 +374,7 @@ test("chance and community cards: Los, jail, back 3, repairs, pay everybody, col
   assert.ok(!S.decks.chest.includes(3), "a held free card is out of the deck");
 
   S = setup(2);
-  draw(S, "chance", 5, 3, 1, 3); // next station from 7 -> 15 Nordbahnhof, owner is Ben
+  draw(S, "chance", 5, 3, 1, 3); // next station from 7 -> 15 Westbahnhof, owner is Ben
   assert.strictEqual(S.step, "buy");
   S = setup(2);
   give(S, 1, 15);
@@ -383,7 +383,7 @@ test("chance and community cards: Los, jail, back 3, repairs, pay everybody, col
 
   S = setup(2);
   give(S, 1, 12);
-  draw(S, "chance", 7, 3, 1, 3); // next utility from 7 -> 12 Stadtwerke: 10 x dice (4)
+  draw(S, "chance", 7, 3, 1, 3); // next utility from 7 -> 12 Elektrizitätswerk: 10 x dice (4)
   assert.strictEqual(S.players[0].cash, 1500 - 40);
 });
 

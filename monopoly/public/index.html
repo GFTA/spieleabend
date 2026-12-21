@@ -47,7 +47,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .die{--d:84px;width:var(--d);height:var(--d);border-radius:calc(var(--d) * .2);background:var(--die-bg,#fff);box-shadow:inset 0 calc(var(--d) * -.06) 0 rgba(0,0,0,.14),0 10px 24px rgba(0,0,0,.4),0 0 calc(var(--d) * .3) var(--die-glow,transparent);
   display:grid;grid-template:repeat(3,minmax(0,1fr))/repeat(3,minmax(0,1fr));padding:calc(var(--d) * .13);flex:none}
 .die i{display:block;border-radius:50%;transform:scale(.74);min-width:0;min-height:0}
-.die i.on{background:var(--die-pip,#1a1426);box-shadow:0 0 0 1.5px var(--die-ring,transparent)}
+.die i.on{background:var(--die-pip,#1a1426);box-shadow:inset 0 2px 2px rgba(0,0,0,.45),0 0 0 1.5px var(--die-ring,transparent)}
 .hero .die{--d:96px;margin:0 auto;transform:rotate(-8deg)}
 .die.tumble{animation:tumble .8s cubic-bezier(.2,.7,.3,1)}
 @keyframes tumble{0%{transform:translateY(-40px) rotate(-260deg) scale(.7);opacity:.2}55%{transform:translateY(0) rotate(20deg) scale(1.08);opacity:1}75%{transform:rotate(-8deg)}100%{transform:none}}
@@ -233,6 +233,24 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .dots button{width:12px;height:12px;border-radius:50%;border:0;padding:0;background:var(--bc);opacity:.4;transition:transform .2s,opacity .2s}
 .dots button[aria-current="true"]{opacity:1;transform:scale(1.35);box-shadow:0 0 0 2px var(--bg2),0 0 0 3.5px var(--bc)}
 @media (min-width:700px){.deck{flex-wrap:wrap;overflow:visible;scroll-snap-type:none;gap:18px 26px;justify-content:center;margin:0;padding:0}.grp{flex:0 0 auto}.dots{display:none}}
+/* the title deed card of a tapped field */
+.title{position:relative;width:min(100%,290px);align-self:center;flex:none;padding:10px;border-radius:14px;background:#fffaf0;color:#1a1426;box-shadow:0 10px 26px rgba(0,0,0,.4)}
+.title.fresh{animation:deedin .45s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes deedin{from{transform:perspective(900px) rotateY(90deg) scale(.8);opacity:0}}
+.title .tin{border:1.5px solid #1a1426}
+.title .th{margin:6px;padding:10px 8px;text-align:center;background:var(--bc);color:var(--ink);border:1.5px solid #1a1426}
+.title .th.plain{background:none;color:#1a1426;border:0;border-bottom:1.5px solid #1a1426;border-radius:0}
+.title .th small{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.9}
+.title .th h2{margin:2px 0 0;font-size:21px;line-height:1.15;text-transform:uppercase;overflow-wrap:anywhere;hyphens:auto}
+.title .tic{display:block;font-size:44px;line-height:1.2}
+.title .tb{padding:4px 10px 10px;font-size:13.5px;font-variant-numeric:tabular-nums}
+.title .tr{display:flex;justify-content:space-between;gap:10px;padding:3px 6px;border-radius:5px}
+.title .tr b{white-space:nowrap}
+.title .tr.cur{background:#fde68a;font-weight:800}
+.title hr{border:0;border-top:1px dashed rgba(0,0,0,.35);margin:7px 0}
+.title p{margin:8px 0 4px;text-align:center;font-weight:700;text-wrap:balance}
+.title.mort .tin{filter:grayscale(.9) brightness(.9)}
+.title .stamp{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%) rotate(-14deg);padding:4px 12px;border:3px solid #b91c1c;border-radius:8px;color:#b91c1c;font-weight:900;font-size:22px;text-transform:uppercase;background:rgba(255,250,240,.8)}
 /* ---------- overlays ---------- */
 .sheet{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;background:var(--bg2);border-radius:24px;padding:22px 18px;box-shadow:inset 0 0 0 1.5px var(--line),0 20px 60px rgba(0,0,0,.5);max-height:100%;overflow-y:auto}
 .sheet.wide{max-width:560px}
@@ -285,6 +303,19 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
   .who b{font-size:20px}
   .lastmove{font-size:13px;margin-top:auto}
+}
+/* wide screens: the players stand in a column left of the board */
+@media (min-width:1280px) and (min-height:700px){
+  #game:not([hidden]){grid-template-columns:230px minmax(0,1fr) 380px;grid-template-areas:"info arena tools" "plates arena dock"}
+  .topbar{display:contents}
+  .roundinfo{grid-area:info;align-self:end;padding:20px 0 4px;white-space:normal}
+  #reactBtn,#menuBtn{grid-area:tools;justify-self:end;align-self:start;margin-top:14px}
+  #reactBtn{margin-right:56px}
+  .plates{grid-area:plates;flex-direction:column;align-self:start;max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;gap:10px;padding:8px 7px 8px 2px}
+  .plate{flex:none;max-width:none;padding:11px 12px}
+  .plate .pav{font-size:30px}.plate .pname{font-size:15px}.plate .pcash{font-size:20px}.plate .pmeta{font-size:12px}
+  .arena{grid-area:arena;padding:14px 0 0}
+  .dock{grid-area:dock}
 }
 .keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
 .keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
