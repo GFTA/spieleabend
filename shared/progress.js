@@ -40,7 +40,7 @@
     { id: "marble", n: "Marmor", r: "r", b: "#e5e6ec" }, { id: "carbon", n: "Carbon", r: "r", b: "#222222" }, { id: "ice", n: "Eis", r: "r", b: "#b7e3f5", g: "#7fdcff" }, { id: "sakura", n: "Sakura", r: "r", b: "#ffa8c9", g: "#ff9cc4" },
     { id: "galaxy", n: "Galaxis", r: "e", b: "#2a1259", g: "#a35bff" }, { id: "neon", n: "Neon", r: "e", b: "#0a0620", g: "#ff2fc8" }, { id: "crystal", n: "Kristall", r: "e", b: "#8a6bff", g: "#b79bff" }, { id: "lightning", n: "Blitz", r: "e", b: "#16318a", g: "#66ccff" },
     { id: "lava", n: "Lava", r: "l", b: "#3a0d05", g: "#ff6a00" }, { id: "inferno", n: "Inferno", r: "l", b: "#7a1a0a", g: "#ff7a1c" }, { id: "gold", n: "Gold", r: "l", b: "#c9961f", g: "#ffd84d" },
-    { id: "void", n: "Leere", r: "m", b: "#12041f", g: "#9a4dff" }, { id: "rainbow", n: "Regenbogen", r: "m", b: "#a47bff", g: "#ff8ad8" }
+    { id: "void", n: "Leere", r: "m", b: "#12041f", g: "#9a4dff" }, { id: "cloud", n: "Wolken", r: "c", b: "#7cc4f5" }, { id: "camo", n: "Tarnmuster", r: "c", b: "#5b6b2e" }, { id: "tiger", n: "Tiger", r: "r", b: "#e8821e", g: "#ffa64d" }, { id: "toxic", n: "Gift", r: "r", b: "#2a7a12", g: "#9dff3a" }, { id: "aurora", n: "Polarlicht", r: "e", b: "#0a2a3a", g: "#4dffb8" }, { id: "circuit", n: "Platine", r: "e", b: "#06352c", g: "#18f0b0" }, { id: "steampunk", n: "Zahnrad", r: "e", b: "#a8742a", g: "#ffc15a" }, { id: "diamond", n: "Diamant", r: "l", b: "#a8dcff", g: "#bfeaff" }, { id: "disco", n: "Disco", r: "l", b: "#b8bcc8", g: "#ff7ad9" }, { id: "rainbow", n: "Regenbogen", r: "m", b: "#a47bff", g: "#ff8ad8" }
   ];
   const PLATES = [ // name plates behind the player name; lv = level that unlocks it
     { id: "plain", n: "Schlicht", lv: 1 }, { id: "sun", n: "Abendrot", lv: 3 }, { id: "wood", n: "Holz", lv: 9 }, { id: "ice", n: "Eis", lv: 15 }, { id: "marble", n: "Marmor", lv: 21 },
@@ -51,7 +51,7 @@
     { id: "orbitron", n: "Orbitron", lv: 26 }, { id: "cinzel", n: "Cinzel", lv: 32 }, { id: "pacifico", n: "Pacifico", lv: 38 }, { id: "elite", n: "Special Elite", lv: 44 }, { id: "pixel", n: "Press Start 2P", lv: 50 }, { id: "marker", n: "Permanent Marker", lv: 56 }
   ];
   const TABLES = [ // new table designs on top of the eight that everybody has
-    { id: "sunset", n: "Sonnenuntergang", lv: 7 }, { id: "aurora", n: "Nordlicht", lv: 17 }, { id: "desert", n: "Wüste", lv: 27 }, { id: "space", n: "Weltraum", lv: 37 }, { id: "arcade", n: "Arcade", lv: 47 }, { id: "blossom2", n: "Kirschnacht", lv: 57 }
+    { id: "sunset", n: "Sonnenuntergang", lv: 7 }, { id: "aurora", n: "Nordlicht", lv: 17 }, { id: "desert", n: "Wüste", lv: 27 }, { id: "space", n: "Weltraum", lv: 37 }, { id: "arcade", n: "Arcade", lv: 47 }, { id: "cherry", n: "Kirschnacht", lv: 57 }
   ];
   const NAME_EFFECTS = ["", "glow", "grad", "outline"];
   // shop items: only these cost coins. e = the emoji that sits on the avatar.
