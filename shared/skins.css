@@ -111,6 +111,9 @@ th .sk-ring.sk-sq{margin-top:8px}
 .nfx-outline{-webkit-text-stroke:1px rgba(0,0,0,.65);paint-order:stroke fill}
 .nfx-grad{background:linear-gradient(90deg,var(--nc,#fff),#fff,var(--nc,#fff));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent!important;text-shadow:none!important;animation:skflow 5s linear infinite}
 
+.nh.nh{text-shadow:0 0 1px var(--nh),0 0 2px var(--nh),0 0 2px var(--nh)}
+.nfx-glow.nh.nh{text-shadow:0 0 1px var(--nh),0 0 2px var(--nh),0 0 10px var(--nc),0 0 4px var(--nc)}
+.nfx-grad.nh.nh{filter:drop-shadow(0 0 1px var(--nh)) drop-shadow(0 0 1px var(--nh))}
 /* ---------- name fonts: .fn-<id> ---------- */
 .fn-bowlby{font-family:"Bowlby One","Arial Black",Impact,sans-serif;font-weight:400}
 .fn-fredoka{font-family:"Fredoka",system-ui,sans-serif;font-weight:600}
@@ -154,7 +157,9 @@ th .sk-ring.sk-sq{margin-top:8px}
 /* ---------- the universal layer (SASkins.layer): classes it puts on a game's own elements ---------- */
 /* a plate on a player bar: only the background (and a readable text colour), nothing about the layout */
 .sk-pbg{background:var(--pl,var(--tx))!important;background-size:100px 100px;background-position:left center;color:var(--pn,inherit)}
+.sk-pbg.sk-pbg{color:var(--pn,inherit)}
 .sk-pbg.sk-pbg small{color:inherit}
+.sk-pbg.sk-pbg .pgoal i:not(.on){background:color-mix(in srgb,currentColor 35%,transparent)}
 .pl-sun,.pl-plain{--pn:#fff}.pl-wood,.pl-carbon,.pl-lava,.pl-galaxy,.pl-neon{--pn:#fff}
 .pl-wood,.pl-ice,.pl-marble,.pl-carbon,.pl-lava,.pl-galaxy,.pl-neon,.pl-gold,.pl-prism{--pl:var(--tx)}
 .sk-nm{overflow-wrap:anywhere}

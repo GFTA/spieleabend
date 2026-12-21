@@ -43,7 +43,8 @@
   function name(o) {
     const f = hasItem(PR.FONTS, o.font) ? o.font : "bowlby", hex = colorHex(o.color);
     const fx = PR.NAME_EFFECTS.includes(o.fx) && o.fx ? " nfx-" + o.fx : "";
-    return `<span class="sk-pname fn-${f}${fx}"${hex ? ` style="color:${hex};--nc:${hex}"` : ""}>${esc(o.name || "")}</span>`;
+    const h = hex ? halo(hex) : "";
+    return `<span class="sk-pname fn-${f}${fx}${h ? " nh" : ""}"${hex ? ` style="color:${hex};--nc:${hex}${h ? ";--nh:" + h : ""}"` : ""}>${esc(o.name || "")}</span>`;
   }
   // the classes of a plate (also for a banner): "pl-ice tx-ice shine"
   function plateClass(id) {
@@ -74,6 +75,8 @@
   const lum = (h) => { const c = [1, 3, 5].map((i) => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
   const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
   const readable = (bg) => (ratio(bg, "#14141a") >= ratio(bg, "#fafafa") ? "#14141a" : "#fafafa"); // black or white, whichever contrasts more
+  // a name colour can sit on any table: very light ones get a dark edge, very dark ones a light edge
+  const halo = (hex) => (ratio(hex, "#fafafa") < 3 ? "rgba(0,0,0,.75)" : ratio(hex, "#14141a") < 3 ? "rgba(255,255,255,.75)" : "");
   const GAME_DIE = "#f3ecd9"; // about the body of the games' own dice: a pip colour is checked against it when only the pip was chosen
   // eq: the equipped part of a player's look (progress.js eq); o.flat = no textures (colour-blind mode, high contrast)
   function dieAttrs(eq, o) {
@@ -161,12 +164,12 @@
     const px = (el) => { const w = Math.max(el.offsetWidth, el.offsetHeight); return w > 0 ? w : Math.round((parseFloat(getComputedStyle(el).fontSize) || 16) * 1.7); };
 
     function paintName(n, eq) {
-      dropClasses(n, (c) => c === "sk-nm" || c.startsWith("fn-") || c.startsWith("nfx-")); n.style.removeProperty("color"); n.style.removeProperty("--nc");
+      dropClasses(n, (c) => c === "sk-nm" || c === "nh" || c.startsWith("fn-") || c.startsWith("nfx-")); n.style.removeProperty("color"); n.style.removeProperty("--nc"); n.style.removeProperty("--nh");
       if (!eq) return;
       const hex = colorHex(eq.nameColor), f = hasItem(PR.FONTS, eq.font) ? eq.font : "", fx = eq.nameFx && PR.NAME_EFFECTS.includes(eq.nameFx) ? eq.nameFx : "";
       if (!f && !hex && !fx) return;
       n.classList.add("sk-nm"); if (f) n.classList.add("fn-" + f); if (fx) n.classList.add("nfx-" + fx);
-      if (hex) { n.style.color = hex; n.style.setProperty("--nc", hex); }
+      if (hex) { n.style.color = hex; n.style.setProperty("--nc", hex); const h = halo(hex); if (h) { n.classList.add("nh"); n.style.setProperty("--nh", h); } }
     }
     function paintAvatar(a, eq) {
       dropClasses(a, (c) => c === "sk-ring" || c === "sk-sq" || c.startsWith("fr-")); Array.from(a.children).forEach((x) => { if (x.classList && x.classList.contains("sk-hat")) x.remove(); }); a.style.removeProperty("--sz");
