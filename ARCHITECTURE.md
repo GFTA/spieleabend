@@ -411,6 +411,16 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
   Was die Schicht anfasst, nimmt sie wieder ab (Klassen `sk-*`, `fn-*`, `fr-*`, `pl-*`, `tx-*`, den Hut und den Chip), sie ersetzt nie Inhalt.
 - **Neue Spiele:** Spielerleisten mit `data-seat` und den Klassen oben bauen, dann stimmt alles. Würfel und Kartenrücken lesen die Variablen aus dem Vertrag (Checker). Mehr ist nicht nötig.
 
+**Phase 5: Profile der anderen ansehen**
+
+- **Besuchskarte erweitert:** `{ lv, eq, ti?, md?, s? }`. `ti`/`md` sind Titel und die gezeigten Medaillen als reiner Text (`{ i: Symbol, n: Name, t: Stufe }`), die Profilseite schreibt sie mit `SAProfile.setDisplay` in den Look
+  (Spielseiten kennen die Erfolge nicht). `s` sind die Zahlen: `{ g, w, t: [[spiel, partien, siege] ×3] }`, aus der Statistik in `SAProfile.card()`. Alles wird beim Empfang bereinigt (`cleanCard`: Länge, Zeichen, Zahlenbereich, Spiel-ID-Form).
+- **Sichtbarkeit** (`SAProfile.setVisibility`, Profil, „Das sehen andere“): `a` alles, `s` nur Level und Skins, `h` gar keine Karte (`card()` gibt `null`, dann sieht jeder das Spiel wie es ist).
+- **Profilkarte** (`SASkins.profileCard.open(member)`, in `skins.js`, Aussehen in `skins.css` `.pc*`): Schild als Banner, Avatar mit Hut/Rahmen, Name in der Schrift, Level, Titel, Medaillen, Ausrüstung (Würfel und Karten), Zahlen und Lieblingsspiele; ohne Karte der Hinweis „teilt kein Profil“.
+  Öffnen: **Warteraum und Chat** mit einem Tipp (`data-pc` / `data-pcl`), **Party-Liste und Chat der Startseite** (`data-pc` / `data-pch`), **im Spiel langes Drücken** (ca. 0,5 s, bei Bewegung abgebrochen) oder Rechtsklick auf eine Spielerleiste aus den Regeln der Skin-Schicht
+  (`layer.bind({ member(seat) })`, von `RoomUI` gesetzt, auch im Einzelspieler-Spiel). Das Drücken schluckt den folgenden Klick, ein normaler Tipp bleibt Sache des Spiels.
+- **„Zuletzt mit dir gespielt“:** `SAProfile.seen` (localStorage `spieleabend.seen`, 30 Einträge, neueste zuerst) wird von `RoomUI` (bei Raum-Nachrichten, nur wenn sich die Runde ändert) und von der Startseite (Party) gefüllt, ohne mich und ohne Computer. Die Profilseite zeigt die Liste, ein Tipp öffnet die Karte.
+
 - **Der Start-Server** liefert `.css`, `.js` und `.html` mit `no-store` aus (`start/server.js`), damit geänderte Skins nicht einen Tag lang im Cache hängen.
 
 ### Globale Einstellungen, Tastenkürzel, Anstupsen (`shared/profile.js`, `kit.js`, `room-ui.js`)

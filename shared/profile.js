@@ -239,7 +239,31 @@
     // wear something: equip({ hat: "crown", plate: "ice" }); what the player does not own is ignored
     equip(patch) { if (!PR) return { ok: false }; const r = PR.equip(ensureLook(), patch); saveLook(r.st); return r; },
     // the visiting card others see (level and equipment), or null; see progress.js cleanCard
-    card() { return PR ? PR.card(ensureLook()) : null; },
+    card() {
+      if (!PR) return null;
+      const st = clean(load()).stats, all = Object.entries(st).filter(([, s]) => s.g > 0);
+      return PR.card(ensureLook(), { g: all.reduce((n, [, s]) => n + s.g, 0), w: all.reduce((n, [, s]) => n + s.w, 0), t: all.sort((a, b) => b[1].g - a[1].g).slice(0, 3).map(([id, s]) => [id, s.g, s.w]) });
+    },
+    // who may see what: "a" everything, "s" level and skins, "h" nothing (see progress.js card)
+    visibility() { return PR ? ensureLook().vis : "a"; },
+    setVisibility(v) { if (!PR) return; const st = ensureLook(); st.vis = v === "s" || v === "h" ? v : "a"; saveLook(st); },
+    // the text of the title and medals others see, written by the profile page (it knows the achievements): { ti, md: [{ i, n, t }] }
+    setDisplay(d) { if (!PR) return; const st = ensureLook(), c = PR.cleanDisplay(d); if (JSON.stringify(c) !== JSON.stringify(st.ds)) { st.ds = c; saveLook(st); } },
+    // the people this browser has played with lately (their visiting cards), newest first, for "played with you lately" on the profile
+    seen: {
+      list() { try { const l = JSON.parse(localStorage.getItem("spieleabend.seen") || "[]"); return Array.isArray(l) ? l.filter((m) => m && typeof m.name === "string").slice(0, 30) : []; } catch (e) { return []; } },
+      // members = [{ name, avatar, color, look }] of a room or party (without me and without computer players)
+      add(members) {
+        if (!PR || !Array.isArray(members)) return;
+        let l = this.list(); const mine = (clean(load()).name || "").toLowerCase();
+        for (const m of members) {
+          if (!m || typeof m.name !== "string" || m.bot || !m.name.trim() || m.name.toLowerCase() === mine) continue;
+          const e = { name: m.name.slice(0, 18), avatar: String(m.avatar || "").slice(0, 8), color: A.isColor(m.color) ? m.color : "", look: PR.cleanCard(m.look) || undefined, at: Date.now() };
+          l = [e].concat(l.filter((x) => x.name.toLowerCase() !== e.name.toLowerCase()));
+        }
+        try { localStorage.setItem("spieleabend.seen", JSON.stringify(l.slice(0, 30))); } catch (e) {}
+      }
+    },
     // what the level-up window shows: the levels reached since the last ackLevel(), summed up (see progress.js pending)
     pendingRewards() { return PR ? PR.pending(ensureLook()) : null; },
     // pay XP for achievements that were reached: items = [{ id, xp }]; returns the ones that were new (each is paid once)

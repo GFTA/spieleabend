@@ -58,11 +58,14 @@
   // dice and cards. o: { body (hex), pip / mark (hex), tex (texture id) }. Without values the standard look.
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
   const vars = (o, extra) => { const t = o.tex && PR.find(PR.TEXTURES, o.tex) ? o.tex : ""; return { cls: t ? " tx tx-" + t : "", style: (o.body ? `--body:${esc(o.body)};` : "") + (o.pip ? `--pip:${esc(o.pip)};` : "") + (o.mark ? `--mark:${esc(o.mark)};` : "") + (extra || "") }; };
+  // a texture or body colour without a pip / mark colour gets black or white, whichever reads better (the same rule as dieAttrs)
+  const baseOf = (o) => { const t = o.tex && PR.find(PR.TEXTURES, o.tex); return t ? t.b : /^#[0-9a-f]{6}$/i.test(o.body || "") ? o.body : ""; };
   function die(n, o) {
-    o = o || {}; const v = vars(o, o.size ? `--s:${+o.size | 0}px;` : ""), k = has(PIPS, n) ? n : 1;
+    o = Object.assign({}, o); if (!o.pip && baseOf(o)) o.pip = readable(baseOf(o));
+    const v = vars(o, o.size ? `--s:${+o.size | 0}px;` : ""), k = has(PIPS, n) ? n : 1;
     return `<span class="sk-die${v.cls}" style="${v.style}" role="img" aria-label="Würfel ${k}">${Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[k].includes(i) ? "" : "off"}"></i>`).join("")}</span>`;
   }
-  function cardBack(o) { o = o || {}; const v = vars(o, o.size ? `--cw:${+o.size | 0}px;` : ""); return `<span class="sk-card back${v.cls}" style="${v.style}" role="img" aria-label="Kartenrücken"></span>`; }
+  function cardBack(o) { o = Object.assign({}, o); if (!o.mark && baseOf(o)) o.mark = readable(baseOf(o)); const v = vars(o, o.size ? `--cw:${+o.size | 0}px;` : ""); return `<span class="sk-card back${v.cls}" style="${v.style}" role="img" aria-label="Kartenrücken"></span>`; }
   function cardFace(rank, suit, o) { o = o || {}; const v = vars(o, o.size ? `--cw:${+o.size | 0}px;` : ""); return `<span class="sk-card face${suit === "♥" || suit === "♦" ? " red" : ""}${v.cls}" style="${v.style}" role="img" aria-label="Karte ${esc(rank)}"><span class="in"><span class="rk">${esc(rank)}</span><span class="st">${esc(suit)}</span></span></span>`; }
 
   // ---- what the games use: custom properties on a container (a player's dice tray, the body for "mine") ----
@@ -137,7 +140,7 @@
   // Nothing is replaced: the game's markup stays, classes and one child (the hat) are added and taken off again.
   // ===================================================================================================================
   const layer = (() => {
-    const RULES = []; let S = { look: () => null, me: () => null, mine: () => null, flat: () => false }, queued = 0, obs = null, done = new WeakMap(), mineCard, mineOk = false;
+    const RULES = []; let S = { look: () => null, me: () => null, mine: () => null, flat: () => false, member: () => null }, queued = 0, obs = null, done = new WeakMap(), mineCard, mineOk = false;
     const DEFAULT = [
       { root: ".plate[data-seat], .plate[data-i]", name: ".pname", avatar: ".pav", plate: true, skin: true },
       { root: ".pcard[data-seat]", name: ".nm", avatar: ".av", plate: true, skin: true },
@@ -196,6 +199,25 @@
       if (rule.avatar) el.querySelectorAll(rule.avatar).forEach((a) => paintAvatar(a, eq));
       if (rule.level) paintLevel(el, rule, card);
     }
+    // a long press (or a right click) on a player's bar opens their profile card; a plain tap stays the game's own
+    let press = null, suppress = 0, wired = false;
+    function rootAt(t) { for (const r of RULES) { const el = t.closest && t.closest(r.root); if (el) return { el, r }; } return null; }
+    function wire() {
+      if (wired || typeof document === "undefined") return; wired = true;
+      const cancel = () => { if (press) { clearTimeout(press.t); press = null; } };
+      document.addEventListener("pointerdown", (e) => {
+        if (e.button > 0 || profileCard.isOpen()) return;
+        const hit = rootAt(e.target); if (!hit) return;
+        const seat = seatOf(hit.el, hit.r); if (seat == null) return;
+        const x = e.clientX, y = e.clientY;
+        cancel();
+        press = { x, y, t: setTimeout(() => { press = null; const m = S.member(seat); if (m) { suppress = Date.now() + 700; profileCard.open(m); } }, 520) };
+      }, true);
+      document.addEventListener("pointermove", (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancel(); }, true);
+      for (const t of ["pointerup", "pointercancel", "scroll"]) document.addEventListener(t, cancel, true);
+      document.addEventListener("click", (e) => { if (Date.now() < suppress) { e.preventDefault(); e.stopPropagation(); suppress = 0; } }, true); // the press that opened a card is not a tap
+      document.addEventListener("contextmenu", (e) => { const hit = rootAt(e.target); if (!hit) return; const seat = seatOf(hit.el, hit.r), m = seat == null ? null : S.member(seat); if (m) { e.preventDefault(); profileCard.open(m); } });
+    }
     function run() { mineOk = false; for (const r of RULES) document.querySelectorAll(r.root).forEach((el) => { try { paintOne(el, r); } catch (e) { if (typeof console !== "undefined" && layer.debug) console.error(e); } }); }
     function schedule() { if (queued || typeof requestAnimationFrame !== "function") return; queued = requestAnimationFrame(() => { queued = 0; run(); }); }
     return {
@@ -209,6 +231,7 @@
           const i = RULES.findIndex((x) => x.root === r.root); // a game's own rule for the same root replaces the default one
           if (i >= 0) { if (rules) RULES[i] = r; } else RULES.push(r);
         }
+        wire();
         if (!obs && document.body && typeof MutationObserver === "function") { obs = new MutationObserver(schedule); obs.observe(document.body, { childList: true, subtree: true }); }
         schedule();
       },
@@ -218,5 +241,54 @@
     };
   })();
 
-  return { layer, resetStyle, member, dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
+
+  // ===================================================================================================================
+  // The profile card of another player: open(member) with member = { name, avatar, color, look } (look = the visiting card).
+  // Shows plate, avatar with hat and frame, name in their font, level, title, medals, their dice and cards, and the numbers they chose to share.
+  // ===================================================================================================================
+  const GAME_NAMES = { uno: "Uno", schiffe: "Schiffe versenken", viergewinnt: "Vier gewinnt", wuerfelpoker: "Würfelpoker", kniffel: "Kniffel", poker: "Poker", maedn: "Mensch ärgere dich nicht", hangman: "Galgenmännchen", phase10: "Phase 10", sudoku: "Sudoku", machikoro: "Machi Koro", carcassonne: "Carcassonne", dame: "Dame", schach: "Schach", monopoly: "Monopoly", skipbo: "Skip-Bo", rummikub: "Rummikub", explodingkittens: "Exploding Kittens", activity: "Activity", catan: "Catan", scrabble: "Scrabble", skyjo: "Skyjo", scribble: "Scribble" };
+  const profileCard = (() => {
+    let box = null, prevFocus = null, onKey = null;
+    function close() {
+      if (!box) return;
+      box.remove(); box = null;
+      if (onKey) { document.removeEventListener("keydown", onKey); onKey = null; }
+      try { if (prevFocus && prevFocus.focus) prevFocus.focus(); } catch (e) {}
+    }
+    function html(m) {
+      const L = m.look && typeof m.look === "object" ? m.look : null, eq = L && L.eq && typeof L.eq === "object" ? L.eq : {};
+      const col = /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "";
+      const dv = { body: colorHex(eq.dieBody), pip: colorHex(eq.diePip), tex: eq.dieTex }, cv = { body: colorHex(eq.cardBack), mark: colorHex(eq.cardMark), tex: eq.cardTex };
+      const hasGear = L && (eq.dieBody != null || eq.diePip != null || eq.dieTex || eq.cardBack != null || eq.cardMark != null || eq.cardTex);
+      let h = `<div class="sk-plate pcban ${plateClass(eq.plate)}" aria-hidden="true"></div><button type="button" class="pcx" aria-label="Schließen">✕</button><div class="pcbody">`;
+      h += `<div class="pcav">${avatar({ av: m.avatar, col, size: 84, hat: eq.hat, frame: eq.frame })}${L ? `<span class="pclv">Lv ${Math.min(+L.lv | 0, 999)}</span>` : ""}</div>`;
+      h += `<div class="pcname" id="pcTitle">${name({ name: m.name, font: eq.font, color: eq.nameColor, fx: eq.nameFx })}</div>`;
+      if (L && L.ti) h += `<span class="pcti">${esc(L.ti)}</span>`;
+      if (L && Array.isArray(L.md) && L.md.length) h += `<div class="pcmed">${L.md.map((x) => `<div class="pcm t-${"bsgp".includes(x.t) ? x.t : "b"}" title="${esc(x.n)}"><i>${esc(x.i)}</i><span>${esc(x.n)}</span></div>`).join("")}</div>`;
+      if (hasGear) h += `<div class="pclbl">Ausrüstung</div><div class="pcgear">${[2, 5, 6].map((n) => die(n, Object.assign({ size: 40 }, dv))).join("")}${cardBack(Object.assign({ size: 48 }, cv))}${cardFace("K", "♥", Object.assign({ size: 48 }, cv))}</div>`;
+      if (L && L.s && L.s.g > 0) {
+        const pct = (w, g) => (g ? Math.round((w / g) * 100) : 0);
+        h += `<div class="pclbl">Statistik</div><div class="pcstats"><div><b>${L.s.g}</b><span>Partien</span></div><div><b>${L.s.w}</b><span>Siege</span></div><div><b>${pct(L.s.w, L.s.g)} %</b><span>Siegquote</span></div></div>`;
+        if (Array.isArray(L.s.t) && L.s.t.length) h += `<div class="pctop">${L.s.t.map(([id, g, w]) => `<div><span>${esc(has(GAME_NAMES, id) ? GAME_NAMES[id] : id)}</span><i><u style="width:${pct(w, g)}%"></u></i><em>${pct(w, g)} %</em></div>`).join("")}</div>`;
+      }
+      if (!L) h += `<p class="pchint">${esc(m.name)} teilt kein Profil. Das kann ein Computer-Spieler sein oder jemand, der es versteckt hat.</p>`;
+      else if (!L.s && !L.ti && !(L.md && L.md.length)) h += `<p class="pchint">Mehr zeigt ${esc(m.name)} nicht.</p>`;
+      return h + `</div>`;
+    }
+    function open(m) {
+      if (!m || typeof m.name !== "string" || typeof document === "undefined") return;
+      close();
+      prevFocus = document.activeElement;
+      box = document.createElement("div"); box.className = "pcw"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "pcTitle");
+      box.innerHTML = `<div class="pcbox">${html(m)}</div>`;
+      box.addEventListener("click", (e) => { if (e.target === box || (e.target.closest && e.target.closest(".pcx"))) close(); });
+      onKey = (e) => { if (e.key === "Escape") close(); };
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(box);
+      const x = box.querySelector(".pcx"); if (x && x.focus) x.focus();
+    }
+    return { open, close, html, isOpen: () => !!box };
+  })();
+
+  return { profileCard, GAME_NAMES, layer, resetStyle, member, dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
 });

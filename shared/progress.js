@@ -108,9 +108,9 @@
 
   // ---- state ----
   // { v, u, seed, xp, coins, rl (rewards were paid up to this level), sl (level the player has been shown up to), day, botDay, botXp,
-  //   mig (1 = XP was worked out from old statistics once), claimed (achievements already paid), picks: ["die:ice"], bought: ["hat:crown"], eq: {...} }
+  //   vis (what others may see: a = everything, s = skins and level, h = nothing), ds (display text of the shown title and medals), mig (1 = XP was worked out from old statistics once), claimed (achievements already paid), picks: ["die:ice"], bought: ["hat:crown"], eq: {...} }
   const EQ0 = { title: "", medals: [], dieBody: -1, diePip: -1, dieTex: "", cardBack: -1, cardMark: -1, cardTex: "", plate: "plain", font: "bowlby", nameColor: -1, nameFx: "", hat: "", frame: "" };
-  function blank(seed) { return { v: 1, u: 0, seed: seed || newSeed(), xp: 0, coins: 0, rl: 1, sl: 1, day: 0, botDay: 0, botXp: 0, mig: 0, picks: [], bought: [], claimed: [], eq: Object.assign({}, EQ0) }; }
+  function blank(seed) { return { v: 1, u: 0, seed: seed || newSeed(), xp: 0, coins: 0, rl: 1, sl: 1, day: 0, botDay: 0, botXp: 0, mig: 0, vis: "a", ds: { ti: "", md: [] }, picks: [], bought: [], claimed: [], eq: Object.assign({}, EQ0) }; }
 
   function owned(st) {
     const level = levelOf(st.xp).level, tex = { die: {}, card: {} };
@@ -123,6 +123,20 @@
       hats: boughtOf("hat"), frames: boughtOf("frame"),
       picksLeft: Math.max(0, pickLevels().filter((l) => l <= level).length - st.picks.length)
     };
+  }
+
+  // What a title and the shown medals look like to others: plain text, so a game page needs no list of achievements. { ti, md: [{ i (icon), n (name), t (tier b/s/g/p) }] }
+  const text = (v, n) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff<>]/g, "").trim().slice(0, n) : "");
+  function cleanDisplay(d) {
+    d = d && typeof d === "object" && !Array.isArray(d) ? d : {};
+    const md = (Array.isArray(d.md) ? d.md : []).map((m) => (m && typeof m === "object" ? { i: text(m.i, 8), n: text(m.n, 24), t: "bsgp".includes(m.t) && m.t ? m.t : "b" } : null)).filter((m) => m && m.i && m.n).slice(0, 3);
+    return { ti: text(d.ti, 24), md };
+  }
+  // the numbers on the card: games and wins, and the three most played games [[id, games, wins]]
+  function cleanStats(s) {
+    if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+    const t = (Array.isArray(s.t) ? s.t : []).map((r) => (Array.isArray(r) && typeof r[0] === "string" && /^[a-z0-9]{2,20}$/.test(r[0]) ? [r[0], Math.min(int(r[1]), 99999), Math.min(int(r[2]), 99999)] : null)).filter(Boolean).slice(0, 3);
+    return { g: Math.min(int(s.g), 999999), w: Math.min(int(s.w), 999999), t };
   }
 
   // Validation of anything that came from a cookie, a backup code or a message. Equipped things the player does not own fall back to the default.
@@ -142,6 +156,8 @@
       const [slot, id] = String(b).split(":");
       if (has(SHOP, slot) && find(SHOP[slot], id) && !st.bought.includes(b)) st.bought.push(b);
     }
+    st.vis = x.vis === "s" || x.vis === "h" ? x.vis : "a";
+    st.ds = cleanDisplay(x.ds);
     for (const c of Array.isArray(x.claimed) ? x.claimed : []) if (typeof c === "string" && /^[a-z0-9]{2,24}$/.test(c) && !st.claimed.includes(c) && st.claimed.length < 120) st.claimed.push(c);
     const own = owned(st), e = x.eq && typeof x.eq === "object" ? x.eq : {};
     const col = (v) => (Number.isInteger(v) && v >= 0 && v < own.colors ? v : -1);
@@ -290,17 +306,29 @@
     if (typeof e.frame === "string" && find(SHOP.frame, e.frame)) o.frame = e.frame;
     for (const k of ["dieBody", "diePip", "cardBack", "cardMark"]) if (COL(e[k])) o[k] = e[k];
     for (const k of ["dieTex", "cardTex"]) if (typeof e[k] === "string" && find(TEXTURES, e[k])) o[k] = e[k];
-    if (AID(e.title)) o.title = e.title;
-    const md = (Array.isArray(e.medals) ? e.medals : []).filter((m, i, a) => AID(m) && a.indexOf(m) === i).slice(0, 3);
-    if (md.length) o.medals = md;
     return o;
   }
-  const card = (st) => ({ lv: levelOf(st.xp).level, eq: cleanEq(st.eq) });
+  // What others get to see depends on the player's choice: vis "a" everything (title, medals and the numbers in stats), "s" level and skins only, "h" no card at all.
+  function card(st, stats) {
+    if (st.vis === "h") return null;
+    const c = { lv: levelOf(st.xp).level, eq: cleanEq(st.eq) };
+    if (st.vis === "s") return c;
+    const ds = cleanDisplay(st.ds);
+    if (ds.ti) c.ti = ds.ti;
+    if (ds.md.length) c.md = ds.md;
+    const s = cleanStats(stats); if (s && s.g > 0) c.s = s;
+    return c;
+  }
   // anything that came over the wire: null when it is not an object
   function cleanCard(x) {
     if (!x || typeof x !== "object" || Array.isArray(x)) return null;
-    return { lv: Math.min(999, Math.max(1, int(x.lv) || 1)), eq: cleanEq(x.eq) };
+    const c = { lv: Math.min(999, Math.max(1, int(x.lv) || 1)), eq: cleanEq(x.eq) };
+    const ds = cleanDisplay({ ti: x.ti, md: x.md }), s = cleanStats(x.s);
+    if (ds.ti) c.ti = ds.ti;
+    if (ds.md.length) c.md = ds.md;
+    if (s && s.g > 0) c.s = s;
+    return c;
   }
 
-  return { cleanEq, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, EQ0, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, rewardsFor, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip, isLook: (x) => !!x && typeof x === "object" };
+  return { cleanDisplay, cleanStats, cleanEq, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, EQ0, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, rewardsFor, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip, isLook: (x) => !!x && typeof x === "object" };
 });

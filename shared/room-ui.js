@@ -147,7 +147,17 @@
     if (window.Spieleabend.skins) {
       window.Spieleabend.skins.bind({
         look: (seat) => { const r = R(); return r && r.members && r.members[seat] ? r.members[seat].look || null : null; },
-        me: () => { const r = R(); if (r && r.you >= 0) return r.you; const v = V(); return v && Number.isInteger(v.me) && v.me >= 0 ? v.me : null; }
+        me: () => { const r = R(); if (r && r.you >= 0) return r.you; const v = V(); return v && Number.isInteger(v.me) && v.me >= 0 ? v.me : null; },
+        // the person at a seat for the profile card: a room member, else a player of a local game (no card, so the card says so)
+        member: (seat) => { const r = R(); if (r && r.members && r.members[seat]) return r.members[seat]; const v = V(), p = v && v.players && v.players[seat]; return p ? { name: p.name, avatar: p.avatar, color: "" } : null; }
+      });
+      // a tap on a member in the waiting room or on a chat line opens their profile card
+      document.addEventListener("click", (e) => {
+        const el = e.target.closest && e.target.closest("[data-pc], [data-pcl]");
+        if (!el || e.target.closest("button, a, input, textarea")) return;
+        const SKS = window.SASkins; if (!SKS) return;
+        const m = el.dataset.pc != null ? (R() && R().members[+el.dataset.pc]) : chatLine(el.dataset.pcl);
+        if (m) SKS.profileCard.open(m);
       });
       window.Spieleabend.skins.map(); window.Spieleabend.skins.map(app.skins);
     }
@@ -260,6 +270,7 @@
       } else if (m.t === "room") {
         app.on.room(m);
         if (window.Spieleabend.skins) window.Spieleabend.skins.refresh(); // someone joined or changed their look
+        rememberPeople(m);
         tellRoom();
         presence(m); timerWarn(m);
         trackRoom(R() && R().code);
@@ -379,11 +390,19 @@
     document.addEventListener("visibilitychange", turnCue);
 
     // ---------- chat: one per room, in the waiting room and as a sheet during the game ----------
+    // the people at this table go on the list "played with you lately" of the profile (this browser only)
+    let metSig = "";
+    function rememberPeople(m) {
+      const P = window.Spieleabend.profile; if (!P || !P.seen || !m || !Array.isArray(m.members)) return;
+      const others = m.members.filter((x, i) => i !== m.you && !x.bot), sig = others.map((x) => x.name + (x.look ? x.look.lv : "")).join("|");
+      if (sig === metSig || !others.length) return; metSig = sig; P.seen.add(others);
+    }
     let chat = [], unread = 0;
+    const chatLine = (id) => chat.find((l) => String(l.id) === String(id)) || null;
     const mine = (line) => { const r = R(), s = store.get(app.onlineKey); return !!r && line.pi === r.you && (r.you >= 0 || (s && s.watch === line.name)); };
     const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
     function renderChat() {
-      const html = chat.length ? chat.map((l) => `<li class="${mine(l) ? "me" : ""}">${SKIN.avatar(l, { size: 30 })}<div><b>${SKIN.name(l) || "?"}</b> <time>${hhmm(l.at)}</time><p>${esc(l.text)}</p></div></li>`).join("")
+      const html = chat.length ? chat.map((l) => `<li data-pcl="${l.id}" class="${mine(l) ? "me" : ""}">${SKIN.avatar(l, { size: 30 })}<div><b>${SKIN.name(l) || "?"}</b> <time>${hhmm(l.at)}</time><p>${esc(l.text)}</p></div></li>`).join("")
         : '<li class="empty">Noch keine Nachrichten.</li>';
       for (const id of ["#chatLobbyLog", "#chatLog"]) { const el = $(id); el.innerHTML = html; el.scrollTop = el.scrollHeight; }
       renderBadge();
@@ -498,7 +517,7 @@
       $("#sitBtn").hidden = !watcher || r.members.length >= max;
       const before = new Set([...document.querySelectorAll("#members > li .nm")].map((e) => e.textContent));
       $("#members").innerHTML = r.members.map((m, i) =>
-        `<li class="${i === r.you ? "me" : ""} ${SKIN.plate(m)}">${m.bot ? `<span class="botico">${ICONS.bot}</span>` : `<span class="on${m.online ? "" : " off"}"></span>`}` +
+        `<li data-pc="${i}" class="${i === r.you ? "me" : ""} ${SKIN.plate(m)}">${m.bot ? `<span class="botico">${ICONS.bot}</span>` : `<span class="on${m.online ? "" : " off"}"></span>`}` +
         `${SKIN.avatar(m, { crown: i === r.host })}` +
         `<span class="nm">${SKIN.name(m)}</span>${SKIN.level(m)}${app.memberExtra ? app.memberExtra(m, i) : ""}` +
         `${i === r.host ? '<span class="tag">Host</span>' : ""}${i === r.you ? '<span class="tag">du</span>' : ""}${m.bot ? '<span class="tag">Computer</span>' : ""}` +

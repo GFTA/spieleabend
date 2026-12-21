@@ -156,3 +156,35 @@
 .pl-wood,.pl-ice,.pl-marble,.pl-carbon,.pl-lava,.pl-galaxy,.pl-neon,.pl-gold,.pl-prism{--pl:var(--tx)}
 .sk-nm{overflow-wrap:anywhere}
 .sk-lv[data-sk]{margin-left:6px;vertical-align:middle}
+
+/* ---------- the profile card of another player (SASkins.profileCard) ---------- */
+.pcw{position:fixed;inset:0;z-index:2000;background:rgba(10,6,18,.78);display:grid;place-items:center;padding:16px;overflow:auto;-webkit-overflow-scrolling:touch}
+.pcbox{position:relative;width:min(100%,400px);background:var(--bg2,#231a33);color:var(--text,#f4effb);border-radius:24px;overflow:hidden;box-shadow:inset 0 0 0 2px var(--line,#3d3057),0 20px 60px rgba(0,0,0,.5);font-family:var(--ui,"Figtree",system-ui,sans-serif)}
+.pcban{height:84px;border-radius:0;padding:0;display:block}
+.pcx{position:absolute;right:10px;top:10px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.45);color:#fff;font-size:15px;cursor:pointer;z-index:3}
+.pcx:focus-visible{outline:3px solid var(--accent,#f2c230);outline-offset:2px}
+.pcbody{padding:0 18px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.pcav{position:relative;margin-top:-42px;padding-top:6px}
+.pclv{position:absolute;right:-14px;bottom:-4px;background:var(--accent,#f2c230);color:#1b1500;font:800 13px/1 var(--ui,sans-serif);padding:6px 9px;border-radius:999px;box-shadow:0 0 0 3px var(--bg2,#231a33)}
+.pcname{font-size:28px;line-height:1.15;max-width:100%;overflow-wrap:anywhere;margin-top:6px}
+.pcti{font:800 12px/1 var(--ui,sans-serif);color:var(--accent,#f2c230);box-shadow:inset 0 0 0 1.5px var(--accent,#f2c230);padding:5px 10px;border-radius:999px}
+.pcmed{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+.pcm{width:64px;font-size:11px;line-height:1.2;color:var(--muted,#a99cc2);min-width:0}
+.pcm i{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 3px;border-radius:50%;font-style:normal;font-size:22px;border:3px solid var(--tier);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--tier) 55%,#fff),var(--tier) 70%);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+.pcm span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcm.t-b{--tier:#b87333}.pcm.t-s{--tier:#b8bfcc}.pcm.t-g{--tier:#f2c230}.pcm.t-p{--tier:#b388ff}
+.pclbl{font:800 11px/1 var(--ui,sans-serif);letter-spacing:.1em;text-transform:uppercase;color:var(--muted,#a99cc2);margin-top:8px}
+.pcgear{display:flex;gap:9px;align-items:center;justify-content:center;flex-wrap:wrap;padding:12px;border-radius:16px;background:var(--bg,#1a1426);width:100%}
+.pcstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.pcstats>div{background:var(--bg,#1a1426);border-radius:14px;padding:10px 4px}
+.pcstats b{display:block;font:400 22px/1.1 var(--display,"Bowlby One",sans-serif)}
+.pcstats span{font-size:11.5px;color:var(--muted,#a99cc2)}
+.pctop{display:flex;flex-direction:column;gap:7px;width:100%;margin-top:4px}
+.pctop>div{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 42px;gap:8px;align-items:center;font-size:13px;text-align:left}
+.pctop span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pctop i{height:8px;border-radius:999px;background:var(--bg,#1a1426);overflow:hidden}
+.pctop u{display:block;height:100%;background:var(--green,#2fa35b);border-radius:999px}
+.pctop em{font-style:normal;color:var(--muted,#a99cc2);text-align:right}
+.pchint{margin:6px 0 0;color:var(--muted,#a99cc2);font-size:13px}
+
+[data-pc],[data-pcl]{cursor:pointer}
