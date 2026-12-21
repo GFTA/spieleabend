@@ -75,7 +75,7 @@
     c.classList.remove("up", "down"); void c.offsetWidth; c.classList.add(d > 0 ? "up" : "down");
   }
   FX.init({
-    view: () => V, sfx, buzz, toast, plate: plateEl, cash: shiftCash,
+    view: () => V, look: (i) => (R && R.members[i] && R.members[i].look) || null, sfx, buzz, toast, plate: plateEl, cash: shiftCash,
     board: (v) => B.update(v), tokens: (v) => B.syncTokens(v, false)
   });
   FX.onIdle(() => render());

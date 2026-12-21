@@ -29,10 +29,17 @@
     const h = $("#pileH"), t = $("#pileT");
     if (h) h.textContent = v.houses; if (t) t.textContent = v.hotels;
   }
+  // the dice are the roller's own: their skin from the visiting card, mine from the body, the game's own for a computer player
+  function rollerSkin(el) {
+    const v = ctx.view(); if (!v) return;
+    const l = v.cur === v.me ? { me: true } : ctx.look && ctx.look(v.cur) ? { eq: ctx.look(v.cur).eq } : null;
+    Spieleabend.skin.set(el, "die", l);
+  }
   function drawDice(d, tumble, unlessSame) {
     const el = $("#dice"); if (!el) return;
     if (unlessSame && el.dataset.k === d.join()) return;
     el.dataset.k = d.join();
+    rollerSkin(el);
     el.innerHTML = d[0] ? dieHTML(d[0], tumble ? "tumble" : "") + dieHTML(d[1], tumble ? "tumble" : "") : "";
   }
   const info = (t) => { const el = $("#info"); if (el) el.textContent = t || ""; };
