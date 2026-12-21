@@ -221,6 +221,7 @@
     }
     const blank = !src.rolls && !hold;
     const p = V.players[src.pi];
+    Spieleabend.skin.set(box, "die", src.pi === V.me ? { me: true } : p && p.look ? { eq: p.look.eq } : null); // the roller's own dice (players[i].look comes with the visiting card)
     $("#turnWho").innerHTML = V.phase === "roundEnd" && !hold ? "Runde vorbei"
       : `<span class="av">${p.avatar || (p.bot ? "🤖" : "")}</span><span>${esc(src.pi === V.me && mode === "online" ? "Du" : p.name)}${hold ? "" : src.pi === V.me && mode === "online" ? " bist dran" : " ist dran"}</span>`;
     $("#pips").innerHTML = Array.from({ length: G.MAX_ROLLS }, (_, k) =>

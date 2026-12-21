@@ -15,6 +15,7 @@
 <title>Würfelpoker</title>
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="skins.css">
 <link rel="stylesheet" href="room-ui.css">
 <style>
 :root{--game-tint:#d4457a;--felt:#1f1a38;--ivory:#faf6ee;--pip:#1b1325}
@@ -30,11 +31,11 @@
 /* ---------- shared controls ---------- */
 
 /* ---------- dice ---------- */
-.die{--dw:56px;position:relative;width:var(--dw);height:var(--dw);flex:none;border-radius:22%;background:var(--ivory);
+.die{--dw:56px;position:relative;width:var(--dw);height:var(--dw);flex:none;border-radius:22%;background:var(--die-bg,var(--ivory));
   display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--dw) * .14);border:0;
-  box-shadow:inset 0 -4px 0 rgba(0,0,0,.12),0 4px 10px rgba(0,0,0,.4);transition:transform .18s,box-shadow .18s}
-.die i{width:78%;height:78%;margin:auto;border-radius:50%;background:var(--pip);box-shadow:inset 0 2px 1px rgba(0,0,0,.35)}
-.die i.one{width:100%;height:100%;background:var(--red)}
+  box-shadow:inset 0 -4px 0 rgba(0,0,0,.12),0 4px 10px rgba(0,0,0,.4),0 0 calc(var(--dw) * .3) var(--die-glow,transparent);transition:transform .18s,box-shadow .18s}
+.die i{width:78%;height:78%;margin:auto;border-radius:50%;background:var(--die-pip,var(--pip));box-shadow:inset 0 2px 1px rgba(0,0,0,.35),0 0 0 1.5px var(--die-ring,transparent)}
+.die i.one{width:100%;height:100%;background:var(--die-one,var(--red))}
 .die.blank i{visibility:hidden}
 .die.mini{--dw:22px;border-radius:24%;padding:calc(var(--dw) * .12);box-shadow:0 1px 3px rgba(0,0,0,.4)}
 .die.mini i{box-shadow:none}
@@ -288,6 +289,7 @@
 <script src="avatars.js"></script>
 <script src="progress.js"></script>
 <script src="profile.js"></script>
+<script src="skins.js"></script>
 <script src="kit.js"></script>
 <script src="room-ui.js"></script>
 <script src="home-ui.js"></script>
