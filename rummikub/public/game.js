@@ -114,6 +114,7 @@
     S.starter = (S.starter + 1) % S.players.length;
     log(S, `Runde ${S.round}: ${S.players[first].name} beginnt.`);
     beginTurn(S, first);
+    S.uid = S.uid == null ? Math.floor(Math.random() * 1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics (drawn last, so a seeded tutorial deals the same)
   }
 
   function beginTurn(S, pi) {
@@ -240,10 +241,12 @@
     if (S.phase !== "play") return fail("Gerade ist niemand dran.");
     if (a.t === "skip") { // the host moves on when the current player is away
       log(S, `${S.players[S.cur].name} wird übersprungen.`);
+      events.push({ t: "skip", pi: S.cur });
       beginTurn(S, nextPlayer(S, S.cur));
       return ok();
     }
     if (a.t === "giveup") { // the one with the fewest points left among the others wins the round
+      if (P.fin) return fail("Du bist schon fertig."); // through while the others play out the places
       log(S, `${P.name} gibt auf.`);
       events.push({ t: "giveup", pi });
       const rest = S.players.map((p, i) => i).filter((i) => i !== pi && !S.players[i].fin).sort(byPoints(S));
@@ -423,16 +426,17 @@
     return { pi: S.cur, key: `bot:${S.round}:${S.turn}`, delay: 1400 + rand(900) };
   }
 
-  // Everything on the table is public, the racks are private (only the count and, at the end, the rack).
+  // Everything on the table is public, the racks are private (only the count and, at the end, the rack). While the places can still
+  // be played out with these very racks they stay hidden: the result then only has the counts and points.
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, goal: S.goal, meld: S.meld, level: S.level || 2,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, meld: S.meld, level: S.level || 2,
       pool: S.pool.length, table: S.table.map((s) => s.slice()), rack: me >= 0 ? S.players[me].rack.slice() : [],
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, moves: p.moves || 0, count: p.rack.length, melded: p.melded, fin: p.fin || 0 })),
-      playOn: canPlayOn(S) ? alive(S).length : 0, places: (S.places || []).slice(), log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length
+      playOn: canPlayOn(S) ? alive(S).length : 0, places: (S.places || []).slice(), log: S.log.slice(), last: S.last && canPlayOn(S) ? Object.assign({}, S.last, { racks: null }) : S.last, nextStarter: S.starter % S.players.length
     };
   }
 
-  return { MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, MELDS, HAND, normGoal, normMeld, normLevel, newGame, startRound, act, botMove, botPlan, view, canPlayOn, playOn, analyze, isJoker, colorOf, numOf, pointsOf, rackPoints };
+  return { MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, MELDS, normGoal, normMeld, normLevel, newGame, startRound, act, botMove, botPlan, view, canPlayOn, playOn, analyze, isJoker, colorOf, numOf, pointsOf };
 });

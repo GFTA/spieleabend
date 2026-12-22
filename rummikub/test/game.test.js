@@ -452,3 +452,43 @@ test("play on: two players, a hostile client and giving up", () => {
   assert.ok(Game.act(Q, 2, { t: "giveup" }).ok);
   assert.deepStrictEqual(Q.last.places, [0, 1, 2], "the one who gave up is last");
 });
+
+test("two games in a row have different result ids, also in a game saved before there were any", () => {
+  const S = Game.newGame([{ name: "a" }, { name: "b" }], 1, 30, 2), first = Game.view(S, 0).rid;
+  assert.ok(Number.isInteger(first));
+  assert.strictEqual(Game.view(S, 1).rid, first, "everybody sees the same id");
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.notStrictEqual(Game.view(S, 0).rid, first);
+  delete S.uid;
+  assert.doesNotThrow(() => Game.view(S, 0));
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(Game.view(S, 0).rid));
+});
+
+test("whoever is through cannot give up while the others play out the places", () => {
+  const S = Game.newGame([{ name: "a" }, { name: "b" }, { name: "c" }], 1, 0, 2);
+  S.cur = 0; S.players[0].rack = [T(0, 1), T(0, 2), T(0, 3)];
+  assert.ok(Game.act(S, 0, { t: "commit", table: [[T(0, 1), T(0, 2), T(0, 3)]] }).ok);
+  assert.ok(Game.playOn(S).ok);
+  assert.strictEqual(Game.act(S, 0, { t: "giveup" }).ok, false);
+  assert.strictEqual(S.phase, "play");
+  assert.ok(Game.act(S, 1, { t: "giveup" }).ok);
+  assert.deepStrictEqual(S.last.places, [0, 2, 1]);
+});
+
+test("the racks stay hidden as long as the places can still be played out with them", () => {
+  const S = Game.newGame([{ name: "a" }, { name: "b" }, { name: "c" }], 1, 0, 2);
+  S.cur = 0; S.players[0].rack = [T(0, 1), T(0, 2), T(0, 3)];
+  assert.ok(Game.act(S, 0, { t: "commit", table: [[T(0, 1), T(0, 2), T(0, 3)]] }).ok);
+  for (const pi of [0, 1, 2, -1]) assert.strictEqual(Game.view(S, pi).last.racks, null);
+  assert.strictEqual(Game.view(S, 0).last.pts.length, 3);
+  Game.playOn(S); Game.act(S, 1, { t: "giveup" });
+  assert.strictEqual(Game.view(S, 0).last.racks[1].length, 14, "all is over: open racks");
+});
+
+test("a skip is announced", () => {
+  const S = two(), pi = S.cur;
+  assert.deepStrictEqual(Game.act(S, 1 - pi, { t: "skip" }).events, [{ t: "skip", pi }]);
+});

@@ -334,6 +334,7 @@
         sfx("place"); if (ev.added.length > 1) setTimeout(() => sfx("place"), 160);
       }
       if (ev.t === "draw") { pend.draws.push({ pi: ev.pi, empty: ev.empty }); pulse = { pi: ev.pi }; if (!ev.empty) sfx("draw"); }
+      if (ev.t === "skip") { toast(ev.pi === v.me ? "Du wurdest übersprungen." : `${v.players[ev.pi].name} wird übersprungen.`); pulse = { pi: ev.pi }; }
       if (ev.t === "giveup") toast(ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
       if (ev.t === "playon") { toast("Es geht weiter: Wer wird Zweiter?"); sfx("turn"); }
       if (ev.t === "fin") {
@@ -381,7 +382,7 @@
   // ---------- actions ----------
   function doAct(a) {
     if (mode === "local") {
-      const res = G.act(L, L.cur, a);
+      const res = G.act(L, L.cur >= 0 ? L.cur : 0, a); // nobody is on turn at the round end ("next")
       if (!res.ok) { toast(res.error); sfx("bad"); return false; }
       handleEvents(res.events, G.view(L, 0));
       store.set(K.local, L);
@@ -583,10 +584,10 @@
     $("#roundEnd").hidden = V.phase !== "roundEnd" || peek || Date.now() < endHold;
     if (V.phase === "roundEnd") {
       if (!$("#roundEnd").hidden) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`;
       if (confettiFor !== k) {
         confettiFor = k; record(k);
-        setTimeout(() => confetti(), 700);
+        if (V.last.winners.includes(V.me)) setTimeout(() => confetti(), 700);
       }
     }
   }
@@ -652,8 +653,8 @@
         const d = winners.includes(i) ? last.pts.reduce((s, v) => s + v, 0) - last.pts[i] : -last.pts[i];
         delta = `<b>${d > 0 ? "+" : d < 0 ? "−" : ""}${Math.abs(d)}</b>`;
       } else delta = `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b>`;
-      const rest = last && last.racks[i].length ? `<div class="minirack">${sorted(last.racks[i]).map((id) => tileHTML(id, "mini", false)).join("")}</div>` : "";
-      const sub = last ? `${last.racks[i].length ? `${last.racks[i].length} Steine übrig` : "Ständer leer"} · ${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"} · ${p.score} Punkte` : `${p.score} Punkte`;
+      const rest = last && last.racks && last.racks[i].length ? `<div class="minirack">${sorted(last.racks[i]).map((id) => tileHTML(id, "mini", false)).join("")}</div>` : "";
+      const sub = last ? `${p.count ? `${p.count} Steine übrig` : "Ständer leer"} · ${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"} · ${p.score} Punkte` : `${p.score} Punkte`;
       return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${sub}</small></span>${delta}${rest}</li>`;
     }).join("");
   }
@@ -718,8 +719,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#meldOnline", MELDS, R.meld], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -740,7 +740,7 @@
         );
       },
       player(box) {
-        if (V && V.phase === "play" && V.me >= 0) box.append(UI.armed("Aufgeben", () => wsSend({ t: "act", a: { t: "giveup" } })));
+        if (V && V.phase === "play" && V.me >= 0 && !V.players[V.me].fin) box.append(UI.armed("Aufgeben", () => wsSend({ t: "act", a: { t: "giveup" } })));
       },
       skip: (v) => v.phase === "play" && v.cur !== v.me && !v.players[v.cur].bot
     }
@@ -748,7 +748,7 @@
   function wsSend(m) { return UI.send(m); }
 
   // avatar picker on the start screen
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // ---------- start screen ----------
   for (const [id, key] of [["goal", "goal"], ["meld", "meld"], ["level", "level"]]) {
