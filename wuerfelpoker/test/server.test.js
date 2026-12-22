@@ -64,12 +64,12 @@ test("rooms, rolls and holds are shared live", async () => {
 
   const a = client(port), b = client(port);
   await a.open; await b.open;
-  a.send({ t: "create", name: "Anna", goal: 3, avatar: "🐙", rules: { firstSets: true } });
+  a.send({ t: "create", name: "Anna", goal: 3, avatar: "\ue109", rules: { firstSets: true } });
   const joined = await a.next((m) => m.t === "joined");
   b.send({ t: "join", code: joined.code, name: "Ben", avatar: "not-an-emoji" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
+  assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.ok(lobby.members[1].avatar && lobby.members[1].avatar !== "not-an-emoji");
   assert.strictEqual(lobby.rules.firstSets, true);
   b.send({ t: "ready", on: true }); // the host starts with everyone who is ready
