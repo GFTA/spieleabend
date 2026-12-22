@@ -10,7 +10,7 @@
   const MAX_PLAYERS = 4;
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
-  const BOT_AVATAR = "🤖";
+  const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
   const CHECKS = { 2: "Mit Zusammensetzungen", 1: "Streng", 0: "Aus" };
   const N = 15, MID = 7, RACK = 7, BINGO = 50, SCORELESS_END = 6;
