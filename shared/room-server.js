@@ -116,8 +116,10 @@ module.exports = function roomServer(g) {
   const NAME_JUNK = new RegExp("[" + [[0, 0x1f], [0x7f, 0x9f], [0xad, 0xad], [0x61c, 0x61c], [0x180e, 0x180e], [0x200b, 0x200f], [0x2028, 0x202e], [0x2060, 0x206f], [0xfeff, 0xfeff], [0xfff9, 0xfffb]].map(([a, b]) => String.fromCharCode(a) + "-" + String.fromCharCode(b)).join("") + "]", "g");
   const cleanName = (n) => {
     let t = typeof n === "string" || typeof n === "number" ? String(n) : "";
+    // junk out first: an invisible character between a letter and its accent would otherwise survive NFC once and compose on the second pass
+    t = t.replace(NAME_JUNK, "");
     try { t = t.normalize("NFC"); } catch (e) { /* keep as is */ }
-    t = t.replace(NAME_JUNK, "").replace(/\s+/g, " ").trim().slice(0, 18);
+    t = t.replace(/\s+/g, " ").trim().slice(0, 18);
     if (/[\ud800-\udbff]$/.test(t)) t = t.slice(0, -1);
     return t.trim();
   };
@@ -326,10 +328,11 @@ module.exports = function roomServer(g) {
     if (loadLeft) { clearTimeout(loadTimers.get(room.code)); const t = setTimeout(() => { if (rooms.get(room.code) === room) broadcast(room); }, loadLeft + 100); if (t.unref) t.unref(); loadTimers.set(room.code, t); }
     for (const ws of sockets.get(room.code) || []) {
       if (ws.pid == null) continue;
+      const viewer = room.state && ws.pid >= 0 && ws.pid < room.state.players.length ? ws.pid : -1;
       send(ws, Object.assign({ t: "room", code: room.code, you: ws.pid, host: room.host, party: room.party || null }, fields, {
         members, loadLeft, watchers: seen, leaveVote: publicLeaveVote(room.leaveVote),
         turnLeft: clock ? Math.max(0, clock.ends - Date.now()) : 0, turnPid: clock && room.state ? room.state.cur : -1, ...(canPlayOn(room.state) ? { playOnVoters: playOnVoters(room) } : {}),
-        view: room.state ? Game.view(room.state, ws.pid >= 0 && ws.pid < room.state.players.length ? ws.pid : -1) : null, events: events || []
+        view: room.state ? Game.view(room.state, viewer) : null, events: Game.redact ? (events || []).map((e) => Game.redact(e, viewer)) : events || [] // hidden cards stay hidden
       }));
     }
   }
@@ -451,7 +454,7 @@ module.exports = function roomServer(g) {
   // with PARTY_SECRET. The game checks it itself, so there are no seat secrets to carry around and no second server to ask:
   // a valid ticket always ends in a seat (the same one again for the same person), or in watching, or in an honest "full".
   function verifyTicket(tok) {
-    if (!PARTY_SECRET || typeof tok !== "string" || tok.length > 600) return null;
+    if (!PARTY_SECRET || typeof tok !== "string" || tok.length > 4000) return null; // a full visiting card makes about 1500
     const [b, sig] = tok.split(".");
     if (!b || !sig) return null;
     const want = crypto.createHmac("sha256", PARTY_SECRET).update(b).digest("base64url");
@@ -1001,7 +1004,8 @@ module.exports = function roomServer(g) {
     res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader("x-frame-options", "SAMEORIGIN"); // only the hub (same origin) may embed a game, no foreign page
     res.setHeader("content-security-policy", "frame-ancestors 'self'");
-    const url = new URL(req.url, "http://x");
+    let url;
+    try { url = new URL(req.url, "http://x"); } catch (e) { res.writeHead(400); return res.end(); }
     // the old public address of this game (<game>.cool-kidz.net): everything lives at HUB_URL/g/<id>/ now
     if (HUB_URL && /\.cool-kidz\.net$/i.test(String(req.headers.host || "").split(":")[0]) && !req.headers["x-hub"] && !/^\/(info|party-room|party-status|party-seat|party-admin)$/.test(url.pathname)) {
       const rest = url.pathname === "/index.html" ? "/" : url.pathname;
@@ -1086,6 +1090,7 @@ module.exports = function roomServer(g) {
     }
     let p;
     try { p = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400); return res.end(); }
+    if (p.includes("\0")) { res.writeHead(400); return res.end(); } // fs.readFile throws on a null byte
     if (p === "/" || p === "/index.html") {
       return reply(req, res, 200, { "content-type": TYPES[".html"], "cache-control": "no-store" }, INDEX, "/");
     }

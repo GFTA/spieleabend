@@ -179,7 +179,7 @@
       booting = q.get("ps") || q.get("pt") ? "play" : "watch";
       // pt = the party's signed ticket (the game server checks it and gives a seat); ps = an old-style seat secret
       ticketBoot = !!q.get("pt");
-      store.set(app.onlineKey, q.get("pt") ? { code, token: q.get("pt").slice(0, 600) } : q.get("ps") ? { code, secret: q.get("ps") } : { code, watch: q.get("pw").slice(0, 18) });
+      store.set(app.onlineKey, q.get("pt") ? { code, token: q.get("pt").slice(0, 4000) } : q.get("ps") ? { code, secret: q.get("ps") } : { code, watch: q.get("pw").slice(0, 18) });
       for (const n of ["pr", "ps", "pw", "pt", "r"]) q.delete(n);
       history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : ""));
     })();
