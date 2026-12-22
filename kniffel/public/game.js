@@ -1,4 +1,4 @@
-// Kniffel engine. Pure state + rules, shared by the browser (one-phone mode) and the Node
+// Kniffel engine. Pure state + rules, shared by the browser (single player) and the Node
 // server (online rooms). Nothing is secret: every player sees all dice, holds and score sheets.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -140,6 +140,9 @@
   const rollDie = () => 1 + Math.floor(Math.random() * 6);
   function log(S, msg) { S.log.push(msg); if (S.log.length > 60) S.log.shift(); }
 
+  // never repeats, not even after a rematch: key for confetti, statistics and the turn clock. Drawn last, so a seeded tutorial plays the same game
+  const newId = (S) => { S.uid = S.uid == null ? Math.floor(Math.random() * 1e6) : S.uid + 1; };
+
   function newGame(names, rules) {
     const S = {
       players: names.map((name) => ({ name, sheet: emptySheet(), extra: 0 })),
@@ -150,6 +153,7 @@
     };
     log(S, `${names[0]} beginnt.`);
     beginTurn(S, 0);
+    newId(S);
     return S;
   }
   // a rematch with the same table
@@ -159,6 +163,7 @@
     S.order = S.players.map((_, i) => (i + S.turn) % S.players.length); // somebody else opens
     log(S, `Neues Spiel: ${S.players[S.order[0]].name} beginnt.`);
     beginTurn(S, S.order[0]);
+    newId(S);
   }
 
   function beginTurn(S, pi) {
@@ -276,7 +281,7 @@
     events.push({ t: "rolled", pi: S.cur, which, dice: S.dice.slice(), roll: S.rolls });
   }
 
-  // no timers in this game; the server and the one-phone mode call these generically
+  // no timers in this game; the server and single player call these generically
   const tick = () => [];
   const nextDeadline = () => -1;
 
@@ -370,10 +375,10 @@
       me: pi, cur: S.cur, order: S.order, phase: S.phase,
       dice: S.dice.slice(), hold: S.hold.slice(), rolls: S.rolls, maxRolls: S.maxRolls,
       options: options(S),
-      round: S.round, rounds: S.rounds, turn: S.turn, seq: S.seq, rules: S.rules,
+      rid: S.uid, round: S.round, rounds: S.rounds, turn: S.turn, seq: S.seq, rules: S.rules,
       log: S.log.slice(-40), last: S.last
     };
   }
 
-  return { DICE, MAX_ROLLS, TURN_MS, ROUNDS, BONUS_AT, BONUS, EXTRA_KNIFFEL, AVATARS, BOT_NAMES, BOT_LEVELS, botLevel, RULES, CATS, CAT, normRules, points, totals, options, newGame, act, tick, nextDeadline, suggest, view, bonusState, odds };
+  return { DICE, MAX_ROLLS, TURN_MS, BONUS_AT, BONUS, EXTRA_KNIFFEL, AVATARS, BOT_NAMES, BOT_LEVELS, botLevel, RULES, CATS, CAT, normRules, points, totals, options, newGame, act, tick, nextDeadline, suggest, view, bonusState, odds };
 });

@@ -29,13 +29,12 @@
   let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
   let localLevel = G.BOT_LEVELS[store.get(K.level)] ? store.get(K.level) : "normal";
   let localRules = G.normRules(store.get(K.rules) || {});
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
 
   // ---------- helpers ----------
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const isBot = (i) => !!(V && V.players[i] && V.players[i].bot);
   const myTurn = () => !!V && V.phase === "play" && V.cur === V.me && !isBot(V.cur) && !hold;
-  const who = (i) => (mode === "online" && V && i === V.me ? "Du" : V.players[i].name);
 
   // pips on a 3x3 grid (cells 1-9); the one is red like on classic dice
   const FACES = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
@@ -73,8 +72,7 @@
       botKey = null;
       if (mode !== "local" || !L || !lBot(L.cur)) return;
       if ((window.Tutorial && Tutorial.held())) { scheduleLocalBot(); return; }
-      const a = G.suggest(G.view(L, L.cur), G.botLevel(L, L.cur, localLevel)) || { t: "stop" };
-      if (!doAct(a, L.cur) && a.t !== "stop") doAct({ t: L.rolls ? "stop" : "roll" }, L.cur);
+      doAct(G.suggest(G.view(L, L.cur), G.botLevel(L, L.cur, localLevel)), L.cur);
     }, wait + 750 + Math.random() * 650);
   }
 
@@ -145,14 +143,17 @@
     pending = c; sfx("hold"); renderSheet(); renderDock();
   }
   function flashSheet() { const w = $("#sheetWrap"); w.classList.remove("flash"); void w.offsetWidth; w.classList.add("flash"); }
+  let holdBefore = null; // the dice as the server knows them, while a tap is on its way
   function toggleHold(i) {
     if (!myTurn()) { if (V && V.phase === "play") toast(`${V.players[V.cur].name} ist dran.`); return; }
     if (!V.rolls) { toast("Erst würfeln, dann Würfel behalten."); return; }
     if (V.rolls >= V.maxRolls) { toast("Keine Würfe mehr übrig. Trage jetzt ein Feld ein."); flashSheet(); return; }
     if (rolling) return;
     // show it at once; the server confirms a moment later
+    const before = V.hold.slice();
     V.hold[i] = !V.hold[i]; renderTray();
-    doAct({ t: "hold", i });
+    if (!doAct({ t: "hold", i })) { V.hold = before; renderTray(); }
+    else if (mode === "online") holdBefore = holdBefore || before;
   }
   function showHint() {
     if (!myTurn()) return;
@@ -192,7 +193,7 @@
     const me = V.players[V.me];
     $("#roundInfo").innerHTML = `Runde <b>${V.round}</b> von ${V.rounds}${me && mode === "online" ? ` · du: <b>${me.tot.total}</b>` : ""}`;
     $("#reactBtn").hidden = mode !== "online";
-    const key = `${V.round}:${V.turn}`;
+    const key = `${V.rid}:${V.round}:${V.turn}`;
     if (key !== lastTurnKey) pending = null;
     renderTray();
     renderSheet();
@@ -257,7 +258,6 @@
       box.innerHTML = Array.from({ length: G.DICE }, (_, i) => `<div class="slot" data-i="${i}">${dieHTML(1)}<span class="keep">BEHALTEN</span></div>`).join("");
     }
     const blank = !src.rolls && !hold;
-    const owner = V.players[src.pi];
     Spieleabend.skin.set(box, "die", src.pi === V.me ? { me: true } : UI.look(src.pi) ? { eq: UI.look(src.pi).eq } : null); // the roller's own dice, from the visiting card in the room
     const p = V.players[src.pi], you = src.pi === V.me && mode === "online";
     $("#turnWho").innerHTML = V.phase === "roundEnd" && !hold ? "Spiel vorbei"
@@ -335,7 +335,7 @@
   function renderClock() {
     const bar = $("#turnBar"), left = mode === "online" && R ? R.turnLeft : 0;
     if (!left || !V || V.phase !== "play") { bar.hidden = true; clockKey = null; return; }
-    const key = `${V.round}:${V.turn}`;
+    const key = `${V.rid}:${V.round}:${V.turn}`;
     if (clockKey === key) return;
     clockKey = key; bar.hidden = false; bar.classList.remove("low");
     const i = bar.firstElementChild;
@@ -365,7 +365,7 @@
     $("#reRanking").innerHTML = rankingHTML(true);
     UI.roundEndFooter({ over: true });
     { const me = V.players[(mode === "online" ? V.me : V.players.findIndex((p) => !p.bot))]; if (me) { Spieleabend.feat(me.sheet.kniffel === 50, "kniffel"); Spieleabend.feat(G.totals(me).total >= 300, "k300"); } }
-    const k = `${V.turn}:${w.join(",")}`;
+    const k = `${V.rid}:${V.turn}:${w.join(",")}`;
     if (confettiFor !== k) { confettiFor = k; if (w.some((i) => mode === "online" ? V.me < 0 || i === V.me : !V.players[i].bot)) { confetti(); sfx("win"); } const me = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot); if (me >= 0) Spieleabend.profile.result("kniffel", k, { won: w.includes(me), draw: !w.length, online: mode === "online" }); }
   }
 
@@ -411,11 +411,11 @@
   // ---------- reactions ----------
   // reactions float above everything (fixed), so the top edge of the screen or a scrolling
   // player strip can't clip them; near the top they show up below the player instead
-  function bubble(pi, e) {
-    const host = pi === (R && R.you) ? $("#dock") : document.querySelector(`#sheet thead th[data-seat="${pi}"]`);
+  function bubble(pi, e, who) {
+    const host = pi < 0 || pi === (R && R.you) ? $("#dock") : document.querySelector(`#sheet thead th[data-seat="${pi}"]`);
     if (!host) return;
     const b = document.createElement("span");
-    b.className = e.length > 2 ? "bubble text" : "bubble"; b.textContent = e;
+    b.className = e.length > 2 ? "bubble text" : "bubble"; b.textContent = pi < 0 && who ? `${who}: ${e}` : e;
     showBubble(host, b); setTimeout(() => b.remove(), 2800); sfx("pop");
   }
   $("#reactBtn").addEventListener("click", (e) => { e.stopPropagation(); $("#reactBar").hidden = !$("#reactBar").hidden; });
@@ -435,14 +435,13 @@
     on: {
       opened() { if (serverState !== "ok") { serverState = "ok"; server = server || {}; } },
       joined(m) { mode = "online"; wake(); },
-      room(m) { R = m; mode = "online"; if (m.view) handleEvents(m.events); render(); },
-      react(m) { bubble(m.pi, m.e); },
-      error() { if (V) render(); }, // undo an optimistic hold
+      room(m) { R = m; mode = "online"; holdBefore = null; if (m.view) handleEvents(m.events); render(); },
+      react(m) { bubble(m.pi, m.e, m.name); },
+      error() { if (V) { if (holdBefore) V.hold = holdBefore; holdBefore = null; render(); } }, // undo an optimistic hold
       left() { R = null; mode = null; }
     },
-    bubble: (pi, text) => bubble(pi, text),
-    toast, render: () => render(), maxPlayers: 8, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    bubble: (pi, text, name) => bubble(pi, text, name),
+    toast, render: () => render(), maxPlayers: 8,
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       $("#levelLobbyBox").hidden = !R.members.some((m) => m.bot);
@@ -467,14 +466,13 @@
         );
       },
       player() {},
-      skip: (v) => v.phase === "play" && v.cur !== v.me,
-      standIn: true
+      skip: (v) => v.phase === "play" && v.cur !== v.me
     }
   });
 
   $("#myName").value = store.get(K.me) || "";
   $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
   const myName = () => { const n = $("#myName").value.trim(); if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); } return n; };
 
   $("#levelLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-level]"); if (!b) return; localLevel = b.dataset.level; store.set(K.level, localLevel); renderHome(); });

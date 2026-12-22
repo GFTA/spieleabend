@@ -220,3 +220,17 @@ test("computer players play a whole game legally at every level", () => {
     assert.ok(slowest < 300, `${level}: one computer move takes ${slowest} ms`);
   }
 });
+
+test("two games that end the same have a different id (rid), a rematch counts on, old saves without one go on", () => {
+  const ids = new Set(Array.from({ length: 20 }, () => G.view(G.newGame(["A", "B"], {}), 0).rid));
+  assert.ok(ids.size >= 19 && [...ids].every(Number.isInteger), [...ids].join());
+  const S = G.newGame(["A", "B"], {}), before = S.uid;
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.strictEqual(G.view(S, 0).rid, before + 1);
+  delete S.uid;
+  assert.doesNotThrow(() => G.view(S, 0));
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(G.view(S, 0).rid));
+});

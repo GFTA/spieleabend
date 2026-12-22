@@ -1,7 +1,7 @@
 # Kniffel
 
 Kniffel im Browser für Android, iOS und Desktop, im Stil der anderen Spieleabend-Spiele.
-Online mit eigenen Handys (Party-Einladung und QR-Code) oder mit einem Handy für alle.
+Online mit eigenen Handys (Party-Einladung und QR-Code) oder allein gegen den Computer.
 Nichts ist geheim: Alle sehen jeden Wurf, welche Würfel behalten werden und die Blöcke aller Mitspieler.
 Das Würfelsystem (Würfel, Behalten, Wurf-Animation, Wurf-Anzeige) stammt aus Würfelpoker.
 
@@ -46,5 +46,5 @@ Für die Startseite fehlen dann noch Tunnel-Ingress und DNS-Eintrag für `kniffe
 npm install
 npm test              # Regeln, Computer-Gegner, Server
 npm start             # http://localhost:8080
-npm run build:single  # dist/kniffel.html: „Ein Handy für alle“ als einzelne Datei
+npm run build:single  # dist/kniffel.html: Einzelspieler als einzelne Datei
 ```

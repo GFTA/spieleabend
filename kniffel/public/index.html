@@ -37,8 +37,6 @@
 .die i{width:78%;height:78%;margin:auto;border-radius:50%;background:var(--die-pip,var(--pip));box-shadow:inset 0 2px 1px rgba(0,0,0,.35),0 0 0 1.5px var(--die-ring,transparent)}
 .die i.one{width:100%;height:100%;background:var(--die-one,var(--red))}
 .die.blank i{visibility:hidden}
-.die.mini{--dw:22px;border-radius:24%;padding:calc(var(--dw) * .12);box-shadow:0 1px 3px rgba(0,0,0,.4)}
-.die.mini i{box-shadow:none}
 /* ---------- start ---------- */
 .hero-dice{display:flex;gap:10px;height:84px;align-items:center}
 .hero-dice .die{--dw:54px}
@@ -85,8 +83,7 @@
   55%{transform:translate(-6px,-14px) rotate(25deg)}
   75%{transform:translate(3px,0) rotate(-8deg)}
   100%{transform:none}}
-.felt.shake{animation:shake .25s}
-@keyframes shake{25%{translate:-3px 0}75%{translate:3px 0}}
+
 .dock{background:var(--bg2);border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--line);padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px}
 
 .dock .status{display:flex;align-items:center;gap:10px;min-height:40px}
@@ -177,13 +174,12 @@
       <p class="tagline">Fünf Würfel, drei Würfe, 13 Felder. Wer am Ende die meisten Punkte hat, gewinnt. Jeder mit dem eigenen Handy, oder allein gegen den Computer.</p>
     </div>
 
-    <div class="panel" id="whoPanel">
+    <div class="panel">
     <label class="label" for="myName">Dein Name</label>
     <div class="avrow">
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
@@ -207,7 +203,7 @@
         <p class="hint" id="resumeHint"></p>
       </div>
       <div class="panel" id="oppBox"></div>
-      <div class="panel" id="levelLocalBox">
+      <div class="panel">
         <div class="label">Stärke der Computer-Gegner</div>
         <div class="seg" id="levelLocal"></div>
       </div>

@@ -99,7 +99,7 @@ test("a room with computer players plays by itself", async () => {
   const h = client(port); await h.open;
   h.send({ t: "create", name: "Host" });
   await h.next((m) => m.t === "joined");
-  h.send({ t: "addBot" }); h.send({ t: "addBot" });
+  h.send({ t: "bot" }); h.send({ t: "bot" });
   const lobby = await h.next((m) => m.t === "room" && m.members.length === 3);
   assert.deepStrictEqual(lobby.members.map((m) => m.bot), [false, true, true]);
   h.send({ t: "start" });
@@ -135,12 +135,21 @@ test("the visiting card (level and skins) is cleaned, shared with the room and p
   a.send({ t: "chat", text: "hallo" });
   const line = await b.next((m) => m.t === "chat" && m.line);
   assert.deepStrictEqual(line.line.look, card);
-  // a change on the way: a new look replaces the old one, nonsense becomes none
-  a.send({ t: "avatar", avatar: "\ue101", look: { lv: 20, eq: { frame: "gold" } } });
-  const r2 = await b.next((m) => m.t === "room" && m.members[0].look && m.members[0].look.lv === 20);
-  assert.deepStrictEqual(r2.members[0].look.eq, { frame: "gold" });
-  a.send({ t: "avatar", avatar: "\ue101", look: "kaputt" });
-  const r3 = await b.next((m) => m.t === "room" && m.members[0].look === undefined);
-  assert.ok(!("look" in r3.members[0]), "no card, no key");
+  // nonsense becomes no card
+  const c = client(port); await c.open;
+  c.send({ t: "join", code: joined.code, name: "Cleo", look: "kaputt" });
+  const r3 = await b.next((m) => m.t === "room" && m.members.length === 3);
+  assert.ok(!("look" in r3.members[2]), "no card, no key");
+  c.ws.close();
   a.ws.close(); b.ws.close();
+});
+
+test("inherited names are no computer strength", async () => {
+  const port = server.address().port, a = client(port);
+  await a.open;
+  a.send({ t: "create", name: "Zora" });
+  await a.next((m) => m.t === "joined");
+  for (const level of ["constructor", "__proto__", ["easy"], "hard"]) a.send({ t: "botLevel", level });
+  assert.strictEqual((await a.next((m) => m.t === "room" && m.botLevel !== "normal")).botLevel, "hard");
+  a.ws.close();
 });
