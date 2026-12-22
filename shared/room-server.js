@@ -15,6 +15,8 @@
 //     botPlan(room, ctx)      -> { key, delay, pi } for the next computer move, or null (or "default": the usual plan, the one whose turn it is)
 //     botMove(room, pi, ctx)  -> make that move, true if it happened (default: Game.botMove)
 //     turnClock(room)         -> key of the running 30 s turn clock (Game.TURN_MS), or null
+//     minPlayers: 4           -> fewer players (computers count) cannot start (default 2)
+//     chatBlock(room, pid)    -> a text when this person (-1: a watcher) may not use the room's chat and reactions right now, else null
 //     hostHandover: true      -> when the host goes offline, the next person online becomes host
 //     legacyPath, metaName    -> old /info alias and the version <meta> name
 //   })  -> { server, wss, rooms }
@@ -48,6 +50,7 @@ module.exports = function roomServer(g) {
   const DATA_DIR = process.env.DATA_DIR || path.join(g.dir, "data");
   const SAVE_FILE = path.join(DATA_DIR, "rooms.json");
   const MAX_PLAYERS = g.maxPlayers;
+  const MIN_PLAYERS = Math.max(2, g.minPlayers || 2);
   const MAX_WATCHERS = g.watchers || 0;
   const MAX_ROOMS = 200;
   const CHAT_MAX = 200, CHAT_KEEP = 100; // characters per chat line, lines kept per room
@@ -703,7 +706,7 @@ module.exports = function roomServer(g) {
       }
       case "rematchGo": { // the host does not wait for the others: start now with everybody who voted
         if (!room || !isHost || !room.state || !gameOver(room.state)) return;
-        if (!maybeRematch(room, true)) return err("Es braucht mindestens 2 Spieler für eine Revanche.");
+        if (!maybeRematch(room, true)) return err(`Es braucht mindestens ${MIN_PLAYERS} Spieler für eine Revanche.`);
         return;
       }
       case "lobby": { // after a game: back to the waiting room (the only way on; the host starts the next game from there)
@@ -815,6 +818,8 @@ module.exports = function roomServer(g) {
         if (!room || ws.pid == null) return;
         const text = String(msg.text || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, CHAT_MAX);
         if (!text) return;
+        const blocked = g.chatBlock && room.state ? g.chatBlock(room, ws.pid) : null;
+        if (blocked) return err(blocked);
         const now = Date.now();
         if (now - (ws.lastChat || 0) < 1000) return err("Nicht so schnell, eine Nachricht pro Sekunde.");
         // per seat, not per connection: reconnecting does not start over
@@ -834,6 +839,7 @@ module.exports = function roomServer(g) {
       }
       case "react": { // emoji for everyone at the table, at most one per second
         if (!room || !g.reactions.includes(msg.e)) return;
+        if (g.chatBlock && room.state && g.chatBlock(room, ws.pid)) return;
         const now = Date.now();
         if (now - (ws.lastReact || 0) < 1000) return;
         ws.lastReact = now;
@@ -889,7 +895,7 @@ module.exports = function roomServer(g) {
     return room.members.map((_, i) => i).filter((i) => room.members[i].bot || (on.has(i) && (room.members[i].ready || (withHost && i === room.host))));
   }
   // start a new game with these members; returns an error text if that isn't possible
-  const startError = (room, play) => (play.length < 2 || play.every((i) => room.members[i].bot) ? "Es braucht mindestens 2 Spieler, die bereit sind." : null);
+  const startError = (room, play) => (play.length < MIN_PLAYERS || play.every((i) => room.members[i].bot) ? `Es braucht mindestens ${MIN_PLAYERS} Spieler, die bereit sind${MIN_PLAYERS > 2 ? " (Computer zählen mit)" : ""}.` : null);
   function startWith(room, play) {
     play = play.slice(0, MAX_PLAYERS);
     const bad = startError(room, play);

@@ -130,7 +130,7 @@
   // app: {
   //   room() -> R, view() -> V, mode() -> "online" | "local" | null, server() -> /info of this server
   //   watching(v?) get/set "watching the running game from the waiting room"
-  //   toast(text), render(), maxPlayers
+  //   toast(text), render(), maxPlayers, minPlayers (default 2)
   //   onlineKey: where the room code + secret are stored to rejoin after a reload
   //   on: { opened(), joined(m), room(m), react(m), error(m), left(), msg(m) }  what the game does with server messages
   //   bubble(pi, text, name) -> show a short text over a player (reactions; chat lines during a game)
@@ -561,9 +561,10 @@
       const go = r.members.filter((m, i) => m.bot || (m.online && (m.ready || i === r.host)));
       start.hidden = !host || (!!run && !over);
       const loading = r.members.filter((m) => m.loading && !m.bot), wait = loading.length > 0;
-      start.disabled = go.length < 2 || wait;
-      start.innerHTML = wait ? "Starten" : go.length < 2 ? "Starten" : `Starten<span class="cnt"> (${go.length})</span>`;
-      start.title = wait ? `Warte auf ${loading.map((m) => m.name).join(", ")} (lädt noch)` : go.length < 2 ? "Warte, bis jemand bereit ist" : `Spiel mit ${go.length} Spielern starten`;
+      const need = app.minPlayers || 2;
+      start.disabled = go.length < need || wait;
+      start.innerHTML = wait ? "Starten" : go.length < need ? "Starten" : `Starten<span class="cnt"> (${go.length})</span>`;
+      start.title = wait ? `Warte auf ${loading.map((m) => m.name).join(", ")} (lädt noch)` : go.length < need ? "Warte, bis jemand bereit ist" : `Spiel mit ${go.length} Spielern starten`;
       // who is ready, who plays, who waits
       [...document.querySelectorAll("#members > li")].forEach((li, i) => {
         const m = r.members[i];
@@ -578,7 +579,7 @@
         : me.standIn && run && !over ? "Der Computer spielt gerade für dich weiter. Mit „Mitspielen“ bekommst du deinen Platz zurück."
         : run && !over
         ? "Wer im Warteraum ist, spielt die nächste Runde mit, wenn er sich bereit meldet."
-        : host ? go.length < 2 ? "Es fehlt noch ein Spieler: Füge einen Computer-Gegner hinzu oder warte, bis jemand „Bereit“ tippt." : `${ready} von ${people.length} bereit. Mit „Starten“ geht es los: Es spielen du und alle, die bereit sind; wer nicht bereit ist, wartet hier.`
+        : host ? go.length < need ? `Es ${need - go.length > 1 ? `fehlen noch ${need - go.length}` : "fehlt noch ein"} Spieler: Füge einen Computer-Gegner hinzu oder warte, bis jemand „Bereit“ tippt.` : `${ready} von ${people.length} bereit. Mit „Starten“ geht es los: Es spielen du und alle, die bereit sind; wer nicht bereit ist, wartet hier.`
         : (me.ready ? `Du bist bereit (${ready} von ${people.length}). Der Host startet das Spiel, sobald es losgehen soll.` : `Tippe auf „Bereit“, wenn du mitspielen willst (${ready} von ${people.length} bereit). Der Host startet das Spiel.`);
     }
     // every game fills its own result list; the sheet around it looks the same everywhere: medals for the places (winners share first place),
@@ -676,7 +677,7 @@
         votesEl.hidden = false;
         votesEl.className = "revotes chips";
         votesEl.innerHTML = here.map(({ m }) => `<span class="chip${m.rematch ? " yes" : ""}">${esc(m.name)}<b>${m.rematch ? "✓" : "…"}</b></span>`).join("");
-        go.hidden = !(r.host === v.me && voted.length > 0 && voted.length < here.length && r.members.filter((m) => m.bot || (!m.lobby && m.rematch)).length >= 2);
+        go.hidden = !(r.host === v.me && voted.length > 0 && voted.length < here.length && r.members.filter((m) => m.bot || (!m.lobby && m.rematch)).length >= (app.minPlayers || 2));
         go.textContent = `Jetzt starten (${voted.length} dabei)`;
       }
       if (mode === "local") { back.hidden = false; back.textContent = "Zurück zum Start"; }
