@@ -43,7 +43,7 @@ test("rooms, avatars, spectators, a full game and a computer opponent over WebSo
   await a.open; await b.open; await c.open;
   a.send({ t: "create", name: "Anna", size: 8, goal: 1, rules: { popout: true }, avatar: "\ue109", color: "#e0393e" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue103", color: "red" });
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue10a", color: "red" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
   assert.strictEqual(lobby.members[0].avatar, "\ue109");
@@ -59,10 +59,6 @@ test("rooms, avatars, spectators, a full game and a computer opponent over WebSo
   a.send({ t: "bot" });
   assert.match((await a.next((m) => m.t === "error")).msg, /Mehr als 2/);
 
-  b.send({ t: "avatar", color: "#2d6fd6" });
-  assert.strictEqual((await a.next((m) => m.t === "room" && m.members[1] && m.members[1].color === "#2d6fd6")).members[1].avatar, lobby.members[1].avatar, "a colour change keeps the avatar");
-  b.send({ t: "avatar", avatar: "\ue10a" });
-  await a.next((m) => m.t === "room" && m.members[1].avatar === "\ue10a");
   b.send({ t: "start" });
   assert.match((await b.next((m) => m.t === "error")).msg, /Nur/);
   b.send({ t: "ready", on: true }); // the host starts with everyone who is ready
@@ -73,7 +69,6 @@ test("rooms, avatars, spectators, a full game and a computer opponent over WebSo
   let v = (await a.next((m) => m.t === "room" && m.view)).view;
   assert.strictEqual(v.cols, 7);
   assert.deepStrictEqual(v.players.map((p) => p.avatar), ["\ue109", "\ue10a"]);
-  b.send({ t: "avatar", avatar: "\ue100" }); // not during a game
   const watched = await c.next((m) => m.t === "room" && m.view);
   assert.strictEqual(watched.you, -1);
 

@@ -80,7 +80,7 @@ Einstellungen über Umgebungsvariablen: `PORT` (Standard 8080), `HOST`, `DATA_DI
 npm install
 npm test              # Spielregeln, Computer-Gegner und Server-Protokoll
 npm start             # http://localhost:8080
-npm run build:single  # dist/viergewinnt.html: „Ein Gerät für beide“ als einzelne Datei
+npm run build:single  # dist/viergewinnt.html: Einzelspieler als einzelne Datei
 ```
 
 | Datei | Inhalt |

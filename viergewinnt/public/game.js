@@ -89,6 +89,7 @@
     S.starter = (S.starter + 1) % 2;
     log(S, `Runde ${S.round}: ${S.players[first].name} (${COLORS[first]}) beginnt.`);
     beginTurn(S, first);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics. Drawn last, so a scripted tutorial deals the same game
   }
 
   function armClock(S, now) {
@@ -101,16 +102,16 @@
     armClock(S);
   }
 
-  function endRound(S, winners, cells, events) {
+  function endRound(S, winners, cells, events, why) { // why: "row", "full" or "giveup"
     for (const i of winners) S.players[i].wins++;
     if (!winners.length) S.draws++;
     const over = winners.some((i) => S.players[i].wins >= S.goal);
     S.phase = "roundEnd";
     S.cur = -1;
     S.deadline = 0;
-    S.last = { winners, over, cells, moves: S.players.reduce((n, p) => n + p.moves, 0) };
+    S.last = { winners, over, why, cells, moves: S.players.reduce((n, p) => n + p.moves, 0) };
     log(S, winners.length ? `${S.players[winners[0]].name} ${over ? "gewinnt das Spiel" : "gewinnt die Runde"}!` : "Unentschieden, das Brett ist voll.");
-    events.push({ t: "end", winners });
+    events.push({ t: "end", winners, why });
   }
 
   // Apply an action by player `pi`. Returns { ok, error?, events }.
@@ -132,6 +133,7 @@
     if (S.phase !== "play") return fail("Gerade ist niemand dran.");
     if (a.t === "skip") { // host moves on when the current player is away
       log(S, `${S.players[S.cur].name} wird übersprungen.`);
+      events.push({ t: "skip", pi: S.cur });
       S.canSwap = false;
       beginTurn(S, 1 - S.cur);
       return ok();
@@ -139,7 +141,7 @@
     if (a.t === "giveup") {
       log(S, `${P.name} gibt auf.`);
       events.push({ t: "giveup", pi });
-      endRound(S, [1 - pi], null, events);
+      endRound(S, [1 - pi], null, events, "giveup");
       return ok();
     }
     if (S.cur !== pi) return fail(`${S.players[S.cur].name} ist dran.`);
@@ -168,7 +170,9 @@
       rebuild(S);
       log(S, `${P.name} nimmt den Zug zurück.`);
       events.push({ t: "undo", pi, cells: gone });
+      const left = S.deadline;
       beginTurn(S, pi);
+      if (left) S.deadline = left; // taking a move back does not buy new time
       return ok();
     }
     const col = a.col;
@@ -186,11 +190,11 @@
       const win = lines(S.grid, S.cols, S.rows, pi, need(S));
       if (win.length) {
         log(S, `${P.name} wirft in Spalte ${col + 1} und hat ${need(S)} in einer Reihe!`);
-        endRound(S, [pi], [...new Set(win.flat())], events);
+        endRound(S, [pi], [...new Set(win.flat())], events, "row");
         return ok();
       }
       log(S, `${P.name} wirft in Spalte ${col + 1}.`);
-      if (S.grid.every((x) => x !== -1)) { endRound(S, [], null, events); return ok(); }
+      if (S.grid.every((x) => x !== -1)) { endRound(S, [], null, events, "full"); return ok(); }
       beginTurn(S, 1 - pi);
       return ok();
     }
@@ -209,7 +213,7 @@
       log(S, `${P.name} zieht unten in Spalte ${col + 1} eine Scheibe heraus.`);
       if (mine.length || theirs.length) {
         const w = mine.length ? pi : 1 - pi;
-        endRound(S, [w], [...new Set((mine.length ? mine : theirs).flat())], events);
+        endRound(S, [w], [...new Set((mine.length ? mine : theirs).flat())], events, "row");
         return ok();
       }
       beginTurn(S, 1 - pi);
@@ -335,7 +339,7 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, goal: S.goal, size: S.size, level: S.level == null ? 2 : S.level,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, size: S.size, level: S.level == null ? 2 : S.level,
       cols: S.cols, rows: S.rows, need: need(S), rules: S.rules, grid: S.grid.slice(), draws: S.draws || 0, nextStarter: S.starter % 2,
       clockMs: S.rules.clock ? CLOCK_MS : 0, clock: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, moves: p.moves || 0 })),

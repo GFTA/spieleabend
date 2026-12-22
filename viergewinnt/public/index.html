@@ -18,15 +18,15 @@
 <link rel="stylesheet" href="skins.css">
 <link rel="stylesheet" href="room-ui.css">
 <style>
-:root{--game-tint:#f2c230;--frame:#2d6fd6;--frame2:#1d4fa6;--hole:#140f1e;--ring:#fff;--sea:#1f2350}
+:root{--game-tint:#f2c230;--frame:#2d6fd6;--frame2:#1d4fa6;--hole:#140f1e;--sea:#1f2350}
 /* table designs; "Nacht" is the default without an attribute */
 :root[data-table="vulkan"],:root[data-table="sunset"]{--hole:#1a0d0a;--sea:#3a1c1a;--frame:#5b4a7a;--frame2:#453760}
 :root[data-table="schwarz"],:root[data-table="space"],:root[data-table="arcade"]{--hole:#0b0810;--sea:#11132c;--frame:#193d76;--frame2:#102b5b}
-:root[data-table="mint"]{--hole:#f4fcf8;--ring:#12352a;--sea:#cfe9e0;--frame:#2fa37a;--frame2:#238160}
+:root[data-table="mint"]{--hole:#f4fcf8;--sea:#cfe9e0;--frame:#2fa37a;--frame2:#238160}
 :root[data-table="felt"]{--hole:#0a1f16;--sea:#10363a}
 :root[data-table="ocean"],:root[data-table="aurora"]{--hole:#0a1322;--sea:#123057;--frame:#3a6fd0;--frame2:#28549f}
-:root[data-table="light"],:root[data-table="desert"]{--hole:#f4f6fa;--ring:#1b2030;--sea:#cfe0f3;--frame:#2f6fd8;--frame2:#2458b0}
-:root[data-table="blossom"]{--hole:#fff4f8;--ring:#3a1a2b;--sea:#e6d9f4;--frame:#e27fa4;--frame2:#c85f88}
+:root[data-table="light"],:root[data-table="desert"]{--hole:#f4f6fa;--sea:#cfe0f3;--frame:#2f6fd8;--frame2:#2458b0}
+:root[data-table="blossom"]{--hole:#fff4f8;--sea:#e6d9f4;--frame:#e27fa4;--frame2:#c85f88}
 /* The page itself never scrolls: iOS Safari ignores overflow:hidden on body and would
    otherwise slide the whole page and pull its toolbar over the board. Only inner
    areas (start screen, waiting room) scroll. */
@@ -98,12 +98,6 @@
 #roundEnd .sheet{max-width:560px}
 /* "4 in einer Reihe!" is long: keep the flash inside the screen on phones */
 #flash span{font-size:min(11vw,96px);max-width:92vw}
-.fleets .board{--bs:var(--fbs,140px)}
-.fleets{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
-.fleets figure{margin:0;display:flex;flex-direction:column;align-items:center;gap:6px}
-.fleets figcaption{font-size:13px;font-weight:800;max-width:var(--fbs,140px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fleets figure.win .board{box-shadow:inset 0 0 0 2px var(--accent)}
-.fleets figure.win figcaption{color:var(--accent)}
 
 /* avatars */
 
@@ -127,7 +121,7 @@
   .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
   .acts{flex-direction:column}
   .who b{font-size:20px}
-  .dstat .keys,.dock .keys{display:block}
+  .dock .keys{display:block}
 }
 
 .disc.flip{animation:flip .7s ease-in-out}
@@ -167,7 +161,6 @@
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">

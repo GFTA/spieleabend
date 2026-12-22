@@ -22,16 +22,12 @@
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe", onChange: () => { if (V && !$("#game").hidden) layoutBoard(); } });
 
   // ---------- avatars ----------
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
   const SIZES = [[7, "7×6", "klassisch"], [8, "8×7", "größer"], [10, "10×8", "riesig"]];
   const LEVELS = [[1, "Leicht"], [2, "Normal"], [3, "Profi"], [0, "Zufällig"]];
   const GOALS = [[1, "Eine Runde"], [2, "Bis 2 Siege"], [3, "Bis 3 Siege"]];
-  const ICON = {
-    person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
-    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6" /></svg>'
-  };
 
   let mode = null;        // "local" | "online" | null
   let L = null;           // local engine state
@@ -104,12 +100,13 @@
       if (ev.t === "swap") { flipIdx = ev.col + ev.row * v.cols; sfx("pull"); toast(`${mode === "online" && ev.pi === v.me ? "Du übernimmst" : v.players[ev.pi].name + " übernimmt"} die erste Scheibe.`); }
       if (ev.t === "undo") { vanish = ev.cells; sfx("pop"); }
       if (ev.t === "timeout") { toast(mode === "online" && ev.pi === v.me ? "Zu langsam! Das Spiel hat für dich eingeworfen." : `${v.players[ev.pi].name} war zu langsam, Zufallszug!`); sfx("bad"); }
+      if (ev.t === "skip") toast(mode === "online" && ev.pi === v.me ? "Du wirst übersprungen." : `${v.players[ev.pi].name} wird übersprungen.`);
       if (ev.t === "giveup") toast(mode === "online" && ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
       if (ev.t === "end") {
         const w = ev.winners[0];
         setTimeout(() => {
           if (w == null) { flash("Unentschieden!", "Das Brett ist voll.", "blue"); sfx("draw"); }
-          else flash(`${v.need} in einer Reihe!`, mode === "online" && w === v.me ? "Du gewinnst" : `${v.players[w].name} gewinnt`, w ? "blue" : "");
+          else flash(ev.why === "giveup" ? "Aufgegeben!" : `${v.need} in einer Reihe!`, mode === "online" && w === v.me ? "Du gewinnst" : `${v.players[w].name} gewinnt`, w ? "blue" : "");
         }, 420);
       }
     }
@@ -351,7 +348,7 @@
     $("#roundEnd").hidden = V.phase !== "roundEnd" || peek || Date.now() < endHold;
     if (V.phase === "roundEnd") {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}:${V.draws}`;
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`; // rid is new for every round, also after a rematch
       if (confettiFor !== k) {
         confettiFor = k; record(k);
         const me = mode === "online" ? V.me : localMe();
@@ -517,7 +514,7 @@
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
     $("#reTitle").textContent = w == null ? "Unentschieden!" :
       `${mode === "online" && w === V.me ? "Du gewinnst" : `${V.players[w].name} gewinnt`} ${last.over ? "das Spiel" : "die Runde"}!`;
-    $("#reText").textContent = (w == null ? "Das Brett ist voll, keiner hat eine Reihe." : `${V.need} in einer Reihe nach ${last.moves} Zügen.`) +
+    $("#reText").textContent = (w == null ? "Das Brett ist voll, keiner hat eine Reihe." : last.why === "giveup" ? `Aufgabe nach ${last.moves} ${last.moves === 1 ? "Zug" : "Zügen"}.` : `${V.need} in einer Reihe nach ${last.moves} Zügen.`) +
       (last.over ? "" : ` Gespielt wird bis ${V.goal} Siege, als Nächstes beginnt ${V.players[V.nextStarter].name}.`);
     scoreList($("#reScores"), last.winners);
     UI.roundEndFooter({ over: last.over, next: "Nächste Runde" });
@@ -530,14 +527,14 @@
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
     profile.result("viergewinnt", key, { won: V.last.winners.includes(i), draw: !V.last.winners.length, online: mode === "online" });
-    Spieleabend.feat(V.last.winners.includes(i) && V.players[i].moves <= 6, "vier6");
+    Spieleabend.feat(V.last.winners.includes(i) && V.last.why !== "giveup" && V.players[i].moves <= 6, "vier6");
   }
 
   function segHTML(list, cur) {
     return list.map(([v, a, b]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${a}${b ? `<small>${b}</small>` : ""}</button>`).join("");
   }
 
-  function renderHome(force) {
+  function renderHome() {
     renderLocalRules();
     LOOK.render();
     $("#myAvatar").textContent = myAvatar;
@@ -577,8 +574,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     memberExtra: (m, i) => `<i class="dot p${i}" title="${G.COLORS[i]}"></i>`,
     // board size, goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
@@ -617,7 +613,7 @@
   });
 
   // avatar picker in the online form
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // look settings on the start screen and in the menu
   $("#sizeOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", size: +b.dataset.v }); });

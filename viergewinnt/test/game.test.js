@@ -244,3 +244,48 @@ test("hostile input is refused without touching the game", () => {
   }
   assert.strictEqual(snap(), before);
 });
+
+test("every round has its own rid, also a second game with the same result (statistics count both)", () => {
+  const over = () => { const S = G.newGame([{ name: "A" }, { name: "B" }], 1, 7); G.act(S, 1, { t: "giveup" }); return S; };
+  const S = over(), first = G.view(S, 0), key = (v) => `${v.rid}:${v.round}:${v.last.winners}`;
+  assert.ok(Number.isInteger(first.rid) && first.last.over, "game over with a rid");
+  const rounds = [key(first)];
+  for (let i = 0; i < 2; i++) { assert.ok(G.act(S, 0, { t: "next" }).ok); G.act(S, 1, { t: "giveup" }); rounds.push(key(G.view(S, 0))); }
+  assert.strictEqual(new Set(rounds).size, 3, "a rematch: " + rounds);
+  const ids = new Set(Array.from({ length: 30 }, () => G.view(over(), 0).rid));
+  assert.ok(ids.size > 25, "new games: random start");
+  delete S.uid; // a game saved before there was a rid
+  assert.doesNotThrow(() => G.view(S, 0));
+  assert.ok(G.act(S, 0, { t: "next" }).ok && Number.isInteger(G.view(S, 0).rid));
+});
+
+test("taking a move back does not buy new time", () => {
+  const S = G.newGame([{ name: "A" }, { name: "Bot", bot: true }], 1, 7, { clock: true }, 1);
+  while (S.cur !== 0) assert.ok(G.act(S, 1, G.botMove(S, 1)).ok);
+  S.players[0].bot = true; const a = G.botMove(S, 0); S.players[0].bot = false;
+  assert.ok(G.act(S, 0, a).ok);
+  assert.ok(G.act(S, 1, G.botMove(S, 1)).ok);
+  S.deadline -= 9000;
+  const left = S.deadline;
+  assert.ok(G.act(S, 0, { t: "undo" }).ok);
+  assert.strictEqual(S.deadline, left);
+});
+
+test("the result says why it ended: a row, a full board or giving up; a skip is an event", () => {
+  const S = G.newGame([{ name: "A" }, { name: "B" }], 3, 7);
+  const cur = S.cur, sk = G.act(S, 0, { t: "skip" });
+  assert.deepStrictEqual(sk.events, [{ t: "skip", pi: cur }]);
+  const r = G.act(S, 0, { t: "giveup" });
+  assert.strictEqual(S.last.why, "giveup");
+  assert.strictEqual(r.events.find((e) => e.t === "end").why, "giveup");
+  G.act(S, 0, { t: "next" });
+  const me = S.cur;
+  for (let i = 0; i < 7; i++) assert.ok(G.act(S, S.cur, { t: "drop", col: S.cur === me ? 0 : 1 }).ok);
+  assert.strictEqual(S.last.why, "row");
+  G.act(S, 0, { t: "next" });
+  const p = S.cur;
+  S.grid = S.grid.map((_, i) => (((i % 7) >> 1) + ((i / 7) | 0)) % 2 ? p : 1 - p); S.grid[6 + 5 * 7] = -1; // everything but the last hole
+  const f = G.act(S, p, { t: "drop", col: 6 });
+  assert.ok(f.ok && S.phase === "roundEnd");
+  if (!S.last.winners.length) assert.strictEqual(S.last.why, "full");
+});
