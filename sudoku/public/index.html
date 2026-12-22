@@ -31,7 +31,6 @@
 .hero .board .blk{display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:1px;padding:2px;border-radius:5px;background:var(--board)}
 .hero .board i{background:var(--cell);border-radius:2px}
 
-.members .dot.p0{background:var(--red)} .members .dot.p1{background:var(--yellow)}
 
 /* player plates (race progress) */
 .roundinfo{display:none;flex:none;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
@@ -129,13 +128,12 @@
       <p class="tagline">Klassisches Sudoku allein oder im Wettrennen: alle bekommen dasselbe Rätsel, wer zuerst richtig fertig ist, gewinnt.</p>
     </div>
 
-    <div class="panel" id="whoPanel">
+    <div class="panel">
     <label class="label" for="myName">Dein Name</label>
     <div class="avrow">
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
@@ -192,7 +190,7 @@
       </button>
     </div>
 
-    <div class="arena" id="arena">
+    <div class="arena">
       <div class="meta"><b id="timer">0:00</b><span id="diffLabel"></span><span id="mistakesLabel"></span></div>
       <div class="sudoku" id="grid" role="grid" aria-label="Sudoku"></div>
     </div>

@@ -50,6 +50,7 @@
     key: K.sound,
     effects: ({ tone }) => ({
       set: () => tone(520, 0, 0.05, "triangle", 0.1),
+      turn: () => { tone(660, 0, 0.12); tone(880, 0.12, 0.18); },
       clear: () => tone(280, 0, 0.06, "sine", 0.08),
       wrong: () => { tone(300, 0, 0.14, "sawtooth", 0.08); tone(200, 0.14, 0.24, "sawtooth", 0.08); },
       pop: () => tone(740, 0, 0.06, "sine", 0.12),
@@ -63,6 +64,8 @@
     for (const ev of events || []) {
       if (ev.t === "set" && ev.pi === v.me) sfx("set");
       if (ev.t === "clear" && ev.pi === v.me) sfx("clear");
+      if (ev.t === "note" && ev.pi === v.me) sfx("pop");
+      if (ev.t === "skip") toast(ev.pi === v.me ? "Du wurdest übersprungen." : `${v.players[ev.pi].name} wird übersprungen.`);
       if (ev.t === "wrong") {
         toast(ev.pi === v.me ? "Leider falsch — weiter lösen!" : `${v.players[ev.pi].name}: falsche Lösung.`);
         if (ev.pi === v.me) sfx("wrong");
@@ -140,10 +143,23 @@
     }, plan.delay);
   }
 
-  function bubble(pi, text, name) {
-    const host = $(`#plates .plate[data-i="${pi}"]`) || $("#whoAv");
-    showBubble(host, { text, name });
+  // ---------- reactions and chat lines over a player (online) ----------
+  function bubble(pi, e, who) {
+    const host = pi >= 0 ? $(`#plates [data-i="${pi}"]`) : $("#dock");
+    if (!host) return;
+    const b = document.createElement("span");
+    b.className = "bubble" + (e.length > 3 ? " say" : ""); b.textContent = pi < 0 && who ? `${who}: ${e}` : e;
+    showBubble(host, b);
+    setTimeout(() => b.remove(), 2800);
+    sfx("pop");
   }
+  $("#reactBtn").addEventListener("click", (e) => { e.stopPropagation(); $("#reactBar").hidden = !$("#reactBar").hidden; });
+  $("#reactBar").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-e]"); if (!b) return;
+    $("#reactBar").hidden = true;
+    wsSend({ t: "react", e: b.dataset.e });
+  });
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#reactBar, #reactBtn")) $("#reactBar").hidden = true; });
 
   function fmt(ms) {
     const s = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(s / 60), r = s % 60;
@@ -361,7 +377,7 @@
       const won = w.includes(V.me);
       if (won) confetti();
       Spieleabend.feat(V.last.times[V.me] != null && V.last.times[V.me] < 300000, "sudoku5");
-      try { Spieleabend.profile.result("sudoku", `r${V.rid}`, { won, online: mode === "online" }); } catch (e) {}
+      try { Spieleabend.profile.result("sudoku", `${V.rid}:${V.round}`, { won, online: mode === "online" }); } catch (e) {}
     }
   }
 
@@ -396,8 +412,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
         const el = $(id), k = cur + ":" + host;
@@ -425,7 +440,7 @@
   });
   function wsSend(m) { return UI.send(m); }
 
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   for (const [id, key] of [["goal", "goal"], ["level", "level"]]) {
     $(`#${id}Online`).addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", [key]: +b.dataset.v }); });
@@ -474,6 +489,8 @@
   });
 
   document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return; // typing in the chat is not playing
+    if (e.key === "Escape" && !$("#reactBar").hidden) { $("#reactBar").hidden = true; return; }
     if (!canPlay() || !$("#menu").hidden || !$("#roundEnd").hidden) return;
     if (e.key >= "1" && e.key <= "9") { e.preventDefault(); playSet(+e.key); }
     else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") { e.preventDefault(); playClear(); }

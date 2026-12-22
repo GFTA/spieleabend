@@ -253,3 +253,29 @@ test("events keep hidden information from the others", () => {
   assert.deepStrictEqual(redact(ev, 0), ev);
   for (const viewer of [1, -1]) assert.deepStrictEqual(redact(ev, viewer), { t: "note", pi: 0 });
 });
+
+test("a game saved before there were result ids goes on and gets one", () => {
+  const S = Game.newGame([{ name: "a" }], 1, 1);
+  delete S.uid;
+  assert.doesNotThrow(() => Game.view(S, 0));
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(Game.view(S, 0).rid));
+});
+
+test("a computer that takes over a grid with mistakes corrects them and finishes", () => {
+  const S = Game.newGame([{ name: "a" }, { name: "b" }], 1, 1);
+  const open = S.puzzle.map((v, i) => (v ? -1 : i)).filter((i) => i >= 0);
+  for (const i of open) assert.ok(Game.act(S, 0, { t: "set", i, n: S.solution[i] % 9 + 1 }).ok); // full and all wrong
+  S.players[0].bot = true;
+  const keys = new Set();
+  let n = 0;
+  while (S.phase === "play" && n++ < 200) {
+    const plan = Game.botPlan(S);
+    assert.ok(!keys.has(plan.key), "every move has its own key"); keys.add(plan.key);
+    assert.ok(Game.act(S, plan.pi, Game.botMove(S, plan.pi)).ok);
+  }
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.deepStrictEqual(S.last.winners, [0]);
+  assert.strictEqual(S.players[0].mistakes, 0);
+});

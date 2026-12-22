@@ -29,11 +29,6 @@
     for (let i = 0; i < CELLS; i++) if (!givens[i] && grid[i]) n++;
     return n;
   };
-  const emptyCount = (grid, givens) => {
-    let n = 0;
-    for (let i = 0; i < CELLS; i++) if (!givens[i] && !grid[i]) n++;
-    return n;
-  };
   const isFull = (grid) => grid.every((v) => v >= 1 && v <= 9);
   const matches = (a, b) => a.every((v, i) => v === b[i]);
 
@@ -294,11 +289,12 @@
     return fail("Unbekannte Aktion.");
   }
 
-  // Computer: fills one correct empty cell, or submits when the grid is complete.
+  // Computer: puts one cell right (a wrong digit first: it may have taken over the grid of somebody who left), or submits when the grid is complete.
   function botMove(S, pi) {
     const P = S.players[pi];
     if (S.phase !== "play" || !P || !P.bot || P.done || P.out) return null;
-    if (isFull(P.grid)) return { t: "submit" };
+    const wrong = P.grid.findIndex((v, i) => v && v !== S.solution[i]);
+    if (wrong >= 0) return { t: "set", i: wrong, n: S.solution[wrong] };
     const open = [];
     for (let i = 0; i < CELLS; i++) if (!S.puzzle[i] && !P.grid[i]) open.push(i);
     if (!open.length) return { t: "submit" };
@@ -317,7 +313,7 @@
     bots.sort((a, b) => S.players[a].filled - S.players[b].filled || a - b);
     const empty = Math.max(1, S.puzzle.filter((n) => !n).length);
     const perCell = BOT_TOTAL_MS[S.level] / empty / bots.length;
-    return { pi: bots[0], delay: Math.round(perCell * (0.6 + Math.random() * 0.8)), key: `bot:${bots[0]}:${S.players[bots[0]].filled}:${S.round}` };
+    return { pi: bots[0], delay: Math.round(perCell * (0.6 + Math.random() * 0.8)), key: `bot:${bots[0]}:${S.players[bots[0]].grid.filter((v, i) => v === S.solution[i]).length}:${S.round}` };
   }
 
   // Privacy: each player sees only their own grid/notes; others show progress only.
@@ -330,13 +326,13 @@
       me, phase: S.phase, cur: S.cur, round: S.round, rid: S.uid, goal: S.goal, level: S.level || 2,
       puzzle: S.puzzle.slice(),
       solution: reveal ? S.solution.slice() : null,
-      startedAt: S.startedAt, elapsed: S.phase === "play" ? now : (S.last && S.last.timeMs) || now,
+      elapsed: S.phase === "play" ? now : (S.last && S.last.timeMs) || now,
       players: S.players.map((p, i) => {
         const mine = i === me;
         const showGrid = mine || reveal;
         return {
           name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins,
-          filled: p.filled, empty: emptyCount(p.grid, S.puzzle), mistakes: p.mistakes,
+          filled: p.filled, mistakes: p.mistakes,
           done: !!p.done, out: !!p.out, place: p.place || 0, timeMs: p.done ? p.timeMs : (mine && S.phase === "play" ? now : 0),
           grid: showGrid ? p.grid.slice() : null,
           notes: mine ? p.notes.slice() : null,
@@ -355,7 +351,7 @@
 
   return {
     redact,
-    MAX_PLAYERS, N, CELLS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CLUES, BOT_TOTAL_MS,
+    MAX_PLAYERS, N, CELLS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CLUES,
     normGoal, normLevel, generate, countSolutions, fmtTime,
     newGame, startRound, canPlayOn, playOn, act, botMove, botPlan, view
   };
