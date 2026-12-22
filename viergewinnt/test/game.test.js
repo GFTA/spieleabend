@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const G = require("../public/game.js");
 
-const two = () => [{ name: "Anna", avatar: "🐙" }, { name: "Ben" }];
+const two = () => [{ name: "Anna", avatar: "\ue109" }, { name: "Ben" }];
 function game(rules, size) {
   const S = G.newGame(two(), 2, size || 7, rules);
   S.round = 0; S.starter = 0; G.startRound(S); // Anna (red) begins
@@ -140,9 +140,9 @@ test("giving up, skipping and the turn clock", () => {
 });
 
 test("avatars and views", () => {
-  const S = G.newGame([{ name: "A", avatar: "🐙" }, { name: "C", bot: true, avatar: "🐙" }], 1, 8);
+  const S = G.newGame([{ name: "A", avatar: "\ue109" }, { name: "C", bot: true, avatar: "\ue109" }], 1, 8);
   const v = G.view(S, 0);
-  assert.deepStrictEqual(v.players.map((p) => p.avatar), ["🐙", "🤖"]);
+  assert.deepStrictEqual(v.players.map((p) => p.avatar), ["\ue109", "\ue112"]);
   assert.strictEqual(v.cols, 8); assert.strictEqual(v.rows, 7);
   assert.strictEqual(v.grid.length, 56);
   assert.strictEqual(G.view(S, -1).me, -1);

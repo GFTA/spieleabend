@@ -12,7 +12,7 @@
   const COLORS = ["Rot", "Gelb"];
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
-  const BOT_AVATAR = "🤖";
+  const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const CLOCK_MS = 15000, GRACE = 600;
 

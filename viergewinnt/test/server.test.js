@@ -41,12 +41,12 @@ test("rooms, avatars, spectators, a full game and a computer opponent over WebSo
 
   const a = client(port), b = client(port), c = client(port);
   await a.open; await b.open; await c.open;
-  a.send({ t: "create", name: "Anna", size: 8, goal: 1, rules: { popout: true }, avatar: "🐙", color: "#e0393e" });
+  a.send({ t: "create", name: "Anna", size: 8, goal: 1, rules: { popout: true }, avatar: "\ue109", color: "#e0393e" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "💣", color: "red" });
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue103", color: "red" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
+  assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.strictEqual(lobby.members[0].color, "#e0393e");
   assert.strictEqual(lobby.members[1].color, "", "colours outside the palette are dropped");
   assert.ok(Game.AVATARS.includes(lobby.members[1].avatar));
@@ -54,15 +54,15 @@ test("rooms, avatars, spectators, a full game and a computer opponent over WebSo
   assert.deepStrictEqual(lobby.rules, { popout: true, five: false, pie: false, clock: false });
 
   // the room is full: a third person watches
-  c.send({ t: "join", code: joined.code, name: "Chris", avatar: "🦉" });
+  c.send({ t: "join", code: joined.code, name: "Chris", avatar: "\ue103" });
   assert.strictEqual((await c.next((m) => m.t === "watching")).name, "Chris");
   a.send({ t: "bot" });
   assert.match((await a.next((m) => m.t === "error")).msg, /Mehr als 2/);
 
   b.send({ t: "avatar", color: "#2d6fd6" });
   assert.strictEqual((await a.next((m) => m.t === "room" && m.members[1] && m.members[1].color === "#2d6fd6")).members[1].avatar, lobby.members[1].avatar, "a colour change keeps the avatar");
-  b.send({ t: "avatar", avatar: "🦖" });
-  await a.next((m) => m.t === "room" && m.members[1].avatar === "🦖");
+  b.send({ t: "avatar", avatar: "\ue10a" });
+  await a.next((m) => m.t === "room" && m.members[1].avatar === "\ue10a");
   b.send({ t: "start" });
   assert.match((await b.next((m) => m.t === "error")).msg, /Nur/);
   b.send({ t: "ready", on: true }); // the host starts with everyone who is ready
@@ -72,8 +72,8 @@ test("rooms, avatars, spectators, a full game and a computer opponent over WebSo
   a.send({ t: "start" });
   let v = (await a.next((m) => m.t === "room" && m.view)).view;
   assert.strictEqual(v.cols, 7);
-  assert.deepStrictEqual(v.players.map((p) => p.avatar), ["🐙", "🦖"]);
-  b.send({ t: "avatar", avatar: "🦊" }); // not during a game
+  assert.deepStrictEqual(v.players.map((p) => p.avatar), ["\ue109", "\ue10a"]);
+  b.send({ t: "avatar", avatar: "\ue100" }); // not during a game
   const watched = await c.next((m) => m.t === "room" && m.view);
   assert.strictEqual(watched.you, -1);
 
@@ -89,7 +89,7 @@ test("rooms, avatars, spectators, a full game and a computer opponent over WebSo
   }
   assert.strictEqual(v.phase, "roundEnd");
   assert.strictEqual(v.last.cells.length, 4);
-  assert.strictEqual(rooms.get(joined.code).members[1].avatar, "🦖");
+  assert.strictEqual(rooms.get(joined.code).members[1].avatar, "\ue10a");
   c.send({ t: "react", e: "Gut gespielt!" });
   assert.deepStrictEqual(await a.next((m) => m.t === "react"), { t: "react", pi: -1, e: "Gut gespielt!", name: "Chris" });
 
@@ -105,7 +105,7 @@ test("rooms, avatars, spectators, a full game and a computer opponent over WebSo
   await a.next((m) => m.t === "room" && m.members.length === 1 && m.watchers.length === 0);
   a.send({ t: "bot" });
   const withBot = await a.next((m) => m.t === "room" && m.members.length === 2 && m.members[1].bot);
-  assert.deepStrictEqual(withBot.members[1], { name: "Robo Rudi", bot: true, avatar: "🤖", color: "", online: true, lobby: false, ready: false });
+  assert.deepStrictEqual(withBot.members[1], { name: "Robo Rudi", bot: true, avatar: "\ue112", color: "", online: true, lobby: false, ready: false });
   a.send({ t: "settings", level: 1 });
   a.send({ t: "start" });
   v = (await a.next((m) => m.t === "room" && m.view)).view;

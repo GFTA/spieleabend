@@ -71,7 +71,7 @@ test("a new person with a good ticket gets a free seat; in a full room the answe
   const port = server.address().port;
   const room = await post(port, "/party-room", { party: "PRT3", members: [{ id: "m1", name: "Anna" }] });
   const b = client(port); await b.open;
-  const j = await answer(b, room.code, ticket({ room: room.code, id: "m9", name: "Ben", avatar: "🐼" }));
+  const j = await answer(b, room.code, ticket({ room: room.code, id: "m9", name: "Ben", avatar: "\ue101" }));
   assert.strictEqual(j.t, "joined");
   const c = client(port); await c.open;
   const r = await answer(c, room.code, ticket({ room: room.code, id: "m10", name: "Cem" }));
