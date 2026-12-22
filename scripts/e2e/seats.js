@@ -24,7 +24,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   const create = async (u) => { await u.p.goto(BASE + "/"); await u.p.fill("#myName", u.name); await u.p.press("#myName", "Enter"); await u.p.click('[data-p="create"]'); return until(() => u.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{6}$/.test(c) && c)); };
   const join = async (u, code) => { await u.p.goto(`${BASE}/?party=${code}`); await u.p.fill("#myName", u.name); await u.p.press("#myName", "Enter"); await u.p.fill("#partyCode", code); await u.p.press("#partyCode", "Enter"); return until(() => u.p.$(".pcode")); };
   const launch = (u, id) => u.p.evaluate((i) => document.querySelector(`[data-launch="${i}"]`).click(), id);
-  const closeFrame = (u) => u.p.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
+  const closeFrame = (u) => u.p.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
   const leave = async (u) => { await closeFrame(u).catch(() => {}); await u.p.click('[data-p="leave"]').catch(() => {}); };
 
   // ===== 1. somebody joins right after the launch, before the game has started: seat, not "watching"

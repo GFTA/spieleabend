@@ -58,8 +58,8 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   ok("landscape: the waiting room is still there and usable", (await lobbyNames(A)).length === 2 && (await fr(B).evaluate(() => { const r = document.querySelector("#readyBtn"); if (!r) return false; const q = r.getBoundingClientRect(); return q.width > 0; })));
   await B.p.setViewportSize({ width: 390, height: 844 }); await A.p.setViewportSize({ width: 390, height: 844 });
 
-  await A.p.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
-  await B.p.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
+  await A.p.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
+  await B.p.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
   await A.p.click('[data-p="leave"]').catch(() => {}); await B.p.click('[data-p="leave"]').catch(() => {});
   ok("no browser errors", errors.length === 0, errors.slice(0, 4).join(" | "));
   console.log(steps.join("\n")); await b.close(); process.exit(failed ? 1 : 0);

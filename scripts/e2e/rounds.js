@@ -31,8 +31,8 @@ const errors = []; let bad = 0;
   for (const id of LIST) {
     const why = [];
     try {
-      await A.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
-      await B.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
+      await A.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
+      await B.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
       await sleep(300);
       await A.evaluate((i) => document.querySelector(`[data-launch="${i}"]`).click(), id);
       if (!(await until(() => frame(A) && frame(B) && /\/g\/[a-z0-9]+\//.test(frame(B).url()), 20000))) throw new Error("not in the game frame");
@@ -63,8 +63,8 @@ const errors = []; let bad = 0;
     if (why.length) bad++;
     console.log((why.length ? "FAIL " : "ok   ") + id.padEnd(14) + why.join("; "));
   }
-  await A.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
-  await B.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
+  await A.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
+  await B.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
   await A.click('[data-p="leave"]').catch(() => {}); await B.click('[data-p="leave"]').catch(() => {});
   if (errors.length) { bad++; console.log("FAIL browser errors: " + errors.slice(0, 4).join(" | ")); }
   await b.close(); process.exit(bad ? 1 : 0);

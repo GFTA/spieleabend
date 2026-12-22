@@ -28,10 +28,10 @@ async function host(what) { fs.writeFileSync(`/ctl/${what}.req`, "1"); await unt
 
   await host("restart-hub");
   ok("after a hub restart the party is still there for both", !!(await until(async () => (await A.$$eval(".pmembers li", (l) => l.length)) === 2 && (await B.$$eval(".pmembers li", (l) => l.length)) === 2, 30000)));
-  await A.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
+  await A.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
   await A.evaluate(() => document.querySelector('[data-launch="maedn"]').click());
   ok("the host can still launch after the restart; B follows", !!(await until(() => fr(B) && /\/g\/maedn\//.test(fr(B).url()), 20000)), fr(B) && fr(B).url());
-  await A.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
+  await A.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
   await A.click('[data-p="leave"]').catch(() => {}); await B.click('[data-p="leave"]').catch(() => {});
   ok("no page errors", errors.length === 0, errors.slice(0, 4).join(" | "));
   console.log(steps.join("\n")); await b.close(); process.exit(failed ? 1 : 0);

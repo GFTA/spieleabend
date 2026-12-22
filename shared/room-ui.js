@@ -216,6 +216,13 @@
     }
     // send now, or for create/join: connect first and send as soon as the socket is open
     const SKIN = window.Spieleabend.skin; // markup of a player: avatar with hat and frame, name in their font, plate, level
+    // the door button: once the server has let us go, on to the start page (in the hub's frame: close the frame)
+    let leaving = false;
+    function leaveRoom() { leaving = send({ t: "leave" }); }
+    function goHome() {
+      if (window.top !== window.self) window.parent.postMessage({ sa: "home" }, location.origin);
+      else location.assign(startUrl(""));
+    }
     function send(m) {
       if ((m.t === "create" || m.t === "join") && m.color === undefined) m.color = window.Spieleabend.profile.get().col;
       if ((m.t === "create" || m.t === "join") && m.look === undefined && window.Spieleabend.profile.card) m.look = window.Spieleabend.profile.card(); // level and skins, for the others at the table
@@ -301,6 +308,7 @@
         trackRoom(null);
         if (booting) { booting = null; tellHub({ ev: "fail", why: m.t === "gone" ? "gone" : "left", reason: m.reason || "" }); }
         seenOn = null; clearTimeout(warnT);
+        const home = leaving && m.t === "left"; leaving = false;
         tellHub({ ev: "room", room: null });
         chat = []; unread = 0; renderChat();
         app.on.left();
@@ -308,6 +316,7 @@
         else if (m.reason === "full") app.toast("Das Spiel ist voll.");
         else if (m.reason === "name") app.toast("Dein Name ist im Spiel schon vergeben.");
         else if (m.t === "gone") app.toast(m.reason === "idle" ? "Raum wegen Inaktivität geschlossen." : m.reason === "closed" ? "Der Raum wurde geschlossen." : "Diesen Raum gibt es nicht mehr.");
+        if (home) goHome();
         app.render();
       } else if (app.on.msg) {
         app.on.msg(m); // game-specific messages (Activity's drawing strokes)
@@ -721,7 +730,7 @@
     });
     $("#watchBtn").addEventListener("click", () => { app.watching(true); app.render(); });
     $("#startOnline").addEventListener("click", () => send({ t: "start" }));
-    $("#leaveLobby").addEventListener("click", () => send({ t: "leave" }));
+    $("#leaveLobby").addEventListener("click", leaveRoom);
     // host closes the room for everyone; tap twice, like the menu actions
     let closeArm = null;
     $("#closeLobby").addEventListener("click", (e) => {
@@ -956,7 +965,7 @@
     $("#menuLeave").addEventListener("click", () => {
       const b = $("#menuLeave");
       clearTimeout(leaveArm);
-      if (b.classList.contains("btn-danger")) { b.classList.remove("btn-danger"); $("#menu").hidden = true; send({ t: "leave" }); return; }
+      if (b.classList.contains("btn-danger")) { b.classList.remove("btn-danger"); $("#menu").hidden = true; leaveRoom(); return; }
       b.classList.add("btn-danger"); app.toast("Nochmal tippen, dann verlässt du den Raum.");
       leaveArm = setTimeout(() => b.classList.remove("btn-danger"), 3500);
     });

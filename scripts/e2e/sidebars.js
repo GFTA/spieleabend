@@ -85,7 +85,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   await A.click('#sbParty [data-sb-close]'); await sleep(400);
   ok("closing it gives the width back", (await box(A, "#gameFrame")).w >= 1990);
   ok("the game inside the frame still runs after resizing", !!(await A.frames().find((f) => /\/g\/viergewinnt\//.test(f.url()))));
-  await A.evaluate(() => document.querySelector("#gameBack").click()); await sleep(500);
+  await A.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)")); await sleep(500);
   ok("back to the overview the sidebars come back as the person had them (party open, there was a choice)", !(await A.$("#gameFrame")) && (await box(A, "#browse")).vis && (await box(A, "#sbMe")).vis);
 
   // ===== medium screen: the sidebars slide over the page

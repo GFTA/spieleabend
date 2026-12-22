@@ -285,8 +285,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .plink code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:10px 12px;border-radius:12px;background:var(--bg);font-size:13px;box-shadow:inset 0 0 0 1.5px var(--line)}
 .plink .btn{padding:10px 14px;font-size:14px}
 .pshare{display:flex;align-items:center;justify-content:center;gap:6px}
-#gameBack{position:absolute;left:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:3;border:0;border-radius:999px;padding:6px 12px;font:700 12px var(--ui);background:rgba(10,7,18,.72);color:#fff;opacity:.55;cursor:pointer}
-#gameBack:hover,#gameBack:focus-visible{opacity:1}
 #gameFail{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:rgba(10,7,18,.92);color:#fff}
 #gameFail .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 #gameFrame{position:absolute;inset:0;width:100%;height:100%;border:0;background:#0b0812}
@@ -856,7 +854,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   // the game runs in a full-screen frame on top of this page, so this page stays connected to the party:
   // when the host picks another game (or a new round), everybody is moved along automatically
   let openScroll = 0;
-  let frameRole = "play", frame = null, frameKey = null, frameTimer = null, failBox = null, backBtn = null, tries = 0, confirmed = false;
+  let frameRole = "play", frame = null, frameKey = null, frameTimer = null, failBox = null, tries = 0, confirmed = false;
   const WHY = {
     gone: "Der Raum existiert nicht mehr.", watching: "Dein Platz im Spiel konnte nicht belegt werden.", timeout: "Das Spiel hat nicht geantwortet.",
     left: "Du wurdest aus dem Raum entfernt.", error: "Das Spiel hat den Beitritt abgelehnt.", full: "Das Spiel ist voll.",
@@ -876,16 +874,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       frame.setAttribute("allow", "fullscreen; web-share; clipboard-write; clipboard-read; autoplay; vibrate; screen-wake-lock");
       frame.setAttribute("allowfullscreen", "");
       $("#stage").appendChild(frame);
-      // always a way out: a small button, the phone's back button, and an error box when the game does not load
-      backBtn = document.createElement("button");
-      backBtn.id = "gameBack"; backBtn.type = "button"; backBtn.textContent = "\u2039 Party"; backBtn.setAttribute("aria-label", "Zurück");
-      backBtn.addEventListener("click", leaveGame);
-      $("#stage").appendChild(backBtn);
+      // ways out: the game's own buttons, the phone's back button, and an error box when the game does not load
       document.documentElement.style.overflow = "hidden";
       openScroll = window.scrollY; $("#stage").hidden = false; document.body.classList.add("ingame"); Sidebars.context("game");
       try { history.pushState({ g: 1 }, ""); } catch (e) { /* no history: the button still works */ }
     }
-    backBtn.textContent = isSolo(key) ? "\u2039 Spiele" : "\u2039 Party";
     if (frameKey !== key || force) { if (frameKey !== key) tries = 0; frameKey = key; confirmed = false; clearFail(); frame.src = url; if (!isSolo(key)) watchLoad(); }
     reportWhere();
     renderParty();
@@ -933,7 +926,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     if (frameKey && !isSolo(frameKey)) write(WK, frameKey); // left on purpose: not dragged back in by the next update
     try { sessionStorage.removeItem(FK); } catch (e) { /* fine */ }
     if (frame) { frame.remove(); frame = null; frameKey = null; }
-    if (backBtn) { backBtn.remove(); backBtn = null; }
     document.documentElement.style.overflow = "";
     $("#stage").hidden = true; document.body.classList.remove("ingame"); Sidebars.context("home"); window.scrollTo(0, openScroll);
     roomInfo = null; chatList = []; chatStarted = false; chatSeenId = null; gameLook = null; paintSize(); setRight("me"); renderParty();

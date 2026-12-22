@@ -50,8 +50,8 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   ok("A sees 'Zurück ins Spiel'", !!(await until(() => A.p.$('[data-p="resume"]'), 8000)));
   await A.p.click('[data-p="resume"]');
   ok("resume reopens the same room", !!(await until(() => frameUrl(A) === "/g/maedn/", 10000)));
-  await A.p.evaluate(() => document.querySelector("#gameBack").click());
-  ok("hub back button closes the frame", !!(await until(() => A.p.$("#gameFrame").then((x) => !x), 5000)));
+  await A.p.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
+  ok("the game's way home closes the frame", !!(await until(() => A.p.$("#gameFrame").then((x) => !x), 5000)));
 
   // --- the host moves everybody on to another game
   await launch("viergewinnt");
@@ -72,7 +72,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
 
   // --- leaving
   ok("B's reload took him straight back into the game", !!(await until(() => frameUrl(B), 15000)));
-  await B.p.evaluate(() => document.querySelector("#gameBack") && document.querySelector("#gameBack").click());
+  await B.p.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
   await B.p.click('[data-p="leave"]').catch(() => {});
   ok("B leaves; A sees one member", !!(await until(() => A.p.$$eval(".pmembers li", (l) => l.length === 1), 8000)));
 
