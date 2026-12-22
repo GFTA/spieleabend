@@ -1,4 +1,4 @@
-// Würfelpoker engine. Pure state + rules, shared by the browser (one-phone mode) and the
+// Würfelpoker engine. Pure state + rules, shared by the browser (single player) and the
 // Node server (online rooms). Nothing is secret: every player sees all dice and holds.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -98,6 +98,7 @@
     S.players.forEach((p) => { p.result = null; });
     log(S, `Runde ${S.round}: ${S.players[S.order[0]].name} beginnt.`);
     beginTurn(S, S.order[0]);
+    S.uid = S.uid == null ? Math.floor(Math.random() * 1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti, statistics and the clocks. Drawn last, so a seeded tutorial deals the same game
   }
 
   function beginTurn(S, pi) {
@@ -145,7 +146,7 @@
     if (S.rules.playoff && winners.length > 1 && (S.playoff || 0) < 3) return startPlayoff(S, winners, best.r.label, events);
     winners.forEach((i) => { S.players[i].score++; });
     const over = S.goal > 0 ? S.players.some((p) => p.score >= S.goal) : true;
-    S.last = { winners, label: best ? best.r.label : "", over, playoffs: S.playoff || 0 };
+    S.last = { winners, label: best ? best.r.label : "", over };
     S.history.push({ round: S.round, winners, label: S.last.label });
     S.phase = "roundEnd";
     S.seq++;
@@ -238,7 +239,7 @@
     return { better: better / total, beat: target ? beat / total : null };
   }
 
-  // no timers in this game; the server and the one-phone mode call these generically
+  // no timers in this game; the server and single player call these generically
   const tick = () => [];
   const nextDeadline = () => -1;
 
@@ -306,10 +307,10 @@
       next: S.order[S.done + 1] != null ? S.order[S.done + 1] : null,
       target: bestDone(S),
       playoff: S.playoff || 0,
-      round: S.round, goal: S.goal, turn: S.turn, seq: S.seq, rules: S.rules,
+      rid: S.uid, round: S.round, goal: S.goal, turn: S.turn, seq: S.seq, rules: S.rules,
       log: S.log.slice(-40), last: S.last, history: S.history
     };
   }
 
-  return { DICE, MAX_ROLLS, TURN_MS, AVATARS, BOT_NAMES, BOT_LEVELS, botLevel, RULES, HANDS, normRules, evaluate, compare, odds, newGame, startRound, act, tick, nextDeadline, suggest, view };
+  return { DICE, MAX_ROLLS, TURN_MS, AVATARS, BOT_NAMES, BOT_LEVELS, botLevel, RULES, normRules, evaluate, compare, odds, newGame, startRound, act, tick, nextDeadline, suggest, view };
 });

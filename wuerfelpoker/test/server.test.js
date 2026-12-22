@@ -98,7 +98,7 @@ test("a room with computer players plays by itself", async () => {
   const h = client(port); await h.open;
   h.send({ t: "create", name: "Host", goal: 0 });
   await h.next((m) => m.t === "joined");
-  h.send({ t: "addBot" }); h.send({ t: "addBot" });
+  h.send({ t: "bot" }); h.send({ t: "bot" });
   const lobby = await h.next((m) => m.t === "room" && m.members.length === 3);
   assert.deepStrictEqual(lobby.members.map((m) => m.bot), [false, true, true]);
   h.send({ t: "start" });
@@ -112,4 +112,14 @@ test("a room with computer players plays by itself", async () => {
   }
   assert.ok(botRolls >= 2, "the computers rolled");
   h.ws.close();
+});
+
+test("inherited names are no computer strength", async () => {
+  const port = server.address().port, a = client(port);
+  await a.open;
+  a.send({ t: "create", name: "Zora" });
+  await a.next((m) => m.t === "joined");
+  for (const level of ["constructor", "__proto__", ["easy"], "hard"]) a.send({ t: "botLevel", level });
+  assert.strictEqual((await a.next((m) => m.t === "room" && m.botLevel !== "normal")).botLevel, "hard");
+  a.ws.close();
 });

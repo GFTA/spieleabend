@@ -142,7 +142,6 @@ test("playoff: a tie for the best hand is thrown again by the tied players only"
   assert.strictEqual(S.phase, "roundEnd");
   assert.deepStrictEqual(S.last.winners, [0]);
   assert.strictEqual(S.players[0].score, 1);
-  assert.strictEqual(S.last.playoffs, 1);
 });
 
 test("without the rule a tie shares the point", () => {
@@ -222,4 +221,18 @@ test("the easy computer rolls after it held, it does not pick holds forever", ()
       assert.ok(G.act(S, S.cur, a).ok);
     }
   }
+});
+
+test("two games that end the same have a different id (rid), a rematch counts on, old saves without one go on", () => {
+  const ids = new Set(Array.from({ length: 20 }, () => G.view(G.newGame(["A", "B"], 3, {}), 0).rid));
+  assert.ok(ids.size >= 19 && [...ids].every(Number.isInteger), [...ids].join());
+  const S = G.newGame(["A", "B"], 3, {}), before = S.uid;
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.strictEqual(G.view(S, 0).rid, before + 1);
+  delete S.uid;
+  assert.doesNotThrow(() => G.view(S, 0));
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(G.view(S, 0).rid));
 });

@@ -5,7 +5,8 @@
 const Game = require("./public/game.js");
 
 const GOALS = [0, 3, 5, 7];
-const levelOf = (r) => (Game.BOT_LEVELS[r.botLevel] ? r.botLevel : "normal");
+const isLevel = (l) => typeof l === "string" && Object.prototype.hasOwnProperty.call(Game.BOT_LEVELS, l);
+const levelOf = (r) => (isLevel(r.botLevel) ? r.botLevel : "normal");
 const roomRules = (r) => r.rules || (r.rules = Game.normRules({ chaos: r.chaos, stack: r.stack }));
 
 module.exports = require("../shared/room-server.js")({
@@ -30,7 +31,7 @@ module.exports = require("../shared/room-server.js")({
       room.goal = +msg.goal;
     },
     botLevel(room, msg, { isHost }) {
-      if (!isHost || !Game.BOT_LEVELS[msg.level]) return false;
+      if (!isHost || !isLevel(msg.level)) return false;
       room.botLevel = msg.level;
     }
   },

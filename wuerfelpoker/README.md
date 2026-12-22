@@ -1,7 +1,7 @@
 # Würfelpoker
 
 Würfelpoker im Browser für Android, iOS und Desktop, im Stil von Uno und Schiffe
-versenken. Online mit eigenen Handys (Party-Einladung und QR-Code) oder mit einem Handy für alle.
+versenken. Online mit eigenen Handys (Party-Einladung und QR-Code) oder allein gegen den Computer.
 Nichts ist geheim: Alle sehen jeden Wurf mit und live, welche Würfel behalten werden.
 
 ## Regeln
@@ -41,5 +41,5 @@ Ohne Tunnel reicht `docker compose up -d --build`. Im WLAN läuft das Spiel auf 
 npm install
 npm test              # Regeln, Computer-Gegner, Server
 npm start             # http://localhost:8080
-npm run build:single  # dist/wuerfelpoker.html: „Ein Handy für alle“ als einzelne Datei
+npm run build:single  # dist/wuerfelpoker.html: Einzelspieler als einzelne Datei
 ```

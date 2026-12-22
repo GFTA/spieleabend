@@ -31,7 +31,7 @@
   let goalLocal = 5;
   let localLevel = G.BOT_LEVELS[store.get(K.level)] ? store.get(K.level) : "normal";
   let localRules = G.normRules(store.get(K.rules) || {});
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
 
   // ---------- helpers ----------
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -135,13 +135,16 @@
     doAct({ t: "roll" });
   }
   function tryStop() { if (myTurn() && V.rolls) doAct({ t: "stop" }); }
+  let holdBefore = null; // the dice as the server knows them, while a tap is on its way
   function toggleHold(i) {
     if (!myTurn()) { if (V && V.phase === "play") toast(`${V.players[V.cur].name} ist dran.`); return; }
     if (!V.rolls) { toast("Erst würfeln, dann Würfel behalten."); return; }
     if (V.rolls >= V.maxRolls || rolling) return;
     // show it at once; the server confirms a moment later
+    const before = V.hold.slice();
     V.hold[i] = !V.hold[i]; renderTray();
-    doAct({ t: "hold", i });
+    if (!doAct({ t: "hold", i })) { V.hold = before; renderTray(); }
+    else if (mode === "online") holdBefore = holdBefore || before;
   }
   function showHint() {
     if (!myTurn()) return;
@@ -184,7 +187,7 @@
     renderPlayers();
     renderTray();
     renderDock();
-    const key = `${V.round}:${V.turn}`;
+    const key = `${V.rid}:${V.round}:${V.turn}`;
     Spieleabend.mine(myTurn());
     if (key !== lastTurnKey && lastTurnKey !== null && myTurn()) { sfx("turn"); buzz([40, 60, 40]); }
     lastTurnKey = key;
@@ -303,7 +306,7 @@
   function renderClock() {
     const bar = $("#turnBar"), left = mode === "online" && R ? R.turnLeft : 0;
     if (!left || !V || V.phase !== "play") { bar.hidden = true; clockKey = null; return; }
-    const key = `${V.round}:${V.turn}`;
+    const key = `${V.rid}:${V.round}:${V.turn}`;
     if (clockKey === key) return;
     clockKey = key; bar.hidden = false; bar.classList.remove("low");
     const i = bar.firstElementChild;
@@ -352,7 +355,7 @@
     $("#reHistWrap").hidden = (V.history || []).length < 2;
     UI.roundEndFooter({ over: last.over, next: "Nächste Runde" });
     { const i = (mode === "online" ? V.me : V.players.findIndex((p) => !p.bot)); Spieleabend.feat(V.last.winners.includes(i) && V.last.label.startsWith("Fünfling"), "fuenfling"); }
-    const k = `${V.round}:${w.join(",")}:${V.players.map((p) => p.score).join(",")}`;
+    const k = `${V.rid}:${V.round}:${w.join(",")}`;
     if (confettiFor !== k) { confettiFor = k; if (w.some((i) => mode === "online" ? V.me < 0 || i === V.me : !V.players[i].bot)) { confetti(); sfx("win"); } const me = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot); if (last.over && me >= 0) Spieleabend.profile.result("wuerfelpoker", k, { won: champs.includes(me), online: mode === "online" }); }
   }
 
@@ -400,11 +403,11 @@
   // ---------- reactions ----------
   // reactions float above everything (fixed), so the top edge of the screen or a scrolling
   // player strip can't clip them; near the top they show up below the player instead
-  function bubble(pi, e) {
-    const host = pi === (R && R.you) ? $("#dock") : document.querySelector(`#players .pcard[data-seat="${pi}"]`);
+  function bubble(pi, e, who) {
+    const host = pi < 0 || pi === (R && R.you) ? $("#dock") : document.querySelector(`#players .pcard[data-seat="${pi}"]`);
     if (!host) return;
     const b = document.createElement("span");
-    b.className = e.length > 2 ? "bubble text" : "bubble"; b.textContent = e;
+    b.className = e.length > 2 ? "bubble text" : "bubble"; b.textContent = pi < 0 && who ? `${who}: ${e}` : e;
     showBubble(host, b); setTimeout(() => b.remove(), 2800); sfx("pop");
   }
   $("#reactBtn").addEventListener("click", (e) => { e.stopPropagation(); $("#reactBar").hidden = !$("#reactBar").hidden; });
@@ -425,14 +428,13 @@
     on: {
       opened() { if (serverState !== "ok") { serverState = "ok"; server = server || {}; } },
       joined(m) { mode = "online"; wake(); },
-      room(m) { R = m; mode = "online"; if (m.view) handleEvents(m.events, m.view.players); render(); },
-      react(m) { bubble(m.pi, m.e); },
-      error() { if (V) render(); }, // undo an optimistic hold
+      room(m) { R = m; mode = "online"; holdBefore = null; if (m.view) handleEvents(m.events, m.view.players); render(); },
+      react(m) { bubble(m.pi, m.e, m.name); },
+      error() { if (V) { if (holdBefore) V.hold = holdBefore; holdBefore = null; render(); } }, // undo an optimistic hold
       left() { R = null; mode = null; }
     },
-    bubble: (pi, text) => bubble(pi, text),
-    toast, render: () => render(), maxPlayers: 8, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    bubble: (pi, text, name) => bubble(pi, text, name),
+    toast, render: () => render(), maxPlayers: 8,
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       $("#levelLobbyBox").hidden = !R.members.some((m) => m.bot);
@@ -465,15 +467,14 @@
         );
       },
       player() {},
-      skip: (v) => v.phase === "play" && v.cur !== v.me,
-      standIn: true
+      skip: (v) => v.phase === "play" && v.cur !== v.me
     }
   });
 
   $("#goalLobby").addEventListener("click",(e) => { const b = e.target.closest("[data-goal]"); if (b && R && R.you === R.host) wsSend({ t: "goal", goal: +b.dataset.goal }); });
   $("#myName").value = store.get(K.me) || "";
   $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
   const myName = () => { const n = $("#myName").value.trim(); if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); } return n; };
 
   $("#levelLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-level]"); if (!b) return; localLevel = b.dataset.level; store.set(K.level, localLevel); renderHome(); });
