@@ -302,11 +302,15 @@ function legalFill(html) {
     .replace("{{telefon}}", v("telefon") ? "<br>Telefon: " + v("telefon") : "");
 }
 
+// everything comes from this origin ('unsafe-inline': the pages' own styles and the bot check Cloudflare injects)
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors ";
+const HSTS = "max-age=15552000"; // browsers ignore it over plain http (local network, tests)
 const server = http.createServer(async (req, res) => {
   res.setHeader("x-content-type-options", "nosniff");
   res.setHeader("referrer-policy", "same-origin");
   res.setHeader("x-frame-options", "SAMEORIGIN"); // the party frame is same-origin, foreign pages may not embed the hub
-  res.setHeader("content-security-policy", "frame-ancestors 'self'");
+  res.setHeader("content-security-policy", CSP + "'self'");
+  res.setHeader("strict-transport-security", HSTS);
   const url = reqUrl(req);
   if (!url) { res.writeHead(400); return res.end(); }
   const gm = GAME_PATH.exec(url.pathname);
@@ -329,7 +333,7 @@ const server = http.createServer(async (req, res) => {
   if (p.includes("\0")) { res.writeHead(400); return res.end(); } // fs.readFile throws on a null byte
   if (p === "/") p = "/index.html";
   if (p === "/admin") p = "/admin.html"; // the page itself is empty: everything on it comes from /admin/list
-  if (p === "/admin.html") { res.setHeader("content-security-policy", "frame-ancestors 'none'"); res.setHeader("x-frame-options", "DENY"); res.setHeader("x-robots-tag", "noindex"); }
+  if (p === "/admin.html") { res.setHeader("content-security-policy", CSP + "'none'"); res.setHeader("x-frame-options", "DENY"); res.setHeader("x-robots-tag", "noindex"); }
   if (p === "/impressum" || p === "/datenschutz") p += ".html";
   const font = /^\/fonts\/[\w-]+\.woff2$/.test(p) && SHARED; // self-hosted fonts, see shared/fonts.css
   const shared = (SHARED_FILES.has(p) || font) && SHARED;
