@@ -41,12 +41,12 @@ test("rooms, a full game with drawing, guessing and hints, a spectator and a com
 
   const a = client(port), b = client(port), w = client(port);
   await a.open; await b.open; await w.open;
-  a.send({ t: "create", name: "Anna", goal: 1, modes: 1, time: 1, avatar: "🐙" });
+  a.send({ t: "create", name: "Anna", goal: 1, modes: 1, time: 1, avatar: "\ue109" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "🦖" });
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue10a" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
+  assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.strictEqual(lobby.modes, 1);
   assert.strictEqual(lobby.time, 1);
 
