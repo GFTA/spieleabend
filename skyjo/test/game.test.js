@@ -338,3 +338,17 @@ test("the computer plays at human pace: every step has its own pause and key", (
   assert.strictEqual(Game.botPlan(H), null);
   assert.strictEqual(Game.botPlan(null), null);
 });
+
+test("two games in a row have different result ids, also in a game saved before there were any", () => {
+  const S = Game.newGame([{ name: "a" }, { name: "b" }], 50, 2), first = Game.view(S, 0).rid;
+  assert.ok(Number.isInteger(first));
+  assert.strictEqual(Game.view(S, 1).rid, first, "everybody sees the same id");
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.notStrictEqual(Game.view(S, 0).rid, first);
+  delete S.uid;
+  assert.doesNotThrow(() => Game.view(S, 0));
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(Game.view(S, 0).rid));
+});

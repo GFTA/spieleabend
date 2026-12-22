@@ -79,6 +79,7 @@
     }
     S.cur = S.starter % S.players.length;
     log(S, `Runde ${S.round}: Jeder deckt zwei Karten auf.`);
+    S.uid = S.uid == null ? Math.floor(Math.random() * 1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics (drawn last, so a seeded tutorial deals the same)
   }
 
   // ---------- helpers ----------
@@ -403,7 +404,7 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, step: S.step, cur: S.cur, turn: S.turn, round: S.round, target: S.target, level: S.level || 2,
+      me, phase: S.phase, step: S.step, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, target: S.target, level: S.level || 2,
       held: S.held ? { v: S.held.v, from: S.held.from } : null,
       deckN: S.deck ? S.deck.length : 0, disc: S.disc ? S.disc.slice(-3) : [], discN: S.disc ? S.disc.length : 0,
       ender: S.ender,
@@ -417,5 +418,5 @@
     };
   }
 
-  return { MAX_PLAYERS, COLS, ROWS, SLOTS, DECK_SIZE, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, TARGETS, normTarget, normLevel, newGame, startRound, act, botMove, botPlan, BOT_PAUSE, view };
+  return { MAX_PLAYERS, COLS, ROWS, SLOTS, DECK_SIZE, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, TARGETS, normTarget, normLevel, newGame, startRound, act, botMove, botPlan, view };
 });

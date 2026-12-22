@@ -164,7 +164,7 @@
   // ---------- actions ----------
   function doAct(a) {
     if (mode === "local") {
-      const res = G.act(L, L.cur, a);
+      const res = G.act(L, L.cur >= 0 ? L.cur : 0, a); // nobody is on turn at the round end ("next")
       if (!res.ok) { toast(res.error); sfx("bad"); return false; }
       handleEvents(res.events, G.view(L, 0));
       store.set(K.local, L);
@@ -255,10 +255,6 @@
       `<div class="grid mgrid mini">${gridHTML(p)}</div><div class="osum">offen <b>${p.open}</b></div></div>`;
   }
 
-  function pileCards(n, topHTML) {
-    return (n > 1 ? topHTML.under : "") + topHTML.top;
-  }
-
   function renderGame() {
     if (V.phase !== "roundEnd") peek = false;
     if (dnd.defer()) return; // a card is in the air: draw later (onEnd)
@@ -330,13 +326,14 @@
 
     // turn change feedback
     const key = `${V.round}:${V.turn}:${V.cur}`;
+    Spieleabend.mine(play && (mode === "online" || V.players.some((p) => p.bot)));
     if (play && step !== "setup" && lastTurn !== key && lastTurn !== null && (mode === "online" || V.players.some((p) => p.bot))) { buzz([40, 60, 40]); sfx("turn"); }
     lastTurn = key;
 
     $("#roundEnd").hidden = V.phase !== "roundEnd" || peek;
     if (V.phase === "roundEnd") {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.totals.join(",")}:${V.last.over}`;
+      const k = `${V.rid}:${V.round}`;
       if (confettiFor !== k) {
         confettiFor = k;
         const meI = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
@@ -507,8 +504,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#targetOnline", TARGETS, R.target], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -537,7 +533,7 @@
   function wsSend(m) { return UI.send(m); }
 
   // avatar picker on the start screen
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // ---------- start screen ----------
   for (const [id, key] of [["target", "target"], ["level", "level"]]) {
