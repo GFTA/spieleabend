@@ -1,7 +1,7 @@
 {
   "name": "Poker",
   "short_name": "Poker",
-  "description": "Texas Hold’em für den Spieleabend, online oder mit einem Handy.",
+  "description": "Texas Hold’em für den Spieleabend, online oder allein gegen den Computer.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

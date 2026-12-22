@@ -153,7 +153,6 @@
 .pcard .act.eq{font-weight:800}
 .pcard .act.eq.hi{color:var(--green)}
 .pcard .act.eq.lo{color:var(--red)}
-.card.hole-in{will-change:transform}
 @keyframes flash{50%{box-shadow:inset 0 0 0 2.5px var(--accent)}}
 /* ---------- overlays ---------- */
 
@@ -232,13 +231,12 @@
       <p class="tagline">Texas Hold’em: zwei Karten auf die Hand, fünf auf den Tisch. Wer am Ende alle Chips hat, gewinnt. Jeder mit dem eigenen Handy, oder allein gegen den Computer.</p>
     </div>
 
-    <div class="panel" id="whoPanel">
+    <div class="panel">
     <label class="label" for="myName">Dein Name</label>
     <div class="avrow">
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
@@ -264,7 +262,7 @@
       <div class="panel" id="oppBox"></div>
       <div class="label">Startchips</div>
       <div class="seg" id="chipsLocal" role="group" aria-label="Startchips"></div>
-      <div class="panel" id="levelLocalBox">
+      <div class="panel">
         <div class="label">Stärke der Computer-Gegner</div>
         <div class="seg" id="levelLocal"></div>
       </div>

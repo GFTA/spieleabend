@@ -4,7 +4,7 @@
 
 const Game = require("./public/game.js");
 
-const levelOf = (r) => (Game.BOT_LEVELS[r.botLevel] ? r.botLevel : "normal");
+const levelOf = (r) => Game.normBotLevel(r.botLevel);
 const roomRules = (r) => r.rules || (r.rules = Game.normRules({}));
 
 module.exports = require("../shared/room-server.js")({
@@ -22,7 +22,7 @@ module.exports = require("../shared/room-server.js")({
   settings(room, msg) { // host changes the start chips, house rules and computer strength in the waiting room
     if (msg.chips != null) room.chips = Game.normChips(msg.chips);
     if (msg.rules) room.rules = Game.normRules(msg.rules);
-    if (Game.BOT_LEVELS[msg.botLevel]) room.botLevel = msg.botLevel;
+    if (Game.normBotLevel(msg.botLevel) === msg.botLevel) room.botLevel = msg.botLevel;
   },
   newGame(room, players) {
     return Game.newGame(players.map((m) => ({ name: m.name, bot: !!m.bot, avatar: m.bot ? "🤖" : m.avatar })), room.chips, roomRules(room), true);

@@ -1,5 +1,5 @@
 // Texas Hold'em engine (No Limit, tournament: play until one player has all the chips).
-// Pure state + rules, shared by the browser (one-phone mode) and the Node server (online
+// Pure state + rules, shared by the browser (single player) and the Node server (online
 // rooms). The hole cards are private: view(S, pi) only shows your own, and everybody's
 // once they are turned over (showdown, or all-in with no more betting).
 (function (root, factory) {
@@ -23,6 +23,7 @@
     const a = S.botLvls || (S.botLvls = []);
     return a[pi] || (a[pi] = ["easy", "normal", "hard"][Math.floor(Math.random() * 3)]);
   };
+  const normBotLevel = (l) => (typeof l === "string" && Object.prototype.hasOwnProperty.call(BOT_LEVELS, l) ? l : "normal");
   const SUITS = ["♠", "♥", "♦", "♣"];
 
   // House rules; the UI renders one switch per entry.
@@ -115,6 +116,9 @@
   function log(S, msg) { S.log.push(msg); if (S.log.length > 80) S.log.shift(); }
   const money = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
+  // one number per tournament, a rematch is a new one: key for confetti and statistics (drawn last, so a seeded tutorial deals the same)
+  const newUid = (S) => { S.uid = S.uid == null ? Math.floor(Math.random() * 1e6) : S.uid + 1; };
+
   // list: [{ name, bot, avatar }]
   function newGame(list, chips, rules, auto) {
     chips = normChips(chips);
@@ -125,6 +129,7 @@
       cur: 0, cbet: 0, minRaise: 0, raises: 0, phase: "play", nextAt: 0, turn: 0, seq: 0, log: [], last: null
     };
     startHand(S);
+    newUid(S);
     return S;
   }
   // rematch with the same table: everybody starts over
@@ -132,6 +137,7 @@
     S.players.forEach((p) => { p.chips = S.startChips; p.out = false; p.place = 0; });
     S.hand = 0; S.log = []; S.last = null; S.dealer = rand(S.players.length);
     startHand(S);
+    newUid(S);
   }
 
   const live = (S) => S.players.map((p, i) => i).filter((i) => !S.players[i].out);
@@ -250,21 +256,31 @@
     return pots;
   }
 
+  // what nobody else put in goes back to who bet it: it is not part of any pot and nothing to win
+  function returnUncalled(S) {
+    const P = S.players, order = P.slice().sort((a, b) => b.total - a.total), top = order[0], extra = top.total - order[1].total;
+    if (extra <= 0 || top.folded) return;
+    top.total -= extra; top.chips += extra;
+    log(S, `${top.name} bekommt ${money(extra)} zurück, niemand ist mitgegangen.`);
+  }
+
   function showdown(S, events) {
     const P = S.players;
+    returnUncalled(S);
     const contenders = P.map((p, i) => i).filter((i) => !P[i].folded && !P[i].out);
     contenders.forEach((i) => { P[i].shown = true; });
     const keys = {};
     for (const i of contenders) keys[i] = best(P[i].hole.concat(S.board));
     const won = {}, results = [];
-    const order = (arr) => arr.slice().sort((a, b) => ((a - S.dealer + 100) % P.length) - ((b - S.dealer + 100) % P.length));
+    // odd chips go to the first seat left of the dealer
+    const n = P.length, order = (arr) => arr.slice().sort((a, b) => ((a - S.dealer - 1 + n) % n) - ((b - S.dealer - 1 + n) % n));
     for (const pot of buildPots(S)) {
       let top = null;
       for (const i of pot.elig) if (!top || cmpKey(keys[i], top) > 0) top = keys[i];
       const winners = order(pot.elig.filter((i) => cmpKey(keys[i], top) === 0));
       const base = Math.floor(pot.amount / winners.length), extra = pot.amount % winners.length;
       winners.forEach((i, k) => { const share = base + (k < extra ? 1 : 0); P[i].chips += share; won[i] = (won[i] || 0) + share; });
-      results.push({ amount: pot.amount, winners, label: pot.elig.length === 1 ? "nicht mitgegangen, zurück" : label(top) });
+      results.push({ amount: pot.amount, winners, label: pot.elig.length === 1 ? "kein Gegner mehr im Nebenpot" : label(top) });
     }
     const winners = Object.keys(won).map(Number).sort((a, b) => won[b] - won[a]);
     S.last = {
@@ -581,20 +597,20 @@
         hole: i === pi || p.shown ? p.hole.slice() : p.hole.length && !p.folded ? [null, null] : []
       })),
       me: pi, hole: me ? me.hole.slice() : [], cur: S.cur, dealer: S.dealer, sbSeat: S.sbSeat, bbSeat: S.bbSeat,
-      board: S.board.slice(), street: S.street, phase: S.phase, hand: S.hand,
-      pot: inHand ? P.reduce((s, p) => s + p.total, 0) : 0, cbet: S.cbet, minRaise: S.minRaise, raises: S.raises,
+      board: S.board.slice(), street: S.street, phase: S.phase, hand: S.hand, rid: S.uid,
+      pot: inHand ? P.reduce((s, p) => s + p.total, 0) : 0, cbet: S.cbet, raises: S.raises,
       blinds: { sb: S.sb, bb: S.bb }, ante: S.ante || 0, nextBlinds: S.rules.blindsUp ? BLIND_HANDS - ((S.hand - 1) % BLIND_HANDS) : 0,
       opts: pi === S.cur && S.phase === "play" ? options(S) : null,
       handNow: me && !me.folded && !me.out ? handInfo(me.hole, S.board) : null,
-      nextIn: S.nextAt ? Math.max(0, S.nextAt - Date.now()) : 0, auto: S.auto,
+      nextIn: S.nextAt ? Math.max(0, S.nextAt - Date.now()) : 0,
       turn: S.turn, seq: S.seq, rules: S.rules, startChips: S.startChips,
       log: S.log.slice(-40), last: S.last
     };
   }
 
   return {
-    MAX_PLAYERS, TURN_MS, RUNOUT_MS, HAND_MS, BLIND_HANDS, CHIPS, AVATARS, BOT_NAMES, BOT_LEVELS, botLevel, RULES, HANDS, SUITS,
-    normRules, normChips, potOdds, rankOf, suitOf, best, cmpKey, label, handName, cardText, money, equity, equities, handInfo,
+    MAX_PLAYERS, TURN_MS, CHIPS, AVATARS, BOT_NAMES, BOT_LEVELS, normBotLevel, botLevel, RULES, HANDS, SUITS,
+    normRules, normChips, potOdds, rankOf, suitOf, best, cmpKey, label, handName, money, equity, equities, handInfo,
     newGame, act, tick, nextDeadline, suggest, preflopStrength, view, options
   };
 });

@@ -330,3 +330,49 @@ test("showing cards after a fold needs a real seat", () => {
   const winner = S.players.findIndex((p) => !p.folded);
   assert.strictEqual(G.act(S, winner, { t: "show" }).ok, true);
 });
+
+test("two games in a row have different result ids, also in a game saved before there were any", () => {
+  const S = G.newGame([{ name: "a" }, { name: "b" }], 1000, {}, false), first = G.view(S, 0).rid;
+  assert.ok(Number.isInteger(first));
+  assert.strictEqual(G.view(S, 1).rid, first, "everybody sees the same id");
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.notStrictEqual(G.view(S, 0).rid, first);
+  delete S.uid;
+  assert.doesNotThrow(() => G.view(S, 0));
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(G.view(S, 0).rid));
+});
+
+test("a bet nobody called goes back and does not make anybody a winner", () => {
+  const S = G.newGame([{ name: "a" }, { name: "b" }], 1000, {}, false);
+  S.players[0].hole = C("As Ad"); S.players[1].hole = C("Ks Kd");
+  S.board = C("2c 7h 9d Jc 4s"); S.street = "river"; S.phase = "runout";
+  S.players.forEach((p) => { p.bet = 0; p.folded = false; p.allin = true; p.chips = 0; });
+  S.players[0].total = 100; S.players[1].total = 1900;
+  S.nextAt = 1; G.tick(S);
+  assert.deepStrictEqual(S.players.map((p) => p.chips), [200, 1800]);
+  assert.deepStrictEqual(S.last.winners, [0]);
+  assert.strictEqual(S.last.pot, 200);
+  assert.deepStrictEqual(S.last.pots.map((p) => p.amount), [200]);
+  assert.strictEqual(S.last.hands.find((h) => h.i === 1).won, 0);
+});
+
+test("the odd chip of a split pot goes to the first seat left of the dealer", () => {
+  for (let n = 3; n <= 8; n++) for (let dealer = 0; dealer < n; dealer++) {
+    const S = G.newGame(Array.from({ length: n }, (_, i) => ({ name: "p" + i })), 1000, {}, false);
+    S.dealer = dealer; S.board = C("As Ks Qs Js Ts"); S.street = "river"; S.phase = "runout";
+    const out = dealer; // the dealer folded one chip, everybody else splits the board
+    S.players.forEach((p, i) => { p.hole = [i * 2, i * 2 + 13].map((x) => x % 8 + (x > 12 ? 13 : 26)); p.bet = 0; p.chips = 0; p.total = i === out ? 1 : 100; p.folded = i === out; p.allin = i !== out; });
+    S.nextAt = 1; G.tick(S);
+    const got = S.players.map((p) => p.chips);
+    assert.strictEqual(got.reduce((a, b) => a + b, 0), 100 * (n - 1) + 1);
+    assert.strictEqual(got[(dealer + 1) % n], 101, `n ${n} dealer ${dealer}: ${got}`);
+  }
+});
+
+test("only the real computer levels are accepted", () => {
+  assert.strictEqual(G.normBotLevel("hard"), "hard");
+  for (const l of ["constructor", "__proto__", "toString", null, undefined, 1, {}, ["hard"]]) assert.strictEqual(G.normBotLevel(l), "normal");
+});

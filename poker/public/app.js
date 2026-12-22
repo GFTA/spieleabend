@@ -28,7 +28,7 @@
   const HOME = window.HomeUI({ key: "poker.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
   let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
   let chipsLocal = G.normChips(store.get(K.chips));
-  let localLevel = G.BOT_LEVELS[store.get(K.level)] ? store.get(K.level) : "normal";
+  let localLevel = G.normBotLevel(store.get(K.level));
   let localRules = G.normRules(store.get(K.rules) || {});
   let oddsHelp = store.get(K.help) !== false, oddsKey = "", oddsEq = 0;
   let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
@@ -505,7 +505,6 @@
     $("#whoHint").textContent = hint || "";
 
     // buttons
-    const canAct = !spectator && !ended && V.phase === "play";
     $("#actsPlay").hidden = !!(ended || wait) || spectator;
     $("#actsNext").hidden = !ended || V.last.over || spectator;
     const o = V.opts;
@@ -598,7 +597,7 @@
     $("#reRanking").innerHTML = rankingHTML(true);
     UI.roundEndFooter({ over: true });
     { const i = (mode === "online" ? V.me : V.players.findIndex((p) => !p.bot)); Spieleabend.feat(V.last.champ === i && V.players.length >= 6, "volltisch"); }
-    const k = `${V.hand}:${c}`;
+    const k = `${V.rid}:${V.hand}:${c}`;
     if (confettiFor !== k) { confettiFor = k; const me = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot); if (me >= 0 && c === me) { confetti(); sfx("win"); } if (me >= 0) Spieleabend.profile.result("poker", k, { won: c === me, online: mode === "online" }); }
   }
 
@@ -674,8 +673,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text) => bubble(pi, text),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // start chips, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       $("#levelLobbyBox").hidden = !R.members.some((m) => m.bot);
@@ -701,8 +699,7 @@
         box.append(UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; render(); }));
       },
       player() {},
-      skip: (v) => v.phase === "play" && v.cur !== v.me,
-      standIn: true
+      skip: (v) => v.phase === "play" && v.cur !== v.me
     }
   });
 
@@ -717,7 +714,7 @@
 
   $("#myName").value = store.get(K.me) || "";
   $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
   const myName = () => { const n = $("#myName").value.trim(); if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); } return n; };
 
   $("#levelLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-level]"); if (!b) return; localLevel = b.dataset.level; store.set(K.level, localLevel); renderHome(); });

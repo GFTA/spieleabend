@@ -2,12 +2,12 @@
   "name": "poker",
   "version": "1.0.0",
   "private": true,
-  "description": "Texas Hold'em im Browser: online mit eigenen Handys oder ein Handy zum Herumreichen",
+  "description": "Texas Hold'em im Browser: online mit eigenen Handys oder allein gegen den Computer",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "build:single": "node scripts/build-single.js"
+    "build:single": "node ../scripts/build-single.js poker"
   },
   "engines": {
     "node": ">=18"
