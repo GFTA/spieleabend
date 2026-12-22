@@ -17,7 +17,8 @@ Antippen eines leuchtenden Platzes oder zieht sie aufs Brett (Maus und Touch); d
 - `test/`: Regeln, Bots, feindliche Eingaben, Zeitabläufe, ein Durchlauf über WebSockets
 
 Abweichungen vom Brettspiel: keine 5–6-Spieler-Erweiterung; ein offenes Angebot gleichzeitig ohne Gegenangebote, wer anbietet, wählt
-unter den Zusagen aus (25 s Frist); alle geben bei einer 7 gleichzeitig ab; den Sieg prüft das Spiel nur im eigenen Zug.
+unter den Zusagen aus (25 s Frist); alle geben bei einer 7 gleichzeitig ab; den Sieg prüft das Spiel nur im eigenen Zug;
+vor dem Würfeln darf man nur einen Ritter ausspielen, die anderen Entwicklungskarten erst danach.
 
 ## Starten
 
@@ -35,4 +36,5 @@ Läuft dann auf Port 8101 (`CATAN_PORT` in `.env` ändert das) und im Tunnel als
 
 ## Weiterspielen
 
-Hat der Erste die Siegpunkte erreicht (ab drei Spielern), kann abgestimmt werden, um die Plätze zu spielen. Der Sieger scheidet aus (seine Bauten bleiben stehen, er würfelt, sammelt und handelt nicht mehr), die anderen spielen auf dasselbe Ziel, bis nur einer übrig ist (er wird nach Punkten eingeordnet).
+Hat der Erste die Siegpunkte erreicht (ab drei Spielern), kann abgestimmt werden, um die Plätze zu spielen. Der Sieger scheidet aus (seine Bauten bleiben stehen, er würfelt, sammelt und handelt nicht mehr), die anderen spielen auf dasselbe Ziel, bis nur einer übrig ist (er wird nach Punkten eingeordnet). Bekommt 20 Runden lang keiner mehr einen Punkt dazu (Stapel leer, kein Platz mehr), zählen die
+restlichen Plätze nach Punkten, damit das Spiel nicht endlos läuft.

@@ -121,7 +121,6 @@
     }
     return h;
   }
-  const hexesOfVert = (v) => GEO.verts[v].h;
 
   function settleOk(B, pi, v, setup) {
     if (!Number.isInteger(v) || v < 0 || v >= VERT_N || B.vert[v]) return false;
@@ -219,7 +218,7 @@
     S.players.forEach((p) => {
       p.hand = emptyHand(); p.devs = []; p.knights = 0; p.left = { ...PIECES }; p.len = 0; delete p.fin;
     });
-    S.places = []; S.playedOn = false;
+    S.places = []; S.playedOn = false; S.peak = null;
     S.lr = -1; S.la = -1;
     S.dice = null; S.devPlayed = false; S.trade = null; S.disc = {}; S.offers = 0; S.back = "main";
     S.turn = 0; S.setupK = 0; S.setupV = -1;
@@ -229,6 +228,7 @@
     S.step = "settle";
     S.cur = first;
     log(S, `Runde ${S.round}: ${S.players[first].name} setzt zuerst. Jeder baut zwei Siedlungen mit je einer Straße.`);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics. Drawn last, so a scripted tutorial deals the same game
   }
 
   const setupSeat = (S, k) => { const n = S.players.length; return (S.first + (k < n ? k : 2 * n - 1 - k)) % n; };
@@ -296,6 +296,14 @@
     S.seq++; S.pace = 0;
     return { ok: true, events: [{ t: "playon" }] };
   }
+  // Playing out the places can run dry (no card, road or spot left that brings a point). When nobody has beaten his own best score for
+  // this many rounds, the places are settled by points instead of going on for ever.
+  const IDLE_ROUNDS = 20;
+  function idle(S) {
+    const now = S.players.map((p, i) => vpOf(S, i, true));
+    if (!Array.isArray(S.peak) || now.some((n, i) => n > S.peak[i])) { S.peak = now.map((n, i) => Math.max(n, (S.peak || [])[i] || 0)); S.peakTurn = S.turn; return false; }
+    return S.turn - S.peakTurn >= IDLE_ROUNDS * alive(S).length;
+  }
   // the places are settled: whoever is left comes last by victory points
   function endPlaces(S, events) {
     const rest = alive(S).sort((a, b) => vpOf(S, b, true) - vpOf(S, a, true));
@@ -309,7 +317,12 @@
   function checkWin(S, events) {
     const pi = S.cur;
     if (S.phase !== "play" || pi < 0) return false;
-    if (vpOf(S, pi, true) < S.target) return false;
+    if (vpOf(S, pi, true) < S.target) {
+      if (!S.playedOn || !idle(S) || S.step !== "roll") return false; // only between two turns
+      log(S, `Seit ${IDLE_ROUNDS} Runden hat keiner einen Punkt dazubekommen: Die restlichen Plätze zählen nach Punkten.`);
+      endPlaces(S, events);
+      return true;
+    }
     if (S.playedOn) { // somebody reaches the target while the places are played out
       S.places.push(pi); S.players[pi].fin = S.places.length;
       S.trade = null; S.disc = {};
@@ -575,6 +588,7 @@
       let to = null;
       if (a.to != null) {
         if (!Number.isInteger(a.to) || a.to === pi || !S.players[a.to]) return "Unbekannter Mitspieler.";
+        if (S.players[a.to].fin) return `${S.players[a.to].name} ist schon fertig und handelt nicht mehr.`;
         to = a.to;
       }
       S.trade = { from: pi, give: g, want: w, to, acc: [], dec: [], until: Date.now() + TRADE_MS };
@@ -878,9 +892,11 @@
       if (e != null) return { t: "build", k: "road", id: e };
     }
     // trade towards the goal
-    if (goal && lv >= 2) {
-      const b = S.bankN < 6 ? botBankTrade(S, pi, goal) : null;
+    if (goal) { // the easy one swaps with the bank too (once a turn): without it, a resource it does not produce would stop it for good
+      const b = S.bankN < (lv >= 2 ? 6 : 1) ? botBankTrade(S, pi, goal) : null;
       if (b) return b;
+    }
+    if (goal && lv >= 2) {
       if (S.offers < (lv >= 3 ? 2 : 1) && S.players.some((p, i) => i !== pi)) { const o = botOffersFor(S, pi, goal); if (o) return o; }
     }
     return { t: "end" };
@@ -916,10 +932,10 @@
     const me = S.players[pi] ? pi : -1, over = S.phase === "roundEnd";
     const T = S.trade;
     return {
-      me, phase: S.phase, step: S.step, cur: S.cur, actor: actorOf(S), turn: S.turn, round: S.round, goal: S.goal, target: S.target, level: S.level || 2,
+      me, phase: S.phase, step: S.step, cur: S.cur, actor: actorOf(S), turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, target: S.target, level: S.level || 2,
       hexes: S.hexes.map((h) => ({ res: h.res, num: h.num })), ports: S.ports.slice(), vert: S.vert.map((b) => b && { o: b.o, c: b.c }), edge: S.edge.slice(),
       robber: S.robber, dice: S.dice ? S.dice.slice() : null, bank: { ...S.bank }, deck: S.deck.length, devPlayed: S.devPlayed, setupV: S.setupV,
-      lr: S.lr, la: S.la, disc: { ...S.disc }, offers: S.offers,
+      lr: S.lr, la: S.la, disc: { ...S.disc },
       trade: T && { from: T.from, give: { ...T.give }, want: { ...T.want }, to: T.to, acc: T.acc.slice(), dec: T.dec.slice(), left: T.until > 0 ? Math.max(0, T.until - Date.now()) : 0 },
       hand: me >= 0 ? { ...S.players[me].hand } : null,
       devs: me >= 0 ? S.players[me].devs.map((d) => ({ k: d.k, ok: d.t !== S.turn })) : [],
@@ -933,9 +949,9 @@
   }
 
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, TARGETS, RES, RES_NAMES, COST, PIECES, DEV_DECK, DEV_NAMES, HAND_LIMIT, TRADE_MS,
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, TARGETS, RES, RES_NAMES, COST, DEV_NAMES,
     GEO, HEX_N, VERT_N, EDGE_N, pips,
     normGoal, normTarget, normLevel, newGame, startRound, canPlayOn, playOn, act, tick, nextDeadline, botMove, botPlan, view,
-    actors, actorOf, vpOf, total, canPay, settleOk, roadOk, cityOk, spots, portRate, roadLength, victimsAt, emptyHand, cleanHand, handText
+    actors, actorOf, vpOf, total, canPay, roadOk, spots, portRate, roadLength, victimsAt, emptyHand, handText
   };
 });

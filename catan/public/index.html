@@ -51,7 +51,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .die.tumble{animation:tumble .7s cubic-bezier(.2,.7,.3,1)}
 @keyframes tumble{0%{transform:translateY(-40px) rotate(-260deg) scale(.7);opacity:.2}55%{transform:translateY(0) rotate(20deg) scale(1.08);opacity:1}75%{transform:rotate(-8deg)}100%{transform:none}}
 /* ---------- lobby ---------- */
-.members .dot.p0{background:#e0393e} .members .dot.p1{background:#3b82f6} .members .dot.p2{background:#f4f4ee} .members .dot.p3{background:#f59e0b}
 /* ---------- game ---------- */
 .topbar{display:flex;align-items:flex-start;gap:8px;padding:10px 12px 0}
 .roundinfo{display:none;flex:none;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap;padding-top:12px}
@@ -210,8 +209,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 #reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
 .bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
 /* avatars */
-.avgrid button{border:0;background:transparent;font-size:26px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0}
-.avgrid button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
 .prow .avbtn:disabled{opacity:1}
 .av-i{font-style:normal;margin-right:.3em}
 /* look: table design and size */
@@ -277,7 +274,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">

@@ -569,3 +569,59 @@ test("play on: not by a hostile client", () => {
   assert.ok(!Game.act(S, S.cur, { t: "playon" }).ok);
   assert.ok(!Game.act(S, 0, { t: "playOn" }).ok);
 });
+
+test("every round has its own rid, also a second game with the same result (statistics count both)", () => {
+  const over = () => { const S = Game.newGame([{ name: "A" }, { name: "B" }], 1, 8, 2); S.cur = 0; S.step = "main"; S.trade = null; S.players[0].devs = Array.from({ length: 8 }, () => ({ k: "vp", t: -1 })); S.players[0].hand = { wood: 4, brick: 0, sheep: 0, wheat: 0, ore: 0 }; S.bank.ore = 5; assert.ok(Game.act(S, 0, { t: "bank", give: "wood", get: "ore" }).ok); return S; };
+  const S = over(), first = Game.view(S, 0), key = (v) => `${v.rid}:${v.round}:${v.last.winners}`;
+  assert.ok(Number.isInteger(first.rid) && first.last.over, "game over with a rid");
+  const rounds = [key(first)];
+  for (let i = 0; i < 2; i++) { assert.ok(Game.act(S, 0, { t: "next" }).ok); S.cur = 0; S.step = "main"; S.trade = null; S.players[0].devs = Array.from({ length: 8 }, () => ({ k: "vp", t: -1 })); S.players[0].hand = { wood: 4, brick: 0, sheep: 0, wheat: 0, ore: 0 }; S.bank.ore = 5; assert.ok(Game.act(S, 0, { t: "bank", give: "wood", get: "ore" }).ok); rounds.push(key(Game.view(S, 0))); }
+  assert.strictEqual(new Set(rounds).size, 3, "a rematch: " + rounds);
+  const ids = new Set(Array.from({ length: 30 }, () => Game.view(over(), 0).rid));
+  assert.ok(ids.size > 25, "new games: random start");
+  delete S.uid; // a game saved before there was a rid
+  assert.doesNotThrow(() => Game.view(S, 0));
+  assert.ok(Game.act(S, 0, { t: "next" }).ok && Number.isInteger(Game.view(S, 0).rid));
+});
+
+test("no offers to somebody who is through already", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 8, 2);
+  S.cur = 0; S.step = "main"; S.playedOn = true; S.places = [1]; S.players[1].fin = 1; S.players[0].hand.wood = 2;
+  const offer = (to) => Game.act(S, 0, { t: "offer", give: { wood: 1 }, want: { ore: 1 }, to });
+  assert.match(offer(1).error, /schon fertig/);
+  assert.strictEqual(S.trade, null);
+  assert.ok(offer(2).ok);
+});
+
+test("play on: when nobody gains a point any more, the places are settled by points", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 12, 2);
+  while (S.step === "settle" || S.step === "sroad") assert.ok(Game.act(S, S.cur, Game.botMove(S, S.cur)).ok);
+  S.playedOn = true; S.places = [0]; S.players[0].fin = 1; S.players[0].wins = 1;
+  S.vert[S.vert.findIndex((b) => b && b.o === 2)].c = true; // C is ahead of B
+  const act = (a) => { const r = Game.act(S, S.cur, a); assert.ok(r.ok, r.error); return r; };
+  let turns = 0, last = null;
+  S.cur = 1; S.step = "main";
+  const round = () => { last = act({ t: "end" }); if (S.phase === "play") { S.step = "main"; turns++; } };
+  for (let i = 0; i < 30; i++) round();
+  assert.strictEqual(S.phase, "play", "patient for a while");
+  S.vert[S.vert.findIndex((b) => b && b.o === 1 && !b.c)].c = true; // a point: the count starts again
+  for (let i = 0; i < 30; i++) round();
+  assert.strictEqual(S.phase, "play");
+  while (S.phase === "play" && turns < 200) round();
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.ok(turns < 90, "ended after " + turns);
+  assert.strictEqual(S.last.places[0], 0);
+  assert.strictEqual(new Set(S.last.places).size, 3);
+  assert.deepStrictEqual(S.last.winners, [0]);
+  assert.strictEqual(S.players[0].wins, 1, "the winner keeps the one win");
+  assert.ok(last.events.some((e) => e.t === "end"));
+  assert.ok(S.log.some((l) => /keiner einen Punkt/.test(l)));
+});
+
+test("an easy computer swaps with the bank for what it never produces", () => {
+  const S = Game.newGame([{ name: "A", bot: true }, { name: "B", bot: true }], 1, 8, 1);
+  while (S.step === "settle" || S.step === "sroad") Game.act(S, S.cur, Game.botMove(S, S.cur));
+  S.step = "main"; S.players[S.cur].hand = { wood: 1, brick: 8, sheep: 0, wheat: 1, ore: 1 };
+  S.players[S.cur].left.road = 0; S.players[S.cur].left.city = 0;
+  assert.strictEqual(Game.botMove(S, S.cur).t, "bank");
+});

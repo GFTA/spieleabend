@@ -46,7 +46,7 @@
           `</div><div class="label">Du möchtest</div><div class="steps">` + G.RES.map((r) => stepper(r, "want", F.want[r], 9)).join("") + `</div>` +
           `<div class="label">An wen?</div><div class="seg" data-to>` +
           `<button type="button" data-to="all" aria-pressed="${F.to == null}">Alle</button>` +
-          v.players.map((p, i) => (i === me ? "" : `<button type="button" data-to="${i}" aria-pressed="${F.to === i}">${p.avatar} ${esc(p.name)}</button>`)).join("") + `</div>`;
+          v.players.map((p, i) => (i === me || p.fin ? "" : `<button type="button" data-to="${i}" aria-pressed="${F.to === i}">${p.avatar} ${esc(p.name)}</button>`)).join("") + `</div>`;
         const same = G.RES.some((r) => F.give[r] && F.want[r]), good = sum(F.give) && sum(F.want) && !same;
         html += `<button class="btn btn-primary btn-block" data-offer type="button" ${good ? "" : "disabled"}>${same ? "Gleiche Rohstoffe tauschen geht nicht" : good ? "Angebot machen" : "Wähle Karten für beide Seiten"}</button>`;
         html += `<p class="hint">Wer annimmt, kann am Ende von dir ausgewählt werden. Das Angebot gilt 25 Sekunden.</p>`;
@@ -151,5 +151,5 @@
     });
   }
 
-  window.CatanSheets = { init, open, close, refresh: render, isOpen: () => !!cur, name: () => cur, canTrade };
+  window.CatanSheets = { init, open, close, refresh: render, isOpen: () => !!cur, name: () => cur };
 })();

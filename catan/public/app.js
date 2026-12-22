@@ -13,14 +13,14 @@
   try { sessionStorage.removeItem("catan.reloaded"); } catch (e) {}
   const $ = (s) => document.querySelector(s);
   const K = { local: "catan.v1", online: "catan.online", me: "catan.me", goal: "catan.goal", target: "catan.target", level: "catan.level",
-    sound: "catan.sound", stats: "catan.stats", avatar: "catan.avatar", look: "catan.look" };
+    sound: "catan.sound", avatar: "catan.avatar", look: "catan.look" };
   const store = Spieleabend.store;
   const EMO = FX.EMO;
 
   // table design and size (shared, kit.js), applied before anything is drawn
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
 
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
   const TARGETS = Object.entries(G.TARGETS).map(([v, name]) => [+v, name]);
@@ -169,7 +169,7 @@
     return { kind: kind === "road" ? "edge" : "vertex", piece: kind, ids: pieceSpots(kind), go: (id) => doAct({ t: "build", k: kind, id }) };
   }
   function syncSpots(force) {
-    const a = aim(), k = a ? `${a.kind}:${a.ids.join()}:${(a.marks || []).join()}` : "";
+    const a = aim(), k = a ? `${freeRoad ? "free" : armed || V.step}:${a.kind}:${a.ids.join()}:${(a.marks || []).join()}` : "";
     if (!force && k === aimKey) return;
     aimKey = k;
     if (!a) { B.clearSpots(); return; }
@@ -331,8 +331,8 @@
     $("#roundEnd").hidden = busy || V.phase !== "roundEnd" || peek;
     if (!busy && V.phase === "roundEnd") {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
-      if (confettiFor !== k) { confettiFor = k; record(k); setTimeout(() => confetti(), 700); }
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`; // rid is new for every round, also after a rematch
+      if (confettiFor !== k) { confettiFor = k; record(k); if (V.last.winners.some((i) => mode === "online" ? V.me < 0 || i === V.me : !V.players[i].bot)) setTimeout(() => confetti(), 700); }
     }
   }
 
@@ -569,8 +569,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#targetOnline", TARGETS, R.target], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -597,7 +596,7 @@
   function wsSend(m) { return UI.send(m); }
 
   // avatar picker on the start screen
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // ---------- start screen ----------
   for (const [id, key] of [["target", "target"], ["goal", "goal"], ["level", "level"]]) {

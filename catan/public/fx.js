@@ -176,5 +176,5 @@
     if (running) { running = false; idleCbs.forEach((f) => f()); }
   }
 
-  window.CatanFX = { init(c) { ctx = c; }, push, skip, drawDice, info, dieHTML, busy: () => running, onIdle: (f) => idleCbs.push(f), EMO };
+  window.CatanFX = { init(c) { ctx = c; }, push, skip, drawDice, busy: () => running, onIdle: (f) => idleCbs.push(f), EMO };
 })();

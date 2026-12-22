@@ -135,7 +135,6 @@
     }
   }
   const clearSpots = () => { if (gHi) gHi.innerHTML = ""; spotMode = null; };
-  const spotKey = () => (spotMode ? spotMode.kind + spotMode.ids.join() : "");
 
   function toSvg(cx, cy) {
     if (!svg) return null;
@@ -159,10 +158,7 @@
     if (!gHi) return;
     for (const g of gHi.children) g.classList.toggle("hot", id != null && +g.dataset.id === id);
   }
-  const svgEl = () => svg;
   const hexCenter = (h) => { const r = hexEls[h] && hexEls[h].getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
-  const vertCenter = (vi) => { const g = vEls.get(vi); const r = g && g.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
-  const robberCenter = () => { const r = robEl && robEl.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
   function flashNum(sum) {
     hexEls.forEach((g, i) => {
       const t = tokEls[i], n = t && +t.querySelector("text").textContent;
@@ -170,5 +166,5 @@
     });
   }
 
-  window.CatanBoard = { build, sync, spots, clearSpots, spotKey, nearest, hot, toSvg, svgEl, hexCenter, vertCenter, robberCenter, flashNum, robberEl: () => robEl, pcol, PC, PD, TERR, HOUSE, CITY, built: () => !!svg, same: (v) => !!svg && key === layoutKey(v) };
+  window.CatanBoard = { build, sync, spots, clearSpots, nearest, hot, hexCenter, flashNum, pcol, PD, HOUSE, CITY, built: () => !!svg, same: (v) => !!svg && key === layoutKey(v) };
 })();
