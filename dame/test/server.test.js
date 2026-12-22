@@ -41,16 +41,16 @@ test("rooms, settings, spectators, moves, starting again from the waiting room a
 
   const a = client(port), b = client(port), c = client(port);
   await a.open; await b.open; await c.open;
-  a.send({ t: "create", name: "Anna", goal: 2, rules: { free: true, bogus: true }, avatar: "🐙" });
+  a.send({ t: "create", name: "Anna", goal: 2, rules: { free: true, bogus: true }, avatar: "\ue109" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "🦖" });
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue10a" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
+  assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.deepStrictEqual(lobby.rules, { free: true, clock: false });
   assert.strictEqual(lobby.goal, 2);
 
-  c.send({ t: "join", code: joined.code, name: "Chris", avatar: "🦉" });
+  c.send({ t: "join", code: joined.code, name: "Chris", avatar: "\ue103" });
   assert.strictEqual((await c.next((m) => m.t === "watching")).name, "Chris");
 
   a.send({ t: "settings", rules: { clock: true }, goal: 1, level: 3 });

@@ -15,7 +15,7 @@
   const COLORS = ["Weiß", "Schwarz"];
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
-  const BOT_AVATAR = "🤖";
+  const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const CLOCK_MS = 30000, GRACE = 600;
   const QUIET_PLIES = 50; // this many moves in a row without a capture or a man moving is a draw
