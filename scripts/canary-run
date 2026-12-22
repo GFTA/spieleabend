@@ -1,11 +1,12 @@
 #!/bin/sh
 # For cron: runs scripts/canary.js, keeps the last result in $STATE and tells ntfy ($NTFY_URL, e.g. http://127.0.0.1:8200/<topic>)
 # only when things change: broken (with the failing step) and fixed again. Without NTFY_URL it only logs to $LOG.
-#   */10 * * * * NTFY_URL=http://127.0.0.1:8200/spieleabend ~/apps/spieleabend/scripts/canary-run
+# HUB is this server's own hub (default port 8090), PUBLIC and OLD are optional, see canary.js.
+#   */10 * * * * NTFY_URL=http://127.0.0.1:8200/spieleabend PUBLIC=https://<adresse> ~/apps/spieleabend/scripts/canary-run
 DIR=$(cd "$(dirname "$0")" && pwd)
 STATE=${STATE:-$HOME/.cache/spieleabend-canary.state}; LOG=${LOG:-$HOME/.cache/spieleabend-canary.log}
 mkdir -p "$(dirname "$STATE")"
-OUT=$(node "$DIR/canary.js" 2>&1); RC=$?
+OUT=$(HUB=${HUB:-http://127.0.0.1:${START_PORT:-8090}} node "$DIR/canary.js" 2>&1); RC=$?
 echo "$(date -Is) $OUT" >> "$LOG"; tail -n 500 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"
 PREV=$(cat "$STATE" 2>/dev/null || echo ok); NOW=$([ $RC -eq 0 ] && echo ok || echo bad)
 if [ "$NOW" != "$PREV" ] && [ -n "$NTFY_URL" ]; then

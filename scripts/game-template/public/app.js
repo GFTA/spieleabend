@@ -82,7 +82,7 @@
   // ---------- actions ----------
   function doAct(a) {
     if (mode === "local") {
-      const res = G.act(L, L.cur, a);
+      const res = G.act(L, a.t === "next" ? 0 : L.cur, a); // between rounds nobody is on turn (cur is -1): the human sits at seat 0
       if (!res.ok) { toast(res.error); sfx("bad"); return false; }
       handleEvents(res.events, G.view(L, 0));
       store.set(K.local, L);
@@ -113,7 +113,7 @@
     if (mode !== "local" || !L || L.phase !== "play" || !L.players[L.cur].bot) return;
     botT = setTimeout(() => {
       if (mode !== "local" || !L || L.phase !== "play" || !L.players[L.cur].bot) return;
-      if (!$("#menu").hidden) { scheduleBot(); return; } // paused while the menu is open
+      if (!$("#menu").hidden || (window.Tutorial && Tutorial.held())) { scheduleBot(); return; } // paused while the menu or an explaining card of the tutorial is open
       const pi = L.cur, a = G.botMove(L, pi);
       const res = a ? G.act(L, pi, a) : null;
       if (res && res.ok) { handleEvents(res.events, G.view(L, 0)); store.set(K.local, L); render(); }
@@ -219,10 +219,10 @@
     $("#roundEnd").hidden = V.phase !== "roundEnd" || peek;
     if (V.phase === "roundEnd") {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
+      const k = `${V.rid}:${V.last.winners.join(",")}`; // the round's own number first: the same key never comes twice
       if (confettiFor !== k) {
         confettiFor = k; record(k);
-        setTimeout(() => confetti(), 700);
+        if (V.me < 0 || V.last.winners.includes(V.me)) setTimeout(() => confetti(), 700);
       }
     }
   }
@@ -329,8 +329,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#targetOnline", TARGETS, R.target], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {

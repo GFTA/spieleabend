@@ -3,7 +3,7 @@
 // One party plays all of them one after the other. GAMES=a,b limits the list.
 "use strict";
 const { chromium } = require("playwright");
-const BASE = (process.env.BASE || "https://games.cool-kidz.net").replace(/\/$/, "");
+const BASE = (process.env.BASE || "http://127.0.0.1:18000").replace(/\/$/, "");
 // games where giving up ends the whole game at once. Not in the list: hangman and sudoku (giving up only leaves the round, the others
 // play on), schiffe and activity (a placing / preparation phase comes first), and the games without a give-up (catan, kniffel, uno, ...);
 // they share the round-end code (RoomUI.roundEndFooter, checked by scripts/check-games) and the server's tests.
@@ -12,6 +12,9 @@ const LIST = process.env.GAMES ? process.env.GAMES.split(",") : ALL;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;) { try { const v = await fn(); if (v) return v; } catch (e) { /* retry */ } if (Date.now() - t > ms) return null; await sleep(step); } }
 const errors = []; let bad = 0;
+
+// the game's own way home: a message from the frame that closes it (run inside the frame, the page's CSP allows no eval)
+const goHome = async (p) => { const f = p.frames().find((x) => x.parentFrame() && /\/g\//.test(x.url())); if (f) await f.evaluate(() => { parent.postMessage({ sa: "home" }, location.origin); }); };
 
 (async () => {
   const b = await chromium.launch();
@@ -22,7 +25,6 @@ const errors = []; let bad = 0;
   const code = await until(() => A.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{6}$/.test(c) && c));
   await B.goto(`${BASE}/?party=${code}`); await B.fill("#myName", "Ben"); await B.press("#myName", "Enter"); await B.fill("#partyCode", code); await B.press("#partyCode", "Enter");
   await until(() => A.$$eval(".pmembers li", (l) => l.length === 2));
-  await A.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await B.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
 
   const lobbyOn = (p) => { const f = frame(p); return f ? f.evaluate(() => { const l = document.querySelector("#lobby"); return !!l && !l.hidden && getComputedStyle(l).display !== "none"; }).catch(() => false) : false; };
   const vis = (p, sel) => { const f = frame(p); return f ? f.evaluate((q) => { const e = document.querySelector(q); if (!e || e.hidden) return false; const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return r.width > 0 && r.height > 0 && cs.visibility !== "hidden" && cs.display !== "none"; }, sel).catch(() => false) : false; };
@@ -31,8 +33,8 @@ const errors = []; let bad = 0;
   for (const id of LIST) {
     const why = [];
     try {
-      await A.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
-      await B.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
+      await goHome(A);
+      await goHome(B);
       await sleep(300);
       await A.evaluate((i) => document.querySelector(`[data-launch="${i}"]`).click(), id);
       if (!(await until(() => frame(A) && frame(B) && /\/g\/[a-z0-9]+\//.test(frame(B).url()), 20000))) throw new Error("not in the game frame");
@@ -63,8 +65,8 @@ const errors = []; let bad = 0;
     if (why.length) bad++;
     console.log((why.length ? "FAIL " : "ok   ") + id.padEnd(14) + why.join("; "));
   }
-  await A.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
-  await B.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
+  await goHome(A);
+  await goHome(B);
   await A.click('[data-p="leave"]').catch(() => {}); await B.click('[data-p="leave"]').catch(() => {});
   if (errors.length) { bad++; console.log("FAIL browser errors: " + errors.slice(0, 4).join(" | ")); }
   await b.close(); process.exit(bad ? 1 : 0);

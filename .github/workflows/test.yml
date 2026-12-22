@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: find
-        # every top-level folder with a test/ directory: the nine games and the start page
+        # every top-level folder with a test/ directory: the games and the start page
         run: echo "dirs=$(find . -maxdepth 2 -type d -name test -not -path "./node_modules/*" | cut -d/ -f2 | sort | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
 
   test:
@@ -48,6 +48,25 @@ jobs:
       - name: Every game follows the shared conventions (ARCHITECTURE.md / AGENTS.md)
         run: node scripts/check-games.js
 
+  generator:
+    # a game fresh out of scripts/new-game has to pass its own tests, the strict conventions and the start page's tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate a game
+        run: scripts/new-game generiert "Generiertes Spiel" --max 5
+      - name: Its own tests
+        run: npm ci && npm test
+        working-directory: generiert
+      - name: The conventions, warnings included
+        run: scripts/check-games --strict generiert
+      - name: The start page knows the new game
+        run: npm test
+        working-directory: start
+
   fuzz:
     # hostile inputs against every game engine and the room lifecycle (scripts/fuzz-engines.js, scripts/fuzz-rooms.js)
     runs-on: ubuntu-latest
@@ -76,7 +95,8 @@ jobs:
       - run: RUNS=2 node scripts/sim-games.js
 
   playtest:
-    # every game is played through in a real browser (scripts/e2e/playtest): no JavaScript error, the table keeps changing, the result sheet shows up
+    # every game is played through in a real browser (scripts/e2e/playtest): no JavaScript error, the table keeps changing, the result sheet shows up,
+    # the menu opens and the next round starts
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

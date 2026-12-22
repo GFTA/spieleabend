@@ -6,13 +6,16 @@
 # "gone" after a grace time (DROP_GRACE_MS, 12 s in shared/room-server.js), so a deploy in the middle of a round is a blip of a few seconds.
 #   scripts/deploy-all              all games from start/games.json, then the hub (start)
 #   scripts/deploy-all uno maedn    only these (add "start" for the hub)
+# A game that fails does not stop the others; the failed ones are listed at the end and the exit code is 1.
 cd "$(dirname "$0")/.." || exit 1
 WAIT=${WAIT:-600}
 if [ $# -gt 0 ]; then LIST="$*"; else LIST="$(sed -n 's/.*"id": *"\([a-z0-9]*\)".*/\1/p' start/games.json) start"; fi
 active() { # number of rooms with somebody connected, 0 when the server does not answer
   docker exec "$1" wget -qO- http://127.0.0.1:8080/info 2>/dev/null | sed -n 's/.*"active":\([0-9]*\).*/\1/p' | grep . || echo 0
 }
+FAILED=
 for g in $LIST; do
+  [ -f "$g/docker-compose.yml" ] || { echo "== $g: no such game"; FAILED="$FAILED $g"; continue; }
   name=$(grep -m1 container_name "$g/docker-compose.yml" 2>/dev/null | awk '{print $2}'); name=${name:-$g}
   if [ "$g" != start ]; then
     waited=0
@@ -22,6 +25,9 @@ for g in $LIST; do
     done
     [ "$(active "$name")" != 0 ] && echo "== $g: still in use after ${WAIT}s, deploying anyway"
   fi
-  echo "== $g"; (cd "$g" && docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build 2>&1 | tail -2)
+  echo "== $g"
+  if OUT=$(cd "$g" && docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build 2>&1); then echo "$OUT" | tail -n 2
+  else echo "$OUT" | tail -n 20; echo "== $g: FAILED"; FAILED="$FAILED $g"; fi
 done
+[ -z "$FAILED" ] || { echo "FAILED:$FAILED"; exit 1; }
 echo DONE

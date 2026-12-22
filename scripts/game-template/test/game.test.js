@@ -73,6 +73,19 @@ test("reaching the target wins the round, then the game", () => {
   } finally { Math.random = real; }
 });
 
+test("every round has its own number (rid), also after a rematch, and the view always has the log", () => {
+  const S = two(), rids = new Set();
+  for (let k = 0; k < 4; k++) {
+    const v = Game.view(S, 0);
+    assert.ok(Number.isInteger(v.rid) && !rids.has(v.rid), "rid " + v.rid);
+    assert.ok(Array.isArray(v.log));
+    rids.add(v.rid);
+    Game.act(S, 0, { t: "giveup" });
+    assert.strictEqual(Game.view(S, 0).rid, v.rid, "the same number while the result is shown");
+    assert.ok(Game.act(S, 0, { t: "next" }).ok); // seat 0 asks for the next round (nobody is on turn)
+  }
+});
+
 test("giving up hands the round to the best of the others", () => {
   const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 50, 2);
   S.players[2].score = 20;

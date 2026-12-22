@@ -1,5 +1,11 @@
 #!/bin/sh
-# runs hub.js in the Playwright container; BASE defaults to the live site
-HERE=$(cd "$(dirname "$0")" && pwd); MOD=${E2E_MOD:-/tmp/pwt/mod}
-[ -d "$MOD/node_modules/playwright" ] || { mkdir -p "$MOD" && docker run --rm -v "$MOD":/m -w /m node:22-alpine sh -c 'npm init -y >/dev/null && npm i playwright@1.48.0 >/dev/null 2>&1'; }
-exec docker run --rm --ipc=host ${NETWORK:+--network $NETWORK} -e BASE="${BASE:-https://games.cool-kidz.net}" -e GAMES -e G -v "$HERE":/t -v "$MOD":/m -e NODE_PATH=/m/node_modules mcr.microsoft.com/playwright:v1.48.0-jammy node /t/${1:-hub.js}
+# Runs one of the browser tests (hub.js by default, or seats.js, lobby.js, sidebars.js, mobile.js, rounds.js, smoke.js, scrabble.js) in the Playwright container.
+#   scripts/e2e/run seats.js                       starts its own local test stack and removes it afterwards
+#   BASE=http://127.0.0.1:18000 scripts/e2e/run    against a stack of your own that is running already; never against a public instance (AGENTS.md)
+. "$(dirname "$0")/lib.sh"
+need_module
+OWN=; [ -n "$BASE" ] || { OWN=1; stack_up ""; BASE="http://127.0.0.1:$HUB_PORT"; }
+docker run --rm --ipc=host --network "${NETWORK:-host}" -e BASE="$BASE" -e GAMES -e G -v "$HERE":/t -v "$MOD":/m -e NODE_PATH=/m/node_modules $PW_IMAGE node "/t/${1:-hub.js}"
+RC=$?
+[ -z "$OWN" ] || stack_down
+exit $RC

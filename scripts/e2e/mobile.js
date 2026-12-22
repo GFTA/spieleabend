@@ -2,11 +2,14 @@
 // the back button, turning the device. Two phones in one party and one game.
 "use strict";
 const { chromium, devices } = require("playwright");
-const BASE = (process.env.BASE || "https://games.cool-kidz.net").replace(/\/$/, "");
+const BASE = (process.env.BASE || "http://127.0.0.1:18000").replace(/\/$/, "");
 const steps = [], errors = []; let failed = 0;
 const ok = (n, c, x) => { steps.push((c ? "ok   " : "FAIL ") + n + (c || !x ? "" : "  -> " + x)); if (!c) failed++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;) { try { const v = await fn(); if (v) return v; } catch (e) { /* retry */ } if (Date.now() - t > ms) return null; await sleep(step); } }
+
+// the game's own way home: a message from the frame that closes it (run inside the frame, the page's CSP allows no eval)
+const goHome = async (p) => { const f = p.frames().find((x) => x.parentFrame() && /\/g\//.test(x.url())); if (f) await f.evaluate(() => { parent.postMessage({ sa: "home" }, location.origin); }); };
 
 (async () => {
   const b = await chromium.launch();
@@ -58,8 +61,8 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   ok("landscape: the waiting room is still there and usable", (await lobbyNames(A)).length === 2 && (await fr(B).evaluate(() => { const r = document.querySelector("#readyBtn"); if (!r) return false; const q = r.getBoundingClientRect(); return q.width > 0; })));
   await B.p.setViewportSize({ width: 390, height: 844 }); await A.p.setViewportSize({ width: 390, height: 844 });
 
-  await A.p.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
-  await B.p.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
+  await goHome(A.p);
+  await goHome(B.p);
   await A.p.click('[data-p="leave"]').catch(() => {}); await B.p.click('[data-p="leave"]').catch(() => {});
   ok("no browser errors", errors.length === 0, errors.slice(0, 4).join(" | "));
   console.log(steps.join("\n")); await b.close(); process.exit(failed ? 1 : 0);

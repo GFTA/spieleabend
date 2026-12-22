@@ -41,12 +41,12 @@ test("rooms, ready-up, a full game, a spectator and a computer opponent over Web
 
   const a = client(port), b = client(port);
   await a.open; await b.open;
-  a.send({ t: "create", name: "Anna", goal: 1, target: 30, avatar: "🐙" });
+  a.send({ t: "create", name: "Anna", goal: 1, target: 30, avatar: Game.AVATARS[3] });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "🦖" });
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: Game.AVATARS[5] });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
+  assert.strictEqual(lobby.members[0].avatar, Game.AVATARS[3]);
   assert.strictEqual(lobby.target, 30);
 
   a.send({ t: "settings", target: 50 });

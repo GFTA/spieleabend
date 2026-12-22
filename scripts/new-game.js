@@ -58,10 +58,18 @@ if (!(port >= 1024 && port <= 65535)) usage("--port ist keine gültige Portnumme
 if (opt.port && used.has(port)) usage(`Port ${port} ist schon vergeben.`);
 if (!opt.port) while (used.has(port)) port++;
 
+// the colour of the game: its card on the start page (TINT) and the glow in the game (--game-tint); not too close to the card before it
+const startPage = path.join(repo, "start", "public", "index.html"), skinsFile = path.join(repo, "shared", "skins.js");
+const TINT_LIST = /(const TINT = \{[\s\S]*?)( \};)/, NAME_LIST = /(const GAME_NAMES = \{[\s\S]*?)( \};)/;
+const hue = (h) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); return d ? (mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 : 0; };
+const tintBlock = (TINT_LIST.exec(fs.readFileSync(startPage, "utf8")) || [])[1] || "";
+const before = games.length ? (new RegExp(`\\b${games[games.length - 1].id}: "(#[0-9a-f]{6})"`).exec(tintBlock) || [])[1] : null;
+const tint = ["#17a398", "#d4457a", "#d98a2b", "#5865d6", "#9bb82d"].find((c) => { if (!before) return true; const d = Math.abs(hue(c) - hue(before)); return Math.min(d, 360 - d) >= 60; }) || "#17a398";
+
 const pascal = id.replace(/^./, (c) => c.toUpperCase());
 const vars = {
   ID: id, KEY: id, TITLE: title.trim(), SHORT: (opt.short || title.trim()).slice(0, 12), GLOBAL: pascal + "Game",
-  ENVPORT: id.toUpperCase() + "_PORT", PORT: String(port), MAX: String(max),
+  ENVPORT: id.toUpperCase() + "_PORT", PORT: String(port), MAX: String(max), TINT: tint,
   DESC: opt.desc || "Ein neues Spiel für den Spieleabend, allein gegen den Computer oder online mit Freunden."
 };
 const subst = (s) => s.replace(/@@([A-Z]+)@@/g, (m, k) => (k in vars ? vars[k] : m));
@@ -87,7 +95,7 @@ const entry = {
 console.log(`Neues Spiel: ${vars.TITLE} (${id})  Port ${port}  bis ${max} Spieler  /g/${id}/`);
 if (opt.dry) {
   for (const r of plan) console.log("  + " + id + "/" + destName(r));
-  console.log("  + start/public/" + id + ".svg\n  ~ start/games.json\n  ~ README.md\n(--dry-run: nichts geschrieben)");
+  console.log("  + start/public/" + id + ".svg\n  ~ start/games.json\n  ~ start/public/index.html (TINT)\n  ~ shared/skins.js (GAME_NAMES)\n  ~ README.md\n(--dry-run: nichts geschrieben)");
   process.exit(0);
 }
 
@@ -112,6 +120,13 @@ fs.copyFileSync(path.join(tpl, "public", "icon.svg"), startIcon);
 games.push(entry);
 fs.writeFileSync(jsonPath, JSON.stringify(games, null, 2) + "\n");
 
+// the two lists that know every game by its id: the colour of the card, and the name on the profile card
+for (const [file, list, line] of [[startPage, TINT_LIST, `, ${id}: ${JSON.stringify(tint)}`], [skinsFile, NAME_LIST, `, ${id}: ${JSON.stringify(vars.TITLE)}`]]) {
+  const src = fs.readFileSync(file, "utf8");
+  if (!list.test(src)) { console.error(`${path.relative(repo, file)}: Liste nicht gefunden, ${id} dort von Hand eintragen.`); process.exitCode = 1; continue; }
+  fs.writeFileSync(file, src.replace(list, (m, a, b) => a + line + b));
+}
+
 const readmePath = path.join(repo, "README.md");
 let readme = fs.readFileSync(readmePath, "utf8").split("\n");
 let last = -1;
@@ -130,7 +145,8 @@ Fertig: ${id}/ (läuft schon als kleines Würfelspiel „Pig“).${envNote}
 Als Nächstes:
   1. Regeln in ${id}/public/game.js (Engine) und ${id}/public/app.js + index.html (Oberfläche) ersetzen.
      Dabei AGENTS.md befolgen. Tests: ${id}/test/ anpassen, dann  cd ${id} && npm ci && npm test
-     Zum Schluss:  scripts/check-games ${id}   (prüft die gemeinsamen Konventionen, läuft auch in der CI)
+     Die Farbe des Spiels steht zweimal: --game-tint in ${id}/public/index.html und TINT in start/public/index.html.
+     Zum Schluss:  scripts/check-games --strict ${id}   (prüft die gemeinsamen Konventionen, läuft auch in der CI)
   2. Kein Cloudflare-Eintrag nötig: das Spiel erscheint über die Startseite unter /g/${id}/ (Proxy).
   3. Starten:  cd ${id} && docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
   4. Startseite aktualisieren:  docker restart spiele-start

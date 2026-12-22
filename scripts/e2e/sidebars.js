@@ -2,11 +2,14 @@
 // phone; closed by default while a game runs and opened with their tabs; the game frame takes the middle and shrinks and grows with them.
 "use strict";
 const { chromium } = require("playwright");
-const BASE = (process.env.BASE || "https://games.cool-kidz.net").replace(/\/$/, "");
+const BASE = (process.env.BASE || "http://127.0.0.1:18000").replace(/\/$/, "");
 const steps = [], errors = []; let failed = 0;
 const ok = (n, c, x) => { steps.push((c ? "ok   " : "FAIL ") + n + (c || !x ? "" : "  -> " + x)); if (!c) failed++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;) { try { const v = await fn(); if (v) return v; } catch (e) { /* retry */ } if (Date.now() - t > ms) return null; await sleep(step); } }
+
+// the game's own way home: a message from the frame that closes it (run inside the frame, the page's CSP allows no eval)
+const goHome = async (p) => { const f = p.frames().find((x) => x.parentFrame() && /\/g\//.test(x.url())); if (f) await f.evaluate(() => { parent.postMessage({ sa: "home" }, location.origin); }); };
 
 (async () => {
   const b = await chromium.launch();
@@ -36,7 +39,6 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   const B = await mk(420, 860, "phone");
   await B.goto(`${BASE}/?party=${code}`); await B.fill("#myName", "Ben"); await B.press("#myName", "Enter"); await B.fill("#partyCode", code); await B.press("#partyCode", "Enter");
   ok("a phone sees party and games as blocks, no tabs, no backdrop", await until(async () => (await B.$(".pcode")) && (await box(B, "#sbParty")).vis && (await box(B, "#tabParty")).vis === false && (await box(B, "#sbBack")).vis === false));
-  await B.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await A.click('#sbParty [data-p="ready"]', { timeout: 200 }).catch(() => {});
   await until(() => A.$$eval(".pmembers .tag.ok", (x) => x.length === 2));
   await A.evaluate(() => document.querySelector('[data-launch="viergewinnt"]').click());
   const fr = await until(() => A.evaluate(() => { const f = document.querySelector("#gameFrame"); return f && /\/g\/viergewinnt\//.test(f.src) ? f.src : null; }), 20000);
@@ -85,7 +87,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   await A.click('#sbParty [data-sb-close]'); await sleep(400);
   ok("closing it gives the width back", (await box(A, "#gameFrame")).w >= 1990);
   ok("the game inside the frame still runs after resizing", !!(await A.frames().find((f) => /\/g\/viergewinnt\//.test(f.url()))));
-  await A.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)")); await sleep(500);
+  await goHome(A); await sleep(500);
   ok("back to the overview the sidebars come back as the person had them (party open, there was a choice)", !(await A.$("#gameFrame")) && (await box(A, "#browse")).vis && (await box(A, "#sbMe")).vis);
 
   // ===== medium screen: the sidebars slide over the page

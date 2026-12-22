@@ -32,6 +32,9 @@ const dockerfiles = new Set(ids.map((id) => read(id, "Dockerfile")).filter(Boole
 const reference = (read("scripts", "game-template", "Dockerfile") || "");
 const ports = new Map();
 const readme = read("README.md") || "";
+// the colour of every card on the start page; the game itself wears the same one (--game-tint)
+const tint = {};
+{ const m = /const TINT = \{([\s\S]*?)\};/.exec(read("start/public/index.html") || ""); if (m) for (const x of m[1].matchAll(/(\w+):\s*"(#[0-9a-fA-F]{6})"/g)) tint[x[1]] = x[2].toLowerCase(); }
 
 for (const id of ids) {
   if (!exists(id)) { bad(id, "folder does not exist"); continue; }
@@ -91,7 +94,27 @@ for (const id of ids) {
   // after a game everybody goes back to the waiting room (no rematch vote): the "back" button must send {t:"lobby"} when the game is over
   if (!/(wsSend|send)\(\{ t: "lobby" \}\)/.test(app)) bad(id, 'app.js: the round-end "Zurück in den Warteraum" button must send { t: "lobby" } after the game is over (see viergewinnt/public/app.js)');
   // every game has its colour (the one of its card on the start page): a glow at the top and the tinted banner of its home screen
-  if (!/--game-tint\s*:\s*#[0-9a-fA-F]{3,6}/.test(read(id, "public/index.html") || "")) bad(id, 'public/index.html: :root needs --game-tint:#rrggbb (the colour of the game, see start/public/index.html TINT)');
+  const own = (/--game-tint\s*:\s*(#[0-9a-fA-F]{6})/.exec(page) || [])[1];
+  if (!own) bad(id, "public/index.html: :root needs --game-tint:#rrggbb (the colour of the game, see start/public/index.html TINT)");
+  if (!tint[id]) bad(id, "start/public/index.html: TINT has no colour for this game");
+  else if (own && own.toLowerCase() !== tint[id]) bad(id, `the colour of the card (start/public/index.html TINT ${tint[id]}) and --game-tint (${own}) must be the same`);
+  if (!new RegExp(`\\b${id}: "`).test((/const GAME_NAMES = \{[\s\S]*?\};/.exec(read("shared", "skins.js") || "") || [""])[0])) bad(id, "shared/skins.js: GAME_NAMES has no name for this game (profile card)");
+
+  // every round has its own number: the engine counts S.uid up once per newGame/startRound, view() sends it as rid, and the key for
+  // confetti and statistics starts with it. A key made of the round counter repeats after a rematch, and then a game is not counted.
+  if (!/`\$\{\s*\w+\.rid\s*\}:/.test(app)) bad(id, "app.js: the result key (profile.result, confetti) must start with the round's own number: `${V.rid}:…`");
+  try {
+    const G = require(path.join(root, id, "public", "game.js")), make = () => G.newGame([{ name: "A" }, { name: "B" }]);
+    const views = [make(), make(), make()].map((S) => G.view(S, 0));
+    if (!views.every((v) => Number.isInteger(v.rid))) bad(id, "game.js: view() must send rid: S.uid (a whole number, set once per newGame/startRound)");
+    else if (new Set(views.map((v) => v.rid)).size === 1) bad(id, "game.js: S.uid must differ from game to game (random start, then +1 per round)");
+    if (!views.every((v) => Array.isArray(v.log))) bad(id, "game.js: view() must always have log (an array)");
+  } catch (e) { bad(id, `game.js: newGame([{ name }, { name }]) and view(S, 0) must work with the default settings (${e.message})`); }
+  // between rounds nobody is on turn (cur is -1 or somebody else): the human at seat 0 asks for the next round
+  if (/G\.act\(\s*L\s*,\s*L\.cur\s*,\s*(a\s*\)|\{\s*t:\s*"next")/.test(app)) bad(id, 'app.js: single player must send { t: "next" } for seat 0, not for L.cur (-1 at the end of a round): G.act(L, a.t === "next" ? 0 : L.cur, a)');
+  // options RoomUI does not have (any more)
+  { const at = app.search(/\bRoomUI\s*\(/), opts = at < 0 ? "" : app.slice(at, at + app.slice(at).search(/\n  \}\);/)), left = ["avatars", "setAvatar", "watchers", "standIn"].filter((k) => new RegExp(`(^|[\\s,{])${k}\\s*[:(]`, "m").test(opts));
+    if (left.length) bad(id, `app.js: RoomUI has no option ${left.join(", ")} (any more)`); }
   if (cardGame && /pointerdown/.test(app) && /(^|[^-\w])ghost\b/i.test(app) && !/\bCards\.dnd\s*\(/.test(app)) warn(id, "app.js drags cards by hand (pointerdown + ghost): use Cards.dnd(...) from shared/cards.js");
   if (cardGame && /\.animate\(/.test(app) && /(^|[^-\w])ghost\b/i.test(app) && !/\bCards\.(flights|fly)\s*\(/.test(app)) warn(id, "app.js flies cards by hand (ghost + animate): use Cards.flights(...) or Cards.fly(...) from shared/cards.js");
 
@@ -162,8 +185,6 @@ if (!only.length) {
 
 // neighbours on the start page must not look alike: the card colours of games that follow each other in games.json differ by 30 degrees of hue or more
 {
-  const m = /const TINT = \{([\s\S]*?)\};/.exec(read("start/public/index.html") || ""), tint = {};
-  if (m) for (const x of m[1].matchAll(/(\w+):\s*"(#[0-9a-fA-F]{6})"/g)) tint[x[1]] = x[2];
   const hue = (h) => { const r = parseInt(h.slice(1, 3), 16) / 255, g = parseInt(h.slice(3, 5), 16) / 255, b = parseInt(h.slice(5, 7), 16) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn; if (!d) return -1; const k = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return k * 60; };
   const order = JSON.parse(read("start/games.json") || "[]").map((g) => g.id);
   for (let i = 1; i < order.length; i++) {

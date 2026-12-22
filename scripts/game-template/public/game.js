@@ -40,6 +40,7 @@
   }
 
   function startRound(S) {
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch (the round counter does): view() sends it as `rid`, the key for confetti and statistics
     S.round++;
     S.phase = "play";
     S.last = null;
@@ -146,7 +147,7 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, goal: S.goal, target: S.target, level: S.level || 2,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, target: S.target, level: S.level || 2,
       pot: S.pot, roll: S.roll,
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, moves: p.moves || 0 })),
       log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length

@@ -19,7 +19,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   };
   const frameOf = (u) => u.p.frames().find((f) => f !== u.p.mainFrame() && /\/g\//.test(f.url()));
   const inGame = (u) => !!frameOf(u);
-  const fq = async (u, sel, fn) => { const f = frameOf(u); return f ? f.evaluate(([s, src]) => { const e = document.querySelector(s); return new Function("e", "return " + src)(e); }, [sel, fn]).catch(() => null) : null; };
+  const fq = async (u, sel, fn) => { const f = frameOf(u); return f ? f.evaluate(`(() => { const e = document.querySelector(${JSON.stringify(sel)}); return (${fn}); })()`).catch(() => null) : null; };
   const create = async (u) => { await u.p.goto(BASE + "/"); await u.p.fill("#myName", u.name); await u.p.press("#myName", "Enter"); await u.p.click('[data-p="create"]'); return until(() => u.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{6}$/.test(c) && c)); };
   const join = async (u, code) => { await u.p.goto(`${BASE}/?party=${code}`); await u.p.fill("#myName", u.name); await u.p.press("#myName", "Enter"); await u.p.fill("#partyCode", code); await u.p.press("#partyCode", "Enter"); return until(() => u.p.$(".pcode")); };
   const launch = (u, id) => u.p.evaluate((i) => document.querySelector(`[data-launch="${i}"]`).click(), id);

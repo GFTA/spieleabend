@@ -1,14 +1,17 @@
-// End-to-end check of the hub flow against a running Spieleabend (default: the live site).
-//   BASE=https://games.cool-kidz.net node hub.js     (needs the `playwright` module; see scripts/e2e/run)
-// Two browsers play one party: create, join, ready, launch, game in the frame, back, another game, reload, leave.
+// End-to-end check of the hub flow against a running Spieleabend of your own (default: the local test stack, see scripts/e2e/run).
+//   BASE=http://127.0.0.1:18000 node hub.js     (needs the `playwright` module; see scripts/e2e/run)
+// Two browsers play one party: create, join, launch, game in the frame, back, another game, reload, leave.
 "use strict";
 const { chromium } = require("playwright");
-const BASE = (process.env.BASE || "https://games.cool-kidz.net").replace(/\/$/, "");
+const BASE = (process.env.BASE || "http://127.0.0.1:18000").replace(/\/$/, "");
 const errors = [], steps = [];
 let failed = 0;
 const ok = (name, cond, extra) => { steps.push((cond ? "ok   " : "FAIL ") + name + (cond || !extra ? "" : "  -> " + extra)); if (!cond) failed++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;) { try { const v = await fn(); if (v) return v; } catch (e) { /* retry */ } if (Date.now() - t > ms) return null; await sleep(step); } }
+
+// the game's own way home: a message from the frame that closes it (run inside the frame, the page's CSP allows no eval)
+const goHome = async (p) => { const f = p.frames().find((x) => x.parentFrame() && /\/g\//.test(x.url())); if (f) await f.evaluate(() => { parent.postMessage({ sa: "home" }, location.origin); }); };
 
 (async () => {
   const b = await chromium.launch();
@@ -30,7 +33,6 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   await B.p.goto(`${BASE}/?party=${code}`); await B.p.fill("#myName", "Ben"); await B.p.press("#myName", "Enter"); await B.p.fill("#partyCode", code); await B.p.press("#partyCode", "Enter");
   ok("B joins by link + name", !!(await until(() => B.p.$$eval(".pmembers li", (l) => l.length === 2))));
   ok("A sees both members", !!(await until(() => A.p.$$eval(".pmembers li", (l) => l.length === 2))));
-  await A.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await B.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
   ok("both in the party list", !!(await until(() => A.p.$$eval(".pmembers li", (l) => l.length === 2))));
 
   // --- launch a game: both land in the frame at /g/<id>/
@@ -50,7 +52,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   ok("A sees 'Zurück ins Spiel'", !!(await until(() => A.p.$('[data-p="resume"]'), 8000)));
   await A.p.click('[data-p="resume"]');
   ok("resume reopens the same room", !!(await until(() => frameUrl(A) === "/g/maedn/", 10000)));
-  await A.p.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
+  await goHome(A.p);
   ok("the game's way home closes the frame", !!(await until(() => A.p.$("#gameFrame").then((x) => !x), 5000)));
 
   // --- the host moves everybody on to another game
@@ -72,7 +74,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
 
   // --- leaving
   ok("B's reload took him straight back into the game", !!(await until(() => frameUrl(B), 15000)));
-  await B.p.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
+  await goHome(B.p);
   await B.p.click('[data-p="leave"]').catch(() => {});
   ok("B leaves; A sees one member", !!(await until(() => A.p.$$eval(".pmembers li", (l) => l.length === 1), 8000)));
 

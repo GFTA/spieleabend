@@ -1,7 +1,7 @@
 // Every game of the hub: loads under /g/<id>/, no script errors, assets and /info relative to the game, WebSocket connects.
 "use strict";
 const { chromium } = require("playwright");
-const BASE = (process.env.BASE || "https://games.cool-kidz.net").replace(/\/$/, "");
+const BASE = (process.env.BASE || "http://127.0.0.1:18000").replace(/\/$/, "");
 (async () => {
   const games = await (await fetch(BASE + "/games.json")).json();
   const b = await chromium.launch(); let bad = 0;

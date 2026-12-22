@@ -2,11 +2,14 @@
 // closed on purpose) must end in a seat or in an honest explanation, never in an empty start screen.
 "use strict";
 const { chromium } = require("playwright");
-const BASE = (process.env.BASE || "https://games.cool-kidz.net").replace(/\/$/, "");
+const BASE = (process.env.BASE || "http://127.0.0.1:18000").replace(/\/$/, "");
 const steps = [], errors = []; let failed = 0;
 const ok = (n, c, x) => { steps.push((c ? "ok   " : "FAIL ") + n + (c || !x ? "" : "  -> " + x)); if (!c) failed++; };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;) { try { const v = await fn(); if (v) return v; } catch (e) { /* retry */ } if (Date.now() - t > ms) return null; await sleep(step); } }
+
+// the game's own way home: a message from the frame that closes it (run inside the frame, the page's CSP allows no eval)
+const goHome = async (p) => { const f = p.frames().find((x) => x.parentFrame() && /\/g\//.test(x.url())); if (f) await f.evaluate(() => { parent.postMessage({ sa: "home" }, location.origin); }); };
 
 (async () => {
   const b = await chromium.launch(), users = [];
@@ -24,13 +27,12 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   const create = async (u) => { await u.p.goto(BASE + "/"); await u.p.fill("#myName", u.name); await u.p.press("#myName", "Enter"); await u.p.click('[data-p="create"]'); return until(() => u.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{6}$/.test(c) && c)); };
   const join = async (u, code) => { await u.p.goto(`${BASE}/?party=${code}`); await u.p.fill("#myName", u.name); await u.p.press("#myName", "Enter"); await u.p.fill("#partyCode", code); await u.p.press("#partyCode", "Enter"); return until(() => u.p.$(".pcode")); };
   const launch = (u, id) => u.p.evaluate((i) => document.querySelector(`[data-launch="${i}"]`).click(), id);
-  const closeFrame = (u) => u.p.evaluate(() => document.querySelector("#gameFrame") && document.querySelector("#gameFrame").contentWindow.eval("parent.postMessage({ sa: 'home' }, location.origin)"));
+  const closeFrame = (u) => goHome(u.p);
   const leave = async (u) => { await closeFrame(u).catch(() => {}); await u.p.click('[data-p="leave"]').catch(() => {}); };
 
   // ===== 1. somebody joins right after the launch, before the game has started: seat, not "watching"
   const A = await mk("Anna"), B = await mk("Ben"), C = await mk("Cem");
   const code = await create(A); await join(B, code);
-  await A.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await B.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
   await until(async () => (await members(A)) === 2);
   await launch(A, "maedn");
   await until(() => fpath(A) === "/g/maedn/" && fpath(B) === "/g/maedn/", 15000);
@@ -46,7 +48,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   await frameOf(A).evaluate(() => document.querySelector("#startOnline") && document.querySelector("#startOnline").click());
   await sleep(2000);
   const D = await mk("Dora");
-  await join(D, code); await D.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
+  await join(D, code);
   ok("2: a member joining a running game and getting ready is pulled in", !!(await until(() => fpath(D) === "/g/maedn/", 20000)), String(fpath(D)));
   const dtxt = await D.p.innerText("#party").catch(() => "");
   ok("2: and the party page says what happens (next round / playing)", !!(await until(async () => /nächsten Runde|Zurück ins Spiel|Läuft gerade/.test(await D.p.innerText("#party").catch(() => "")), 8000)), dtxt.slice(0, 100));
@@ -58,7 +60,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // ===== 5. leaving the game on purpose is respected: no dragging back by the next update
   await closeFrame(D);
   await sleep(500);
-  await B.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}).catch(() => {}); await sleep(1500);
+  await sleep(1500);
   ok("5: a frame closed on purpose stays closed after the next party update", !(await D.p.$("#gameFrame")));
 
   for (const u of users) await leave(u).catch(() => {});
@@ -67,7 +69,6 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // ===== 6. a full room: the member without a seat watches (or waits) and is told why; the room is never entered by name clash
   const F = await mk("Finn"), G = await mk("Gita"), H = await mk("Hugo");
   const code2 = await create(F); await join(G, code2); await join(H, code2);
-  await F.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await G.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await H.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
   await until(async () => (await members(F)) === 3);
   await launch(F, "viergewinnt"); // two seats
   ok("6: the two seated players are in the game", !!(await until(() => fpath(F) === "/g/viergewinnt/" && fpath(G) === "/g/viergewinnt/", 20000)));
@@ -98,7 +99,6 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // ===== 8. after a game everybody goes back to the waiting room; no rematch vote; the host starts again from there
   const L = await mk("Lea"), M = await mk("Max");
   const code4 = await create(L); await join(M, code4);
-  await L.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await M.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
   await until(async () => (await members(L)) === 2);
   await launch(L, "maedn");
   await until(() => fpath(L) === "/g/maedn/" && fpath(M) === "/g/maedn/", 20000);
