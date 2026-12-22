@@ -229,7 +229,7 @@
     const sub = (label, f, cls = "sub") => `<tr class="${cls}"><th class="cat" scope="row">${label}</th>${order.map((i) => `<td class="${i === activePi ? "act" : ""}">${f(V.players[i], i)}</td>`).join("")}</tr>`;
     const head = `<thead><tr><th class="cat"></th>${order.map((i) => {
       const p = V.players[i], away = members && members[i] && !members[i].online;
-      return `<th data-seat="${i}" class="${i === activePi ? "act" : ""}" style="${away ? "opacity:.5" : ""}"><span class="av">${p.avatar || (p.bot ? "🤖" : "")}</span><span class="nm">${esc(mode === "online" && i === V.me ? `${p.name} (du)` : p.name)}</span></th>`;
+      return `<th data-seat="${i}" class="${i === activePi ? "act" : ""}" style="${away ? "opacity:.5" : ""}"><span class="av">${p.avatar || (p.bot ? G.BOT_AVATAR : "")}</span><span class="nm">${esc(mode === "online" && i === V.me ? `${p.name} (du)` : p.name)}</span></th>`;
     }).join("")}</tr></thead>`;
     const up = G.CATS.filter((c) => c.up), low = G.CATS.filter((c) => !c.up);
     $("#sheet").innerHTML = head + "<tbody>" + up.map(row).join("") +
@@ -261,8 +261,8 @@
     Spieleabend.skin.set(box, "die", src.pi === V.me ? { me: true } : UI.look(src.pi) ? { eq: UI.look(src.pi).eq } : null); // the roller's own dice, from the visiting card in the room
     const p = V.players[src.pi], you = src.pi === V.me && mode === "online";
     $("#turnWho").innerHTML = V.phase === "roundEnd" && !hold ? "Spiel vorbei"
-      : hold ? `<span class="av">${p.avatar || (p.bot ? "🤖" : "")}</span><span>${esc(you ? "Du" : p.name)}: ${G.CAT[hold.c].name} <b>${hold.points}</b>${hold.bonus ? " + 100" : ""}</span>`
-      : `<span class="av">${p.avatar || (p.bot ? "🤖" : "")}</span><span>${esc(you ? "Du" : p.name)}${you ? " bist dran" : " ist dran"}</span>`;
+      : hold ? `<span class="av">${p.avatar || (p.bot ? G.BOT_AVATAR : "")}</span><span>${esc(you ? "Du" : p.name)}: ${G.CAT[hold.c].name} <b>${hold.points}</b>${hold.bonus ? " + 100" : ""}</span>`
+      : `<span class="av">${p.avatar || (p.bot ? G.BOT_AVATAR : "")}</span><span>${esc(you ? "Du" : p.name)}${you ? " bist dran" : " ist dran"}</span>`;
     $("#pips").innerHTML = Array.from({ length: V.maxRolls || G.MAX_ROLLS }, (_, k) => `<i class="${k < src.rolls ? "used" : ""}"></i>`).join("");
     const can = myTurn() && V.rolls > 0 && V.rolls < V.maxRolls;
     const anim = rollAnim; rollAnim = null;
@@ -350,7 +350,7 @@
     const winners = V.last ? V.last.winners : [];
     return idx.map((i) => {
       const p = V.players[i], t = p.tot;
-      return `<li data-seat="${i}" class="${final && winners.includes(i) ? "win" : ""}"><span class="av">${p.avatar || ""}</span><span class="nm">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
+      return `<li data-seat="${i}" class="${final && winners.includes(i) ? "win" : ""}"><span class="av">${p.avatar || (p.bot ? G.BOT_AVATAR : "")}</span><span class="nm">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
         `<span class="w">${t.total} P.</span>` +
         `<span class="res">Oben ${t.up}${t.bonus ? ` + ${t.bonus} Bonus` : ""} · Unten ${t.low}${t.extra ? ` · Kniffel-Bonus ${t.extra}` : ""} · ${t.filled}/${V.rounds} Felder</span></li>`;
     }).join("");
@@ -485,7 +485,7 @@
   $("#startLocal").addEventListener("click", () => {
     const { names, bots } = HOME.roster($("#myName").value);
     L = G.newGame(names, Object.assign({}, localRules, { turnTimer: false }));
-    L.players.forEach((p, i) => { p.bot = bots[i]; p.avatar = p.bot ? "🤖" : myAvatar; });
+    L.players.forEach((p, i) => { p.bot = bots[i]; p.avatar = p.bot ? G.BOT_AVATAR : myAvatar; });
     mode = "local"; hold = null; lastTurnKey = null;
     store.set(K.local, L); render(); wake();
   });

@@ -64,12 +64,12 @@ test("rooms, rolls, holds and entries are shared live", async () => {
 
   const a = client(port), b = client(port);
   await a.open; await b.open;
-  a.send({ t: "create", name: "Anna", avatar: "🐙", rules: { joker: true } });
+  a.send({ t: "create", name: "Anna", avatar: "\ue109", rules: { joker: true } });
   const joined = await a.next((m) => m.t === "joined");
   b.send({ t: "join", code: joined.code, name: "Ben", avatar: "not-an-emoji" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
+  assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.ok(lobby.members[1].avatar && lobby.members[1].avatar !== "not-an-emoji");
   assert.strictEqual(lobby.rules.joker, true);
   b.send({ t: "ready", on: true }); // the host starts with everyone who is ready
@@ -136,10 +136,10 @@ test("the visiting card (level and skins) is cleaned, shared with the room and p
   const line = await b.next((m) => m.t === "chat" && m.line);
   assert.deepStrictEqual(line.line.look, card);
   // a change on the way: a new look replaces the old one, nonsense becomes none
-  a.send({ t: "avatar", avatar: "🐼", look: { lv: 20, eq: { frame: "gold" } } });
+  a.send({ t: "avatar", avatar: "\ue101", look: { lv: 20, eq: { frame: "gold" } } });
   const r2 = await b.next((m) => m.t === "room" && m.members[0].look && m.members[0].look.lv === 20);
   assert.deepStrictEqual(r2.members[0].look.eq, { frame: "gold" });
-  a.send({ t: "avatar", avatar: "🐼", look: "kaputt" });
+  a.send({ t: "avatar", avatar: "\ue101", look: "kaputt" });
   const r3 = await b.next((m) => m.t === "room" && m.members[0].look === undefined);
   assert.ok(!("look" in r3.members[0]), "no card, no key");
   a.ws.close(); b.ws.close();
