@@ -50,13 +50,13 @@ test("rooms, avatars, spectators, a full game with computers over WebSockets", a
 
   const a = client(port), b = client(port), c = client(port), d = client(port);
   await a.open; await b.open; await c.open; await d.open;
-  a.send({ t: "create", name: "Anna", goal: 1, rules: { hit: true }, avatar: "🐙" });
+  a.send({ t: "create", name: "Anna", goal: 1, rules: { hit: true }, avatar: "\ue109" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "🦖" });
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue10a" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
-  assert.strictEqual(lobby.members[1].avatar, "🦖");
+  assert.strictEqual(lobby.members[0].avatar, "\ue109");
+  assert.strictEqual(lobby.members[1].avatar, "\ue10a");
   assert.strictEqual(lobby.rules.hit, true);
   assert.strictEqual(lobby.rules.three, false);
 
@@ -76,7 +76,7 @@ test("rooms, avatars, spectators, a full game with computers over WebSockets", a
   assert.deepStrictEqual(v.players.map((p) => p.seat), [0, 1, 2, 3]);
   assert.deepStrictEqual(v.players.map((p) => p.pieces[0]), [0, 0, 0, 0], "quick start");
   // Chris comes late and watches the running game
-  c.send({ t: "join", code: joined.code, name: "Chris", avatar: "🦉", watch: true });
+  c.send({ t: "join", code: joined.code, name: "Chris", avatar: "\ue103", watch: true });
   assert.strictEqual((await c.next((m) => m.t === "watching")).name, "Chris");
   assert.strictEqual((await c.next((m) => m.t === "room" && m.view)).you, -1);
   c.send({ t: "react", e: "Ärger dich nicht!" });

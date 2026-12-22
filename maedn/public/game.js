@@ -13,7 +13,7 @@
   const armsFor = (n) => (n <= 4 ? 4 : n <= 6 ? 6 : 8);
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Bit-Berta", "Dr. Würfel", "Turbo-Tina", "Sir Sechs", "Kicker Kalle"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
-  const BOT_AVATAR = "🤖";
+  const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const GOALS = { 1: "Wer zuerst fertig ist", 2: "Alle Plätze ausspielen" };
   const CLOCK_MS = 20000, GRACE = 600;

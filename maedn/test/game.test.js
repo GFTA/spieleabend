@@ -286,9 +286,9 @@ test("giving up, skipping and the turn clock", () => {
 });
 
 test("avatars and views", () => {
-  const S = G.newGame([{ name: "A", avatar: "🐙" }, { name: "C", bot: true, avatar: "🐙" }], 1);
+  const S = G.newGame([{ name: "A", avatar: "\ue109" }, { name: "C", bot: true, avatar: "\ue109" }], 1);
   const v = G.view(S, 0);
-  assert.deepStrictEqual(v.players.map((p) => p.avatar), ["🐙", "🤖"]);
+  assert.deepStrictEqual(v.players.map((p) => p.avatar), ["\ue109", "\ue112"]);
   assert.deepStrictEqual(v.players.map((p) => p.seat), [0, 2]);
   assert.strictEqual(v.need, "roll");
   assert.strictEqual(G.view(S, -1).me, -1);

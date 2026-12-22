@@ -34,7 +34,7 @@ test("chat in a room: everyone gets it, clean text, one per second, log after re
   const port = server.address().port;
   const anna = client(port), ben = client(port);
   await Promise.all([anna.open, ben.open]);
-  anna.send({ t: "create", name: "Anna", avatar: "🦊" });
+  anna.send({ t: "create", name: "Anna", avatar: "\ue100" });
   const { code, secret } = await anna.next((m) => m.t === "joined");
   assert.deepStrictEqual((await anna.next((m) => m.t === "chatlog")).list, []);
   ben.send({ t: "join", code, name: "Ben" });
@@ -44,7 +44,7 @@ test("chat in a room: everyone gets it, clean text, one per second, log after re
   const a1 = await ben.next((m) => m.t === "chat");
   assert.strictEqual(a1.line.text, "Hallo zusammen");
   assert.strictEqual(a1.line.name, "Anna");
-  assert.strictEqual(a1.line.avatar, "🦊");
+  assert.strictEqual(a1.line.avatar, "\ue100");
   assert.strictEqual(a1.line.pi, 0);
   await anna.next((m) => m.t === "chat"); // the sender gets it too
 
