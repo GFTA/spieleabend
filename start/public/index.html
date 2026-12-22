@@ -64,7 +64,6 @@ h1 span{color:var(--accent)}
 .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
 .gamescol{display:flex;flex-direction:column;gap:12px}
 .section-head{display:flex;flex-direction:column;gap:2px;margin:6px 2px 0}
-.section-head .hint{margin:0;font-size:13px;color:var(--muted)}
 /* game tiles: a banner in the game's colour with its icon, then name, who can play, a few words and one big button */
 .game{--tint:var(--accent);position:relative;display:flex;flex-direction:column;border-radius:26px;overflow:hidden;background:var(--bg2);box-shadow:0 12px 28px -20px rgba(0,0,0,.6);transition:transform .18s ease,box-shadow .18s ease}
 /* the frame lies over the whole card (the banner would hide an inset shadow of the card itself) */
@@ -105,12 +104,10 @@ footer{order:2}
 #sbMe{order:1}#sbParty{order:2}#center{order:3;min-width:0}
 /* phones: the games come early, the settings open with their button */
 #prefsBtn{display:none}
-.melinks{flex-wrap:nowrap}.melinks .btn{white-space:nowrap}.melinks #prefsBtn{flex:0 0 48px;min-width:48px}
 @media (max-width:899.98px){
   body:not(.ingame) #sbMe #prefsBtn{display:block}
   body:not(.ingame) #sbMe .prefs:not(.open){display:none}
 }
-body.inparty .section-head .hint{display:none}
 #meAvLink{position:relative;display:inline-flex}
 #meAvLink::after{content:"✎";position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#231a05;font-size:13px}
 .pinvite{flex-wrap:wrap}
@@ -267,8 +264,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .mecard b{display:block;font:400 21px/1.2 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mecard small{color:var(--muted);font-size:13px;font-weight:700}
 .mecard>:last-child{min-width:0}
-.melinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.melinks .btn{text-decoration:none;text-align:center;font-size:14px;padding:11px 8px}
+.melinks{display:flex;gap:8px}
+.melinks .btn{flex:1 1 auto;min-width:0;white-space:nowrap;text-decoration:none;text-align:center;font-size:14px;padding:11px 8px}
+.melinks #prefsBtn{flex:0 0 48px}
 /* first visit: nothing works before there is a profile */
 .welcome{position:fixed;inset:0;z-index:1000;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;padding:16px;overflow-y:auto;display:grid;place-items:center;background:var(--bg);color:var(--text)}
 .welcome[hidden]{display:none}
@@ -334,6 +332,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .pgame b{font-size:15px}
 .pnote{color:var(--muted);font-size:13px;padding:8px 10px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
 .perr{color:#ff8a8f;font-size:13px;min-height:0}
+.perr:empty{display:none}
 .partybox{display:flex;flex-direction:column;gap:8px}
 /* find a game: search, favourites first, the ones played last next */
 .finder{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -364,7 +363,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .streak{margin:0;font-size:13px;font-weight:700;color:var(--muted)}
 .game{content-visibility:auto;contain-intrinsic-size:auto 400px}
 .hello{margin:0;font-weight:700;font-size:16px}
-.hello small{display:block;color:var(--muted);font-weight:600;font-size:13px;margin-top:2px}
 .newach{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 14px;border-radius:999px;background:var(--accent);color:#231a05;font-weight:800;font-size:13.5px;text-decoration:none}
 .game .tagfresh{font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--green);color:#fff}
 .grouphead{grid-column:1/-1;margin:6px 0 -2px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -394,7 +392,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       <div id="browse">
         <a class="resume" id="resume" hidden></a>
         <div class="gamescol">
-  <div class="section-head"><div class="label">Spiele</div><p class="hint">Ohne Party startet ein Spiel allein gegen den Computer.</p></div>
+  <div class="section-head"><div class="label">Spiele</div></div>
   <div class="finder" role="search"><input id="q" type="search" placeholder="Spiel suchen" aria-label="Spiel suchen" autocomplete="off" enterkeyhint="search"><button class="chip" id="randomBtn" type="button">🎲 Überrasch mich</button></div>
   <section class="games" id="games" aria-label="Spiele" aria-busy="true"><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article></section>
   </div>
@@ -711,11 +709,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   function renderHello() {
     const el = $("#hello"), h = new Date().getHours(), p = P.get(), name = (p.name || "").trim();
     const hi = h >= 5 && h < 11 ? "Guten Morgen" : h >= 17 && h < 23 ? "Guten Abend" : "Hallo";
-    let g = 0, w = 0;
-    for (const s of Object.values(p.stats)) { g += s.g; w += s.w; }
     const list = games.length ? window.SAAch.list({ stats: p.stats, feats: p.feats, games, activity: P.activity() }) : [], ok = list.filter((a) => a.ok);
     el.hidden = false;
-    el.innerHTML = `${hi}${name ? ", " + esc(name) : ""}` + (g ? `<small>${g} ${g === 1 ? "Partie" : "Partien"} · ${w} ${w === 1 ? "Sieg" : "Siege"}${ok.length ? ` · ${ok.length} von ${list.length} Erfolgen` : ""}</small>` : "");
+    el.textContent = hi + (name ? ", " + name : "");
     const note = $("#newAch");
     let seen = null; try { seen = JSON.parse(localStorage.getItem("spieleabend.achseen")); } catch (e) {}
     if (!Array.isArray(seen)) { if (list.length) try { localStorage.setItem("spieleabend.achseen", JSON.stringify(ok.map((a) => a.id))); } catch (e) {} note.hidden = true; return; }
@@ -1079,7 +1075,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     const box = $("#party");
     if (!party) {
       box.innerHTML = `<h3>Party</h3>
-        <p>Zusammen spielen: Der Host wählt das Spiel, dann landen alle aus der Party im selben Raum. „Bereit“ drückt ihr dort in der Lobby des Spiels.</p>
         <div class="row"><button class="btn btn-primary" type="button" data-p="create">Party erstellen</button>
         <form class="join" data-p="join"><input id="partyCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Party-Code" value="${esc(prefill)}"><button class="btn" type="submit">Beitreten</button></form></div>
         <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;
