@@ -206,7 +206,7 @@
       else if (active) { hand = V.rolls ? `würfelt · Wurf ${V.rolls}/${V.maxRolls}` : "ist dran"; res = V.rolls ? miniDice(V.dice) : ""; }
       else if (V.phase === "roundEnd") hand = "hat nicht gewürfelt";
       return `<div class="pcard${active ? " active" : ""}${winners.includes(i) ? " win" : ""}" data-seat="${i}" style="${away ? "opacity:.5" : ""}">` +
-        `<div class="who"><span class="av">${p.avatar || ""}</span><span class="nm">${esc(i === V.me && mode === "online" ? `${p.name} (du)` : p.name)}</span><span class="wins" title="Siege">${p.score}</span></div>` +
+        `<div class="who"><span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span class="nm">${esc(i === V.me && mode === "online" ? `${p.name} (du)` : p.name)}</span><span class="wins" title="Siege">${p.score}</span></div>` +
         `<div class="res">${res}</div><div class="hand">${esc(hand)}</div></div>`;
     }).join("");
   }
@@ -223,7 +223,7 @@
     const p = V.players[src.pi];
     Spieleabend.skin.set(box, "die", src.pi === V.me ? { me: true } : UI.look(src.pi) ? { eq: UI.look(src.pi).eq } : null); // the roller's own dice, from the visiting card in the room
     $("#turnWho").innerHTML = V.phase === "roundEnd" && !hold ? "Runde vorbei"
-      : `<span class="av">${p.avatar || ""}</span><span>${esc(src.pi === V.me && mode === "online" ? "Du" : p.name)}${hold ? "" : src.pi === V.me && mode === "online" ? " bist dran" : " ist dran"}</span>`;
+      : `<span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span>${esc(src.pi === V.me && mode === "online" ? "Du" : p.name)}${hold ? "" : src.pi === V.me && mode === "online" ? " bist dran" : " ist dran"}</span>`;
     $("#pips").innerHTML = Array.from({ length: G.MAX_ROLLS }, (_, k) =>
       `<i class="${k < src.rolls ? "used" : ""}${k >= (hold ? G.MAX_ROLLS : V.maxRolls) ? " gone" : ""}"></i>`).join("");
     const can = myTurn() && V.rolls > 0 && V.rolls < V.maxRolls;
@@ -323,7 +323,7 @@
     const winners = V.last ? V.last.winners : [];
     return idx.map((i) => {
       const p = V.players[i], r = p.result;
-      return `<li class="${withResults && winners.includes(i) ? "win" : ""}"><span class="av">${p.avatar || ""}</span><span class="nm">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
+      return `<li class="${withResults && winners.includes(i) ? "win" : ""}"><span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span class="nm">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
         `<span class="w">${p.score} ${p.score === 1 ? "Sieg" : "Siege"}</span>` +
         `<span class="res">${withResults ? (r ? `${miniDice(r.dice)}<span class="lbl">${esc(r.label)}</span>` : "nicht gewürfelt") : ""}</span></li>`;
     }).join("");
@@ -484,7 +484,7 @@
   $("#startLocal").addEventListener("click", () => {
     const { names, bots } = HOME.roster($("#myName").value);
     L = G.newGame(names, goalLocal, Object.assign({}, localRules, { turnTimer: false }));
-    L.players.forEach((p, i) => { p.bot = bots[i]; p.avatar = p.bot ? G.BOT_AVATAR : myAvatar; });
+    L.players.forEach((p, i) => { p.bot = bots[i]; p.avatar = p.bot ? window.SAAvatars.BOT : myAvatar; });
     mode = "local"; hold = null; lastTurnKey = null;
     store.set(K.local, L); render(); wake();
   });
