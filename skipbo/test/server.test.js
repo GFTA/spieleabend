@@ -41,12 +41,12 @@ test("rooms, settings, spectators, moves, a rematch and a computer opponent over
 
   const a = client(port), b = client(port), c = client(port);
   await a.open; await b.open; await c.open;
-  a.send({ t: "create", name: "Anna", goal: 2, stock: 10, level: 1, avatar: "🐙" });
+  a.send({ t: "create", name: "Anna", goal: 2, stock: 10, level: 1, avatar: "\ue109" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "🦖" });
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue10a" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
+  assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.strictEqual(lobby.goal, 2);
   assert.strictEqual(lobby.stock, 10);
   assert.strictEqual(lobby.level, 1);
@@ -66,7 +66,7 @@ test("rooms, settings, spectators, moves, a rematch and a computer opponent over
   assert.ok(Array.isArray(v.hand));
   const vb = (await b.next((m) => m.t === "room" && m.view)).view;
   assert.strictEqual(vb.me, 1);
-  c.send({ t: "join", code: joined.code, name: "Chris", avatar: "🦉", watch: true }); // Chris only watches
+  c.send({ t: "join", code: joined.code, name: "Chris", avatar: "\ue103", watch: true }); // Chris only watches
   assert.strictEqual((await c.next((m) => m.t === "watching")).name, "Chris");
   const wv = (await c.next((m) => m.t === "room" && m.view)).view;
   assert.strictEqual(wv.me, -1);
