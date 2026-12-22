@@ -120,7 +120,7 @@ test("peek gives a link preview without anything that lets you in", () => {
   const { parties } = setup();
   const a = parties.create("Anna", "🦊");
   parties.join(a.view.code, "Ben", "🐼");
-  assert.deepStrictEqual(parties.peek(a.view.code.toLowerCase()), { code: a.view.code, host: "Anna", avatar: "🦊", count: 2, game: null });
+  assert.deepStrictEqual(parties.peek(a.view.code.toLowerCase()), { code: a.view.code, host: "Anna", avatar: "\ue100", count: 2, game: null });
   assert.strictEqual(parties.peek("ZZZZ"), null);
 });
 

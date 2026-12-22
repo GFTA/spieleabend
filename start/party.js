@@ -49,10 +49,11 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     if (/[\ud800-\udbff]$/.test(s)) s = s.slice(0, -1); // do not cut an emoji in half
     return s.trim();
   }
+  const A = (() => { try { return require("./shared/avatars.js"); } catch (e) { return require("../shared/avatars.js"); } })();
   const PRG = (() => { try { return require("./shared/progress.js"); } catch (e) { return require("../shared/progress.js"); } })();
   const cleanLook = (x) => PRG.cleanCard(x); // the visiting card (level, skins), or null
   const cleanColor = (c) => (/^#[0-9a-f]{6}$/i.test(String(c)) ? String(c).toLowerCase() : "");
-  const cleanAvatar = (a) => String(a == null ? "" : a).replace(NAME_JUNK, "").slice(0, 8).replace(/[\ud800-\udbff]$/, "");
+  const cleanAvatar = (a) => A.upgrade(a);
   const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
 
   // ---------- abuse limits (per client address; no address = no limit, e.g. in tests) ----------

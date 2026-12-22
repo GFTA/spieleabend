@@ -8,10 +8,11 @@
 // A texture that is owned counts for dice and for cards.
 // Everything that follows from the level is derived (not stored), so a reset of the statistics cannot take it away.
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.SAProgress = factory();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./avatars.js"));
+  else root.SAProgress = factory(root.SAAvatars);
+})(typeof self !== "undefined" ? self : this, function (AV) {
   "use strict";
+  const AVS = (AV && AV.LIST) || [];
 
   const CONFIG = {
     xpPerLevel: 350, // a flat curve: every level costs the same
@@ -77,6 +78,7 @@
       { id: "clean", n: "Clean Cards", r: "r", c: "#5865f2" }, { id: "board", n: "Brettspiel", r: "e", c: "#c99b5f" },
       { id: "neongrid", n: "Arcade-Neon", r: "e", c: "#1c1250" }, { id: "casino", n: "Casino-Gold", r: "l", c: "#146043" }
     ],
+    avatar: AVS.filter((a) => a.r).map((a) => ({ id: a.id, n: a.n, r: a.r, c: a.c })),
     tex: TEXTURES.map((t) => ({ id: t.id, n: t.n, r: t.r }))
   };
   for (const k of Object.keys(SHOP)) for (const it of SHOP[k]) it.price = CONFIG.prices[it.r];
@@ -133,6 +135,7 @@
     return {
       level, colors: Math.min(COLORS.length, level + 1), textures: { die: tex, card: tex }, plates: byLevel(PLATES), fonts: byLevel(FONTS), tables: byLevel(TABLES).concat(boughtOf("table")),
       hats: boughtOf("hat"), frames: boughtOf("frame"),
+      avatars: AVS.filter((a) => (a.r ? st.bought.includes("avatar:" + a.id) : !a.lv || a.lv <= level)).map((a) => a.c),
       picksLeft: Math.max(0, pickLevels().filter((l) => l <= level).length - st.picks.length)
     };
   }
@@ -190,6 +193,7 @@
   function rewardsAt(level) {
     const r = { level, coins: coinsAt(level), color: level + 1 <= COLORS.length ? COLORS[level] : null, randomTexture: randomLevels().includes(level), pick: pickLevels().includes(level) };
     r.plate = PLATES.find((p) => p.lv === level) || null; r.font = FONTS.find((f) => f.lv === level) || null; r.table = TABLES.find((t) => t.lv === level) || null;
+    r.avatar = AVS.find((a) => a.lv === level) || null;
     return r;
   }
   // The next level that gives a texture (random or free choice), from a level on.
@@ -217,13 +221,13 @@
   }
   // What the player has not been shown yet (levels sl+1 .. level), summed up for the level-up window.
   function pending(st) {
-    const lv = levelOf(st.xp).level, out = { from: st.sl, to: lv, levels: [], coins: 0, colors: [], drops: [], plates: [], fonts: [], tables: [], picks: 0 };
+    const lv = levelOf(st.xp).level, out = { from: st.sl, to: lv, levels: [], coins: 0, colors: [], drops: [], plates: [], fonts: [], tables: [], avatars: [], picks: 0 };
     if (lv <= st.sl) return out;
     const dr = draws(st.seed, lv);
     for (let l = st.sl + 1; l <= lv; l++) {
       const rw = rewardsFor(st, l, dr); out.levels.push(rw); out.coins += rw.coinsTotal;
       if (rw.color) out.colors.push(rw.color); if (rw.drop) out.drops.push(rw.drop); if (rw.plate) out.plates.push(rw.plate);
-      if (rw.font) out.fonts.push(rw.font); if (rw.table) out.tables.push(rw.table); if (rw.pick) out.picks++;
+      if (rw.font) out.fonts.push(rw.font); if (rw.table) out.tables.push(rw.table); if (rw.pick) out.picks++; if (rw.avatar) out.avatars.push(rw.avatar);
     }
     return out;
   }

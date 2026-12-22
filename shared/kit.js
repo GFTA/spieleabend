@@ -201,9 +201,10 @@
   // profile, else what this game stored before (which the profile then adopts).
   function identity({ me, avatar, avatars }) {
     const q = new URLSearchParams(location.search), qn = (q.get("name") || "").trim().slice(0, 18), qa = q.get("av");
-    const p = P.get();
+    const p = P.get(), A = window.SAAvatars;
     const name = qn || p.name || String(store.get(me) || "").trim().slice(0, 18);
-    let a = qa && avatars.includes(qa) ? qa : avatars.includes(p.av) ? p.av : avatars.includes(store.get(avatar)) ? store.get(avatar) : avatars[Math.floor(Math.random() * avatars.length)];
+    const kept = A.upgrade(store.get(avatar));
+    let a = qa && avatars.includes(qa) ? qa : avatars.includes(p.av) ? p.av : avatars.includes(kept) ? kept : A.FREE[Math.floor(Math.random() * A.FREE.length)];
     if (name) store.set(me, name);
     dropParams("name", "av");
     store.set(avatar, a);

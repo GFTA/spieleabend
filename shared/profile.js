@@ -34,7 +34,7 @@
     if (!p || typeof p !== "object") return o;
     o.pf = cleanPrefs(p.pf);
     o.name = String(p.name || "").slice(0, 18);
-    o.av = A.AVATARS.includes(p.av) ? p.av : "";
+    o.av = A.upgrade(p.av);
     o.col = A.isColor(p.col) ? p.col : "";
     o.u = +p.u || 0;
     const ft = p.feats && typeof p.feats === "object" ? Object.keys(p.feats).filter((k) => /^[a-z0-9]{2,16}$/.test(k) && p.feats[k]).slice(0, 40) : [];
@@ -270,7 +270,7 @@
         let l = this.list(); const mine = (clean(load()).name || "").toLowerCase();
         for (const m of members) {
           if (!m || typeof m.name !== "string" || m.bot || !m.name.trim() || m.name.toLowerCase() === mine) continue;
-          const e = { name: m.name.slice(0, 18), avatar: String(m.avatar || "").slice(0, 8), color: A.isColor(m.color) ? m.color : "", look: PR.cleanCard(m.look) || undefined, at: Date.now() };
+          const e = { name: m.name.slice(0, 18), avatar: A.upgrade(m.avatar), color: A.isColor(m.color) ? m.color : "", look: PR.cleanCard(m.look) || undefined, at: Date.now() };
           l = [e].concat(l.filter((x) => x.name.toLowerCase() !== e.name.toLowerCase()));
         }
         try { localStorage.setItem("spieleabend.seen", JSON.stringify(l.slice(0, 30))); } catch (e) {}

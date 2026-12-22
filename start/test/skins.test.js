@@ -14,10 +14,10 @@ test("avatar: escapes text, knows only catalogue items, a host crown only withou
   assert.ok(!h.includes("<img") && !h.includes("<script"));
   assert.match(h, /fr-gold/);
   assert.match(h, /sk-hat/);
-  assert.ok(!SK.avatar({ av: "🦊", hat: "nonsense", frame: "__proto__" }).includes("sk-hat"));
-  assert.ok(!/fr-__proto__/.test(SK.avatar({ av: "🦊", frame: "__proto__" })));
-  assert.match(SK.avatar({ av: "🦊", crown: true }), /sk-crown/);
-  assert.ok(!SK.avatar({ av: "🦊", crown: true, hat: "top" }).includes("sk-crown"));
+  assert.ok(!SK.avatar({ av: "\ue100", hat: "nonsense", frame: "__proto__" }).includes("sk-hat"));
+  assert.ok(!/fr-__proto__/.test(SK.avatar({ av: "\ue100", frame: "__proto__" })));
+  assert.match(SK.avatar({ av: "\ue100", crown: true }), /sk-crown/);
+  assert.ok(!SK.avatar({ av: "\ue100", crown: true, hat: "top" }).includes("sk-crown"));
   assert.match(SK.avatar({ av: "x", size: 9999 }), /--sz:160px/);
 });
 
@@ -184,7 +184,7 @@ test("layer: a long press on a player's bar opens their card, a short tap does n
   row.closest = (sel) => (sel.includes(".plate[data-seat]") ? row : null);
   const doc = global.document = fakeDocument((sel) => (sel.includes(".plate[data-seat]") ? [row] : []));
   global.requestAnimationFrame = (f) => { f(); return 0; }; global.MutationObserver = class { observe() {} };
-  SKl.bind({ look: () => null, me: () => 0, mine: () => null, flat: () => false, member: (seat) => { opened.push(seat); return { name: "Mara", avatar: "🦄", color: "", look: { lv: 4, eq: {} } }; } });
+  SKl.bind({ look: () => null, me: () => 0, mine: () => null, flat: () => false, member: (seat) => { opened.push(seat); return { name: "Mara", avatar: "\ue104", color: "", look: { lv: 4, eq: {} } }; } });
   SKl.map();
   const fire = (t, e) => (listeners[t] || []).forEach((f) => f(e));
   const down = () => fire("pointerdown", { target: row, button: 0, clientX: 5, clientY: 5 });
@@ -206,7 +206,7 @@ test("layer: a long press on a player's bar opens their card, a short tap does n
 test("profile card: names and texts are escaped, no card says so, every game has a name", () => {
   const h = SK.profileCard.html({ name: "<b onclick=1>Max</b>", avatar: "<i>", color: "red", look: { lv: 7, eq: {}, ti: "<u>x</u>", md: [{ i: "<", n: "<s>", t: "b" }], s: { g: 4, w: 2, t: [["nogame<", 1, 1]] } } });
   assert.ok(!h.includes("<b onclick") && !h.includes("<u>x") && !h.includes("<s>") && !h.includes("nogame<"));
-  assert.match(SK.profileCard.html({ name: "Robo", avatar: "🤖", color: "" }), /teilt kein Profil/);
+  assert.match(SK.profileCard.html({ name: "Robo", avatar: "\ue112", color: "" }), /teilt kein Profil/);
   const games = JSON.parse(fs.readFileSync(path.join(__dirname, "..", "games.json"), "utf8"));
   for (const g of games) assert.strictEqual(SK.GAME_NAMES[g.id], g.name, g.id);
 });

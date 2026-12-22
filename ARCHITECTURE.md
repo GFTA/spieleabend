@@ -147,7 +147,7 @@ betrifft, auch das Bot-Timing (`Game.botPlan`, s. „Bots & Zug-Timer“);
 |---|---|
 | `kit.css` | Basis-Palette, die acht Tisch-Designs (Nacht, Schwarz, Filz, Ozean, Hell, Blüte, Vulkan, Minze) (nur Basisfarben) und alle Bausteine, die überall gleich aussehen (Knöpfe-Grundlagen, Felder, Panels, Segmente, Toggles, Toast, Avatar-Raster, Reaktionsblasen, Konfetti, Startseiten-Link …) |
 | `kit.js` | `window.Spieleabend`: `store`, `look()` (Design + Größe inkl. `?table=`-Übernahme, `LOOK.render()`/`.apply()`/`.get()`), `identity()` (Profil + `?name=`/`?av=`), `avatarPicker()`/`pickerHTML()`, `profile`, `toast`, `confetti`, `showBubble`, `sortToggle()`/`sortToggleHTML()` (Sortier-Schalter 123 / Regenbogen für Kartenhände), Startseiten-Link im WLAN |
-| `avatars.js` / `progress.js` / `profile.js` | Avatar-Liste, Farben; Level, XP, Coins und Katalog der Kosmetik; Profil mit Statistik (s. „Profil, Avatar & Statistik“ und „Level, XP, Coins & Kosmetik“) |
+| `avatars.js` / `progress.js` / `profile.js` | Avatare (gezeichnet) und Farben; Level, XP, Coins und Katalog der Kosmetik; Profil mit Statistik (s. „Profil, Avatar & Statistik“ und „Level, XP, Coins & Kosmetik“) |
 | `room-ui.css` / `room-ui.js` | Warteraum und Spielmenü (s. u.) |
 | `cards.css` / `cards.js` | Kartentisch-Mechanik für alle Kartenspiele (s. „Karten: `shared/cards.js`“) |
 
@@ -303,8 +303,12 @@ ersten `applyLook()`-Aufruf, damit kein falsches Design kurz aufblitzt.
 
 **Ein Profil pro Browser, in allen Spielen gleich:** Name, Avatar, Farbe und Statistik.
 
-- `shared/avatars.js` (UMD): `AVATARS` (74 Emoji, die ersten 16 sind die alte Liste), `COLORS`
-  (12 Hex-Farben, nur diese werden akzeptiert), `isColor()`. Jedes `game.js` liest `AVATARS` von dort
+- `shared/avatars.js` (UMD): `AVATARS` (36 gezeichnete SVG-Avatare in fünf Sets), `LIST`, `FREE`, `BOT`, `upgrade()`, `COLORS`
+  (12 Hex-Farben, nur diese werden akzeptiert), `isColor()`. Ein Avatar ist **ein Zeichen aus dem privaten Unicode-Bereich**
+  (ab U+E100, neue nur hinten anhängen). Die Datei legt im Browser per MutationObserver das Bild darüber (`<sa-av>`), Spiele
+  schreiben `p.avatar` also weiter als Text; in `<option>`, Canvas, SVG-Text und System-Benachrichtigungen geht das nicht.
+  Freischaltung: Tierbande frei, Monster per Level, Mecha/Pixel/Neon im Shop (`SHOP.avatar` in `progress.js`).
+  `upgrade()` stellt alte Emoji-Profile um. Jedes `game.js` liest `AVATARS` von dort
   (`require("../../shared/avatars.js")` bzw. `self.SAAvatars`); der Server liefert die Datei neben `kit.js` aus.
 - `shared/profile.js`: `window.SAProfile` mit `get()`, `set(patch)`, `onChange()`, `result(spiel, schlüssel, {won, draw, online})`,
   `importLegacy()`, `reset(spiel?)`, `resetAll()`. Form: `{v:1, name, av, col, u, stats:{spiel:{g,w,d,cs,bs,og,ow,k,i}}}`.

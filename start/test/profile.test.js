@@ -32,18 +32,18 @@ function browser(host = "vier.cool-kidz.net", cookies = {}) {
 
 test("profile: cookie on the shared domain, name/avatar/colour validated", () => {
   const { P, win } = browser();
-  P.set({ name: "  Anna  ".trim(), av: "🦊", col: "#e0393e" });
+  P.set({ name: "  Anna  ".trim(), av: "\ue100", col: "#e0393e" });
   assert.match(win.lastCookie, /Domain=\.cool-kidz\.net/);
   assert.match(win.lastCookie, /Secure/);
   P.set({ av: "not-an-avatar", col: "red" });
   const p = P.get();
-  assert.deepStrictEqual([p.name, p.av, p.col], ["Anna", "🦊", "#e0393e"]);
+  assert.deepStrictEqual([p.name, p.av, p.col], ["Anna", "\ue100", "#e0393e"]);
   assert.strictEqual(P.set({ col: "" }).col, "");
 });
 
 test("profile: another game (same cookie) sees the profile; stale storage does not override a newer cookie", () => {
   const a = browser();
-  a.P.set({ name: "Ben", av: "🐼" });
+  a.P.set({ name: "Ben", av: "\ue101" });
   const b = browser("uno.cool-kidz.net", a.cookies);
   assert.strictEqual(b.P.get().name, "Ben");
   b.P.set({ name: "Bernd" });
@@ -116,7 +116,7 @@ test("profile: vibration is a setting of its own", () => {
 
 test("profile: a backup is validated again on the way in and replaces the profile", () => {
   const a = browser();
-  a.P.set({ name: "Anna", av: "🦊", col: "#e0393e" });
+  a.P.set({ name: "Anna", av: "\ue100", col: "#e0393e" });
   a.P.setPrefs({ table: "ocean", vol: 40 });
   a.P.result("uno", "r1", { won: true, online: true });
   const code = JSON.stringify(a.P.get());
@@ -125,7 +125,7 @@ test("profile: a backup is validated again on the way in and replaces the profil
   assert.strictEqual(b.P.importAll([]), null);
   assert.strictEqual(b.P.importAll({ foo: 1 }), null, "nothing usable in it");
   const p = b.P.importAll(JSON.parse(code));
-  assert.deepStrictEqual([p.name, p.av, p.col, p.stats.uno.w, p.stats.uno.ow, p.pf.table, p.pf.vol], ["Anna", "🦊", "#e0393e", 1, 1, "ocean", 40]);
+  assert.deepStrictEqual([p.name, p.av, p.col, p.stats.uno.w, p.stats.uno.ow, p.pf.table, p.pf.vol], ["Anna", "\ue100", "#e0393e", 1, 1, "ocean", 40]);
   const evil = b.P.importAll({ name: "x".repeat(99), av: "<img>", col: "url(x)", stats: { "bad key!": { g: 5 }, uno: { g: -4, w: "9" } }, pf: { table: "<b>", vol: 500 } });
   assert.deepStrictEqual([evil.name.length, evil.av, evil.col, Object.keys(evil.stats).join(), evil.stats.uno.g, evil.stats.uno.w, evil.pf.table, evil.pf.vol], [18, "", "", "uno", 0, 9, undefined, 100]);
 });

@@ -144,8 +144,8 @@ test("a member cannot open piles of streams; a dead stream does not break the ot
   assert.strictEqual(many.filter((s) => s.ended).length, 4, "only 4 stay open");
   const sb = stream(); parties.attach(code, b.secret, sb);
   const dead = stream(); parties.attach(code, a.secret, dead); dead.dead = true;
-  assert.doesNotThrow(() => parties.act(code, b.secret, { t: "avatar", avatar: "🐻" }));
-  assert.strictEqual(sb.last().members[1].avatar, "🐻");
+  assert.doesNotThrow(() => parties.act(code, b.secret, { t: "avatar", avatar: "\ue107" }));
+  assert.strictEqual(sb.last().members[1].avatar, "\ue107");
 });
 
 test("detach twice is harmless, a stream that closes after the party is gone is harmless", async () => {

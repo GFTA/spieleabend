@@ -64,8 +64,13 @@ h2{margin:0;font-family:var(--display);font-weight:400;font-size:20px}
 .cols{display:flex;flex-wrap:wrap;gap:10px}
 .cols button{width:32px;height:32px;border-radius:50%;border:0;padding:0;cursor:pointer;background:var(--surface);color:var(--muted);font-size:16px;line-height:1;box-shadow:inset 0 0 0 1.5px var(--line)}
 .cols button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px var(--accent)}
-.avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:4px;padding:8px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line);max-height:230px;overflow-y:auto;overscroll-behavior:contain}
-.avs button{border:0;background:transparent;font-size:28px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0;cursor:pointer}
+.avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;padding:8px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.avset{font-size:13px;color:var(--muted);margin:10px 2px 4px}
+.avs sa-av{display:block;width:46px;height:46px;margin:0 auto}
+.avs button.locked{cursor:default}.avs button.locked sa-av{opacity:.45;filter:grayscale(.6)}
+.avs button[data-buy]:not(:disabled){cursor:pointer}
+.avs small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.avs button{border:0;background:transparent;font-size:28px;border-radius:10px;padding:5px 0;min-width:0;cursor:pointer}
 .avs button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
 .total{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .total div{padding:12px 6px;border-radius:16px;background:var(--bg);min-width:0}
@@ -261,7 +266,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .trybar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px}
 .trybar[hidden]{display:none}
 .coinbox{margin:0;padding:12px 14px 12px 30px;border-radius:16px;background:var(--bg);font-size:13px;line-height:1.5}
-.avs{-webkit-mask:linear-gradient(#000 85%,transparent);mask:linear-gradient(#000 85%,transparent)}
 #sec-du .ducol{display:flex;flex-direction:column;gap:12px;min-width:0}
 /* large screens: use the width instead of one long column */
 @media (min-width:1400px){
@@ -269,7 +273,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   .hero-body{grid-template-columns:auto minmax(0,1fr) auto;column-gap:24px}
   .medals{grid-column:3;grid-row:1/span 2;margin:0;align-self:center}
   #sec-du:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px 32px;align-items:start}
-  #sec-du .avs{max-height:420px}
   #sec-tex .sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px}
   #sec-tex .sub>p{grid-column:1/-1}
   #tab-uebersicht:not([hidden]){display:block;columns:2;column-gap:16px}
@@ -381,7 +384,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
           </div>
           <div class="ducol">
           <div class="label">Avatar</div>
-          <div class="avs" id="avs"></div>
+          <div id="avs"></div>
           </div>
         </section>
         <section class="card" id="sec-table" aria-label="Designs"></section>
@@ -429,7 +432,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   "use strict";
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  const { AVATARS, COLORS } = window.SAAvatars, P = window.SAProfile;
+  const { COLORS } = window.SAAvatars, P = window.SAProfile;
 
   const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"], ["sunset", "Sonnenuntergang", "#3a1740", 7], ["aurora", "Nordlicht", "#0c2230", 17], ["desert", "Wüste", "#f3e3bf", 27], ["space", "Weltraum", "#0a0a1c", 37], ["arcade", "Arcade", "#120a33", 47], ["cherry", "Kirschnacht", "#2a1a33", 57]]
     .concat(window.SAProgress.SHOP.table.map((t) => [t.id, t.n, t.c, 0, "buy"])); // [id, name, colour, level that unlocks it, "buy" = from the shop]
@@ -451,7 +454,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   let games = [];
   let p = P.get();
   if (!p.name.trim()) { location.replace("./"); return; } // no profile yet: the start page asks for it
-  if (!p.av) { P.set({ av: AVATARS[Math.floor(Math.random() * AVATARS.length)] }); p = P.get(); }
+  if (!p.av) { P.set({ av: window.SAAvatars.FREE[Math.floor(Math.random() * window.SAAvatars.FREE.length)] }); p = P.get(); }
 
   const PR = window.SAProgress, SK = window.SASkins, AC = window.SAAch;
   const attr = (o) => esc(JSON.stringify(o));
@@ -467,9 +470,20 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function renderWho() {
     $("#cols").innerHTML = `<button type="button" data-col="" aria-pressed="${!p.col}" aria-label="Keine Farbe">∅</button>` +
       COLORS.map((c) => `<button type="button" data-col="${c}" aria-pressed="${c === p.col}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("");
-    for (const b of document.querySelectorAll("#avs button")) b.setAttribute("aria-pressed", String(b.dataset.pick === p.av));
+    renderAvatars();
   }
-  $("#avs").innerHTML = AVATARS.map((a) => `<button type="button" data-pick="${a}" aria-label="Avatar ${a}">${a}</button>`).join("");
+  // grouped by set; what is still locked shows how to get it
+  function renderAvatars() {
+    const PR = window.SAProgress, own = PR.owned(P.look()).avatars, coins = P.level().coins, A = window.SAAvatars;
+    let h = "", group = "";
+    for (const a of A.LIST) {
+      if (a.group !== group) { h += `${group ? "</div>" : ""}<div class="avset">${a.group}</div><div class="avs">`; group = a.group; }
+      if (own.includes(a.c)) h += `<button type="button" data-pick="${a.c}" aria-pressed="${a.c === p.av}" aria-label="${a.n}" title="${a.n}">${a.c}</button>`;
+      else if (a.lv) h += `<button type="button" class="locked" disabled title="${a.n}: ab Level ${a.lv}">${a.c}<small>Lv ${a.lv}</small></button>`;
+      else { const price = PR.CONFIG.prices[a.r]; h += `<button type="button" class="locked" data-buy="avatar:${a.id}" data-confirm="Kaufen" ${coins >= price ? "" : "disabled"} title="${a.n}">${a.c}<small>🪙 ${price}</small></button>`; }
+    }
+    $("#avs").innerHTML = h + "</div>";
+  }
   $("#name").value = p.name;
   let savedT = 0;
   $("#name").addEventListener("input", (e) => {
@@ -799,8 +813,9 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   document.addEventListener("click", (e) => {
     const b = e.target.closest("[data-confirm]"); if (!b) return;
     if (!b.dataset.armed) {
-      b.dataset.armed = "1"; b.dataset.label = b.textContent; b.textContent = b.dataset.confirm === "Sicher?" ? "Sicher? Nochmal" : "Sicher? Nochmal tippen"; b.classList.add("btn-danger");
-      setTimeout(() => { if (b.isConnected && b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.label; b.classList.remove("btn-danger"); } }, 3000);
+      b.dataset.armed = "1"; const at = b.querySelector("small") || b, av = at !== b; // an avatar tile keeps its picture, only the price line asks
+      b.dataset.label = at.textContent; at.textContent = av ? "Kaufen?" : b.dataset.confirm === "Sicher?" ? "Sicher? Nochmal" : "Sicher? Nochmal tippen"; if (!av) b.classList.add("btn-danger");
+      setTimeout(() => { if (b.isConnected && b.dataset.armed) { delete b.dataset.armed; at.textContent = b.dataset.label; b.classList.remove("btn-danger"); } }, 3000);
       return;
     }
     if (b.dataset.buy) buyItem(b.dataset.buy);
@@ -815,7 +830,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     const r = P.buy(key);
     if (!r.ok) { toast(r.error === "coins" ? "Dafür reichen die Coins noch nicht." : "Das klappt gerade nicht."); return; }
     const [slot, id] = key.split(":");
-    if (slot === "table") setTable(id); else P.equip(slot === "tex" ? { dieTex: id, cardTex: id } : { [slot]: id });
+    if (slot === "table") setTable(id); else if (slot === "avatar") p = P.set({ av: r.item.c }); else P.equip(slot === "tex" ? { dieTex: id, cardTex: id } : { [slot]: id });
     toast(`${r.item.n} gehört dir und ist angelegt.`);
   }
   // ---- tabs ----

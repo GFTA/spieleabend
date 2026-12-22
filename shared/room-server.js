@@ -51,8 +51,9 @@ module.exports = function roomServer(g) {
   const IDLE_TTL = 5 * 60 * 1000; // close a room nobody has touched in a while, even mid-game
   const LEAVE_VOTE_MS = 45 * 1000; // soft timeout for mid-game leave votes
   const BOT_MS = +process.env.BOT_MS || 1100; // how long a computer player "thinks" (default bot plan)
-  const BOT_AVATAR = Game.BOT_AVATAR || "🤖";
-  const avatarOf = (a) => (Game.AVATARS.includes(a) ? a : Game.AVATARS[crypto.randomInt(Game.AVATARS.length)]);
+  const A = require("./avatars.js");
+  const BOT_AVATAR = Game.BOT_AVATAR || A.BOT;
+  const avatarOf = (a) => { const u = A.upgrade(a); return Game.AVATARS.includes(u) ? u : A.FREE[crypto.randomInt(A.FREE.length)]; };
   const COLORS = require("./avatars.js").COLORS;
   const colorOf = (c) => (COLORS.includes(c) ? c : "");
   const lookOf = (x) => require("./progress.js").cleanCard(x); // the visiting card (level, skins) of a player, or null
@@ -737,7 +738,7 @@ module.exports = function roomServer(g) {
       case "avatar": { // change your own avatar, only in the waiting room
         if (!room || room.state || ws.pid == null || ws.pid < 0) return;
         const m = room.members[ws.pid];
-        if (Game.AVATARS.includes(msg.avatar)) m.avatar = msg.avatar;
+        if (Game.AVATARS.includes(A.upgrade(msg.avatar))) m.avatar = A.upgrade(msg.avatar);
         if (msg.color !== undefined) m.color = colorOf(msg.color);
         if (msg.look !== undefined) m.look = lookOf(msg.look);
         broadcast(room); saveRooms();

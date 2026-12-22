@@ -488,7 +488,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   // whichever game gets opened via a ?table= param on its link (see render() below)
   const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"], ["sunset", "Sonnenuntergang", "#3a1740", 7], ["aurora", "Nordlicht", "#0c2230", 17], ["desert", "Wüste", "#f3e3bf", 27], ["space", "Weltraum", "#0a0a1c", 37], ["arcade", "Arcade", "#120a33", 47], ["cherry", "Kirschnacht", "#2a1a33", 57]]
     .concat(window.SAProgress.SHOP.table.map((t) => [t.id, t.n, t.c, 0, "buy"])); // bought in the shop
-  const { AVATARS, COLORS } = window.SAAvatars, P = window.SAProfile;
+  const { FREE, COLORS } = window.SAAvatars, P = window.SAProfile;
   // the two side panels (sidebar.js): the party on the left, "Du" and the settings on the right
   const sbParty = Sidebars.add($("#sbParty"), { key: "party", tab: $("#tabParty"), home: "auto", game: false });
   const sbMe = Sidebars.add($("#sbMe"), { key: "me", tab: $("#tabMe"), home: "auto", game: false, onChange: () => chatSeenNow() });
@@ -586,11 +586,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     const g = $("#avatarGrid"), top = g.scrollTop;
     g.innerHTML = `<div class="avcols" role="group" aria-label="Farbe"><button type="button" data-col="" aria-pressed="${!draft.color}" aria-label="Keine Farbe">∅</button>` +
       COLORS.map((c) => `<button type="button" data-col="${c}" aria-pressed="${c === draft.color}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("") + `</div>` +
-      AVATARS.map((a) => `<button type="button" data-pick="${a}" aria-pressed="${a === draft.avatar}" aria-label="Avatar ${a}">${a}</button>`).join("");
+      FREE.map((a) => `<button type="button" data-pick="${a}" aria-pressed="${a === draft.avatar}" aria-label="Avatar ${a}">${a}</button>`).join("");
     g.scrollTop = top;
   }
   function openWelcome() {
-    draft = { avatar: me.avatar || AVATARS[Math.floor(Math.random() * AVATARS.length)], color: me.color };
+    draft = { avatar: me.avatar || FREE[Math.floor(Math.random() * FREE.length)], color: me.color };
     welcome.hidden = false;
     for (const el of document.body.children) if (el !== welcome && el.tagName !== "SCRIPT") el.inert = true; // nothing behind it can be reached
     renderDraft(); $("#myName").focus();

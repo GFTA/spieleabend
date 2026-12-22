@@ -311,6 +311,7 @@
       if (pend.picks) it.push(`<li>⭐ <span>${pend.picks === 1 ? "Eine Textur zum Aussuchen" : pend.picks + " Texturen zum Aussuchen"}</span></li>`);
       if (pend.plates.length) it.push(`<li>🏷️ <span>Schild: ${pend.plates.map((x) => esc(x.n)).join(", ")}</span></li>`);
       if (pend.fonts.length) it.push(`<li>🔤 <span>Schrift: ${pend.fonts.map((x) => esc(x.n)).join(", ")}</span></li>`);
+      if ((pend.avatars || []).length) it.push(`<li>${pend.avatars.map((x) => x.c).join(" ")} <span>Neuer Avatar: ${pend.avatars.map((x) => esc(x.n)).join(", ")}</span></li>`);
       if (pend.tables.length) it.push(`<li>🎨 <span>Tisch-Design: ${pend.tables.map((x) => esc(x.n)).join(", ")}</span></li>`);
       return it.join("");
     }
