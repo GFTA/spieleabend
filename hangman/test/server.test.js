@@ -122,7 +122,7 @@ test("a party asks for a room: seats come pre-filled and resume, an oversize par
 
   // 11 people, 8 seats: the first eight (host first) sit, the others watch (the game has watchers)
   const names = Array.from({ length: 11 }, (_, i) => "P" + i);
-  const members = names.map((name, i) => ({ name, avatar: "🦊" }));
+  const members = names.map((name, i) => ({ name, avatar: "\ue100" }));
   const res = await post("test-geheim", { party: "PART", members });
   assert.strictEqual(res.status, 200);
   const out = await res.json();
@@ -226,7 +226,7 @@ test("party-seat: a member who comes late gets a seat, asking again gives the sa
   assert.deepStrictEqual(made.seats.map((s) => s.id), ["i1", "i2"], "the ids come back");
   assert.strictEqual((await (await post(seat, "test-geheim", { code: "ZZZZ", name: "Cem" })).json()).exists, false);
 
-  const late = await (await post(seat, "test-geheim", { code: made.code, id: "i3", name: "Cem", avatar: "🐸" })).json();
+  const late = await (await post(seat, "test-geheim", { code: made.code, id: "i3", name: "Cem", avatar: "\ue102" })).json();
   assert.strictEqual(late.role, "play"); assert.ok(late.secret); assert.strictEqual(late.started, false);
   const again = await (await post(seat, "test-geheim", { code: made.code, name: "cem" })).json();
   assert.strictEqual(again.secret, late.secret, "same person (any spelling of the case), same seat");
