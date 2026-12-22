@@ -100,6 +100,18 @@ footer{order:2}
    settings in one on the right, the games (or the running game) in the middle. Sidebars are reusable (sidebar.js). ---------- */
 #shell{display:flex;flex-direction:column;gap:20px}
 #sbMe{order:1}#sbParty{order:2}#center{order:3;min-width:0}
+/* phones: the games come early, the settings open with their button */
+#prefsBtn{display:none}
+.melinks{flex-wrap:nowrap}.melinks .btn{white-space:nowrap}.melinks #prefsBtn{flex:0 0 48px;min-width:48px}
+@media (max-width:899.98px){
+  body:not(.ingame) #sbMe #prefsBtn{display:block}
+  body:not(.ingame) #sbMe .prefs:not(.open){display:none}
+}
+body.inparty .section-head .hint{display:none}
+#meAvLink{position:relative;display:inline-flex}
+#meAvLink::after{content:"✎";position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#231a05;font-size:13px}
+.pinvite{flex-wrap:wrap}
+.pinvite .pshare{flex:1 0 100%}
 #browse{container:centre / inline-size} /* (not on #center: containment would pin the full-screen game of a phone inside it) */
 .sidebar{display:flex;flex-direction:column;gap:14px;min-width:0}
 .sbhead,.sbtab,#sbBack{display:none}
@@ -253,7 +265,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .mecard{display:flex;align-items:center;gap:14px;min-width:0;color:inherit;text-decoration:none}
 .mecard b{display:block;font:400 21px/1.2 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mecard small{color:var(--muted);font-size:13px;font-weight:700}
-.mecard>span:last-child{min-width:0}
+.mecard>:last-child{min-width:0}
 .melinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .melinks .btn{text-decoration:none;text-align:center;font-size:14px;padding:11px 8px}
 /* first visit: nothing works before there is a profile */
@@ -262,7 +274,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .wbox{width:min(100%,460px);display:flex;flex-direction:column;gap:12px;padding:22px 20px;border-radius:24px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
 .wbox h2{margin:0;font:400 28px/1.15 var(--display)}
 .wbox p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
-.wbox .avgrid{max-height:min(230px,34vh)}
+.wbox .avgrid{max-height:min(230px,34vh);-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent);padding-bottom:28px}
 .wbox .avgrid button[data-pick][aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
 .wbox .btn-primary{padding:15px;font-size:18px}
 .wprev{display:flex;align-items:center;gap:14px}
@@ -394,13 +406,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       <div class="sbtabs" id="meTabs" role="tablist" hidden><button type="button" role="tab" data-v="chat" aria-selected="false">💬 Chat<span class="bdg" id="chatBdg" hidden></span></button><button type="button" role="tab" data-v="me" aria-selected="true">⚙ Einstellungen</button></div>
       <div id="meBox">
       <section class="me" aria-label="Du">
-    <a class="mecard" href="profile.html" aria-label="Dein Profil öffnen"><span id="meAv"></span><span><b id="meName"></b><small id="meLv"></small></span></a>
+    <div class="mecard"><a id="meAvLink" href="profile.html#avatar" aria-label="Avatar ändern"><span id="meAv"></span></a><a href="profile.html" aria-label="Dein Profil öffnen" style="color:inherit;text-decoration:none"><b id="meName"></b><small id="meLv"></small></a></div>
     <p class="streak" id="streak" hidden></p>
-    <div class="melinks"><a class="btn" href="profile.html#shop">Shop &amp; Aussehen</a><a class="btn" href="profile.html">Profil</a></div>
+    <div class="melinks"><a class="btn" href="profile.html#shop">Shop &amp; Aussehen</a><a class="btn" href="profile.html">Profil</a><button class="btn" type="button" id="prefsBtn" aria-expanded="false" aria-label="Einstellungen">⚙</button></div>
   </section>
   <section class="prefs" aria-label="Einstellungen">
     <div class="label">Einstellungen</div>
-    <div class="prow2"><span>Design</span><div class="seg" id="tables" role="group" aria-label="Design wählen"></div></div>
+    <div class="prow2"><span>Design<small id="tableName"></small></span><div class="seg" id="tables" role="group" aria-label="Design wählen"></div></div>
     <div class="prow2" id="sizeRow" hidden><span>Größe</span><div class="seg" id="sizeSeg" role="group" aria-label="Größe des Spiels"></div></div>
     <label class="prow" for="pfSound"><span>Ton</span><input type="checkbox" id="pfSound" role="switch"></label>
     <label class="prow rng" for="pfVol"><span>Lautstärke</span><input type="range" id="pfVol" min="0" max="100" step="5"></label>
@@ -533,6 +545,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     const t = TABLES.find((x) => x[0] === table) || TABLES[0];
     document.querySelector('meta[name="theme-color"]').setAttribute("content", t[2]);
     const own = window.SAProgress.owned(P.look());
+    $("#tableName").textContent = t[1];
     $("#tables").innerHTML = TABLES.filter(([k, , , lv, buy]) => (!lv && !buy) || k === table || own.tables.includes(k)).map(([k, n, c]) => `<button type="button" data-t="${k}" aria-pressed="${k === table}" aria-label="${n}" title="${n}"><span class="swatch" style="background:${c}"></span></button>`).join("");
   }
   $("#tables").addEventListener("click", (e) => {
@@ -544,6 +557,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     updateLinks();
   });
   applyTable();
+  $("#prefsBtn").addEventListener("click", () => { const open = $("#sbMe .prefs").classList.toggle("open"); $("#prefsBtn").setAttribute("aria-expanded", String(open)); });
 
   // name, avatar and colour: the profile (profile.js, one cookie for every game), handed to the games as ?name=…&av=…
   let me = { name: "", avatar: "", color: "" };
@@ -1063,7 +1077,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     }
     box.innerHTML = `<h3>Deine Party</h3>
       <div class="pinvite"><div class="pcode" aria-label="Party-Code">${esc(party.code)}</div>
-      <button class="btn pshare" type="button" data-p="share">${SHARE_ICON}<span>Teilen</span></button></div>
+      <button class="btn btn-primary pshare" type="button" data-p="share">${SHARE_ICON}<span>Freunde einladen</span></button></div>
+      <p>Freunde öffnen den Link oder geben den Code bei „Beitreten“ ein.</p>
       <ul class="pmembers">${party.members.map((m, i) => `<li data-pc="${i}" class="${i === party.you ? "you" : ""} ${SASkins.member.plate(m)}"><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span title="${i === party.host ? "Host" : ""}" style="display:inline-flex">${SASkins.member.avatar(m, { crown: i === party.host })}</span><span class="nm" title="${esc(m.name)}${i === party.you ? " (du)" : ""}">${SASkins.member.name(m)}</span>${SASkins.member.level(m)}${m.loc !== "menu" && LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${infoOf(m) ? `<span class="tag pts">${esc(infoOf(m))}</span>` : readyOf(m) ? '<span class="tag ok" title="Bereit">✓</span>' : `<span class="tag wait" title="Noch nicht bereit" aria-label="Noch nicht bereit">${CLOCK}</span>`}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
       ${!host && party.members[party.host] && !party.members[party.host].online ? '<div class="pgame"><span class="pnote">Der Host ist gerade nicht da.</span><button class="btn" type="button" data-p="takehost">Host übernehmen</button></div>' : ""}
       ${game}

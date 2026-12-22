@@ -255,6 +255,13 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 }
 .shopcats{position:sticky;top:50px;z-index:5;background:var(--bg);padding:4px 0}
 .shopmain>section[hidden]{display:none}
+.card[hidden]{display:none}
+.item .pv{cursor:zoom-in}
+.tryav{display:flex;justify-content:center;padding:14px 0 6px}
+.trybar{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800;font-size:13px}
+.trybar[hidden]{display:none}
+.coinbox{margin:0;padding:12px 14px 12px 30px;border-radius:16px;background:var(--bg);font-size:13px;line-height:1.5}
+.avs{-webkit-mask:linear-gradient(#000 85%,transparent);mask:linear-gradient(#000 85%,transparent)}
 #sec-du .ducol{display:flex;flex-direction:column;gap:12px;min-width:0}
 /* large screens: use the width instead of one long column */
 @media (min-width:1400px){
@@ -353,9 +360,13 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
       <div class="shopside">
         <section class="card" aria-label="Vorschau">
           <div class="shophead"><h2>Vorschau</h2><span class="coin big" id="shopCoin"></span></div>
+          <div class="trybar" id="tryBar" hidden><span id="tryName"></span><button type="button" class="btn" id="tryEnd">Beenden</button></div>
+          <div class="tryav" id="tryAv"></div>
           <div id="plPreview"></div>
           <div class="edprev" id="skPreview"></div>
-          <p class="hint">CoolCoinz gibt es nur fürs Spielen: bei jedem Level, mehr bei jedem zehnten. Der Shop verkauft nur Aussehen, keine Vorteile.</p>
+          <div class="label">So bekommst du Coins</div>
+          <ul class="coinbox" id="coinHow"></ul>
+          <p class="hint">Tippe auf ein Bild, um es anzuprobieren. Der Shop verkauft nur Aussehen, keine Vorteile.</p>
         </section>
       </div>
       <div class="shopmain">
@@ -528,8 +539,12 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
       PR.COLORS.slice(0, own.colors).map((c, i) => `<button type="button" style="background:${c.h}" aria-pressed="${cur === i}" data-eq='${attr({ [key]: i })}' title="${c.n}" aria-label="${c.n}"></button>`).join("") +
       (own.colors < PR.COLORS.length ? `<span class="swnext">nächste mit Level ${need(own.colors)}</span>` : "") + `</div>`;
   }
+  let tryOn = {}, tryName = ""; // what is being tried on, never saved
+  const worn = () => Object.assign({}, ST().eq, tryOn);
   function renderPlPreview() {
-    const e = ST().eq, L = P.level();
+    const e = worn(), L = P.level();
+    $("#tryBar").hidden = !tryName; $("#tryName").textContent = tryName ? "Anprobe: " + tryName : "";
+    $("#tryAv").innerHTML = SK.avatar({ av: p.av, col: p.col, size: 96, hat: e.hat, frame: e.frame });
     $("#plPreview").innerHTML = `<div class="plprev">${SK.plate({ name: p.name || "Dein Name", av: p.av, col: p.col, plate: e.plate, font: e.font, color: e.nameColor, fx: e.nameFx, level: L.level, hat: e.hat, frame: e.frame })}${SK.plate({ name: p.name || "Dein Name", av: p.av, col: p.col, plate: e.plate, font: e.font, color: e.nameColor, fx: e.nameFx, level: L.level, small: true, hat: e.hat, frame: e.frame })}</div>`;
   }
   function renderWear() {
@@ -557,10 +572,22 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     for (const [c] of CATS) $("#sec-" + c).hidden = c !== cat;
     $("#shopCats").innerHTML = CATS.map(([c, n]) => `<button type="button" data-cat="${c}" aria-pressed="${c === cat}">${n}</button>`).join("");
   }
-  $("#shopCats").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) showCat(b.dataset.cat); });
+  function endTry() { if (!tryName) return; tryOn = {}; tryName = ""; look(); renderPlPreview(); renderDice(); }
+  $("#shopCats").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) { endTry(); showCat(b.dataset.cat); } });
+  $("#tryEnd").addEventListener("click", endTry);
+  $("#tab-shop").addEventListener("click", (e) => {
+    const pv = e.target.closest("[data-try]"); if (!pv) return;
+    const [slot, id] = pv.dataset.try.split(":");
+    endTry();
+    tryName = pv.closest(".item").querySelector("b").textContent;
+    if (slot === "table") document.documentElement.dataset.table = id;
+    else tryOn = slot === "tex" ? { dieTex: id, cardTex: id } : { [slot]: id };
+    renderPlPreview(); renderDice();
+    $("#tryBar").scrollIntoView({ block: "nearest" });
+  });
   showCat(cat);
   const buyBtn = (key, price, coins) => `<button type="button" class="btn buy" data-buy="${key}" data-confirm="Kaufen" ${coins >= price ? "" : "disabled"}>${coins >= price ? "🪙 " + price : "Noch " + (price - coins) + " 🪙"}</button>`;
-  const tile = (it, pv, btn, on, wide) => `<div class="item ${it.r ? RAR(it.r) : ""}${on ? " on" : ""}"><div class="pv${wide ? " wide" : ""}">${pv}</div><b>${esc(it.n)}</b>${it.r ? `<span class="rar">${PR.RARITY[it.r]}</span>` : ""}${btn}</div>`;
+  const tile = (it, pv, btn, on, wide, key) => `<div class="item ${it.r ? RAR(it.r) : ""}${on ? " on" : ""}"><div class="pv${wide ? " wide" : ""}"${key ? ` data-try="${key}"` : ""}>${pv}</div><b>${esc(it.n)}</b>${it.r ? `<span class="rar">${PR.RARITY[it.r]}</span>` : ""}${btn}</div>`;
   // head with what is worn, the tiles, then extra controls
   function section(id, title, worn, tiles, extra) {
     $("#sec-" + id).innerHTML = `<div class="shophead"><h2>${title}</h2><span class="worn">${worn}</span></div><div class="shopgrid">${tiles.join("")}</div>` + (extra || "");
@@ -575,7 +602,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
       const have = price ? own.tables.includes(it.id) : !lv || own.level >= lv, on = cur === it.id;
       const btn = on ? `<button type="button" class="btn ison" aria-pressed="true">Aktiv ✓</button>` : have ? `<button type="button" class="btn" data-t="${it.id}">Anwenden</button>`
         : price ? buyBtn("table:" + it.id, price, L.coins) : `<button type="button" class="btn" disabled>🔒 Level ${lv}</button>`;
-      return tile(it, `<span class="tb tb-${it.id}"><span class="tbcard">Aa<i></i></span></span>`, btn, on, true);
+      return tile(it, `<span class="tb tb-${it.id}"><span class="tbcard">Aa<i></i></span></span>`, btn, on, true, "table:" + it.id);
     };
     const curT = TABLES.find((t) => t[0] === cur);
     section("table", "Designs", esc(curT[1]), shopT.map((it) => tableTile(it, it.price)).concat(basic.map(([id, n, , lv]) => tableTile({ id, n }, 0, lv))));
@@ -585,7 +612,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
       section(slot, title, w ? esc(w.n) : none, byPrice(PR.SHOP[slot]).map((it) => {
         const on = e[slot] === it.id;
         return tile(it, SK.avatar({ av: p.av, col: p.col, size: 64, [slot]: it.id }), have.includes(it.id)
-          ? `<button type="button" class="btn" data-eq='${attr({ [slot]: on ? "" : it.id })}'>${on ? "Ablegen" : "Anlegen"}</button>` : buyBtn(slot + ":" + it.id, it.price, L.coins), on);
+          ? `<button type="button" class="btn" data-eq='${attr({ [slot]: on ? "" : it.id })}'>${on ? "Ablegen" : "Anlegen"}</button>` : buyBtn(slot + ":" + it.id, it.price, L.coins), on, false, slot + ":" + it.id);
       }));
     }
 
@@ -594,11 +621,16 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     section("tex", "Würfel und Karten", `Würfel ${texName(e.dieTex)} · Karten ${texName(e.cardTex)}`, byPrice(PR.SHOP.tex).map((it) => tile(it,
       `<span class="texpv">${SK.die(5, { size: 46, tex: it.id })}${SK.cardBack({ size: 40, tex: it.id })}</span>`,
       own.textures.die[it.id] ? `<div class="texwear">${texBtn(it.id, "dieTex", "Würfel")}${texBtn(it.id, "cardTex", "Karten")}</div>` : buyBtn("tex:" + it.id, it.price, L.coins),
-      e.dieTex === it.id || e.cardTex === it.id)),
+      e.dieTex === it.id || e.cardTex === it.id, false, "tex:" + it.id)),
       `<div class="sub"><div class="label">Würfelfarbe</div>${swatches("dieBody", e.dieBody, own)}<div class="label">Augenfarbe</div>${swatches("diePip", e.diePip, own)}` +
       `<div class="label">Kartenrücken</div>${swatches("cardBack", e.cardBack, own)}<div class="label">Muster auf dem Rücken</div>${swatches("cardMark", e.cardMark, own)}` +
       `<p class="hint">Farben schaltest du mit jedem Level frei. Mit „Farbenblind-Modus“ oder „Hoher Kontrast“ bleiben nur die Farben, ohne Texturen.</p></div>`);
 
+    $("#coinHow").innerHTML = `<li>Spiele Partien: das gibt XP</li><li>Jedes neue Level: 🪙 ${PR.CONFIG.coins.perLevel}</li><li>Jedes zehnte Level: 🪙 ${PR.CONFIG.coins.everyTenth} extra</li>`;
+    renderDice();
+  }
+  function renderDice() {
+    const e = worn();
     const cv = { body: hex(e.cardBack) || "", mark: hex(e.cardMark) || "", tex: e.cardTex }, dv = { body: hex(e.dieBody) || "", pip: hex(e.diePip) || "", tex: e.dieTex };
     $("#skPreview").innerHTML = SK.die(5, Object.assign({ size: 52 }, dv)) + SK.cardBack(Object.assign({ size: 54 }, cv)) + SK.cardFace("K", "♠", Object.assign({ size: 54 }, cv));
   }
@@ -789,6 +821,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   // ---- tabs ----
   const TABS = ["uebersicht", "shop", "level"], OLD = { anpassen: "shop", statistik: "uebersicht" }; // OLD: links from before the tabs were merged
   function showTab(name, push) {
+    if (name === "avatar") { showCat("du"); name = "shop"; }
     if (name === "statistik") setTimeout(() => $("#sec-stats").scrollIntoView({ block: "start" }), 0);
     if (Object.prototype.hasOwnProperty.call(OLD, name)) name = OLD[name];
     if (!TABS.includes(name)) name = "uebersicht";
@@ -816,6 +849,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
 
   function renderAll() {
+    tryOn = {}; tryName = ""; look();
     claimAchs();
     renderHero(); renderWho(); renderWear(); renderShop(); renderNext(); renderLevel(); renderAchs();
     renderStats(); renderCal(); renderHist(); renderPrefs(); renderVis(); renderMet();

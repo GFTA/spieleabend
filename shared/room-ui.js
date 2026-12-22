@@ -73,8 +73,8 @@
       <button class="btn btn-primary" id="readyBtn" type="button" hidden>Bereit</button>
       <button class="btn" id="watchBtn" type="button" hidden>Zuschauen</button>
       <button class="btn btn-primary" id="startOnline" type="button">Starten</button>
-      <button class="btn iconact" id="leaveLobby" type="button" aria-label="Raum verlassen" title="Raum verlassen">${ICONS.leave}</button>
-      <button class="btn iconact" id="closeLobby" type="button" hidden aria-label="Raum für alle schließen" title="Raum für alle schließen">${ICONS.close}</button>
+      <button class="btn iconact" id="leaveLobby" type="button" aria-label="Raum verlassen" title="Raum verlassen">${ICONS.leave}<small>Verlassen</small></button>
+      <button class="btn iconact" id="closeLobby" type="button" hidden aria-label="Raum für alle schließen" title="Raum für alle schließen">${ICONS.close}<small>Schließen</small></button>
     </div>`;
   menu.innerHTML = `
   <div class="sheet">
@@ -90,8 +90,8 @@
     <div class="rules" id="hostBox" hidden><details><summary>Als Host</summary><div class="hostacts" id="hostActions"></div></details></div>
     <div class="menubar">
       <button class="btn btn-primary" id="menuClose" type="button">Weiterspielen</button>
-      <button class="btn iconact" id="menuLeave" type="button" hidden aria-label="Raum verlassen" title="Raum verlassen">${ICONS.leave}</button>
-      <a class="btn iconact" href="https://games.cool-kidz.net/" data-start-link aria-label="Zur Spieleabend-Startseite" title="Zur Spieleabend-Startseite">${ICONS.home}</a>
+      <button class="btn iconact" id="menuLeave" type="button" hidden aria-label="Raum verlassen" title="Raum verlassen">${ICONS.leave}<small>Verlassen</small></button>
+      <a class="btn iconact" href="https://games.cool-kidz.net/" data-start-link aria-label="Zur Spieleabend-Startseite" title="Zur Spieleabend-Startseite">${ICONS.home}<small>Start</small></a>
     </div>
   </div>`;
   // chat during a game: a button in the top bar next to the menu, and a sheet with the whole log
@@ -573,7 +573,7 @@
       $("#lobbyHint").textContent = loading.length && !run ? `Einen Moment: ${loading.map((m) => m.name).join(", ")} ${loading.length > 1 ? "laden" : "lädt"} noch. Der Host kann gleich starten.`
         : run && !over
         ? "Wer im Warteraum ist, spielt die nächste Runde mit, wenn er sich bereit meldet."
-        : host ? `${ready} von ${people.length} bereit. Mit „Starten“ geht es los: Es spielen du und alle, die bereit sind; wer nicht bereit ist, wartet hier.`
+        : host ? go.length < 2 ? "Es fehlt noch ein Spieler: Füge einen Computer-Gegner hinzu oder warte, bis jemand „Bereit“ tippt." : `${ready} von ${people.length} bereit. Mit „Starten“ geht es los: Es spielen du und alle, die bereit sind; wer nicht bereit ist, wartet hier.`
         : (me.ready ? `Du bist bereit (${ready} von ${people.length}). Der Host startet das Spiel, sobald es losgehen soll.` : `Tippe auf „Bereit“, wenn du mitspielen willst (${ready} von ${people.length} bereit). Der Host startet das Spiel.`);
     }
     // every game fills its own result list; the sheet around it looks the same everywhere: medals for the places (winners share first place),
@@ -976,13 +976,13 @@
       const r = R(), box = $("#roomInfo");
       if (!r || app.mode() !== "online" || !r.code) { box.hidden = true; return; }
       const seen = r.watchers || [];
-      box.innerHTML = `<span>Raum</span><span class="rc">${esc(r.code)}</span><button type="button" data-copy>Link kopieren</button>` +
+      box.innerHTML = `<span>${r.party ? "Party" : "Raum"}</span><span class="rc">${esc(r.party || r.code)}</span><button type="button" data-copy>Link kopieren</button>` +
         `<span class="meta">${seen.length ? `Zuschauer: ${seen.map(esc).join(", ")} · ` : ""}Verbindung: <span class="ping">${rtt ? `${rtt} ms` : "…"}</span></span>`;
       box.hidden = false;
     }
     $("#roomInfo").addEventListener("click", async (e) => {
       if (!e.target.closest("[data-copy]")) return;
-      const url = `${location.origin}${location.pathname}?r=${R().code}`;
+      const url = R().party ? partyLink() : `${location.origin}${location.pathname}?r=${R().code}`;
       app.toast(await window.Spieleabend.copy(url) ? "Link kopiert." : "Kopieren geht hier nicht.");
     });
 

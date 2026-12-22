@@ -381,3 +381,15 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
   #game .rail{position:absolute;left:16px;top:64px;bottom:16px;width:232px;margin:0;padding:6px 6px 6px 4px;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:10px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;mask:none;-webkit-mask:none;z-index:3}
   #game .rail>*{flex:none;width:100%;max-width:none;min-width:0;margin:0}
 }
+
+/* phones, online: with four buttons next to them the player plates had no room left, so they get a row of their own */
+@media (max-width:560px){
+  #game .topbar:has(#chatBtn:not([hidden])):has(.plates){flex-wrap:wrap;justify-content:flex-end}
+  #game .topbar:has(#chatBtn:not([hidden])):has(.plates) .roundinfo{margin-right:auto}
+  #game .topbar:has(#chatBtn:not([hidden])) .plates{order:9;flex:1 1 100%}
+}
+/* four computer levels in one row */
+#home .seg:has(>button:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+/* what just happened has to be readable across the table */
+#game .lastmove{font-size:15px}
+#game .lastmove .old{font-size:13px}

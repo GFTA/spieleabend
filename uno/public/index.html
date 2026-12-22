@@ -132,8 +132,8 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
 .dock{background:var(--bg2);border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--line);padding:12px 16px max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;transition:box-shadow .2s,background .2s}
 .dock.cd-over{box-shadow:0 -2px 0 #fff,0 -20px 40px -10px rgba(255,255,255,.18);background:var(--surface)}
 
-.status{display:flex;align-items:center;gap:10px;min-height:48px}
-.status .who{flex:1;min-width:0}
+.status{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;min-height:48px}
+.status .who{flex:1 1 180px;min-width:0}
 .sortbox{flex:none;display:flex;align-items:center;gap:6px}
 .sortbox[hidden]{display:none}
 .sortcap{font-size:11px;font-weight:800;letter-spacing:.03em;color:var(--muted);line-height:1.1;text-align:right;max-width:5.6em}
