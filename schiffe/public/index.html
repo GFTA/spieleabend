@@ -55,8 +55,6 @@
 button.cell{cursor:crosshair}
 .cell::after{content:"";position:absolute;inset:0;margin:auto;border-radius:50%}
 .cell.s{background:var(--hull);border-radius:8%}
-.cell.s.h0{border-radius:48% 8% 8% 48%} .cell.s.h1{border-radius:8% 48% 48% 8%}
-.cell.s.v0{border-radius:48% 48% 8% 8%} .cell.s.v1{border-radius:8% 8% 48% 48%}
 .cell.o::after{width:28%;height:28%;background:var(--dot)}
 .cell.w{background:var(--water)} .cell.w::after{width:16%;height:16%;background:var(--waterdot)}
 .cell.x{background:var(--red)}
@@ -264,13 +262,12 @@ button.cell{cursor:crosshair}
       <p class="tagline">Zu zweit, zu dritt oder zu viert. Jeder mit dem eigenen Handy, oder allein gegen den Computer.</p>
     </div>
 
-    <div class="panel" id="whoPanel">
+    <div class="panel">
     <label class="label" for="myName">Dein Name</label>
     <div class="row">
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">

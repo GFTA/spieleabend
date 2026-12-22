@@ -22,16 +22,12 @@
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe", onChange: () => { if (V && !$("#game").hidden) layoutBoard(); } });
 
   // ---------- avatars ----------
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
   const SIZES = [[5, "5×5", "Swiftplay"], [8, "8×8", "schnell"], [10, "10×10", "klassisch"],
     [12, "12×12", "groß"], [14, "14×14", "Sonderschiffe"], [16, "16×16", "riesig"]];
   const LEVELS = [[1, "Leicht"], [2, "Normal"], [3, "Profi"], [0, "Zufällig"]];
   const GOALS = [[1, "Eine Runde"], [2, "Bis 2 Siege"], [3, "Bis 3 Siege"]];
-  const ICON = {
-    person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
-    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6" /></svg>'
-  };
 
   let mode = null;        // "local" | "online" | null
   let L = null;           // local engine state
@@ -66,7 +62,6 @@
   // "Abwechselnd zielen": the view lists whom you may shoot at now (never the one you shot at last, while there are two or more)
   const allowed = (i) => !V.targets || V.targets.includes(i);
   const canShoot = (i) => myTurn() && isFoe(i) && !V.players[i].out && allowed(i);
-  const pname = (i, cap) => (i === V.me && mode === "online" ? (cap ? "Du" : "du") : V.players[i].name);
   const cname = (c) => G.cellName(V.size, c);
   const humans = () => L.players.map((_, i) => i).filter((i) => !L.players[i].bot);
 
@@ -101,7 +96,7 @@
   });
 
   // ---------- events → feedback ----------
-  // v is the view after the events, from the viewer's side (me = -1 on a shared phone between players)
+  // v is the view after the events, from the viewer's side (me = -1: a watcher)
   function handleEvents(events, v) {
     if (!v) return;
     const me = v.me, name = (i) => (i === me && mode === "online" ? "Du" : v.players[i].name);
@@ -164,7 +159,7 @@
     return false;
   }
 
-  // computer players in the one-phone mode (online the server moves them)
+  // computer players in single player (online the server moves them)
   let botT = null;
   function scheduleBot() {
     clearTimeout(botT);
@@ -228,7 +223,7 @@
     });
   }
   function ensureDraft() {
-    const key = `${mode}:${V.round}:${V.me}:${V.size}`;
+    const key = `${mode}:${V.rid}:${V.me}:${V.size}`; // rid: a new game in the same room starts at round 1 again
     if (draftKey === key && draft) return;
     draftKey = key;
     const mine = V.players[V.me].ships;
@@ -591,7 +586,7 @@
     };
     step(); renderClock.t = setInterval(step, 100);
   }
-  // one-phone mode keeps the clock itself, but only while the player really holds the phone
+  // single player keeps the clock itself
   function scheduleClock() {
     clearTimeout(clockT);
     if (mode !== "local" || !L || shown !== L.cur) return;
@@ -608,7 +603,7 @@
   function pickFocus() {
     const n = V.players.length, valid = (i) => i != null && i >= 0 && i < n;
     const foes = targets();
-    const tk = `${V.round}:${V.turn}:${V.cur}:${V.me}`;
+    const tk = `${V.rid}:${V.turn}:${V.cur}:${V.me}`;
     // The big board stays where the player put it. Only when it is your shot and the
     // board shown cannot be shot at (your own, your partner's, a sunk fleet) it moves
     // to your last target. Shots elsewhere light up the opponent's chip instead.
@@ -672,7 +667,7 @@
       $("#harbor").innerHTML = draft.map((s, i) =>
         `<button type="button" data-k="${i}" aria-pressed="${pick === i}" class="${s.cells ? "placed" : ""}"><span class="fleet">${pieceHTML(s.key)}</span>` +
         `${G.shipName(s.key)}${pick === i ? " · " + oriName(s.key, orient) : ""}</button>`).join("");
-    } else if (V.phase === "place" && me < 0) { // shared phone between two players: show nothing
+    } else if (V.phase === "place" && me < 0) { // a watcher: show nothing
       $("#boardTitle").innerHTML = "<small>Aufstellen</small>Flotten";
       $("#boardFleet").innerHTML = "";
       paintBoard(board, { size: V.size, labels: true, buttons: true });
@@ -797,7 +792,7 @@
         (show.weapons ? ` · ${weapons().filter((w) => w !== "shot").map((w) => `<kbd>${WEAPON[w].key.toUpperCase()}</kbd> ${WEAPON[w].label}`).join(" · ")}` : "") : "";
 
     // turn change feedback
-    const key = `${V.round}:${V.turn}:${V.cur}`;
+    const key = `${V.rid}:${V.turn}:${V.cur}`;
     Spieleabend.mine(mode === "online" && myTurn());
     if (mode === "online" && myTurn() && lastTurn !== key && lastTurn !== null) { buzz([40, 60, 40]); sfx("turn"); }
     lastTurn = key;
@@ -1090,8 +1085,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     memberExtra: (m, i) => (R.rules.teams && R.members.length === 4 ? `<span class="tag team t${i % 2}">${i % 2 ? "Team Rot" : "Team Blau"}</span>` : ""),
     // board size, goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
@@ -1130,7 +1124,7 @@
   });
 
   // avatar picker in the online form
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // look settings on the start screen and in the menu
   $("#sizeOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", size: +b.dataset.v }); });

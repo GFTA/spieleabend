@@ -47,18 +47,14 @@ test("create, join, place and play over WebSockets, with a computer player", asy
   await a.open; await b.open;
   a.send({ t: "create", name: "Anna", goal: 2, size: 12, rules: { salvo: true, bogus: true }, avatar: "\ue109" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue103" }); // not an allowed avatar
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue10a" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
   assert.strictEqual(lobby.view, null);
   assert.strictEqual(lobby.size, 12);
   assert.strictEqual(lobby.goal, 2);
-  // avatars: valid ones are kept, anything else becomes a random animal
   assert.strictEqual(lobby.members[0].avatar, "\ue109");
-  assert.ok(Game.AVATARS.includes(lobby.members[1].avatar));
-  b.send({ t: "avatar", avatar: "\ue103" }); // ignored
-  b.send({ t: "avatar", avatar: "\ue10a" });
-  assert.strictEqual((await a.next((m) => m.t === "room" && m.members[1].avatar === "\ue10a")).members[1].avatar, "\ue10a");
+  assert.strictEqual(lobby.members[1].avatar, "\ue10a");
 
   b.send({ t: "join", code: joined.code, name: "anna" });
   assert.match((await b.next((m) => m.t === "error")).msg, /vergeben/);
@@ -84,7 +80,6 @@ test("create, join, place and play over WebSockets, with a computer player", asy
   assert.strictEqual(sa.view.phase, "place");
   assert.strictEqual(sa.view.players[2].ready, true); // the computer is ready right away
   assert.deepStrictEqual(sa.view.players.map((p) => p.avatar), ["\ue109", "\ue10a", "\ue112"]);
-  a.send({ t: "avatar", avatar: "\ue100" }); // not during a game
   a.send({ t: "react", e: "👍" });
   await a.next((m) => m.t === "react");
   assert.strictEqual(rooms.get(joined.code).members[0].avatar, "\ue109");

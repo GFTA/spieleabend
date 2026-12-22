@@ -1,4 +1,4 @@
-// Schiffe versenken engine. Pure state + rules, shared by the browser (one-phone mode)
+// Schiffe versenken engine. Pure state + rules, shared by the browser (single player)
 // and the Node server (online mode). No DOM, no I/O.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -475,7 +475,7 @@
     if (S.phase !== "play" || !S.deadline) return -1;
     return Math.max(0, S.deadline + GRACE - (now || Date.now()));
   }
-  // one-phone mode: the clock starts when the player has the phone in hand
+  // single player: the clock starts again when a saved game goes on
   const resetClock = (S) => armClock(S);
 
   // Where a computer player shoots. Only uses what everyone can see: marks and ship shapes.
@@ -588,8 +588,8 @@
   }
 
   return {
-    SHAPES, FLEETS, COLS, MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, RULES, normRules, normSize, normGoal, normLevel, cellName, shipName,
-    around, offsets, place, matchKey, possible, hint, flagKey, orientOf, canon, placeError, fleetError, randomFleet,
+    SHAPES, FLEETS, COLS, MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, RULES, normRules, normSize, normGoal, normLevel, cellName, shipName,
+    around, place, matchKey, possible, hint, flagKey, orientOf, canon, placeError, fleetError, randomFleet,
     newGame, startRound, act, tick, nextDeadline, resetClock, botMove, view
   };
 });

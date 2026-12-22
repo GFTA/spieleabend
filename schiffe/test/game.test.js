@@ -479,3 +479,17 @@ test("alternating targets: computers and the shot clock follow the rule, a new r
   const R = G.newGame([{ name: "Anna" }, { name: "Ben" }, { name: "Cleo" }], 2, 10, {});
   assert.ok(R.players.every((p) => p.lastTarget === -1));
 });
+
+test("two games that end the same have a different id (rid), a rematch counts on, old saves without one go on", () => {
+  const ids = new Set(Array.from({ length: 20 }, () => G.view(G.newGame([{ name: "Anna" }, { name: "Ben" }], 1, 10, {}), 0).rid));
+  assert.ok(ids.size >= 19 && [...ids].every(Number.isInteger), [...ids].join());
+  const S = G.newGame([{ name: "Anna" }, { name: "Ben" }], 1, 10, {}), before = S.uid;
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.strictEqual(G.view(S, 0).rid, before + 1);
+  delete S.uid;
+  assert.doesNotThrow(() => G.view(S, 0));
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(G.view(S, 0).rid));
+});

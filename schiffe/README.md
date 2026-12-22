@@ -6,11 +6,10 @@ Stil wie Uno. Zwei Spielarten:
 - **Jeder sein Handy**: Einer erstellt einen Raum, die anderen scannen den QR-Code
   (oder geben den 4-Buchstaben-Code ein). Jeder sieht nur seine eigene Flotte. Braucht
   den kleinen Server unten.
-- **Ein Handy für alle**: Das Handy wird herumgereicht, zwischen den Zügen erscheint
-  ein Sichtschutz. Läuft auch ohne Server, als einzelne HTML-Datei.
+- **Einzelspieler**: allein gegen einen oder mehrere **Computer-Gegner**. Läuft auch ohne
+  Server, als einzelne HTML-Datei.
 
-In beiden Spielarten können **Computer-Gegner** mitspielen, auch allein gegen einen
-oder mehrere Computer.
+Computer-Gegner können auch online mitspielen.
 
 ## So funktioniert es mit mehr als zwei Spielern
 
@@ -50,7 +49,7 @@ Gelb zeigt, wo es landet, Rot, dass es nicht passt. **Drehen**, **Zufällig** un
 auch die nie gefundenen der Gegner.
 Schießen: Feld antippen zum Zielen, dann **Feuer!** (oder das Feld nochmal antippen).
 
-**Hausregeln** (Host im Warteraum, bzw. beim Spiel mit einem Handy aufklappbar):
+**Hausregeln** (Host im Warteraum, allein auf dem Startbildschirm):
 Treffer = nochmal (Standard an) · Salve (so viele Schüsse, wie man noch Schiffe hat) ·
 - **Abwechselnd zielen** (Standard an): Mit mehreren Gegnern muss jeder Schuss (auch Bombe, Torpedo, Sonar, Computerzüge und die zufälligen Schüsse der Schussuhr) auf einen anderen Gegner gehen als dein letzter, damit niemand einen Einzelnen ausschalten kann. Bleibt nur ein Gegner, gilt keine Einschränkung; in den Hausregeln abschaltbar.
 Schiffe dürfen sich berühren (sonst wird das Wasser rund um versenkte Schiffe
@@ -90,8 +89,7 @@ Auf dem Startbildschirm zeigt die **Bilanz**, wer auf diesem Gerät wie oft gewo
 hat, mit Trefferquote.
 
 **Avatare**: Jeder wählt ein Tier (online über den Knopf neben dem Namen, im Warteraum
-wechselt ein Tippen auf den eigenen Avatar, beim Herumreichen der Knopf vor jeder
-Zeile). Computer-Gegner tragen 🤖. **Aussehen** (Startbildschirm und Menü): Tisch
+wechselt ein Tippen auf den eigenen Avatar). Computer-Gegner tragen den Roboter. **Aussehen** (Startbildschirm und Menü): Tisch
 Nacht, Filz, Ozean oder Hell und die Größe des Spielfelds (Klein, Normal, Groß).
 
 Online gibt es **Emoji-Reaktionen** und Schnellnachrichten („Na warte!“, „Gut gespielt!“ …), dazu Töne, Vibration und Konfetti für den Sieger
@@ -172,7 +170,7 @@ Home-Bildschirm.
 npm install
 npm test              # Spielregeln, Computer-Gegner und Server-Protokoll
 npm start             # http://localhost:8080
-npm run build:single  # dist/schiffe.html: „Ein Handy für alle“ als einzelne Datei
+npm run build:single  # dist/schiffe.html: Einzelspieler als einzelne Datei
 ```
 
 | Datei | Inhalt |
