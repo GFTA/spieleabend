@@ -240,5 +240,15 @@
     "url": "/g/roulette/",
     "max": 8,
     "status": "http://roulette:8080/info"
+  },
+  {
+    "id": "codenames",
+    "name": "Codenames",
+    "title": "Codenames",
+    "desc": "Zwei Teams, 25 Wörter: der Chef gibt einen Hinweis, das Team findet die eigenen Agenten. Finger weg vom Attentäter!",
+    "players": "4–10 Spieler + Zuschauer",
+    "url": "/g/codenames/",
+    "max": 10,
+    "status": "http://codenames:8080/info"
   }
 ]

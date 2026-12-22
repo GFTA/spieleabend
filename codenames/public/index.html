@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1426">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Codenames">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Codenames</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="skins.css">
+<link rel="stylesheet" href="room-ui.css">
+<style>
+:root{--game-tint:#d4457a;--sea:#1f2350;--felt:#2a2350}
+/* table designs; "Nacht" is the default without an attribute */
+:root[data-table="vulkan"],:root[data-table="sunset"]{--sea:#3a1c1a;--felt:#3d1f18}
+:root[data-table="schwarz"],:root[data-table="space"],:root[data-table="arcade"]{--sea:#11132c;--felt:#17132c}
+:root[data-table="mint"]{--sea:#cfe9e0;--felt:#d3ecdf}
+:root[data-table="felt"]{--sea:#10363a;--felt:#0f3a2b}
+:root[data-table="ocean"],:root[data-table="aurora"]{--sea:#123057;--felt:#123a66}
+:root[data-table="light"],:root[data-table="desert"]{--sea:#cfe0f3;--felt:#dfe8f5}
+:root[data-table="blossom"]{--sea:#e6d9f4;--felt:#f4dfe9}
+/* The page itself never scrolls (iOS Safari would slide the whole page); only inner areas do. */
+/* ---------- buttons & fields ---------- */
+.btn{border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:16px;background:var(--surface);
+  box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-primary{background:var(--accent);color:#231a05;box-shadow:0 4px 0 #b78d12}
+.btn-ghost{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-danger{background:var(--red);color:#fff;box-shadow:0 4px 0 #9c1f23}
+.btn-danger:active{box-shadow:0 2px 0 #9c1f23;transform:translateY(2px)}
+.btn:disabled{opacity:.45;cursor:default}
+/* ---------- home ---------- */
+.screen{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 16px 32px;display:flex;flex-direction:column;gap:22px}
+h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01em;margin:10px 0 0;line-height:1;text-align:center}
+.tagline{margin:0;color:var(--muted);text-align:center;max-width:36ch;text-wrap:balance}
+.row .btn{flex:1}
+.seg button small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.seg button:disabled{cursor:default}
+.seg button:disabled:not([aria-pressed="true"]){opacity:.5}
+/* ---------- lobby ---------- */
+.members .dot.p0{background:var(--red)} .members .dot.p1{background:var(--yellow)}
+/* ---------- codenames ---------- */
+:root{--t0:var(--red);--t1:var(--blue);--paper:#efe2c6;--paper2:#dcc9a2;--ink:#2b2114;--civ:#b9a988;--kill:#17141c}
+.hero .logo{display:flex;gap:10px}
+.hero .logo i{width:62px;height:44px;display:grid;place-items:center;border-radius:10px;font-style:normal;font-size:24px;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.hero .logo .k0{background:var(--t0);transform:rotate(-6deg)}.hero .logo .k3{background:var(--kill);transform:translateY(-6px)}.hero .logo .k1{background:var(--t1);transform:rotate(6deg)}
+.seg.five{grid-template-columns:repeat(5,1fr)}
+#game:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto;grid-template-areas:"top" "teams" "arena" "dock"}
+.topbar{grid-area:top;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 12px 0}
+.timer{flex:1;height:18px;border-radius:9px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden;position:relative}
+.timer i{position:absolute;inset:0;transform-origin:left;background:var(--accent);transition:transform .3s linear}
+.timer.low i{background:var(--red)}
+.secs{flex:none;min-width:3.6ch;text-align:right;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.secs.low{color:var(--red)}
+.teams{grid-area:teams;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 12px 0;min-height:0}
+.team{--tc:var(--t0);min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;background:color-mix(in srgb,var(--tc) 16%,var(--bg2));box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .25s,background .25s}
+.team.t1{--tc:var(--t1)}
+.team.active{box-shadow:inset 0 0 0 2.5px var(--tc);background:color-mix(in srgb,var(--tc) 30%,var(--bg2))}
+.thead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tname{font-weight:800;font-size:15px;white-space:nowrap}
+.tname i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--tc);color:#fff;font-size:12px;margin-right:2px}
+.tleft{font-family:var(--display);font-weight:400;font-size:24px;line-height:1;font-variant-numeric:tabular-nums}
+.tplates{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+.tplates::-webkit-scrollbar{display:none}
+.plate{position:relative;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s}
+.plate.active{box-shadow:inset 0 0 0 2.5px var(--accent)}
+.plate.away{opacity:.55}
+.plate .pav{font-size:24px;line-height:1;flex:none}
+.plate .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.plate .pname{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plate .pmeta{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .pwins{flex:none;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--surface)}
+.tjoin{display:flex;flex-direction:column;gap:6px}
+.tjoin .btn{padding:10px 6px;font-size:14px}
+.clues{list-style:none;margin:0;padding:0;display:none}
+.arena{grid-area:arena;position:relative;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px 12px}
+.clueline{flex:none;min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;text-align:center}
+.clueline .cword{font-family:var(--display);font-size:clamp(22px,6.4vw,38px);line-height:1.1;overflow-wrap:anywhere}
+.clueline .cnum{min-width:1.7em;height:1.7em;padding:0 .35em;border-radius:.5em;display:grid;place-items:center;font-weight:800;font-size:clamp(18px,4.6vw,24px);background:var(--tc);color:#fff}
+.clueline small{font-size:14px;color:var(--muted);font-weight:700}
+.clueline .cwait{font-weight:700;color:var(--muted);font-size:15px}
+#game[data-team="0"]{--tc:var(--t0)}#game[data-team="1"]{--tc:var(--t1)}
+.board{width:100%;flex:0 1 auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:clamp(4px,1vw,10px);perspective:1200px}
+.board.quake{animation:quake .6s}
+@keyframes quake{15%{transform:translate(-8px,3px)}30%{transform:translate(8px,-3px)}45%{transform:translate(-6px,2px)}60%{transform:translate(5px,-2px)}80%{transform:translate(-2px,0)}}
+.cw{position:relative;min-width:0;min-height:58px;padding:4px 2px;border:0;border-radius:10px;display:grid;place-items:center;background:linear-gradient(180deg,var(--paper),var(--paper2));color:var(--ink);font-weight:800;font-size:clamp(11.5px,3.25vw,22px);line-height:1.1;letter-spacing:-.01em;box-shadow:0 3px 0 rgba(0,0,0,.28);transition:transform .15s,box-shadow .15s,filter .2s;cursor:default}
+.cw .wd{max-width:100%;overflow:hidden;white-space:nowrap}
+.cw.mid{font-size:clamp(10.5px,2.8vw,20px)}.cw.long{font-size:clamp(9px,2.25vw,17px)}
+.cw.can{cursor:pointer}
+.cw.can:active{transform:scale(.96)}
+.cw .sg{position:absolute;left:5px;top:3px;font-size:12px;line-height:1}
+.cw .mk{position:absolute;right:2px;top:-6px;display:flex}
+.cw .mk i{font-size:17px;margin:0 0 0 -5px;animation:drop .25s ease-out}
+@keyframes drop{from{transform:translateY(-14px) scale(.5);opacity:0}}
+.cw.mine,.cw.plan{box-shadow:0 0 0 3.5px var(--accent),0 5px 14px rgba(0,0,0,.4);transform:translateY(-2px)}
+/* what the chiefs see on covered cards: a tinted card with a coloured edge */
+.cw.key.k0{background:color-mix(in srgb,var(--t0) 38%,var(--paper))}.cw.key.k1{background:color-mix(in srgb,var(--t1) 38%,var(--paper))}
+.cw.key.k0,.cw.key.k1{border-bottom:5px solid var(--t0)}.cw.key.k1{border-bottom-color:var(--t1)}
+.cw.key.k3{background:#3a3442;color:#fff}
+.cw.open{box-shadow:none;color:#fff;cursor:default}
+.cw.open.k0{background:var(--t0)}.cw.open.k1{background:var(--t1)}.cw.open.k2{background:var(--civ);color:#4a3d26}.cw.open.k3{background:var(--kill);box-shadow:inset 0 0 0 2px var(--red)}
+.cw.open .sg{font-size:15px}
+.spy .cw.open{opacity:.42}
+.cw.flip{animation:flip .55s cubic-bezier(.3,.7,.3,1);opacity:1}
+@keyframes flip{0%{transform:rotateY(180deg) scale(1.12);filter:brightness(1.5)}60%{transform:rotateY(-12deg) scale(1.08)}100%{transform:none}}
+.board.deal .cw{animation:deal .4s ease-out backwards}
+.board.deal .cw:nth-child(5n+2){animation-delay:.05s}.board.deal .cw:nth-child(5n+3){animation-delay:.1s}.board.deal .cw:nth-child(5n+4){animation-delay:.15s}.board.deal .cw:nth-child(5n){animation-delay:.2s}
+.board.deal .cw.flip{animation:flip .55s cubic-bezier(.3,.7,.3,1)}
+@keyframes deal{from{transform:translateY(-24px) rotate(-3deg);opacity:0}}
+.bigclue{position:absolute;inset:0;margin:auto;width:max-content;max-width:92%;height:max-content;z-index:5;display:flex;align-items:center;gap:16px;padding:18px 28px;border-radius:22px;background:var(--t0);color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.5);pointer-events:none;animation:bigclue 1.9s ease-in-out forwards}
+.bigclue.t1{background:var(--t1)}
+.bigclue b{font-family:var(--display);font-weight:400;font-size:clamp(28px,8vw,60px);line-height:1;overflow-wrap:anywhere}
+.bigclue span{font-weight:800;font-size:clamp(28px,8vw,56px);line-height:1}
+@keyframes bigclue{0%{transform:scale(.5);opacity:0}14%{transform:scale(1.06);opacity:1}22%,78%{transform:none;opacity:1}100%{transform:translateY(-60px) scale(.7);opacity:0}}
+.setupcard{display:none}
+.dock{grid-area:dock;position:relative;background:var(--bg2);border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--line);padding:10px 14px 12px;display:flex;flex-direction:column;gap:10px}
+.dock.myturn{box-shadow:0 -2px 0 var(--accent)}
+.who{display:flex;align-items:center;gap:10px;min-width:0}
+.who .wav{font-size:28px;line-height:1;flex:none}
+.who b{display:block;font-size:clamp(15px,4.4vw,17px);font-weight:800;line-height:1.2;text-wrap:balance}
+.who small{display:block;color:var(--muted);font-size:13px;line-height:1.3;margin-top:2px}
+.acts{display:flex;gap:8px}
+.acts:not(:has(> :not([hidden]))){display:none}
+.acts .btn{flex:1;padding:12px 10px;font-size:15px}
+.acts #pickBtn,.acts #goBtn{flex:2}
+.clueform{display:flex;flex-direction:column;gap:8px}
+.cfrow{display:flex;gap:8px}
+.cfrow .field{flex:1}
+.cfrow .btn{padding:12px 14px}
+.stepper{flex:none;display:flex;align-items:center;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
+.stepper button{width:34px;height:46px;border:0;background:transparent;font-size:22px;font-weight:800}
+.stepper output{min-width:1.3em;text-align:center;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
+.ideas{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.ideas small{flex-basis:100%;font-size:13px;color:var(--muted)}
+.chipb{border:0;border-radius:999px;padding:8px 13px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;font-size:14px}
+.chipb b{opacity:.6}
+@media (max-width:899px){
+  #game.setup:not([hidden]){grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top" "teams" "dock"}
+  #game.setup .arena{display:none}
+  #game.setup .team{overflow-y:auto}
+  #game.setup .tplates{flex-direction:column;overflow:visible}
+  #game:not(.setup) .plate{padding:4px 6px;gap:5px;flex:1 1 0;min-width:34px;overflow:hidden}
+  #game:not(.setup) .plate .pav{font-size:19px}
+  #game:not(.setup) .plate .pname{font-size:12.5px}
+  #game:not(.setup) .plate .pmeta,#game:not(.setup) .plate .pwins{display:none}
+  #game:not(.setup) .plate.chief .pname::before{content:"🕶️ "}
+  .board{flex:1 1 auto;max-height:560px}
+}
+/* ---------- overlays ---------- */
+.sheet{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;background:var(--bg2);border-radius:24px;padding:22px 18px;box-shadow:inset 0 0 0 1.5px var(--line),0 20px 60px rgba(0,0,0,.5);max-height:100%;overflow-y:auto}
+.scores{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.scores li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface);font-variant-numeric:tabular-nums}
+.scores li.win{box-shadow:inset 0 0 0 2px var(--accent)}
+.scores li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scores li small{color:var(--muted);font-size:12px;margin-left:6px}
+.scores b{font-weight:800;flex:none}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.toggle input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;margin:0;transition:background .2s;cursor:pointer}
+.toggle input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle span{display:flex;flex-direction:column;font-weight:800}
+.toggle small{font-weight:400;color:var(--muted);font-size:13px}
+#net{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;
+  padding:7px 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--red),0 6px 20px rgba(0,0,0,.4);color:var(--text);font-weight:700;font-size:12px;white-space:nowrap;pointer-events:none}
+#net::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink .8s steps(2) infinite}
+#reactBar{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 62px);right:16px;display:flex;gap:4px;padding:6px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line),0 12px 30px rgba(0,0,0,.5)}
+#reactBar button:active{background:var(--bg2)}
+#reactBar{flex-wrap:wrap;max-width:320px;justify-content:center}
+#reactBar .says{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}
+#reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
+.bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+/* avatars */
+.avgrid button{border:0;background:transparent;font-size:26px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0}
+.avgrid button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
+.prow .avbtn:disabled{opacity:1}
+.av-i{font-style:normal;margin-right:.3em}
+/* look: table design and size */
+.look .seg{grid-template-columns:repeat(4,1fr)}
+.look .seg.three{grid-template-columns:repeat(3,1fr)}
+.look .seg button{font-size:13px;white-space:nowrap;padding-inline:4px}
+.look .swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1.5px var(--line)}
+/* ---------- desktop: team red | board | team blue ---------- */
+@media (hover:hover) and (pointer:fine){
+  .btn:not(:disabled):hover{filter:brightness(1.08)}
+  .cw.can:hover{transform:translateY(-3px);box-shadow:0 7px 16px rgba(0,0,0,.4);filter:brightness(1.05)}
+  .cw.can.mine:hover,.cw.can.plan:hover{box-shadow:0 0 0 3.5px var(--accent),0 7px 16px rgba(0,0,0,.4)}
+}
+@media (min-width:900px) and (min-height:560px){
+  #home > *{width:100%;max-width:560px;align-self:center}
+  #app{--appw:min(2000px,100%)}
+  #game:not([hidden]),#game.setup:not([hidden]){--side:clamp(210px,19vw,340px);grid-template-columns:var(--side) minmax(0,1fr) var(--side);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"left top right" "left arena right" "left dock right";column-gap:20px;padding:0 20px 16px}
+  .teams{display:contents}
+  .team{margin-top:14px;padding:16px;gap:14px;border-radius:22px;min-height:0;overflow:hidden}
+  .team.t0{grid-area:left}.team.t1{grid-area:right}
+  .tname{font-size:20px}.tname i{width:26px;height:26px;font-size:15px;margin-right:6px}
+  .tleft{font-size:54px}
+  .tplates{flex:none;flex-direction:column;gap:8px;overflow:visible}
+  .plate{padding:9px 11px}
+  .plate .pav{font-size:30px}.plate .pname{font-size:16px}.plate .pmeta{font-size:13px}
+  .clues{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;scrollbar-width:thin}
+  .clues li{padding:8px 11px;border-radius:12px;background:var(--bg2);animation:drop .3s ease-out}
+  .clues .ct{font-weight:800;font-size:16px;overflow-wrap:anywhere}.clues .ct b{opacity:.6}
+  .clues .ch{display:flex;flex-wrap:wrap;gap:3px 9px;margin-top:3px;font-size:13px;color:var(--muted)}
+  .clues .ch i{font-style:normal}
+  .topbar{padding:12px 0 0;min-height:54px}
+  .timer{height:22px}.secs{font-size:24px}
+  .arena{padding:6px 4px 14px;gap:12px}
+  .clueline{min-height:56px}.clueline small{font-size:16px}.clueline .cwait{font-size:18px}
+  .board{flex:1 1 0;min-height:320px;max-height:min(100%,900px);gap:clamp(8px,.8vw,14px)}
+  .cw{border-radius:14px;font-size:clamp(14px,1.45vw,28px);min-height:0}
+  .cw.mid{font-size:clamp(13px,1.3vw,25px)}.cw.long{font-size:clamp(11px,1.05vw,21px)}
+  .cw .sg{left:10px;top:8px;font-size:16px}.cw.open .sg{font-size:20px}
+  .cw .mk i{font-size:26px}
+  .setupcard{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:46ch}
+  .setupcard .big{font-size:96px;line-height:1}
+  .setupcard h2{margin:0;font-family:var(--display);font-weight:400;font-size:32px}
+  .setupcard .hint{font-size:16px}
+  .tjoin .btn{padding:13px 10px;font-size:15px}
+  .dock{border-radius:22px;padding:14px 18px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,auto);align-items:center;gap:8px 20px}
+  .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
+  .dock:has(.clueform:not([hidden])){grid-template-columns:minmax(180px,.7fr) minmax(0,1.6fr)}
+  .who .wav{font-size:36px}.who b{font-size:19px}.who small{font-size:14px}
+  .acts .btn{padding:14px 24px;white-space:nowrap}
+  .dock .keys:not(:empty){display:block;grid-column:1/-1}
+}
+.keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
+.keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== start ===== -->
+  <section id="home" class="screen" aria-label="Start">
+    <div class="homebar"><a class="homelink" href="https://games.cool-kidz.net/" data-start-link>‹ Spieleabend</a></div>
+    <div class="hero">
+      <div class="logo" aria-hidden="true"><i class="k0">◆</i><i class="k3">☠</i><i class="k1">●</i></div>
+      <h1>Codenames</h1>
+      <p class="tagline">Zwei Teams, 25 Wörter: der Chef gibt einen Hinweis, das Team findet die eigenen Agenten. Finger weg vom Attentäter!</p>
+    </div>
+
+    <div class="panel" id="whoPanel">
+    <label class="label" for="myName">Dein Name</label>
+    <div class="row">
+    <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
+    <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
+    </div>
+    <div class="avgrid" id="avatarGrid" hidden></div>
+    </div>
+
+    <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
+      <button type="button" data-tab="online" aria-pressed="true">Mehrspieler</button>
+      <button type="button" data-tab="local" aria-pressed="false">Einzelspieler</button>
+    </div>
+
+    <!-- online -->
+    <div class="panel" id="onlinePanel">
+      <p class="hint" id="serverHint" hidden></p>
+      <div class="label">Raum beitreten</div>
+      <div class="row">
+        <input class="field code" id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Raum-Code">
+        <button class="btn btn-primary" id="joinBtn" type="button">Beitreten</button>
+      </div>
+      <div class="or">oder</div>
+      <div class="label">Neuen Raum erstellen</div>
+      <p class="hint">Zeit und Computer-Gegner stellst du gleich danach im Warteraum ein, die Teams wählt ihr am Tisch.</p>
+      <button class="btn" id="createBtn" type="button">Raum erstellen</button>
+    </div>
+    <div class="panel" id="onlineOff" hidden>
+      <p class="hint">Für „Mehrspieler“ muss das Spiel auf einem Server laufen, zum Beispiel auf deinem eigenen Server. Öffne dann dessen Adresse. Hier geht nur „Einzelspieler“.</p>
+    </div>
+
+    <!-- local -->
+    <div class="panel" id="localPanel" hidden>
+      <div class="panel" id="resumePanel" hidden>
+        <button class="btn btn-primary btn-block" id="resumeBtn" type="button">Spiel fortsetzen</button>
+        <p class="hint" id="resumeHint"></p>
+      </div>
+      <div class="panel" id="oppBox"></div>
+      <div class="label">Deine Rolle</div>
+      <div class="seg two" id="roleLocal" role="group" aria-label="Deine Rolle"></div>
+      <div class="label">Zeit pro Zug</div>
+      <div class="seg five" id="timeLocal" role="group" aria-label="Zeit pro Zug"></div>
+      <div class="label">Computer</div>
+      <div class="seg" id="levelLocal" role="group" aria-label="Stärke der Computer"></div>
+      <button class="btn btn-primary btn-block" id="startLocal" type="button">Neues Spiel starten</button>
+    </div>
+    <a class="btn btn-ghost" href="https://games.cool-kidz.net/profile.html" data-start-link="profile.html">Profil &amp; Statistik</a>
+    <p class="hint">Zwei Teams suchen auf 25 Karten ihre Agenten. Nur die Chefs sehen, welches Wort zu wem gehört, und geben Hinweise aus einem Wort und einer Zahl.</p>
+  </section>
+
+  <!-- ===== lobby ===== -->
+  <section id="lobby" class="screen" hidden aria-label="Warteraum">
+    <template data-slot="settings">
+    <div class="panel">
+      <div class="label">Zeit pro Zug</div>
+      <div class="seg five" id="timeOnline" role="group" aria-label="Zeit pro Zug"></div>
+      <div class="label">Computer</div>
+      <div class="seg" id="levelOnline" role="group" aria-label="Stärke der Computer"></div>
+      <p class="hint">Mindestens 4 Spieler, Computer zählen mit. Teams und Chefs wählt ihr nach dem Start am Tisch.</p>
+    </div>
+    </template>
+  </section>
+
+  <!-- ===== table ===== -->
+  <section id="game" hidden aria-label="Spieltisch">
+    <div class="topbar">
+      <div class="timer" id="timer" hidden><i></i></div><span class="secs" id="secs" hidden></span>
+      <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg>
+      </button>
+      <button class="iconbtn" id="menuBtn" type="button" aria-label="Menü">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+
+    <div class="teams" id="teams"><section class="team t0" id="team0" aria-label="Team Rot"></section><section class="team t1" id="team1" aria-label="Team Blau"></section></div>
+
+    <div class="arena" id="arena">
+      <div class="setupcard" id="setupCard" hidden><div class="big" aria-hidden="true">🕵️</div><h2>Wer spielt mit wem?</h2><p class="hint">Der Chef sieht alle Farben und gibt Hinweise. Die Ermittler raten. Freie Plätze füllen Computer.</p></div>
+      <div class="clueline" id="clueLine" aria-live="polite"></div>
+      <div class="board" id="board" role="group" aria-label="Wörter"></div>
+    </div>
+
+    <div class="dock" id="dock">
+      <div class="who"><span class="wav" id="whoAv"></span><div><b id="whoName"></b><small id="whoHint"></small></div></div>
+      <form class="clueform" id="clueForm" hidden autocomplete="off">
+        <div class="ideas" id="ideas"></div>
+        <div class="cfrow">
+          <input class="field" id="clueInput" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send" placeholder="Dein Hinweis" aria-label="Hinweis, ein Wort">
+          <div class="stepper"><button type="button" data-d="-1" aria-label="weniger">−</button><output id="numOut">1</output><button type="button" data-d="1" aria-label="mehr">+</button></div>
+          <button class="btn btn-primary" type="submit">Senden</button>
+        </div>
+      </form>
+      <div class="acts">
+        <button class="btn btn-primary" id="pickBtn" type="button" hidden>Aufdecken</button>
+        <button class="btn" id="stopBtn" type="button" hidden>Aufhören</button>
+        <button class="btn btn-primary" id="goBtn" type="button" hidden>Los geht's</button>
+        <button class="btn" id="mixBtn" type="button" hidden>Teams mischen</button>
+        <button class="btn" id="resultBtn" type="button" hidden>Ergebnis zeigen</button>
+      </div>
+      <div class="keys" id="keys"></div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="roundEnd" hidden>
+  <div class="sheet">
+    <div class="label" id="reLabel"></div>
+    <h2 id="reTitle"></h2>
+    <p class="hint" id="reText"></p>
+    <ol class="scores" id="reScores"></ol>
+    <button class="btn btn-primary btn-block" id="reBtn" type="button"></button>
+    <p class="hint revotes" id="reVotes" hidden></p>
+    <button class="btn btn-block" id="reLook" type="button">Tisch ansehen</button>
+    <button class="btn btn-ghost btn-block" id="reBack" type="button"></button>
+  </div>
+</div>
+
+<div class="overlay" id="menu" hidden>
+  <template data-slot="rules">
+        <ul>
+          <li>Auf dem Tisch liegen <b>25 Wörter</b>: 9 gehören dem Team, das beginnt, 8 dem anderen, 7 sind Zivilisten und eins ist der <b>Attentäter</b>.</li>
+          <li>Nur die <b>Chefs</b> sehen, was wem gehört. Wer dran ist, gibt <b>ein Wort und eine Zahl</b>: „Tier 3“ heißt, drei eurer Karten haben mit Tieren zu tun.</li>
+          <li>Der Hinweis darf kein Wort vom Tisch sein und keines enthalten. <b>0</b> und <b>∞</b> erlauben beliebig viele Versuche.</li>
+          <li>Die <b>Ermittler</b> decken Karten auf, höchstens eine mehr als die Zahl. Ein Zivilist oder eine Karte des Gegners beendet den Zug.</li>
+          <li>Wer den <b>Attentäter</b> aufdeckt, verliert sofort. Sonst gewinnt, wer zuerst alle eigenen Agenten gefunden hat.</li>
+          <li>Tippe eine Karte an, um sie deinem Team vorzuschlagen. Erst <b>Aufdecken</b> gilt.</li>
+        </ul>
+  </template>
+</div>
+
+<div id="reactBar" hidden>
+  <button type="button" data-e="👍">👍</button><button type="button" data-e="😂">😂</button><button type="button" data-e="😱">😱</button>
+  <button type="button" data-e="😡">😡</button><button type="button" data-e="🎉">🎉</button><button type="button" data-e="🙈">🙈</button>
+  <div class="says"><button type="button" data-e="Na warte!">Na warte!</button><button type="button" data-e="Glück gehabt!">Glück gehabt!</button>
+  <button type="button" data-e="Knapp daneben!">Knapp daneben!</button><button type="button" data-e="Gut gespielt!">Gut gespielt!</button></div>
+</div>
+<canvas id="confetti" hidden></canvas>
+
+<div id="net" hidden>Verbindung weg, verbinde neu …</div>
+<div id="toast" class="off" role="status" aria-live="polite"></div>
+
+<script src="avatars.js"></script>
+<script src="progress.js"></script>
+<script src="profile.js"></script>
+<script src="skins.js"></script>
+<script src="kit.js"></script>
+<script src="room-ui.js"></script>
+<script src="home-ui.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
