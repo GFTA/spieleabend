@@ -31,6 +31,10 @@ const crypto = require("crypto");
 const zlib = require("zlib");
 const { createRequire } = require("module");
 
+// everything comes from this origin ('unsafe-inline': the pages' own styles and the bot check Cloudflare injects)
+const CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors ";
+const HSTS = "max-age=15552000"; // browsers ignore it over plain http (local network, tests)
+
 module.exports = function roomServer(g) {
   const Game = g.Game;
   // npm packages come from the game's own node_modules, this folder has none
@@ -1003,7 +1007,8 @@ module.exports = function roomServer(g) {
     res.setHeader("referrer-policy", "same-origin");
     res.setHeader("permissions-policy", "camera=(), microphone=(), geolocation=()");
     res.setHeader("x-frame-options", "SAMEORIGIN"); // only the hub (same origin) may embed a game, no foreign page
-    res.setHeader("content-security-policy", "frame-ancestors 'self'");
+    res.setHeader("content-security-policy", CSP + "'self'");
+    res.setHeader("strict-transport-security", HSTS);
     let url;
     try { url = new URL(req.url, "http://x"); } catch (e) { res.writeHead(400); return res.end(); }
     // the old public address of this game (<game>.cool-kidz.net): everything lives at HUB_URL/g/<id>/ now
