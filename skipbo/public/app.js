@@ -386,7 +386,7 @@
     const stock = pileHTML(p.stockN ? [p.stockTop] : [], { cls: "mini ostock", count: p.stockN || "" });
     const disc = p.disc.map((d, j) => pileHTML(d, { cls: "mini", attrs: `data-d="${j}"`, fmax: 0.3, room: 1.3 })).join("");
     return `<div class="${cls}" data-seat="${i}"><div class="ohead"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
-      `<span class="pname">${esc(p.name)}${p.bot ? " 🤖" : ""}${away ? " (offline)" : ""}</span>${p.fin ? `<span class="ofin" title="Platz ${p.fin}">${MEDAL(p.fin)}</span>` : ""}<span class="owins" title="Siege">${p.wins}</span>` +
+      `<span class="pname">${esc(p.name)}${p.bot ? " 🤖" : ""}${away ? " (offline)" : ""}</span>${p.fin ? `<span class="ofin" title="Platz ${p.fin}">${MEDAL(p.fin)}</span>` : ""}<span class="owins" title="Siege">🏆 ${p.wins}</span>` +
       `<span class="ohand" title="Handkarten">${backHTML()}${p.handN}</span></div>` +
       `<div class="orow">${stock}<span class="sep"></span>${disc}</div></div>`;
   }

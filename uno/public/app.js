@@ -430,7 +430,7 @@
         ? `Stapeln: leg eine ${V.top.v === "d2" ? "+2 oder +4" : "+4"} drauf, oder zieh ${V.pending} Karten vom Stapel.`
         : `Du musst ${V.pending} Karten ziehen: zieh vom Stapel zu dir.`;
       else if (V.phase === "drawn" && drawn) hint = `Gezogen: ${G.cardName(drawn)}. Leg sie auf den Stapel oder behalte sie.`;
-      else hint = V.hand.some(fits) ? "Zieh eine helle Karte auf den Ablagestapel." : "Nichts passt. Zieh eine Karte vom Stapel zu dir.";
+      else hint = V.hand.some(fits) ? "Tippe eine helle Karte zweimal an oder zieh sie auf die Ablage." : "Nichts passt. Zieh eine Karte vom Stapel zu dir.";
     } else {
       who = `${V.players[V.cur].name} ist dran`;
       hint = V.pending && V.cur !== V.me ? `${V.players[V.cur].name} muss ${V.pending} Karten ziehen${rules().stack ? " oder stapeln" : ""}.` : "Warte auf deinen Zug.";

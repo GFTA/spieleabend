@@ -192,7 +192,11 @@
   }
 
   function wordHTML(text, fresh) {
-    return Array.from(text).map((ch, i) => (ch === " " ? '<span class="gap"></span>' : `<span class="l${fresh && fresh.includes(i) ? " rev" : ""}">${esc(ch)}</span>`)).join("");
+    // a word never breaks in the middle; --n (the longest word) lets the CSS shrink the type until it fits
+    let i = 0;
+    const words = text.split(" ").map((w) => { const h = Array.from(w).map((ch) => { const n = i++; return `<span class="l${fresh && fresh.includes(n) ? " rev" : ""}">${esc(ch)}</span>`; }).join(""); i++; return `<span class="wd">${h}</span>`; });
+    $("#wordLine").style.setProperty("--n", Math.max(...text.split(" ").map((w) => w.length)));
+    return words.join('<span class="gap"></span>');
   }
 
   function renderGame() {

@@ -248,7 +248,7 @@
       $("#handSub").textContent = blank ? (V.phase === "play" ? "Noch nicht gewürfelt" : "") : detail ? detail[1] : "";
       renderOdds();
     };
-    if (anim) { rolling = true; clearTimeout(renderTray.t); renderTray.t = setTimeout(() => { rolling = false; setHand(); sfx("land"); renderDock(); }, 760 + 60 * anim.which.length); }
+    if (anim) { $("#handSub").textContent = ""; rolling = true; clearTimeout(renderTray.t); renderTray.t = setTimeout(() => { rolling = false; setHand(); sfx("land"); renderDock(); }, 760 + 60 * anim.which.length); }
     else if (!rolling) setHand();
   }
   // for whoever is on turn: the hand to beat and how likely the next roll gets there

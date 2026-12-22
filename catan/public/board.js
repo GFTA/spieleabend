@@ -128,8 +128,8 @@
     spotMode = { kind, ids, onPick };
     for (const id of ids) {
       let g;
-      if (kind === "vertex") { const P = GEO.verts[id]; g = mk("g", { class: "spot " + (cls || ""), "data-id": id }, gHi); mk("circle", { cx: P.x, cy: P.y, r: ".2", class: "ring" }, g); mk("circle", { cx: P.x, cy: P.y, r: ".36", fill: "rgba(0,0,0,.01)" }, g); }
-      else if (kind === "edge") { const E = GEO.edges[id], a = GEO.verts[E.a], b = GEO.verts[E.b]; g = mk("g", { class: "spot " + (cls || ""), "data-id": id }, gHi); mk("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "ringl", "stroke-linecap": "round" }, g); mk("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "rgba(0,0,0,.01)", "pointer-events": "stroke", "stroke-width": ".5", "stroke-linecap": "round" }, g); }
+      if (kind === "vertex") { const P = GEO.verts[id]; g = mk("g", { class: "spot " + (cls || ""), "data-id": id }, gHi); mk("circle", { cx: P.x, cy: P.y, r: ".2", class: "ring" }, g); mk("circle", { cx: P.x, cy: P.y, r: ".48", fill: "rgba(0,0,0,.01)" }, g); }
+      else if (kind === "edge") { const E = GEO.edges[id], a = GEO.verts[E.a], b = GEO.verts[E.b]; g = mk("g", { class: "spot " + (cls || ""), "data-id": id }, gHi); mk("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "ringl", "stroke-linecap": "round" }, g); mk("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, stroke: "rgba(0,0,0,.01)", "pointer-events": "stroke", "stroke-width": ".7", "stroke-linecap": "round" }, g); }
       else { g = mk("g", { class: "spot hexspot " + (cls || ""), "data-id": id }, gHi); mk("polygon", { points: pts(id), class: "ringh" }, g); }
       g.addEventListener("click", (e) => { e.stopPropagation(); if (spotMode && spotMode.onPick) spotMode.onPick(id); });
     }

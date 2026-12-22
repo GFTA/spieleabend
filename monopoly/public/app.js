@@ -350,7 +350,7 @@
     const w = worths(), order = V.players.map((p, i) => i).sort((a, b) => w[b] - w[a]);
     el.innerHTML = order.map((i) => {
       const p = V.players[i], you = i === V.me ? " (du)" : "";
-      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.out ? "pleite" : `${M(p.cash)} Bargeld`}</small></span><b>${p.out ? "–" : M(w[i])}</b></li>`;
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.out ? "pleite" : `${M(p.cash)} Bargeld`}</small></span><b>${p.out ? "" : "<small>Vermögen </small>"}${p.out ? "–" : M(w[i])}</b></li>`;
     }).join("");
   }
   // the "round in numbers" below the ranking: a few records, only lines that have something to say

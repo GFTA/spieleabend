@@ -245,7 +245,7 @@
         S.moves.push({ pi, l, n });
         events.push({ t: "hit", pi, l, n, bonus });
         if (solved(S)) { log(S, `${P.name}: ${l}, der letzte Buchstabe!${bonus ? ` (+${bonus} Serie)` : ""}`); endRound(S, pi, events); return ok(); }
-        log(S, `${P.name}: ${l} kommt ${n === 1 ? "einmal" : `${n}-mal`} vor, nochmal!${bonus ? ` (+${bonus} Serie)` : ""}`);
+        log(S, `${P.name}: ${l} kommt ${n === 1 ? "einmal" : `${n}-mal`} vor und ${P.name} rät weiter.${bonus ? ` (+${bonus} Serie)` : ""}`);
         beginTurn(S, pi);
         return ok();
       }

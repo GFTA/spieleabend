@@ -382,14 +382,24 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
   #game .rail>*{flex:none;width:100%;max-width:none;min-width:0;margin:0}
 }
 
-/* phones, online: with four buttons next to them the player plates had no room left, so they get a row of their own */
+/* phones: the players are one row that swipes (kit.js keeps whoever is on turn in the middle). With more than two of them, or with the
+   online buttons beside them, the row gets the full width under the buttons. */
 @media (max-width:560px){
-  #game .topbar:has(#chatBtn:not([hidden])):has(.plates){flex-wrap:wrap;justify-content:flex-end}
-  #game .topbar:has(#chatBtn:not([hidden])):has(.plates) .roundinfo{margin-right:auto}
-  #game .topbar:has(#chatBtn:not([hidden])) .plates{order:9;flex:1 1 100%}
+  #game .topbar .plates{display:flex;flex-wrap:nowrap;align-items:stretch;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-top:7px}
+  #game .topbar .plates>*{flex:1 0 auto;min-width:118px;max-width:200px}
+  #game .topbar .plates:has(>:nth-child(2):last-child)>*{flex:1 1 0;min-width:0}
+  #game .topbar:has(.plates){flex-wrap:wrap;justify-content:flex-end}
+  #game .topbar:has(.plates) .roundinfo{margin-right:auto}
+  #game .topbar .plates{order:9;flex:1 1 100%}
 }
 /* four computer levels in one row */
 #home .seg:has(>button:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
 /* what just happened has to be readable across the table */
 #game .lastmove{font-size:15px}
 #game .lastmove .old{font-size:13px}
+/* the start button of a game stays in reach on long forms */
+#home:not([hidden]) #startLocal{position:sticky;bottom:10px;z-index:5}
+/* yellow title words need more weight on light designs */
+:root:is([data-table="light"],[data-table="blossom"],[data-table="mint"],[data-table="desert"],[data-table="candy"],[data-table="ice"]) h1 span{color:color-mix(in srgb,var(--accent) 62%,#4a3200)}
+/* a die that waits to be rolled says so */
+.tdock button.d6:not(:disabled)[data-f="0"]::before{content:"Würfeln";position:absolute;left:0;right:0;bottom:2px;z-index:1;font:800 10.5px/1.2 var(--ui);color:var(--die-pip,#1b1325)}
