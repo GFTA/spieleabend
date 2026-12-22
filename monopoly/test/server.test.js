@@ -52,12 +52,12 @@ test("rooms, house rules, ready-up, a full game, skip, a spectator and a compute
 
   const a = client(port), b = client(port);
   await a.open; await b.open;
-  a.send({ t: "create", name: "Anna", goal: 1, rules: { limit: 20, goDouble: true }, avatar: "🐙" });
+  a.send({ t: "create", name: "Anna", goal: 1, rules: { limit: 20, goDouble: true }, avatar: "\ue109" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "🦖" });
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue10a" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
+  assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.deepStrictEqual(lobby.rules, { goDouble: true, parking: false, auction: true, cash: 1500, limit: 20 });
 
   // the host sets house rules, hostile values change nothing, a guest may not
