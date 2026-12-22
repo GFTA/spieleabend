@@ -163,13 +163,12 @@
       <p class="tagline">Buchstabe für Buchstabe ein deutsches Wort erraten, bevor das Männchen hängt. Mit Zufallswörtern oder einem Wort, das sich einer von euch ausdenkt.</p>
     </div>
 
-    <div class="panel" id="whoPanel">
+    <div class="panel">
     <label class="label" for="myName">Dein Name</label>
     <div class="row">
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
@@ -243,13 +242,13 @@
       <div class="word" id="word"></div>
       <div class="wrong" id="wrong"></div>
       <form class="choose" id="choose" hidden autocomplete="off">
-        <div class="label" id="chooseLabel">Dein Wort</div>
+        <div class="label">Dein Wort</div>
         <input class="field" id="chooseWord" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="next" placeholder="z. B. Regenschirm" aria-label="Dein Wort">
         <input class="field hint" id="chooseHint" maxlength="40" autocomplete="off" enterkeyhint="done" placeholder="Hinweis für die anderen (optional)" aria-label="Hinweis">
-        <p class="hint" id="chooseNote">Ein deutsches Wort mit 3 bis 20 Buchstaben, Umlaute und ß gehen auch. Die anderen sehen es erst am Ende der Runde.</p>
+        <p class="hint">Ein deutsches Wort mit 3 bis 20 Buchstaben, Umlaute und ß gehen auch. Die anderen sehen es erst am Ende der Runde.</p>
         <div class="btn-row">
           <button class="btn" id="chooseRandom" type="button">Zufallswort</button>
-          <button class="btn btn-primary" id="chooseGo" type="submit">Los geht's</button>
+          <button class="btn btn-primary" type="submit">Los geht's</button>
         </div>
       </form>
       <div class="waiting" id="waiting" hidden></div>

@@ -21,5 +21,11 @@ module.exports = require("../shared/room-server.js")({
     if (msg.pick != null) room.pick = Game.normPick(msg.pick);
     if (msg.level != null) room.level = Game.normLevel(msg.level);
   },
+  // a computer that stands in for the one who was choosing the word picks one, too (the default plan only moves in the "play" phase): otherwise everybody waits
+  botPlan(room, ctx) {
+    const S = room.state;
+    if (S.phase !== "choose") return "default";
+    return S.players[S.chooser].bot ? { key: `choose:${S.uid}:${S.round}`, delay: ctx.BOT_MS, pi: S.chooser } : null;
+  },
   newGame: (room, players) => Game.newGame(players.map((m) => ({ name: m.name, bot: m.bot, avatar: m.avatar })), room.goal, room.pick, room.rules, room.level),
 });

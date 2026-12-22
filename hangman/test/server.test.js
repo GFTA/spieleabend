@@ -216,34 +216,31 @@ test("saveNow writes the rooms to disk at once", async () => {
   c.ws.close();
 });
 
-test("party-seat: a member who comes late gets a seat, asking again gives the same seat, a full room says watch, secrets are checked", async () => {
+test("party-room: the hub's calls are checked; somebody who comes late gets a seat with his ticket, the same one again, a full room lets him watch", async () => {
   await new Promise((r) => (server.listening ? r() : server.once("listening", r)));
-  const port = server.address().port, seat = `http://127.0.0.1:${port}/party-seat`, room = `http://127.0.0.1:${port}/party-room`;
-  const post = (url, secret, body) => fetch(url, { method: "POST", headers: { "x-party-secret": secret, "content-type": "application/json" }, body: JSON.stringify(body) });
-  assert.strictEqual((await fetch(seat)).status, 405);
-  assert.strictEqual((await post(seat, "falsch", { code: "AAAA", name: "X" })).status, 403);
+  const port = server.address().port, room = `http://127.0.0.1:${port}/party-room`;
+  const post = (url, secret, body) => fetch(url, { method: "POST", headers: { "x-party-secret": secret, "content-type": "application/json" }, body: typeof body === "string" ? body : JSON.stringify(body) });
+  assert.strictEqual((await fetch(room)).status, 405);
+  assert.strictEqual((await post(room, "falsch", {})).status, 403);
+  assert.strictEqual((await post(room, "test-geheim", "{kaputt")).status, 400);
+  assert.strictEqual((await post(room, "test-geheim", "null")).status, 400);
   const made = await (await post(room, "test-geheim", { party: "SEAT", members: [{ id: "i1", name: "Anna" }, { id: "i2", name: "Ben" }] })).json();
   assert.deepStrictEqual(made.seats.map((s) => s.id), ["i1", "i2"], "the ids come back");
-  assert.strictEqual((await (await post(seat, "test-geheim", { code: "ZZZZ", name: "Cem" })).json()).exists, false);
-
-  const late = await (await post(seat, "test-geheim", { code: made.code, id: "i3", name: "Cem", avatar: "\ue102" })).json();
-  assert.strictEqual(late.role, "play"); assert.ok(late.secret); assert.strictEqual(late.started, false);
-  const again = await (await post(seat, "test-geheim", { code: made.code, name: "cem" })).json();
+  const status = await (await post(`http://127.0.0.1:${port}/party-status`, "test-geheim", { code: made.code })).json();
+  assert.deepStrictEqual(status.members.map((m) => [m.pid, m.name, m.online, m.state]), [["i1", "Anna", false, "lobby"], ["i2", "Ben", false, "lobby"]]);
+  const enter = async (name) => { const c = client(port); await c.open; c.send({ t: "partyjoin", code: made.code, token: ticket(made.code, name) }); return [c, await c.next((m) => m.t === "joined" || m.t === "watching" || m.t === "left")]; };
+  const [c, late] = await enter("Cem");
+  assert.strictEqual(late.pid, 2);
+  c.ws.close(); await new Promise((r) => setTimeout(r, 60));
+  const [c2, again] = await enter("cem");
   assert.strictEqual(again.secret, late.secret, "same person (any spelling of the case), same seat");
-  const anna = await (await post(seat, "test-geheim", { code: made.code, name: "Anna" })).json();
-  assert.strictEqual(anna.secret, made.seats[0].secret, "an existing member gets his own seat, no second one");
-
-  const c = client(port); await c.open;
-  c.send({ t: "resume", code: made.code, secret: late.secret });
-  const r = await c.next((m) => m.t === "room");
-  assert.strictEqual(r.members.length, 3); assert.strictEqual(r.members[r.you].name, "Cem");
-  c.ws.close();
-
-  // fill the room, the next one only watches (hangman has watchers) and takes no seat
-  let last;
-  for (let i = 0; i < 12; i++) last = await (await post(seat, "test-geheim", { code: made.code, name: "N" + i })).json();
-  assert.ok(last.role === "watch" || last.role === "out", "room full: " + last.role);
-  assert.strictEqual(rooms.get(made.code).members.length <= 8, true);
+  c2.ws.close();
+  const max = made.max, open = [];
+  for (let i = 3; i < max; i++) open.push(await enter("N" + i));
+  const [w, full] = await enter("Zu viel");
+  assert.strictEqual(full.t, "watching");
+  assert.strictEqual(rooms.get(made.code).members.length, max);
+  w.ws.close(); for (const [x] of open) x.ws.close();
 });
 
 test("a party's room cannot be entered by code and name (no stolen seats), names cannot imitate each other", async () => {
@@ -293,4 +290,23 @@ test("one address cannot hold hundreds of connections", async () => {
   const codes = await Promise.all(Array.from({ length: 35 }, connect));
   assert.strictEqual(codes.filter((c) => c === 1013).length, 5);
   for (const ws of open) ws.terminate();
+});
+
+test("the chooser leaves while choosing and the others vote for the computer: it picks a word and the round goes on", async () => {
+  const port = server.address().port, c = [client(port), client(port), client(port)];
+  await Promise.all(c.map((x) => x.open));
+  c[0].send({ t: "create", name: "Anna", pick: "player", goal: 3 });
+  const { code } = await c[0].next((m) => m.t === "joined");
+  for (const [i, name] of [[1, "Ben"], [2, "Cleo"]]) { c[i].send({ t: "join", code, name }); await c[i].next((m) => m.t === "joined"); c[i].send({ t: "ready", on: true }); }
+  await c[0].next((m) => m.t === "room" && m.members.length === 3 && m.members[1].ready && m.members[2].ready);
+  c[0].send({ t: "start" });
+  const v = (await c[0].next((m) => m.t === "room" && m.view)).view;
+  assert.strictEqual(v.phase, "choose");
+  const rest = c.filter((_, i) => i !== v.chooser);
+  c[v.chooser].send({ t: "leave" });
+  await rest[0].next((m) => m.t === "room" && m.leaveVote);
+  for (const x of rest) x.send({ t: "leaveVote", choice: "bot" });
+  const on = await rest[0].next((m) => m.t === "room" && m.view && m.view.phase === "play");
+  assert.ok(on.view.players[v.chooser].bot && on.view.mask.length >= 2);
+  for (const x of rest) x.ws.close();
 });

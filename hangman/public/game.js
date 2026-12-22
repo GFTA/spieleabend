@@ -1,4 +1,4 @@
-// Galgenmännchen (Hangman) engine. Pure state + rules, shared by the browser (one-phone mode)
+// Galgenmännchen (Hangman) engine. Pure state + rules, shared by the browser (single player)
 // and the Node server (online mode). No DOM, no I/O.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -53,7 +53,7 @@
     return o;
   }
   const normGoal = (n) => (GOALS.includes(+n) ? +n : 5);
-  const normPick = (p) => (PICKS[p] ? p : "random");
+  const normPick = (p) => (typeof p === "string" && Object.prototype.hasOwnProperty.call(PICKS, p) ? p : "random");
   const normLevel = (n) => (n != null && n !== "" && LEVELS[+n] ? +n : 2);
   // level 0 = random: every computer player got its own strength when the game started
   const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2;
@@ -82,7 +82,7 @@
   // players: [{ name, bot, avatar }]; goal: rounds; pick: "random" | "player"; level: computer strength
   function newGame(players, goal, pick, rules, level) {
     const S = {
-      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, lvl: 1 + Math.floor(Math.random() * 3), avatar: avatarOf(p, i), score: 0, chose: 0, words: 0, out: false })),
+      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, lvl: 1 + Math.floor(Math.random() * 3), avatar: avatarOf(p, i), score: 0, chose: 0, out: false })),
       goal: normGoal(goal), pick: normPick(pick), rules: normRules(rules), level: normLevel(level),
       round: 0, turn: 0, starter: rand(Math.max(1, players.length)), log: [], last: null, deadline: 0
     };
@@ -91,12 +91,16 @@
   }
 
   function startRound(S) {
+    openRound(S);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti, statistics and the clocks. Drawn last, so a seeded tutorial deals the same game
+  }
+  function openRound(S) {
     S.round++;
     S.word = ""; S.cat = ""; S.hint = "";
     S.guessed = []; S.wrong = [];
     S.errors = 0; S.maxErrors = S.rules.hard ? 6 : 10;
     S.run = 0; S.moves = [];
-    S.last = null; S.lastGuess = null; S.log = [];
+    S.last = null; S.log = [];
     S.startScores = S.players.map((p) => p.score);
     S.players.forEach((p) => { p.out = false; });
     // who thinks of the word: whoever has chosen least often so far, at random among them
@@ -153,7 +157,7 @@
   // solver: who found the word (-1 if nobody)
   function endRound(S, solver, events) {
     const hanged = solver < 0 && S.errors >= S.maxErrors;
-    if (solver >= 0) { S.players[solver].score += SOLVE_BONUS; S.players[solver].words++; }
+    if (solver >= 0) { S.players[solver].score += SOLVE_BONUS; }
     if (hanged && S.chooser >= 0) S.players[S.chooser].score += HANGED_BONUS;
     const over = S.round >= S.goal;
     const top = Math.max(...S.players.map((p) => p.score));
@@ -182,7 +186,7 @@
 
     if (a.t === "next") {
       if (S.phase !== "roundEnd") return fail("Die Runde läuft noch.");
-      if (S.last && S.last.over) { S.players.forEach((p) => { p.score = 0; p.chose = 0; p.words = 0; }); S.round = 0; }
+      if (S.last && S.last.over) { S.players.forEach((p) => { p.score = 0; p.chose = 0; }); S.round = 0; }
       startRound(S);
       return ok();
     }
@@ -236,7 +240,6 @@
       if (!ALPHABET.includes(l)) return fail("Diesen Buchstaben gibt es nicht.");
       if (S.guessed.includes(l) || S.wrong.includes(l)) return fail(`${l} wurde schon geraten.`);
       const n = [...S.word].filter((c) => c === l).length;
-      S.lastGuess = { pi, l, n, turn: S.turn };
       if (n) {
         S.guessed.push(l);
         const bonus = S.rules.streak ? S.run : 0;
@@ -267,7 +270,6 @@
         const hidden = [...S.word].filter((c) => !S.guessed.includes(c)).length;
         for (const c of S.word) if (!S.guessed.includes(c)) S.guessed.push(c);
         P.score += hidden;
-        S.lastGuess = { pi, word: w, ok: true, turn: S.turn };
         S.moves.push({ pi, word: w, ok: true });
         events.push({ t: "solve", pi });
         endRound(S, pi, events);
@@ -275,7 +277,6 @@
       }
       S.errors++;
       S.moves.push({ pi, word: w, ok: false });
-      S.lastGuess = { pi, word: w, ok: false, turn: S.turn };
       events.push({ t: "wrongword", pi, word: w });
       log(S, `${P.name} tippt auf „${w}“, falsch!`);
       if (S.errors >= S.maxErrors) { endRound(S, -1, events); return ok(); }
@@ -338,6 +339,8 @@
     return { l: best, n: Math.max(bestN, 0), of: cand.length };
   }
   function botMove(S, pi) {
+    // it took over the seat of the one who was thinking of a word
+    if (S.phase === "choose" && S.chooser === pi) { const r = randomWord(); return { t: "word", word: r.w, hint: r.cat }; }
     if (S.phase !== "play" || S.cur !== pi) return null;
     const v = view(S, pi), lv = lvOf(S, pi), cfg = BOT[lv] || BOT[2];
     const open = ALPHABET.filter((l) => !v.guessed.includes(l) && !v.wrong.includes(l));
@@ -364,19 +367,19 @@
     const me = S.players[pi] ? pi : -1;
     const reveal = S.phase === "roundEnd" || (me >= 0 && me === S.chooser);
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, goal: S.goal, pick: S.pick, level: S.level == null ? 2 : S.level, rules: S.rules,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, rid: S.uid, round: S.round, goal: S.goal, pick: S.pick, level: S.level == null ? 2 : S.level, rules: S.rules,
       chooser: S.chooser, cat: S.cat, hint: S.hint, word: reveal ? S.word : null,
       mask: [...S.word].map((c) => (S.guessed.includes(c) ? c : null)),
-      guessed: S.guessed.slice(), wrong: S.wrong.slice(), run: S.run || 0, moves: (S.moves || []).slice(), errors: S.errors, maxErrors: S.maxErrors, lastGuess: S.lastGuess,
+      guessed: S.guessed.slice(), wrong: S.wrong.slice(), run: S.run || 0, moves: (S.moves || []).slice(), errors: S.errors, maxErrors: S.maxErrors,
       clockMs: S.rules.clock ? (S.phase === "choose" ? CHOOSE_MS : CLOCK_MS) : 0, clock: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
-      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), score: p.score, words: p.words || 0, out: !!p.out })),
+      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), score: p.score, out: !!p.out })),
       log: S.log.slice(), last: S.last
     };
   }
 
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, PICKS, RULES, ALPHABET, WORDS, LIST, SOLVE_BONUS, HANGED_BONUS,
-    normRules, normGoal, normPick, normLevel, normWord, wordError, randomWord, candidates, suggest,
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, RULES, ALPHABET, WORDS, LIST, SOLVE_BONUS, HANGED_BONUS,
+    normRules, normGoal, normPick, normLevel, normWord, wordError, randomWord, suggest,
     newGame, startRound, act, tick, nextDeadline, resetClock, botMove, view
   };
 });

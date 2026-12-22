@@ -215,3 +215,33 @@ test("hostile words are refused when choosing", () => {
     return;
   }
 });
+
+test("two games that end the same have a different id (rid), a rematch counts on, old saves without one go on", () => {
+  const ids = new Set(Array.from({ length: 20 }, () => G.view(G.newGame([{ name: "Anna" }, { name: "Ben" }], 3, "random", {}, 2), 0).rid));
+  assert.ok(ids.size >= 19 && [...ids].every(Number.isInteger), [...ids].join());
+  const S = G.newGame([{ name: "Anna" }, { name: "Ben" }], 3, "random", {}, 2), before = S.uid;
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.strictEqual(G.view(S, 0).rid, before + 1);
+  delete S.uid;
+  assert.doesNotThrow(() => G.view(S, 0));
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(G.view(S, 0).rid));
+});
+
+test("inherited names are no settings", () => {
+  for (const x of ["constructor", "__proto__", "toString", ["player"], {}, null, 1]) assert.strictEqual(G.normPick(x), "random", String(x));
+  assert.strictEqual(G.normPick("player"), "player");
+});
+
+test("a computer that took over the seat of the chooser picks a word", () => {
+  let S; do S = G.newGame(two, 3, "player", {}, 2); while (S.phase !== "choose");
+  const c = S.chooser;
+  assert.strictEqual(G.botMove(S, 1 - c), null);
+  const a = G.botMove(S, c);
+  assert.strictEqual(a.t, "word");
+  assert.ok(G.act(S, c, a).ok);
+  assert.strictEqual(S.phase, "play");
+  assert.strictEqual(S.cur, 1 - c);
+});

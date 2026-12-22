@@ -1,4 +1,4 @@
-// Galgenmännchen UI: one shared device and online rooms share one table renderer.
+// Galgenmännchen UI: single player and online rooms share one table renderer.
 (() => {
   "use strict";
   const G = window.HangmanGame;
@@ -12,7 +12,7 @@
   }
   try { sessionStorage.removeItem("hangman.reloaded"); } catch (e) {}
   const $ = (s) => document.querySelector(s);
-  const K = { local: "hangman.v1", online: "hangman.online", me: "hangman.me", rules: "hangman.rules", pick: "hangman.pick", goal: "hangman.goal", sound: "hangman.sound", level: "hangman.level", stats: "hangman.stats",
+  const K = { local: "hangman.v1", online: "hangman.online", me: "hangman.me", rules: "hangman.rules", goal: "hangman.goal", sound: "hangman.sound", level: "hangman.level", stats: "hangman.stats",
     avatar: "hangman.avatar", look: "hangman.look" };
   const store = Spieleabend.store;
   const BOT_MS = 1000;
@@ -21,16 +21,12 @@
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
 
   // ---------- avatars ----------
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
   const PICKS = [["random", "Zufallswort", "aus der Wortliste"], ["player", "Ein Mitspieler", "denkt sich eins aus"]];
   const LEVELS = [[1, "Leicht"], [2, "Normal"], [3, "Profi"], [0, "Zufällig"]];
   const GOALS = [[3, "3 Runden"], [5, "5 Runden"], [8, "8 Runden"]];
-  const ICON = {
-    person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
-    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6" /></svg>'
-  };
 
   let mode = null;        // "local" | "online" | null
   let L = null;           // local engine state
@@ -46,17 +42,16 @@
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "hangman.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
   let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
-  let pickLocal = G.normPick(store.get(K.pick)), goalLocal = G.normGoal(store.get(K.goal) || 5);
+  let goalLocal = G.normGoal(store.get(K.goal) || 5);
   let localRules = G.normRules(store.get(K.rules));
   let levelLocal = G.normLevel(store.get(K.level));
   let lastTurn = null, lastErrors = 0;
 
   // ---------- helpers ----------
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  const humans = (st) => st.players.map((_, i) => i).filter((i) => !st.players[i].bot);
-  // whose guesses this screen makes: online your seat; on a shared device whoever is on (people only)
+  // whose guesses this screen makes: online your seat; alone the one person at the table
   const canPlay = () => !!V && V.phase === "play" && V.cur >= 0 && (mode === "local" ? !V.players[V.cur].bot : V.cur === V.me);
-  const canChoose = () => !!V && V.phase === "choose" && (mode === "local" ? !V.players[V.chooser].bot : V.chooser === V.me);
+  const canChoose = () => !!V && V.phase === "choose" && V.chooser === V.me; // only online: alone the words come from the list
   const pname = (i) => (mode === "online" && i === V.me ? "Du" : V.players[i].name);
 
   const { toast, confetti, showBubble } = Spieleabend;
@@ -187,7 +182,7 @@
   function showScreen(id) {
     for (const s of ["home", "lobby", "game"]) $("#" + s).hidden = s !== id;
   }
-  // shared device: nobody is "me" (the word stays hidden for everyone until the round ends)
+  // single player: nobody is "me" (the word stays hidden for everyone until the round ends)
   const localMe = () => -1;
 
   function render() {
@@ -266,10 +261,8 @@
     // choosing the word
     const ch = canChoose();
     $("#choose").hidden = !ch;
-    $("#chooseLabel").textContent = mode === "local" && ch ? `${V.players[V.chooser].name}, denk dir ein Wort aus` : "Dein Wort";
-    $("#chooseNote").textContent = (mode === "local" ? "Die anderen schauen weg! " : "") + "Ein deutsches Wort mit 3 bis 20 Buchstaben, Umlaute und ß gehen auch. Die anderen sehen es erst am Ende der Runde.";
     const wait = $("#waiting");
-    wait.hidden = !(choosing && !ch) && !(V.word && !end && mode === "online");
+    wait.hidden = !(choosing && !ch) && !(V.word && !end);
     wait.innerHTML = choosing && !ch ? `${V.players[V.chooser].avatar} ${esc(V.players[V.chooser].name)} denkt sich ein Wort aus …`
       : V.word && !end ? `Dein Wort: <b>${esc(V.word)}</b>. Die anderen raten, du schaust zu.` : "";
 
@@ -292,13 +285,13 @@
     } else if (choosing) {
       const P = V.players[V.chooser];
       av = P.avatar;
-      who = ch ? (mode === "local" ? `${P.name} sucht aus` : "Du suchst das Wort aus") : `${P.name} sucht aus`;
+      who = ch ? "Du suchst das Wort aus" : `${P.name} sucht aus`;
       hint = ch ? "Tipp dein Wort oben ein, oder nimm ein Zufallswort." : "Gleich geht es los.";
     } else {
       const P = V.players[V.cur];
       av = P.avatar;
       if (play) {
-        who = mode === "local" && humans(V).length > 1 ? `${P.name}, du bist dran` : "Du bist dran";
+        who = "Du bist dran";
         hint = "Tippe einen Buchstaben, oder löse das ganze Wort.";
       } else {
         who = `${P.name} ist dran`;
@@ -314,7 +307,7 @@
     kbd.classList.toggle("off", !play);
     kbd.innerHTML = G.ALPHABET.map((l) => {
       const st = V.guessed.includes(l) ? "ok" : V.wrong.includes(l) ? "no" : "";
-      const tp = !st && play && tip && tip.key === `${V.round}:${V.turn}` && tip.l === l ? " tip" : "";
+      const tp = !st && play && tip && tip.key === `${V.rid}:${V.turn}` && tip.l === l ? " tip" : "";
       return `<button type="button" data-l="${l}" class="${st}${tp}"${st || !play ? " disabled" : ""} aria-label="${l}">${l}</button>`;
     }).join("");
     $("#solve").hidden = !(play && solving);
@@ -326,7 +319,7 @@
     renderClock();
 
     // turn change feedback
-    const key = `${V.round}:${V.turn}:${V.cur}:${V.phase}`;
+    const key = `${V.rid}:${V.turn}:${V.cur}:${V.phase}`;
     Spieleabend.mine((play || ch) && (mode === "online" || V.players.some((p) => p.bot)));
     if ((play || ch) && lastTurn !== key && lastTurn !== null && (mode === "online" || V.players.some((p) => p.bot))) { buzz([40, 60, 40]); sfx("turn"); }
     lastTurn = key;
@@ -334,7 +327,7 @@
     $("#roundEnd").hidden = !end || peek;
     if (end) {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.word}:${V.players.map((p) => p.score).join(",")}`;
+      const k = `${V.rid}:${V.round}:${V.last.word}`;
       if (confettiFor !== k) {
         confettiFor = k; if (V.last.over) record(k);
         const meIdx = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
@@ -351,7 +344,7 @@
     if (!V || V.phase !== "play" || !canPlay()) return;
     const s = G.suggest(V);
     if (!s) return;
-    tip = { key: `${V.round}:${V.turn}`, l: s.l };
+    tip = { key: `${V.rid}:${V.turn}`, l: s.l };
     toast(s.of > 1 ? `Tipp: ${s.l} steckt in ${s.n} von ${s.of} passenden Wörtern.` : `Tipp: versuch es mit ${s.l}.`);
     sfx("pop");
     renderGame();
@@ -368,7 +361,7 @@
     e.preventDefault();
     const w = G.normWord($("#chooseWord").value), err = G.wordError(w);
     if (err) { toast(err); $("#chooseWord").focus(); return; }
-    doAct({ t: "word", word: w, hint: $("#chooseHint").value }, mode === "local" ? L.chooser : null);
+    doAct({ t: "word", word: w, hint: $("#chooseHint").value });
     $("#chooseWord").value = ""; $("#chooseHint").value = "";
   });
   $("#chooseRandom").addEventListener("click", () => {
@@ -520,8 +513,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // who picks the word, rounds, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       for (const [id, list, cur] of [["#pickOnline", PICKS, R.pick || "random"], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
@@ -547,7 +539,7 @@
       },
       local(box) {
         box.append(
-          UI.armed("Runde neu starten", () => { L.round--; L.players.forEach((p, i) => { p.score = L.startScores[i] || 0; }); if (L.chooser >= 0) L.players[L.chooser].chose--; G.startRound(L); peek = false; store.set(K.local, L); render(); scheduleBot(); }),
+          UI.armed("Runde neu starten", () => { L.round--; L.players.forEach((p, i) => { p.score = L.startScores[i] || 0; }); G.startRound(L); peek = false; store.set(K.local, L); render(); scheduleBot(); }),
           UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(clockT); render(); })
         );
       },
@@ -559,7 +551,7 @@
     }
   });
 
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   $("#pickOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", pick: b.dataset.v }); });
   $("#goalOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", goal: +b.dataset.v }); });

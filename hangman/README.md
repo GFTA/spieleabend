@@ -5,8 +5,8 @@ die anderen Spieleabend-Spiele. Zwei Spielarten:
 
 - **Jeder sein Handy**: Einer erstellt einen Raum, die anderen scannen den QR-Code oder
   geben den 4-Buchstaben-Code ein. Bis zu 8 Spieler, weitere schauen zu. Braucht den Server.
-- **Ein Gerät für alle**: Alle raten abwechselnd am selben Gerät, auch allein oder gegen
-  Computer-Gegner, ohne Server als einzelne HTML-Datei.
+- **Einzelspieler**: gegen Computer-Gegner, immer mit Zufallswörtern, auch ohne Server als
+  einzelne HTML-Datei.
 
 **Wortwahl** (im Warteraum einstellbar):
 
