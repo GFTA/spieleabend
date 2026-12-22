@@ -283,3 +283,10 @@ test("abandoned parties do not use up an address's limit", () => {
   clock.t += 16 * MIN; // nobody is in them any more
   parties.create("A3", "🦊", "", "1.2.3.4");
 });
+
+test("a name that only looks different is the same name, so the party refuses it", () => {
+  const P = createParties({ games: () => [], secret: "s" });
+  // "e" + invisible joiner + accent: junk has to go before the characters are composed
+  const a = P.create({ name: "André" });
+  assert.throws(() => P.join(a.view.code, { name: "Andre‍́" }), PartyError);
+});

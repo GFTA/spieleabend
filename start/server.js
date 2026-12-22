@@ -267,8 +267,12 @@ function proxyHttp(req, res, url, m) {
   req.on("aborted", () => up.destroy());
   req.pipe(up);
 }
+// req.url like "//" is no URL: null instead of a throw, which would end the whole process
+const reqUrl = (req) => { try { return new URL(req.url, "http://x"); } catch (e) { return null; } };
 function proxyUpgrade(req, socket, head) {
-  const url = new URL(req.url, "http://x"), m = GAME_PATH.exec(url.pathname), t = m && m[2] === "/ws" && gameTarget(m[1]);
+  const url = reqUrl(req);
+  if (!url) return socket.destroy();
+  const m = GAME_PATH.exec(url.pathname), t = m && m[2] === "/ws" && gameTarget(m[1]);
   if (!t || parties.isBanned(clientIp(req))) return socket.destroy();
   const release = slot(req);
   if (!release) return socket.end("HTTP/1.1 429 Too Many Requests\r\nconnection: close\r\n\r\n");
@@ -303,7 +307,8 @@ const server = http.createServer(async (req, res) => {
   res.setHeader("referrer-policy", "same-origin");
   res.setHeader("x-frame-options", "SAMEORIGIN"); // the party frame is same-origin, foreign pages may not embed the hub
   res.setHeader("content-security-policy", "frame-ancestors 'self'");
-  const url = new URL(req.url, "http://x");
+  const url = reqUrl(req);
+  if (!url) { res.writeHead(400); return res.end(); }
   const gm = GAME_PATH.exec(url.pathname);
   if (gm) return proxyHttp(req, res, url, gm);
   if (url.pathname.startsWith("/party/")) return partyRoute(req, res, url);
@@ -321,6 +326,7 @@ const server = http.createServer(async (req, res) => {
   }
   let p;
   try { p = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400); return res.end(); }
+  if (p.includes("\0")) { res.writeHead(400); return res.end(); } // fs.readFile throws on a null byte
   if (p === "/") p = "/index.html";
   if (p === "/admin") p = "/admin.html"; // the page itself is empty: everything on it comes from /admin/list
   if (p === "/admin.html") { res.setHeader("content-security-policy", "frame-ancestors 'none'"); res.setHeader("x-frame-options", "DENY"); res.setHeader("x-robots-tag", "noindex"); }

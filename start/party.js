@@ -44,8 +44,9 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   // the same cleaning the game servers do, plus invisible characters, so a name reaches the game unchanged
   function clean(n) {
     let s = String(n == null ? "" : n);
+    s = s.replace(NAME_JUNK, ""); // before NFC, so cleaning twice gives the same name
     try { s = s.normalize("NFC"); } catch (e) { /* keep as is */ }
-    s = s.replace(NAME_JUNK, "").replace(/\s+/g, " ").trim().slice(0, 18);
+    s = s.replace(/\s+/g, " ").trim().slice(0, 18);
     if (/[\ud800-\udbff]$/.test(s)) s = s.slice(0, -1); // do not cut an emoji in half
     return s.trim();
   }

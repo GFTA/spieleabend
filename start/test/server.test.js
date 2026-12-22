@@ -106,3 +106,11 @@ test("one address cannot hold hundreds of connections", async () => {
   for (const s of open) s.destroy();
   server.close();
 });
+
+test("a broken address answers 400 instead of ending the server", async () => {
+  const { server } = require("../server.js");
+  if (!server.listening) await new Promise((r) => server.listen(0, r));
+  const get = (path) => new Promise((res, rej) => http.get({ port: server.address().port, path }, (r) => { r.resume(); res(r.statusCode); }).on("error", rej));
+  for (const p of ["//", "//[", "/%00", "/games.json%00"]) assert.strictEqual(await get(p), 400, p);
+  assert.strictEqual(await get("/games.json"), 200);
+});
