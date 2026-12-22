@@ -49,12 +49,12 @@ test("rooms, ready-up, a full game with a Nö window, a spectator and a computer
 
   const a = client(port), b = client(port);
   await a.open; await b.open;
-  a.send({ t: "create", name: "Anna", goal: 1, level: 3, avatar: "🐙" });
+  a.send({ t: "create", name: "Anna", goal: 1, level: 3, avatar: "\ue109" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "🦖" });
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue10a" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
+  assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.strictEqual(lobby.level, 3);
 
   a.send({ t: "settings", goal: 2 });

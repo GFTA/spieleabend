@@ -16,7 +16,7 @@
   const MAX_PLAYERS = 5;
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
-  const BOT_AVATAR = "🤖";
+  const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
   const WINDOW_MS = 3000;  // everybody may play a "Nö!" for this long after a card was played
   const NOPE_MS = 2000;    // ... and after each Nö
