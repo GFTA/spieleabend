@@ -386,3 +386,41 @@ test("emoji mode: the palette only holds single emoji, the words are playable, a
   S.until = Date.now() - 1; Game.tick(S);
   assert.deepStrictEqual(S.emojis, [], "the next turn starts empty");
 });
+
+test("two games that end the same have a different id (rid), a rematch counts on, old saves without one go on", () => {
+  const ids = new Set(Array.from({ length: 20 }, () => Game.view(two(), 0).rid));
+  assert.ok(ids.size >= 19 && [...ids].every(Number.isInteger), [...ids].join());
+  const S = two(), before = S.uid;
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.strictEqual(Game.view(S, 0).rid, before + 1);
+  delete S.uid;
+  assert.doesNotThrow(() => Game.view(S, 0));
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(Game.view(S, 0).rid));
+});
+
+test("a saved single player game stands still while it is closed", () => {
+  const S = JSON.parse(JSON.stringify(start(two(1, 1))));
+  const now = Date.now();
+  S.startedAt = now - 7210000; S.until = S.startedAt + S.total; S.savedAt = now - 7200000; // saved 10 s into the turn, two hours ago
+  Game.resume(S, now);
+  assert.strictEqual(S.until - now, S.total - 10000);
+  assert.strictEqual(now - S.startedAt, 10000);
+  assert.ok(!Game.tick(S).some((e) => e.t === "reveal"), "the turn is not over");
+  assert.strictEqual(S.phase, "play");
+  delete S.savedAt; S.startedAt -= 7200000; S.until -= 7200000; // a save from before savedAt: the whole turn again
+  Game.resume(S, now);
+  assert.strictEqual(S.until - now, S.total);
+  const E = two(1, 1); E.phase = "roundEnd"; E.until = 0;
+  assert.doesNotThrow(() => Game.resume(E));
+});
+
+test("the view has a history for the menu, without the word that is on", () => {
+  const S = start(two());
+  assert.deepStrictEqual(Game.view(S, 0).log, []);
+  const word = S.word.text, name = S.players[S.cur].name;
+  Game.act(S, other(S), { t: "guess", text: word });
+  assert.deepStrictEqual(Game.view(S, 0).log, [`${name}: ${word} (1 von 1 erraten)`]);
+});

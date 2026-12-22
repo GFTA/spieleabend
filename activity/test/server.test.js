@@ -165,3 +165,24 @@ test("rooms, a full game with drawing, guessing and hints, a spectator and a com
   assert.ok(rooms.get(joined.code));
   a.ws.close(); b.ws.close(); w.ws.close();
 });
+
+test("strokes that were on their way when the turn ended are dropped without an error", async () => {
+  const port = server.address().port, a = client(port), b = client(port), c = client(port), all = [a, b, c];
+  await Promise.all(all.map((x) => x.open));
+  a.send({ t: "create", name: "Anna", modes: 1, time: 1 });
+  const { code } = await a.next((m) => m.t === "joined");
+  for (const [x, name] of [[b, "Ben"], [c, "Cleo"]]) { x.send({ t: "join", code, name }); await x.next((m) => m.t === "joined"); x.send({ t: "ready", on: true }); }
+  await a.next((m) => m.t === "room" && m.members.length === 3 && m.members[1].ready && m.members[2].ready);
+  a.send({ t: "start" });
+  const cur = (await a.next((m) => m.t === "room" && m.view)).view.cur, actor = all[cur], [g1, g2] = all.filter((x) => x !== actor);
+  actor.send({ t: "act", a: { t: "go" } });
+  const word = (await actor.next((m) => m.t === "room" && m.view && m.view.phase === "play")).view.word;
+  g1.send({ t: "act", a: { t: "guess", text: word } }); g2.send({ t: "act", a: { t: "guess", text: word } });
+  await actor.next((m) => m.t === "room" && m.view && m.view.phase === "reveal");
+  actor.send({ t: "draw", ops: [["b", 0, 0, 5, 5]] });
+  actor.send({ t: "ping" });
+  await actor.next((m) => { assert.notStrictEqual(m.t, "error"); return m.t === "pong"; });
+  g1.send({ t: "draw", ops: [["b", 0, 0, 5, 5]] });
+  assert.ok(await g1.next((m) => m.t === "error"), "somebody else is still refused");
+  for (const x of all) x.ws.close();
+});

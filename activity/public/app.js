@@ -21,7 +21,7 @@
   // table design and size (shared, kit.js), applied before anything is drawn
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
 
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
   const ICON = { draw: "✏️", explain: "🗣️", emoji: "😎" };
@@ -55,6 +55,8 @@
   const canDraw = () => !!V && isActor() && V.phase === "play" && V.mode === "draw";
   const canEmoji = () => !!V && isActor() && V.phase === "play" && V.mode === "emoji";
   const canGuess = () => !!V && V.me >= 0 && V.phase === "play" && V.cur !== V.me && V.players[V.me].solved == null;
+  // a win of mine (watchers celebrate whoever won)
+  const iWon = (v) => v.last.winners.length > 0 && (v.me < 0 || v.last.winners.includes(v.me));
   const { toast, confetti, showBubble } = Spieleabend;
 
   const { sfx, buzz, wake } = Spieleabend.sound({
@@ -86,9 +88,13 @@
       else if (ev.t === "reveal") sfx("reveal");
       else if (ev.t === "swap") { if (ev.pi !== v.me) toast(`${v.players[ev.pi].name} nimmt einen anderen Begriff.`); }
       else if (ev.t === "giveup") toast(ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
-      else if (ev.t === "end") setTimeout(() => sfx("win"), 500);
+      else if (ev.t === "end") setTimeout(() => sfx(iWon(v) ? "win" : "reveal"), 500);
     }
   }
+
+  // the clock stands still while a single player game is closed (resume() in game.js shifts it by savedAt)
+  function saveLocal() { L.savedAt = Date.now(); store.set(K.local, L); }
+  window.addEventListener("pagehide", () => { if (mode === "local" && L) saveLocal(); });
 
   // ---------- actions ----------
   function doAct(a) {
@@ -96,7 +102,7 @@
       const res = G.act(L, ME, a);
       if (!res.ok) { toast(res.error); sfx("bad"); return false; }
       handleEvents(res.events, G.view(L, ME));
-      store.set(K.local, L);
+      saveLocal();
       render();
       return true;
     }
@@ -122,7 +128,7 @@
       const q = G.botPlan(L);
       if (!q || q.key !== p.key) { scheduleBot(); return; }
       const a = G.botMove(L, q.pi), res = a ? G.act(L, q.pi, a) : null;
-      if (res && res.ok) { handleEvents(res.events, G.view(L, ME)); store.set(K.local, L); render(); }
+      if (res && res.ok) { handleEvents(res.events, G.view(L, ME)); saveLocal(); render(); }
       else scheduleBot();
     }, p.delay);
   }
@@ -132,7 +138,7 @@
   setInterval(() => {
     if (mode === "local" && L) {
       const ev = G.tick(L);
-      if (ev.length) { handleEvents(ev, G.view(L, ME)); store.set(K.local, L); render(); }
+      if (ev.length) { handleEvents(ev, G.view(L, ME)); saveLocal(); render(); }
     }
     clock();
   }, 250);
@@ -201,7 +207,7 @@
 
   function renderGame() {
     if (V.phase !== "roundEnd") peek = false;
-    const key = `${V.round}:${V.turn}`;
+    const key = `${V.rid}:${V.turn}`;
     if (key !== turnKey) newTurn(key);
     endAt = Date.now() + V.left;
     $("#plates").innerHTML = V.players.map((_, i) => plateHTML(i)).join("");
@@ -248,7 +254,7 @@
       const who = V.players[V.cur] ? V.players[V.cur].name : "";
       $("#cardBig").textContent = reveal ? (lt && lt.solvers.length ? "🎉" : "🤷") : ICON[m] || "";
       if (reveal && lt) {
-        $("#cardTitle").textContent = lt.solvers.length ? `${lt.solvers.length} ${lt.solvers.length === 1 ? "hat" : "haben"} es erraten` : "Zeit abgelaufen";
+        $("#cardTitle").textContent = lt.solvers.length ? `${lt.solvers.length} ${lt.solvers.length === 1 ? "hat" : "haben"} es erraten` : lt.reason === "giveup" ? "Aufgegeben" : "Zeit abgelaufen";
         $("#cardHelp").textContent = `${V.players[lt.pi].name} bekommt ${lt.solvers.length * (lt.d >= 3 ? 3 : 2)} Punkte fürs Darstellen.`;
       } else if (act) {
         $("#cardTitle").textContent = `Du ${VERB[m][0]}`;
@@ -316,10 +322,10 @@
     $("#roundEnd").hidden = !over || peek;
     if (over) {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`;
       if (confettiFor !== k) {
         confettiFor = k; record(k);
-        setTimeout(() => confetti(), 700);
+        if (iWon(V)) setTimeout(() => confetti(), 700);
       }
     }
   }
@@ -330,7 +336,7 @@
     $("#guessInput").value = "";
     strokes = []; dn = 0; pend = []; drawing = false;
     if (mode === "local" && L && L.draw && L.draw.length) { strokes = L.draw.map((s) => ({ c: s.c, w: s.w, p: s.p.slice() })); dn = L.dn || 0; }
-    else if (mode === "online" && V.dn > 0) requestSync(true);
+    else if (mode === "online" && V.dn > 0) { requestSync(true); if (isActor()) waitSync = Date.now() + 2000; }
     paintSoon();
   }
 
@@ -349,7 +355,7 @@
 
   // ---------- the drawing ----------
   const PAL = G.PALETTE, WID = G.WIDTHS, cv = $("#board"), cx = cv.getContext("2d");
-  let strokes = [], dn = 0, pend = [], drawing = false, syncAt = 0, flushT = null, paintQ = false;
+  let strokes = [], dn = 0, pend = [], drawing = false, penId = null, syncAt = 0, waitSync = 0, flushT = null, paintQ = false;
   let pen = { c: 0, w: 1 };
   const points = () => strokes.reduce((n, s) => n + s.p.length / 2, 0);
 
@@ -389,8 +395,8 @@
     syncAt = now; wsSend({ t: "drawsync" });
   }
   function onDraw(m) {
-    if (!V || isActor()) return;
-    if (m.full) { strokes = (m.strokes || []).map((s) => ({ c: s.c, w: s.w, p: s.p.slice() })); dn = m.n; }
+    if (!V || (isActor() && !(m.full && waitSync))) return; // my own page already shows what I drew; after a reload it comes from the server
+    if (m.full) { waitSync = 0; strokes = (m.strokes || []).map((s) => ({ c: s.c, w: s.w, p: s.p.slice() })); dn = m.n; }
     else if (m.from === dn) { applyOps(m.ops); dn = m.n; }
     else { requestSync(); return; }
     paintSoon();
@@ -419,17 +425,18 @@
     return [Math.max(0, Math.min(G.CANVAS_W, Math.round((e.clientX - r.left) / r.width * G.CANVAS_W))), Math.max(0, Math.min(G.CANVAS_H, Math.round((e.clientY - r.top) / r.height * G.CANVAS_H)))];
   };
   cv.addEventListener("pointerdown", (e) => {
-    if (!canDraw() || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (!canDraw() || drawing || (e.pointerType === "mouse" && e.button !== 0)) return; // one finger draws, a second one (or the palm) does not
     e.preventDefault();
+    if (Date.now() < waitSync) return; // the page is still being fetched after a reload
     if (strokes.length >= 400 || points() >= 7990) { toast("Die Zeichenfläche ist voll. Lösche etwas."); sfx("bad"); return; }
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
-    drawing = true;
+    drawing = true; penId = e.pointerId;
     const [x, y] = pos(e), s = { c: pen.c, w: pen.w, p: [x, y] };
     strokes.push(s); queue(["b", s.c, s.w, x, y]);
     strokePath(s, cv.width / G.CANVAS_W);
   });
   cv.addEventListener("pointermove", (e) => {
-    if (!drawing || !canDraw()) return;
+    if (!drawing || e.pointerId !== penId || !canDraw() || !strokes.length) return;
     e.preventDefault();
     const s = strokes[strokes.length - 1], sc = cv.width / G.CANVAS_W;
     for (const ev of (e.getCoalescedEvents ? e.getCoalescedEvents() : null) || [e]) {
@@ -443,7 +450,7 @@
       if (last && last[0] === "m" && last.length < 200) last.push(x, y); else queue(["m", x, y]);
     }
   });
-  const up = () => { if (!drawing) return; drawing = false; flush(); };
+  const up = (e) => { if (!drawing || e.pointerId !== penId) return; drawing = false; flush(); };
   cv.addEventListener("pointerup", up);
   cv.addEventListener("pointercancel", up);
   cv.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -452,7 +459,7 @@
   // ---------- emojis: the one who acts taps emoji, everybody sees the row ----------
   let emTab = 0, emSeen = 0, emKey = "";
   function renderEmojiStage(mine) {
-    const box = $("#emojiStage"), list = V.emojis || [], key = `${V.round}:${V.turn}`;
+    const box = $("#emojiStage"), list = V.emojis || [], key = `${V.rid}:${V.turn}`;
     if (key !== emKey) { emKey = key; emSeen = 0; }
     const fresh = (i) => i >= emSeen && !(emSeen === 0 && list.length > 1); // only the newest ones pop in
     box.classList.toggle("empty", !list.length);
@@ -489,8 +496,8 @@
     const b = e.target.closest("button"); if (!b || !canDraw()) return;
     if (b.dataset.c != null) pen.c = +b.dataset.c;
     else if (b.dataset.w != null) pen.w = +b.dataset.w;
-    else if (b.dataset.u) { flush(); if (strokes.length) { strokes.pop(); queue(["u"]); paintSoon(); flush(); } }
-    else if (b.dataset.x) { flush(); if (strokes.length) { strokes.length = 0; queue(["x"]); paintSoon(); flush(); } }
+    else if (b.dataset.u) { drawing = false; flush(); if (strokes.length) { strokes.pop(); queue(["u"]); paintSoon(); flush(); } }
+    else if (b.dataset.x) { drawing = false; flush(); if (strokes.length) { strokes.length = 0; queue(["x"]); paintSoon(); flush(); } }
     for (const x of $("#tools").querySelectorAll("[data-c]")) x.setAttribute("aria-pressed", String(+x.dataset.c === pen.c));
     for (const x of $("#tools").querySelectorAll("[data-w]")) x.setAttribute("aria-pressed", String(+x.dataset.w === pen.w));
   });
@@ -596,8 +603,7 @@
       left() { R = null; mode = null; turnKey = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, html, cur] of [["#modesOnline", togglesHTML, R.modes], ["#timeOnline", (c) => segHTML(TIMES, c), R.time], ["#goalOnline", (c) => segHTML(GOALS, c), R.goal], ["#levelOnline", (c) => segHTML(LEVELS, c), R.level || 2]]) {
@@ -614,7 +620,7 @@
       },
       local(box) {
         box.append(
-          UI.armed("Spiel neu starten", () => { L = G.newGame(L.players.map((p) => ({ name: p.name, bot: p.bot, avatar: p.avatar })), L.goal, L.modes, L.time, L.level); turnKey = null; peek = false; store.set(K.local, L); render(); }),
+          UI.armed("Spiel neu starten", () => { L = G.newGame(L.players.map((p) => ({ name: p.name, bot: p.bot, avatar: p.avatar })), L.goal, L.modes, L.time, L.level); turnKey = null; peek = false; saveLocal(); render(); }),
           UI.armed("Spiel beenden", () => { stopLocal(); render(); })
         );
       },
@@ -627,7 +633,7 @@
   function wsSend(m) { return UI.send(m); }
 
   // avatar picker on the start screen
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   const hostSet = (key, v) => { if (R && R.you === R.host) wsSend({ t: "settings", [key]: v }); };
   $("#modesOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R) hostSet("modes", flip(R.modes, +b.dataset.v)); });
@@ -665,7 +671,7 @@
 
   function startLocal(state) {
     L = state; mode = "local"; peek = false; turnKey = null;
-    store.set(K.local, L); render(); wake();
+    saveLocal(); render(); wake();
   }
   $("#startLocal").addEventListener("click", () => {
     const { names, bots } = HOME.roster($("#myName").value);
@@ -674,7 +680,7 @@
   });
   $("#resumeBtn").addEventListener("click", () => {
     const s = store.get(K.local); if (!s) return render();
-    startLocal(s);
+    startLocal(G.resume(s));
   });
 
   // ---------- game over ----------

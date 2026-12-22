@@ -32,6 +32,7 @@ module.exports = require("../shared/room-server.js")({
     draw(room, msg, ctx) {
       const S = room.state, pi = ctx.ws.pid;
       if (!S || pi == null || pi < 0) return false;
+      if (S.phase === "reveal" && S.lastTurn && S.lastTurn.pi === pi) return false; // the last strokes were on their way when the turn ended
       const res = Game.draw(S, pi, msg.ops);
       if (!res.ok) { ctx.err(res.error); return false; }
       const out = JSON.stringify({ t: "draw", from: res.from, n: res.n, ops: res.ops });

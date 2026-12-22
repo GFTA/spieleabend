@@ -137,7 +137,7 @@
   // time: 1..3 seconds per turn; level: how well the computers guess
   function newGame(players, goal, modes, time, level) {
     const S = {
-      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, score: 0, acted: 0 })),
+      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, score: 0 })),
       goal: normGoal(goal), modes: normModes(modes), time: normTime(time), level: normLevel(level),
       round: 0, starter: 0, last: null, used: {}
     };
@@ -153,7 +153,7 @@
     S.hist = [];
     S.turn = 0;
     S.idx = -1;
-    S.players.forEach((p) => { p.score = 0; p.acted = 0; });
+    S.players.forEach((p) => { p.score = 0; });
     const humans = S.players.map((p, i) => i).filter((i) => !S.players[i].bot);
     const rounds = S.goal * (humans.length === 1 ? 3 : 1); // alone it would be over too fast
     const start = humans.length ? S.starter % humans.length : 0;
@@ -162,6 +162,7 @@
     S.starter = (S.starter + 1) % S.players.length;
     S.turns = S.order.length;
     nextTurn(S, []);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti, statistics and the clocks. Drawn last, so a seeded tutorial deals the same game
   }
 
   function nextTurn(S, events) {
@@ -209,7 +210,6 @@
 
   function endTurn(S, reason, events) {
     const solvers = Object.keys(S.solved).map(Number);
-    S.players[S.cur].acted++;
     S.lastTurn = { pi: S.cur, mode: S.mode, word: S.word.text, d: S.word.d, solvers, got: Object.assign({}, S.solved), reason };
     S.hist.push({ turn: S.turn, pi: S.cur, mode: S.mode, word: S.word.text, d: S.word.d, solvers });
     if (S.hist.length > 40) S.hist.shift();
@@ -251,6 +251,16 @@
     return events;
   }
 
+  // A saved single player game goes on where it stopped: the clocks stood still while it was closed. (Older saves have no savedAt.)
+  function resume(S, now) {
+    now = now || Date.now();
+    const away = Math.max(0, now - (S.savedAt || (S.phase === "play" ? S.startedAt : now)));
+    if (S.until) S.until += away;
+    if (S.startedAt) S.startedAt += away;
+    S.savedAt = now;
+    return S;
+  }
+
   // ---------- actions ----------
   // Actions: {t:"go"} {t:"swap"} {t:"giveup"} {t:"guess",text} {t:"skip"} {t:"next"}
   function act(S, pi, a) {
@@ -269,7 +279,6 @@
     if (S.phase === "roundEnd") return fail("Gerade spielt niemand.");
     if (a.t === "skip") { // a computer holds the seat of whoever is on: nothing to perform
       if (!S.players[S.cur] || !S.players[S.cur].bot || (S.phase !== "prep" && S.phase !== "play")) return fail("Niemand muss übersprungen werden.");
-      S.players[S.cur].acted++;
       nextTurn(S, events);
       return ok();
     }
@@ -315,7 +324,6 @@
         if (S.emojis.length >= MAX_EMOJIS) return fail(`Mehr als ${MAX_EMOJIS} Emojis gehen nicht. Nimm eins zurück.`);
         S.emojis.push(a.e);
       } else return fail("Unbekannte Aktion.");
-      S.en = (S.en || 0) + 1;
       return ok();
     }
     if (a.t === "swap") {
@@ -327,7 +335,7 @@
       return ok();
     }
     if (a.t === "giveup") {
-      if (S.phase === "prep") { P.acted++; events.push({ t: "giveup", pi }); nextTurn(S, events); return ok(); }
+      if (S.phase === "prep") { events.push({ t: "giveup", pi }); nextTurn(S, events); return ok(); }
       if (S.phase !== "play") return fail("Gerade läuft nichts.");
       events.push({ t: "giveup", pi });
       endTurn(S, "giveup", events);
@@ -410,20 +418,21 @@
     const playing = S.phase === "prep" || S.phase === "play";
     const showWord = playing && S.word && (pi === S.cur || S.solved[pi] != null);
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, turns: S.turns, round: S.round, goal: S.goal, modes: S.modes, time: S.time, level: S.level || 2,
-      mode: S.mode === "mime" ? "emoji" : S.mode, help: S.mode ? MODE_HELP[S.mode === "mime" ? "emoji" : S.mode] || "" : "", emojis: playing || S.phase === "reveal" ? (S.emojis || []).slice() : [],
+      me, phase: S.phase, cur: S.cur, turn: S.turn, turns: S.turns, rid: S.uid, round: S.round, goal: S.goal, modes: S.modes, time: S.time, level: S.level || 2,
+      mode: S.mode, help: MODE_HELP[S.mode] || "", emojis: playing || S.phase === "reveal" ? (S.emojis || []).slice() : [],
       left: S.until && S.phase !== "roundEnd" ? Math.max(0, S.until - Date.now()) : 0, total: S.phase === "play" ? S.total : S.phase === "prep" ? PREP_MS : REVEAL_MS,
       word: showWord ? S.word.text : null, d: showWord ? S.word.d : 0,
       pattern: playing && S.word && S.phase === "play" ? pattern(S) : null, swapped: !!S.swapped, hints: S.hints || 0,
-      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, acted: p.acted || 0, solved: playing && S.solved[i] != null ? S.solved[i] : null })),
+      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, solved: playing && S.solved[i] != null ? S.solved[i] : null })),
       feed: playing ? S.feed.slice() : [], dn: S.dn || 0,
-      lastTurn: S.phase === "reveal" ? S.lastTurn : null, hist: S.hist.slice(), last: S.last, order: S.order.slice(S.idx + 1, S.idx + 5).filter((i) => !S.players[i].bot)
+      lastTurn: S.phase === "reveal" ? S.lastTurn : null, hist: S.hist.slice(), last: S.last,
+      log: S.hist.slice(-12).map((h) => `${S.players[h.pi].name}: ${h.word} (${h.solvers.length} von ${S.players.length - 1} erraten)`)
     };
   }
 
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, TIMES, TIME_LABELS, MODES, MODE_BIT, MODE_HELP, WORDS, PALETTE, WIDTHS, EMOJI_GROUPS, MAX_EMOJIS,
-    PREP_MS, REVEAL_MS, CANVAS_W, CANVAS_H, normGoal, normTime, normLevel, normModes, modeList, norm, match,
-    newGame, startRound, act, tick, nextDeadline, draw, drawFull, botPlan, botMove, view
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, TIMES, TIME_LABELS, MODES, MODE_BIT, WORDS, PALETTE, WIDTHS, EMOJI_GROUPS, MAX_EMOJIS,
+    PREP_MS, CANVAS_W, CANVAS_H, normGoal, normTime, normLevel, normModes, modeList, norm, match,
+    newGame, resume, act, tick, nextDeadline, draw, drawFull, botPlan, botMove, view
   };
 });
