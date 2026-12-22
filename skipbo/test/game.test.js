@@ -391,3 +391,28 @@ test("play on: the places are not for a hostile client", () => {
   assert.ok(!Game.act(S, 0, { t: "playon" }).ok);
   assert.ok(!Game.act(S, 0, { t: "playOn" }).ok);
 });
+
+test("two games in a row have different result ids, also in a game saved before there were any", () => {
+  const S = Game.newGame([{ name: "a" }, { name: "b" }], 1, 10, 2), first = Game.view(S, 0).rid;
+  assert.ok(Number.isInteger(first));
+  assert.strictEqual(Game.view(S, 1).rid, first, "everybody sees the same id");
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.notStrictEqual(Game.view(S, 0).rid, first);
+  delete S.uid;
+  assert.doesNotThrow(() => Game.view(S, 0));
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(Game.view(S, 0).rid));
+});
+
+test("whoever is through cannot give up while the others play out the places", () => {
+  const S = Game.newGame([{ name: "a" }, { name: "b" }, { name: "c" }], 1, 10, 2);
+  S.cur = 0; S.players[0].stock = [0];
+  assert.ok(Game.act(S, 0, { t: "play", from: "stock", c: 0, i: 0, to: 0 }).ok);
+  assert.ok(Game.playOn(S).ok);
+  assert.strictEqual(Game.act(S, 0, { t: "giveup" }).ok, false);
+  assert.strictEqual(S.phase, "play");
+  assert.ok(Game.act(S, 1, { t: "giveup" }).ok);
+  assert.deepStrictEqual(S.last.places, [0, 2, 1]);
+});

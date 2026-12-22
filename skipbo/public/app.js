@@ -485,10 +485,10 @@
     $("#roundEnd").hidden = !showEnd;
     if (V.phase === "roundEnd") {
       if (showEnd) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`;
       if (confettiFor !== k) {
         confettiFor = k; record(k);
-        setTimeout(() => confetti(), 700);
+        if (V.last.winners.includes(V.me)) setTimeout(() => confetti(), 700);
       }
     }
     paintSel();
@@ -593,8 +593,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#stockOnline", STOCKS, R.stock || 0], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -615,7 +614,7 @@
         );
       },
       player(box) {
-        if (V && V.phase === "play" && V.me >= 0) box.append(UI.armed("Aufgeben", () => wsSend({ t: "act", a: { t: "giveup" } })));
+        if (V && V.phase === "play" && V.me >= 0 && !V.players[V.me].fin) box.append(UI.armed("Aufgeben", () => wsSend({ t: "act", a: { t: "giveup" } })));
       },
       skip: (v) => v.phase === "play" && v.cur !== v.me && !v.players[v.cur].bot
     }
@@ -623,7 +622,7 @@
   function wsSend(m) { return UI.send(m); }
 
   // avatar picker on the start screen
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // ---------- start screen ----------
   for (const [id, key] of [["stock", "stock"], ["goal", "goal"], ["level", "level"]]) {

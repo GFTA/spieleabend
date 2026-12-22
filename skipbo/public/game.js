@@ -81,6 +81,7 @@
     S.starter = (S.starter + 1) % S.players.length;
     log(S, `Runde ${S.round}: ${S.players[first].name} beginnt.`);
     beginTurn(S, first, events);
+    S.uid = S.uid == null ? Math.floor(Math.random() * 1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics (drawn last, so a seeded tutorial deals the same)
   }
 
   function drawUp(S, pi, events) {
@@ -194,6 +195,7 @@
       return ok();
     }
     if (a.t === "giveup") { // the one with the smallest stock among the others wins the round
+      if (P.fin) return fail("Du bist schon fertig."); // through while the others play out the places
       log(S, `${P.name} gibt auf.`);
       events.push({ t: "giveup", pi });
       if ((S.places || []).length) { endPlaces(S, alive(S).filter((i) => i !== pi).sort((x, y) => S.players[x].stock.length - S.players[y].stock.length).concat(pi), events, "giveup", true); return ok(); }
@@ -462,9 +464,9 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, mv: S.mv, round: S.round, goal: S.goal, stockOpt: S.stockOpt, level: S.level || 2,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, mv: S.mv, round: S.round, rid: S.uid, goal: S.goal, stockOpt: S.stockOpt, level: S.level || 2,
       build: S.build.map((b) => b.length), wild: S.build.map((b) => b.length > 0 && top(b) === WILD),
-      deckN: S.deck.length, doneN: S.done.length,
+      deckN: S.deck.length,
       hand: me >= 0 ? S.players[me].hand.slice() : null,
       players: S.players.map((p, i) => ({
         name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, moves: p.moves || 0, fin: p.fin || 0,
@@ -474,5 +476,5 @@
     };
   }
 
-  return { MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, STOCKS, HAND, PILES, TOP, WILD, normGoal, normStock, normLevel, stockSize, fits, newGame, startRound, act, botMove, botPlan, view, canPlayOn, playOn };
+  return { MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, STOCKS, normGoal, normStock, normLevel, stockSize, fits, newGame, startRound, act, botMove, botPlan, view, canPlayOn, playOn };
 });
