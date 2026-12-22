@@ -370,6 +370,27 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .grouphead{grid-column:1/-1;margin:6px 0 -2px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
 .game.dim{opacity:.7}
 .game.skel{display:block;border-radius:26px;height:330px;content-visibility:visible;background:linear-gradient(100deg,var(--bg2) 30%,var(--surface) 50%,var(--bg2) 70%) 0 0/250% 100%;animation:skel 1.5s linear infinite}
+/* phones: two small cards side by side, so all games are a short scroll away */
+@container centre (max-width:599.98px){
+  .games{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .game{border-radius:20px;contain-intrinsic-size:auto 230px}
+  .game.skel{height:230px;border-radius:20px}
+  .game .art{height:86px}
+  .game .art img{width:62px;height:62px}
+  .game .badges{left:8px;top:8px;max-width:calc(100% - 48px)}
+  .game .badges span{font-size:10.5px;padding:1px 7px}
+  .favbtn{right:5px;top:5px;width:34px;height:34px;font-size:18px}
+  .game .body{gap:7px;padding:10px 10px 8px}
+  .game h2{font-size:clamp(14.5px,4.3vw,18px)}
+  .game .meta{font-size:12.5px;gap:2px 9px}
+  .pill.on{font-size:0;gap:0}
+  .pill.on::before{font-size:12.5px}
+  .actions .btn-primary,.partybox .btn{padding:10px 8px;font-size:15px;border-radius:13px}
+  .actions .btn-primary{gap:8px}
+  .game .links{gap:16px}
+  .game .rulelink{font-size:12.5px;padding:5px 2px}
+  .game .pnote{font-size:12px}
+}
 @keyframes skel{to{background-position:-150% 0}}
 @media (prefers-reduced-motion:reduce){.game.skel{animation:none}}
 :root[data-motion="off"] .game.skel{animation:none}
@@ -663,6 +684,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   if (!Array.isArray(favs)) favs = [];
   if (!Array.isArray(recent)) recent = [];
   const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  // where long names may break on a small card (only used when they do not fit)
+  const SHY = { "Galgenmännchen": "Galgen&shy;männchen", "Carcassonne": "Carcas&shy;sonne", "Würfelpoker": "Würfel&shy;poker" }, LONG = new RegExp(Object.keys(SHY).join("|"));
   // "2–6 Spieler" -> [2, 6]
   const range = (g) => { const m = /(\d+)(?:\s*[–-]\s*(\d+))?/.exec(g.players || ""); return m ? [+m[1], +(m[2] || m[1])] : [1, 99]; };
   const FRESH_DAYS = 14;
@@ -692,7 +715,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       return `${i === firstOut ? `<h3 class="grouphead">Passt nicht zu ${fitN} Spielern</h3>` : ""}<article class="game${i >= firstOut && firstOut >= 0 ? " dim" : ""}" data-id="${esc(g.id)}" style="--tint:${tintOf(g.id) || "var(--accent)"}">
         <div class="art"><img src="${esc(g.id)}.svg" alt="" width="108" height="108" loading="lazy" decoding="async">${badges ? `<div class="badges">${badges}</div>` : ""}<button class="favbtn" type="button" data-fav="${esc(g.id)}" aria-pressed="${favs.includes(g.id)}" aria-label="${esc(g.name)} als Favorit" title="Favorit">${favs.includes(g.id) ? "★" : "☆"}</button></div>
         <div class="body">
-          <h2>${esc(g.name)}</h2>
+          <h2>${esc(g.name).replace(LONG, (m) => SHY[m])}</h2>
           <div class="meta"><span>${esc(g.players)}</span>${pill}${rec}</div>
           <div class="partybox" data-for="${esc(g.id)}"></div>
           <div class="actions">
