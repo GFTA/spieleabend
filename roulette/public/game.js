@@ -76,6 +76,7 @@
     S.last = null;
     for (const p of S.players) Object.assign(p, { chips: S.bank, bets: {}, prev: {}, order: [], ready: false, streak: 0, best: 0, result: null });
     startSpin(S);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti, statistics and the clocks. Drawn last, so a seeded tutorial deals the same game
   }
 
   function startSpin(S) {
@@ -128,12 +129,13 @@
 
   function endGame(S, events) {
     const top = Math.max(...S.players.map((p) => p.chips));
-    const winners = S.players.map((p, i) => i).filter((i) => S.players[i].chips === top);
+    // alone at the table you play against the bank: only more chips than at the start are a win
+    const winners = S.players.length === 1 && top <= S.bank ? [] : S.players.map((p, i) => i).filter((i) => S.players[i].chips === top);
     winners.forEach((i) => { S.players[i].wins++; });
     S.phase = "roundEnd";
     S.until = 0;
     S.last = { winners, over: true, chips: S.players.map((p) => p.chips) };
-    log(S, `${winners.map((i) => S.players[i].name).join(" und ")} ${winners.length > 1 ? "gewinnen" : "gewinnt"} mit ${top} Chips.`);
+    log(S, winners.length ? `${winners.map((i) => S.players[i].name).join(" und ")} ${winners.length > 1 ? "gewinnen" : "gewinnt"} mit ${top} Chips.` : `Die Bank gewinnt. ${S.players[0].name} hat noch ${top} Chips.`);
     events.push({ t: "end", winners });
   }
 
@@ -267,17 +269,19 @@
   }
   function botPlan(S) {
     if (!S || S.phase !== "bet") return null;
-    const pi = S.players.findIndex((p) => p.bot && !p.ready);
-    if (pi < 0) return null;
-    const p = S.players[pi];
-    return { pi, delay: p.plan ? 450 + rand(500) : 900 + rand(1800), key: `${S.game}:${S.round}:${pi}:${p.plan ? p.plan.length : -1}` };
+    // they all bet at the same time: whoever has the most left to do is next, and the pauses are shared between those still betting,
+    // so each one keeps a human pace and a full table is not slower than a single computer
+    const left = (p) => (p.plan ? p.plan.length : 99), open = S.players.map((_, i) => i).filter((i) => S.players[i].bot && !S.players[i].ready);
+    if (!open.length) return null;
+    const pi = open.reduce((a, b) => (left(S.players[b]) > left(S.players[a]) ? b : a)), p = S.players[pi];
+    return { pi, delay: Math.round((p.plan ? 450 + rand(500) : 900 + rand(1800)) / open.length), key: `${S.game}:${S.round}:${pi}:${p.plan ? p.plan.length : -1}` };
   }
 
   // Everything on the table is public; pi only marks who "me" is. The number is known once the wheel turns.
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, cur: -1, game: S.game, round: S.round, spins: S.spins, bank: S.bank, time: S.time,
+      me, phase: S.phase, cur: -1, rid: S.uid, round: S.round, spins: S.spins, bank: S.bank, time: S.time,
       left: S.until ? Math.max(0, S.until - Date.now()) : 0,
       result: S.phase === "bet" ? null : S.result,
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, chips: p.chips, bets: Object.assign({}, p.bets), ready: p.ready,

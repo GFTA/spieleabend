@@ -47,7 +47,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .seg button:disabled{cursor:default}
 .seg button:disabled:not([aria-pressed="true"]){opacity:.5}
 /* ---------- lobby ---------- */
-.members .dot.p0{background:var(--red)} .members .dot.p1{background:var(--yellow)}
 /* ---------- game ---------- */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
 .roundinfo{flex:none;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
@@ -135,9 +134,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 #reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
 .bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
 /* avatars */
-.avgrid button{border:0;background:transparent;font-size:26px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0}
-.avgrid button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
-.prow .avbtn:disabled{opacity:1}
 .av-i{font-style:normal;margin-right:.3em}
 /* look: table design and size */
 .look .seg{grid-template-columns:repeat(4,1fr)}
@@ -200,13 +196,12 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
       <p class="tagline">Der ganze Tisch mit Chips: setzen, Kessel drehen, abräumen. Allein oder mit Freunden.</p>
     </div>
 
-    <div class="panel" id="whoPanel">
+    <div class="panel">
     <label class="label" for="myName">Dein Name</label>
     <div class="row">
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">

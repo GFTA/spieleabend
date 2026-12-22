@@ -18,7 +18,7 @@
   const NS = "http://www.w3.org/2000/svg";
 
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
   const list = (o) => Object.entries(o).map(([v, name]) => [+v, name]);
   const SPINS = list(G.SPINS), BANKS = list(G.BANKS), TIMES = list(G.TIMES);
@@ -394,7 +394,7 @@
   let clockKey = null, lowT = null;
   function renderClock() {
     const bar = $("#clock");
-    const key = `${V.game}:${V.round}:${V.phase}`;
+    const key = `${V.rid}:${V.round}:${V.phase}`;
     bar.style.visibility = V.phase === "bet" ? "" : "hidden";
     if (key === clockKey) return;
     clockKey = key; bar.classList.remove("low"); clearTimeout(lowT);
@@ -416,7 +416,7 @@
     renderChips();
 
     // the wheel
-    const spinKey = `${V.game}:${V.round}`;
+    const spinKey = `${V.rid}:${V.round}`;
     if (V.phase === "spin") {
       if (shownSpin !== spinKey) { shownSpin = spinKey; startSpin(V.result, G.SPIN_MS - V.left); }
     } else {
@@ -457,10 +457,11 @@
     $("#roundEnd").hidden = V.phase !== "roundEnd" || peek;
     if (V.phase === "roundEnd") {
       if (!peek) renderRoundEnd();
-      const k = `${V.game}:${V.last.winners.join(",")}:${V.last.chips.join(",")}`;
+      const k = `${V.rid}:${V.last.winners.join(",")}`, w = V.last.winners;
       if (confettiFor !== k) {
         confettiFor = k; record(k);
-        setTimeout(() => { confetti(); sfx("win"); }, 700);
+        if (w.length && (V.me < 0 || w.includes(V.me))) setTimeout(() => { confetti(); sfx("win"); }, 700);
+        else setTimeout(() => sfx("lose"), 700);
       }
     }
   }
@@ -508,8 +509,8 @@
   function renderRoundEnd() {
     const last = V.last, w = last.winners;
     $("#reLabel").textContent = "Spiel vorbei";
-    $("#reTitle").textContent = w.length > 1 ? `${w.map((i) => V.players[i].name).join(" und ")} gewinnen!` : `${w[0] === V.me ? "Du gewinnst" : `${V.players[w[0]].name} gewinnt`}!`;
-    $("#reText").textContent = `Nach ${V.round} Runden.`;
+    $("#reTitle").textContent = !w.length ? "Die Bank gewinnt!" : w.length > 1 ? `${w.map((i) => V.players[i].name).join(" und ")} gewinnen!` : `${w[0] === V.me ? "Du gewinnst" : `${V.players[w[0]].name} gewinnt`}!`;
+    $("#reText").textContent = `Nach ${V.round} Runden.` + (V.players.length === 1 ? ` Gestartet mit ${V.bank} Chips, übrig sind ${last.chips[0]}.` : "");
     scoreList($("#reScores"), w);
     UI.roundEndFooter({ over: true, next: "Nochmal" });
   }
@@ -518,7 +519,7 @@
   function record(key) {
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
-    profile.result("roulette", key, { won: V.last.winners.includes(i), draw: !V.last.winners.length, online: mode === "online" });
+    profile.result("roulette", key, { won: V.last.winners.includes(i), online: mode === "online" });
   }
 
   function segHTML(items, cur) {
@@ -557,8 +558,7 @@
       left() { R = null; mode = null; stopSpin(); }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     renderSettings(host) {
       for (const [id, items, cur] of [["#spinsOnline", SPINS, R.spins], ["#bankOnline", BANKS, R.bank], ["#timeOnline", TIMES, R.time]]) {
         const box = $(id), k = cur + ":" + host;
@@ -585,7 +585,7 @@
   });
   function wsSend(m) { return UI.send(m); }
 
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // ---------- start screen ----------
   const SETTINGS = [["spins", (v) => (spinsLocal = v)], ["bank", (v) => (bankLocal = v)], ["time", (v) => (timeLocal = v)]];

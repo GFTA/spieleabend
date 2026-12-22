@@ -114,7 +114,8 @@ test("computers bet with chips they have, then say ready, at a human pace", () =
     let guard = 0;
     while (S.phase === "bet" && guard++ < 100) {
       const p = G.botPlan(S);
-      assert.ok(p && p.delay >= 400 && p.delay <= 3000);
+      const open = S.players.filter((q) => q.bot && !q.ready).length; // the pauses are shared: each one bets at a human pace
+      assert.ok(p && p.delay * open >= 440 && p.delay * open <= 2800, `${p && p.delay} ms, ${open} computers`);
       const a = G.botMove(S, p.pi);
       assert.ok(G.act(S, p.pi, a).ok, JSON.stringify(a));
     }
@@ -131,4 +132,37 @@ test("timing: a full table of computers is handled in no time", () => {
     spinTo(S, 7);
   }
   assert.ok(Number(process.hrtime.bigint() - t) / 1e6 < 2000);
+});
+
+test("two games that end the same have a different id (rid), a rematch counts on, old saves without one go on", () => {
+  const ids = new Set(Array.from({ length: 20 }, () => G.view(mk(2), 0).rid));
+  assert.ok(ids.size >= 19 && [...ids].every(Number.isInteger), [...ids].join());
+  const S = mk(2), before = S.uid;
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.strictEqual(G.view(S, 0).rid, before + 1);
+  delete S.uid;
+  assert.doesNotThrow(() => G.view(S, 0));
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(G.view(S, 0).rid));
+});
+
+test("a full table of computers bets at the same time and is done well inside the shortest clock", () => {
+  for (let game = 0; game < 200; game++) {
+    const S = mk(8, true, { time: 20 }), first = [];
+    let t = 0;
+    for (let p; (p = G.botPlan(S));) { t += p.delay; if (first.length < 7) first.push(p.pi); assert.ok(G.act(S, p.pi, G.botMove(S, p.pi)).ok); }
+    assert.ok(t < 12000, `${t} ms`);
+    assert.strictEqual(new Set(first).size, 7, "everybody lays a chip before anybody lays the second");
+    assert.ok(S.players.slice(1).every((p) => G.staked(p) > 0 && p.ready));
+  }
+});
+
+test("alone at the table only more chips than at the start are a win", () => {
+  const end = (chips) => { const S = mk(1); S.round = S.spins; S.phase = "pay"; S.players[0].chips = chips; run(S); assert.strictEqual(S.phase, "roundEnd"); return S; };
+  assert.deepStrictEqual(end(1005).last.winners, [0]);
+  for (const chips of [1000, 995, 0]) { const S = end(chips); assert.deepStrictEqual(S.last.winners, []); assert.strictEqual(S.players[0].wins, 0); assert.match(S.log.at(-1), /Die Bank gewinnt/); }
+  const T = mk(2); T.round = T.spins; T.phase = "pay"; T.players[0].chips = 400; T.players[1].chips = 300; run(T);
+  assert.deepStrictEqual(T.last.winners, [0], "with others at the table the most chips win");
 });
