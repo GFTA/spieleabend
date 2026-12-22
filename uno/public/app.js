@@ -488,6 +488,7 @@
     $("#reShow").hidden = !(V.phase === "roundEnd" && reHidden);
     if (V.phase === "roundEnd") {
       renderRoundEnd();
+      { const i = (mode === "online" ? V.me : V.players.findIndex((p) => !p.bot)); Spieleabend.feat(V.last.over && V.last.winner === i && V.players.length >= 6, "volltisch"); }
       const k = `${V.round}:${V.last.winner}:${V.players[V.last.winner].score}`;
       if (confettiFor !== k) { confettiFor = k; if (mode === "online" ? V.me < 0 || V.last.winner === V.me : !V.players[V.last.winner].bot) { confetti(); sfx("win"); } const me = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot); if (V.last.over && me >= 0) Spieleabend.profile.result("uno", k, { won: V.last.winner === me, online: mode === "online" }); }
     }

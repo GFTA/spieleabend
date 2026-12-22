@@ -1041,6 +1041,7 @@
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
     profile.result("schiffe", key, { won: V.last.winners.includes(i), draw: !V.last.winners.length, online: mode === "online" });
+    Spieleabend.feat(V.last.winners.includes(i) && V.players[i].shots > 0 && V.players[i].hits * 2 >= V.players[i].shots, "treffer");
   }
 
   function segHTML(list, cur) {

@@ -124,7 +124,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     }
     return {
       code: p.code, you: p.members.indexOf(me), host: p.members.indexOf(p.host), game,
-      members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, online: online(m), loc: whereIs(p, m) }))
+      members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, online: online(m), loc: whereIs(p, m), score: m.score || null }))
     };
   }
   // a dead stream must never break the others
@@ -148,7 +148,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     try {
       const data = [...parties.values()].map((p) => ({
         code: p.code, ip: p.ip || "", touched: p.touched, host: p.members.indexOf(p.host),
-        members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, secret: m.secret, seen: m.seen })),
+        members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, secret: m.secret, seen: m.seen, score: m.score || null, counted: m.counted || [] })),
         game: p.game && { id: p.game.id, room: p.game.room, max: p.game.max, at: p.game.at }
       }));
       fs.mkdirSync(path.dirname(store), { recursive: true });
@@ -165,7 +165,8 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       try {
         if (!d || !/^[A-Z]{4}([A-Z]{2})?$/.test(d.code) || !Array.isArray(d.members) || !d.members.length || now() - d.touched > EXPIRE_MS) continue;
         const members = d.members.map((m) => ({ id: String(m.id || id8()), name: clean(m.name), avatar: cleanAvatar(m.avatar), color: cleanColor(m.color), look: cleanLook(m.look),
-          secret: String(m.secret), streams: new Set(), seen: now() })).filter((m) => m.name && m.secret);
+          secret: String(m.secret), streams: new Set(), seen: now(),
+          score: m.score ? { g: m.score.g | 0, w: m.score.w | 0 } : null, counted: Array.isArray(m.counted) ? m.counted.slice(-60).map(String) : [] })).filter((m) => m.name && m.secret);
         if (!members.length) continue;
         const p = { code: d.code, ip: String(d.ip || ""), members, host: members[d.host] || members[0], game: null, launching: false, touched: now() };
         if (d.game && d.game.id && d.game.room) p.game = { id: String(d.game.id), room: String(d.game.room), max: d.game.max, at: +d.game.at || now() };
@@ -290,6 +291,14 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     me.seen = now(); touch(p);
     switch (body.t) {
       case "ready": break; // old pages: there is no ready in the menu any more
+      case "score": { // one finished game of this member, counted once
+        const room = p.game && p.game.id === body.game ? p.game.room : "", key = room + ":" + String(body.key || "").slice(0, 40);
+        if (!room || (me.counted || (me.counted = [])).includes(key)) break;
+        me.counted.push(key); if (me.counted.length > 60) me.counted.shift();
+        const s = me.score || (me.score = { g: 0, w: 0 });
+        s.g++; if (body.won === true) s.w++;
+        push(p); break;
+      }
       case "where": { const w = body.where === "game" ? "game" : "menu"; if (me.where !== w) { me.where = w; push(p); } break; }
       case "avatar": me.avatar = cleanAvatar(body.avatar); if (body.color !== undefined) me.color = cleanColor(body.color); if (body.look !== undefined) me.look = cleanLook(body.look); push(p); break;
       case "rename": {

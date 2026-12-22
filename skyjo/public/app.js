@@ -464,6 +464,7 @@
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
     profile.result("skyjo", key, { won: V.last.winners.includes(i), draw: !V.last.winners.length, online: mode === "online" });
+    Spieleabend.feat(V.last.scores[i] <= 0, "skyjo0");
   }
 
   function segHTML(list, cur) {

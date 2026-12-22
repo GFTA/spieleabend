@@ -650,6 +650,7 @@
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
     profile.result("maedn", key, { won: V.last.winners.includes(i), draw: !V.last.winners.length, online: mode === "online" });
+    Spieleabend.feat(V.last.winners.includes(i) && V.players.length >= 6, "volltisch");
   }
 
   function segHTML(list, cur) {

@@ -482,6 +482,7 @@
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
     profile.result("scrabble", key, { won: V.last.winners.includes(i), draw: V.last.winners.length > 1, online: mode === "online" });
+    Spieleabend.feat(V.players[i].score >= 250, "wortriese");
   }
 
   function segHTML(list, cur) {

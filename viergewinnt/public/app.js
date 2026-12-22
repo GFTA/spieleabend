@@ -530,6 +530,7 @@
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
     profile.result("viergewinnt", key, { won: V.last.winners.includes(i), draw: !V.last.winners.length, online: mode === "online" });
+    Spieleabend.feat(V.last.winners.includes(i) && V.players[i].moves <= 6, "vier6");
   }
 
   function segHTML(list, cur) {

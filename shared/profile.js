@@ -37,6 +37,8 @@
     o.av = A.AVATARS.includes(p.av) ? p.av : "";
     o.col = A.isColor(p.col) ? p.col : "";
     o.u = +p.u || 0;
+    const ft = p.feats && typeof p.feats === "object" ? Object.keys(p.feats).filter((k) => /^[a-z0-9]{2,16}$/.test(k) && p.feats[k]).slice(0, 40) : [];
+    if (ft.length) o.feats = Object.fromEntries(ft.map((k) => [k, 1]));
     const st = p.stats && typeof p.stats === "object" ? p.stats : {};
     for (const g of Object.keys(st)) {
       const s = st[g];
@@ -192,11 +194,17 @@
       if (counted && PR) { // XP for the game, once (the result key above already ruled out a repeat)
         const r = PR.award(before, { won, draw, online, place, players }, { day: dayNo(), streak: activity().streak });
         saveLook(r.st);
-        const info = { game, xp: r.xp, parts: r.parts, level: PR.levelOf(r.st.xp), levelUps: r.levelUps };
+        const info = { game, won: !!won, draw: !!draw, online: !!online, key: String(key == null ? "" : key).slice(0, 40), xp: r.xp, parts: r.parts, level: PR.levelOf(r.st.xp), levelUps: r.levelUps };
         for (const f of resultListeners) try { f(info); } catch (e) {}
       }
       if (counted) { const a = readAct(); a.h.push({ game, res: won ? "w" : draw ? "d" : "l", at: Date.now() }); a.d.push(dayNo()); writeAct(a); }
       return counted;
+    },
+    // something special done in a game: true only the first time
+    feat(id) {
+      if (!/^[a-z0-9]{2,16}$/.test(id) || (load().feats || {})[id]) return false;
+      update((p) => { p.feats = Object.assign({}, p.feats, { [id]: 1 }); });
+      return true;
     },
     activity,
     rooms: readRooms,
@@ -219,7 +227,7 @@
       });
     },
     // one game's statistics, or (without argument) all of them
-    reset(game) { if (!game) writeAct({ h: [], p: {}, d: [] }); return update((p) => { if (game) delete p.stats[game]; else p.stats = {}; }); },
+    reset(game) { if (!game) writeAct({ h: [], p: {}, d: [] }); return update((p) => { if (game) delete p.stats[game]; else p.stats = {}; delete p.feats; }); },
     // a profile taken from a backup code (see profile.html): everything is validated again; returns the new profile or null
     importAll(obj) {
       if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
@@ -275,6 +283,6 @@
     // everything that goes into a backup code: the profile plus its level and items
     exportAll() { const o = load(); if (PR) o.lk = ensureLook(); return o; },
     // name, avatar, colour, settings and statistics (level, coins and items stay: they are not statistics)
-    resetAll() { writeAct({ h: [], p: {}, d: [] }); return update((p) => { p.name = ""; p.av = ""; p.col = ""; p.pf = {}; p.stats = {}; }); }
+    resetAll() { writeAct({ h: [], p: {}, d: [] }); return update((p) => { p.name = ""; p.av = ""; p.col = ""; p.pf = {}; p.stats = {}; delete p.feats; }); }
   };
 })();

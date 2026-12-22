@@ -168,6 +168,8 @@
     // "fail" (and why), so it can fetch a new place instead of leaving somebody sitting in an empty start screen.
     const inFrame = window.top !== window.self;
     const tellHub = (o) => { if (inFrame) try { window.parent.postMessage(Object.assign({ sa: "game" }, o), location.origin); } catch (e) { /* no hub around */ } };
+    // the start page keeps the party's ranking of the evening: it is told how each online game ended for us
+    { const P = window.Spieleabend.profile; if (inFrame && P.onResult) P.onResult((r) => { if (r.online) tellHub({ ev: "result", game: r.game, won: r.won, draw: r.draw, key: r.key }); }); }
     let booting = null; // "play" | "watch" while the party's seat is still being taken
     let ticketBoot = false; // the seat comes from a ticket: "watching" is the honest answer for a full room, not a reason to retry
     (function partyBoot() {
@@ -308,7 +310,8 @@
         trackRoom(null);
         if (booting) { booting = null; tellHub({ ev: "fail", why: m.t === "gone" ? "gone" : "left", reason: m.reason || "" }); }
         seenOn = null; clearTimeout(warnT);
-        const home = leaving && m.t === "left"; leaving = false;
+        // the host closing the room sends everybody to the start page, like the door button does for one
+        const home = (leaving && m.t === "left") || (m.t === "gone" && m.reason === "closed" && !booting); leaving = false;
         tellHub({ ev: "room", room: null });
         chat = []; unread = 0; renderChat();
         app.on.left();

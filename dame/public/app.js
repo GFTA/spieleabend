@@ -602,6 +602,7 @@
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
     profile.result("dame", key, { won: V.last.winners.includes(i), draw: !V.last.winners.length, online: mode === "online" });
+    Spieleabend.feat(V.last.winners.includes(i) && V.players[i].moves <= 25, "damefix");
   }
 
   function segHTML(list, cur) {

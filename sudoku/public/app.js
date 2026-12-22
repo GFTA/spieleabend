@@ -360,6 +360,7 @@
       confettiFor = V.rid;
       const won = w.includes(V.me);
       if (won) confetti();
+      Spieleabend.feat(V.last.times[V.me] != null && V.last.times[V.me] < 300000, "sudoku5");
       try { Spieleabend.profile.result("sudoku", `r${V.rid}`, { won, online: mode === "online" }); } catch (e) {}
     }
   }

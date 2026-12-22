@@ -597,6 +597,7 @@
     $("#reTitle").textContent = `${you ? "Du gewinnst" : `${V.players[c].name} gewinnt`} das Turnier!`;
     $("#reRanking").innerHTML = rankingHTML(true);
     UI.roundEndFooter({ over: true });
+    { const i = (mode === "online" ? V.me : V.players.findIndex((p) => !p.bot)); Spieleabend.feat(V.last.champ === i && V.players.length >= 6, "volltisch"); }
     const k = `${V.hand}:${c}`;
     if (confettiFor !== k) { confettiFor = k; const me = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot); if (me >= 0 && c === me) { confetti(); sfx("win"); } if (me >= 0) Spieleabend.profile.result("poker", k, { won: c === me, online: mode === "online" }); }
   }

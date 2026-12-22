@@ -116,7 +116,7 @@ body.inparty .section-head .hint{display:none}
 #meAvLink{position:relative;display:inline-flex}
 #meAvLink::after{content:"✎";position:absolute;right:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#231a05;font-size:13px}
 .pinvite{flex-wrap:wrap}
-.pinvite .pshare{flex:1 0 100%}
+.pinvite .btn.pshare{flex:1 0 100%}
 #browse{container:centre / inline-size} /* (not on #center: containment would pin the full-screen game of a phone inside it) */
 .sidebar{display:flex;flex-direction:column;gap:14px;min-width:0}
 .sbhead,.sbtab,#sbBack{display:none}
@@ -315,6 +315,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .sharecode{font-family:var(--display);font-size:40px;letter-spacing:.12em;line-height:1;color:var(--accent);margin-right:-.12em}
 :root[data-table="light"] .sharecode,:root[data-table="blossom"] .sharecode,:root[data-table="mint"] .sharecode{color:var(--text)}
 .sharesheet .btn{display:flex;align-items:center;justify-content:center;gap:8px}
+.evening{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.evening>b{font:400 16px/1 var(--display)}
+.evening ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:700}
+.evening li{display:flex;gap:8px;align-items:center}.evening .pl{width:1.6em;text-align:center}.evening .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.evening small{color:var(--muted);font-weight:600}
 .pmembers{list-style:none;margin:0;padding:2px;display:flex;flex-direction:column;gap:5px;max-height:340px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .pmembers li{display:flex;align-items:center;gap:9px;padding:6px 10px 6px 9px;border-radius:12px;background:var(--surface)}
 .pmembers li.you{box-shadow:inset 0 0 0 1.5px var(--accent)}
@@ -716,7 +720,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     const hi = h >= 5 && h < 11 ? "Guten Morgen" : h >= 17 && h < 23 ? "Guten Abend" : "Hallo";
     let g = 0, w = 0;
     for (const s of Object.values(p.stats)) { g += s.g; w += s.w; }
-    const list = games.length ? window.SAAch.list({ stats: p.stats, games, activity: P.activity() }) : [], ok = list.filter((a) => a.ok);
+    const list = games.length ? window.SAAch.list({ stats: p.stats, feats: p.feats, games, activity: P.activity() }) : [], ok = list.filter((a) => a.ok);
     el.hidden = false;
     el.innerHTML = `${hi}${name ? ", " + esc(name) : ""}` + (g ? `<small>${g} ${g === 1 ? "Partie" : "Partien"} · ${w} ${w === 1 ? "Sieg" : "Siege"}${ok.length ? ` · ${ok.length} von ${list.length} Erfolgen` : ""}</small>` : "");
     const note = $("#newAch");
@@ -1052,7 +1056,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   addEventListener("message", (e) => {
     if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || !e.data || e.data.sa !== "game") return;
     const d = e.data;
-    if (d.ev === "hi") { postFrame({ cmd: "mode", sidebars: sbWide() }); postFrame({ cmd: "sync" }); }
+    if (d.ev === "result") { if (party) act({ t: "score", game: d.game, won: d.won, draw: d.draw, key: d.key }).catch(() => {}); }
+    else if (d.ev === "hi") { postFrame({ cmd: "mode", sidebars: sbWide() }); postFrame({ cmd: "sync" }); }
     else if (d.ev === "chat") onChat(d.list);
     else if (d.ev === "room") onRoom(d.room);
     else if (d.ev === "chatslow") { const i = $("#hubChatInput"); if (!i.value) i.value = String(d.text || ""); }
@@ -1062,6 +1067,17 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   });
   matchMedia("(min-width:900px)").addEventListener("change", () => postFrame({ cmd: "mode", sidebars: sbWide() }));
 
+  // who won how often since the party began
+  function eveningHTML() {
+    const list = party.members.filter((m) => m.score && m.score.g).sort((a, b) => b.score.w - a.score.w || a.score.g - b.score.g);
+    if (!list.length) return "";
+    let place = 0, last = null;
+    return `<div class="evening"><b>Heute Abend</b><ol>${list.map((m, i) => {
+      if (m.score.w !== last) { place = i + 1; last = m.score.w; }
+      const medal = m.score.w ? ["🥇", "🥈", "🥉"][place - 1] : "";
+      return `<li><span class="pl">${medal || place + "."}</span><span class="nm">${esc(m.name)}</span><span>${m.score.w} ${m.score.w === 1 ? "Sieg" : "Siege"} <small>aus ${m.score.g}</small></span></li>`;
+    }).join("")}</ol></div>`;
+  }
   function renderParty() {
     sbParty.badge(party ? String(party.members.length) : "");
     if (party && P.seen) P.seen.add(party.members.filter((m, i) => i !== party.you)); // for "played with you lately" on the profile
@@ -1095,6 +1111,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       <ul class="pmembers">${party.members.map((m, i) => `<li data-pc="${i}" class="${i === party.you ? "you" : ""} ${SASkins.member.plate(m)}"><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span title="${i === party.host ? "Host" : ""}" style="display:inline-flex">${SASkins.member.avatar(m, { crown: i === party.host })}</span><span class="nm" title="${esc(m.name)}${i === party.you ? " (du)" : ""}">${SASkins.member.name(m)}</span>${SASkins.member.level(m)}${m.loc !== "menu" && LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${infoOf(m) ? `<span class="tag pts">${esc(infoOf(m))}</span>` : readyOf(m) ? '<span class="tag ok" title="Bereit">✓</span>' : `<span class="tag wait" title="Noch nicht bereit" aria-label="Noch nicht bereit">${CLOCK}</span>`}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
       ${!host && party.members[party.host] && !party.members[party.host].online ? '<div class="pgame"><span class="pnote">Der Host ist gerade nicht da.</span><button class="btn" type="button" data-p="takehost">Host übernehmen</button></div>' : ""}
       ${game}
+      ${eveningHTML()}
       <p>${host ? "Wähl unten ein Spiel und tippe auf „Spielen“: Alle aus der Party kommen mit." : "Der Host wählt das Spiel und startet es."}</p>
       <div class="row"><button class="btn" type="button" data-p="leave">Party verlassen</button></div>
       <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;

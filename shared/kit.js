@@ -607,5 +607,10 @@
   }
   // players with a colour: the original stays in color0 so switching the mode off brings it back
   function cbPlayers(list) { for (const p of list || []) { if (p.color0 === undefined) p.color0 = p.color; p.color = cbColor(p.color0); } return list; }
-  window.Spieleabend = { cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
+  // a game reports something special (the list with descriptions is in start/public/achievements.js): said once, paid on the profile page
+  const FEATS = { kniffel: "Kniffel!", k300: "Über 300", fuenfling: "Fünfling", blitzmatt: "Blitzmatt", damefix: "Kurzer Prozess", vier6: "Sparsam", skyjo0: "Eiskalt", wortriese: "Wortriese", treffer: "Volltreffer", sudoku5: "Unter fünf Minuten", volltisch: "Herr am Tisch" };
+  function feat(cond, id) {
+    if (cond && FEATS[id] && P.feat && P.feat(id)) setTimeout(() => toast(`Meisterstück: ${FEATS[id]}`), 2600);
+  }
+  window.Spieleabend = { feat, cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
 })();

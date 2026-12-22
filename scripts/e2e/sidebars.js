@@ -66,7 +66,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   ok("and shows up in the sidebar itself", !!(await until(async () => /Hallo vom Hub/.test(await A.innerText("#hubChat")), 8000)));
   await bf.evaluate(() => { const f = document.querySelector("#lobby form[data-chat]"); f.querySelector("input").value = "Antwort vom Handy"; f.dispatchEvent(new Event("submit", { cancelable: true })); });
   ok("a message from the other player arrives in the sidebar chat", !!(await until(async () => /Antwort vom Handy/.test(await A.innerText("#hubChat")), 8000)));
-  await A.click('#sbMe [data-sb-close]'); await sleep(300);
+  await A.click('#sbMe [data-sb-close]'); await sleep(1300); // the chat takes one message a second
   await bf.evaluate(() => { const f = document.querySelector("#lobby form[data-chat]"); f.querySelector("input").value = "Noch eine"; f.dispatchEvent(new Event("submit", { cancelable: true })); });
   ok("with the sidebar closed the tab counts the new message", !!(await until(async () => (await A.$eval("#tabMe .bdg", (e) => (e.hidden ? "" : e.textContent))) === "1", 8000)));
   await A.click("#tabMe"); await sleep(300);
