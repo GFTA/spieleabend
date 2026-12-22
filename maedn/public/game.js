@@ -153,7 +153,7 @@
     S.round++;
     const seats = SEATS[S.players.length];
     S.players.forEach((p, i) => {
-      Object.assign(p, { seat: seats[i], pieces: [S.rules.rush ? 0 : -1, -1, -1, -1], done: false, out: false, place: 0, hits: 0, lost: 0, sixes: 0, rolls: 0 });
+      Object.assign(p, { seat: seats[i], pieces: [S.rules.rush ? 0 : -1, -1, -1, -1], done: false, out: false, place: 0, hits: 0, lost: 0, sixes: 0 });
     });
     S.places = []; S.playedOn = false;
     S.phase = "play";
@@ -166,6 +166,7 @@
     S.starter = (first + 1) % S.players.length;
     log(S, `Runde ${S.round}: ${S.players[first].name} (${color(S, first)}) beginnt.`);
     beginTurn(S, first);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics. Drawn last, so a scripted tutorial deals the same game
   }
 
   function armClock(S, now) {
@@ -252,11 +253,13 @@
     if (S.phase !== "play") return fail("Gerade ist niemand dran.");
     if (a.t === "skip") { // host moves on when the current player is away
       log(S, `${S.players[S.cur].name} wird übersprungen.`);
+      events.push({ t: "skip", pi: S.cur });
       advance(S, events);
       return ok();
     }
     if (a.t === "giveup") {
       if (P.out) return fail("Du hast schon aufgegeben.");
+      if (P.done && !S.rules.teams) return fail(`Du bist schon fertig: Platz ${P.place}.`); // in a team the finished one still rolls for the partner
       P.out = true;
       if (!P.done) P.pieces = P.pieces.map(() => OUT);
       log(S, `${P.name} gibt auf.`);
@@ -271,7 +274,6 @@
       if (S.need !== "roll") return fail("Du hast schon gewürfelt, jetzt ziehen.");
       const d = S.rig && S.rig.length ? S.rig.shift() : 1 + rand(6);
       S.dice = d;
-      P.rolls++;
       S.lastRoll = { pi, d, turn: S.turn };
       events.push({ t: "roll", pi, d });
       if (d === 6) { S.streak++; P.sixes++; }
@@ -419,7 +421,7 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1, play = S.phase === "play";
     return {
-      me, arms: S.arms || 4, track: trk(S), phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, goal: S.goal, level: S.level == null ? 2 : S.level, rules: S.rules,
+      me, arms: S.arms || 4, track: trk(S), phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, level: S.level == null ? 2 : S.level, rules: S.rules,
       need: S.need, dice: S.dice, tries: S.tries || 0, streak: S.streak || 0, nextStarter: S.starter % S.players.length,
       owner: play ? owner(S, S.cur) : -1, moves: play && S.need === "move" ? annotate(S, owner(S, S.cur), legalMoves(S, S.cur, S.dice)) : [],
       tip: play && S.need === "move" ? suggest(S, S.cur) : null,
@@ -427,14 +429,14 @@
       clockMs: S.rules.clock ? CLOCK_MS : 0, clock: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
       players: S.players.map((p, i) => ({
         name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, seat: p.seat, pieces: p.pieces.slice(),
-        done: p.done, out: p.out, place: p.place, hits: p.hits, lost: p.lost, sixes: p.sixes, rolls: p.rolls
+        done: p.done, out: p.out, place: p.place, hits: p.hits, lost: p.lost, sixes: p.sixes
       })),
       places: S.places.slice(), playOn: canPlayOn(S) ? racing(S).length : 0, lastMove: S.lastMove, lastRoll: S.lastRoll, log: S.log.slice(), last: S.last
     };
   }
 
   return {
-    MAX_PLAYERS, COLORS, SEATS, armsFor, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, RULES, DEFAULT_RULES,
-    lapFor, perArm, normRules, normGoal, normLevel, newGame, startRound, canPlayOn, playOn, act, legalMoves, suggest, tick, nextDeadline, resetClock, botMove, view
+    MAX_PLAYERS, COLORS, SEATS, armsFor, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, RULES,
+    lapFor, normRules, normGoal, normLevel, newGame, startRound, canPlayOn, playOn, act, legalMoves, suggest, tick, nextDeadline, resetClock, botMove, view
   };
 });

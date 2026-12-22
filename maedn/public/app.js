@@ -24,20 +24,15 @@
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe", onChange: () => { if (V && !$("#game").hidden) layoutBoard(); } });
 
   // ---------- avatars ----------
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
   const LEVELS = [[1, "Leicht"], [2, "Normal"], [3, "Profi"], [0, "Zufällig"]];
   const GOALS = [[1, "Erster gewinnt", "wer zuerst fertig ist"], [2, "Alle Plätze", "bis zum letzten"]];
-  const ICON = {
-    person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
-    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6" /></svg>'
-  };
 
   // ---------- board geometry: a star with 4, 6 or 8 arms (board.js), the track runs clockwise ----------
   const geoOf = (v) => window.MaednBoard.geometry(v.arms || 4);
-  // per seat on the classic board: the name tag next to the yard, and where the die lies when it is that player's turn
-  const BADGE_AT = [[0.08, 2.2], [7.08, 2.2], [7.08, 7.1], [0.08, 7.1]];
+  // per seat on the classic board: where the die lies (small board on the start screen)
   const DICE_AT = [[2.25, 0.18], [7.05, 0.18], [7.05, 9.18], [2.25, 9.18]];
   function cellOf(geo, seat, rel, k) {
     if (rel < 0) return geo.yard[seat][k];
@@ -77,7 +72,6 @@
   // whose moves this screen makes: online your seat; on a shared device whoever is on (people only)
   const canPlay = () => !!V && V.phase === "play" && V.cur >= 0 && (mode === "local" ? !V.players[V.cur].bot : V.cur === V.me);
   const pname = (i) => (mode === "online" && i === V.me ? "Du" : V.players[i].name);
-  const colorOf = (v, i) => G.COLORS[v.players[i].seat];
   const inGoal = (p) => p.pieces.filter((r) => r >= V.track).length;
 
   const { toast, confetti, showBubble } = Spieleabend;
@@ -121,13 +115,14 @@
           hitMark = { cell: cellOf(geoOf(v), v.players[lastMoveEv.o].seat, lastMoveEv.to, lastMoveEv.k), mine: me, seat: v.players[ev.victim].seat, t: Date.now() };
           if (me) setTimeout(ouch, 300);
         }
-        setTimeout(() => { flash("Rausgeworfen!", me ? `${v.players[ev.pi].name} wirft dich raus` : `${pname2(v, ev.pi)} wirft ${v.players[ev.victim].name} raus`); sfx("hit"); buzz(me ? [60, 40, 120] : 30); }, 250);
+        setTimeout(() => { flash("Rausgeworfen!", me ? `${v.players[ev.pi].name} wirft dich raus` : `${mode === "online" && ev.pi === v.me ? "Du wirfst" : `${v.players[ev.pi].name} wirft`} ${v.players[ev.victim].name} raus`); sfx("hit"); buzz(me ? [60, 40, 120] : 30); }, 250);
       }
       if (ev.t === "goal") setTimeout(() => sfx("goal"), 400);
       if (ev.t === "playon") { toast("Es geht weiter: Wer wird Zweiter?"); sfx("turn"); }
       if (ev.t === "penalty") { flash("Drei Sechsen!", "Die dritte verfällt.", "blue"); sfx("bad"); }
       if (ev.t === "pass" && (mode === "local" ? !v.players[ev.pi].bot : ev.pi === v.me)) toast(`Eine ${ev.d}: kein Zug möglich.`);
       if (ev.t === "timeout") { toast(mode === "online" && ev.pi === v.me ? "Zu langsam! Das Spiel hat für dich gespielt." : `${v.players[ev.pi].name} war zu langsam.`); sfx("bad"); }
+      if (ev.t === "skip") toast(mode === "online" && ev.pi === v.me ? "Du wirst übersprungen." : `${v.players[ev.pi].name} wird übersprungen.`);
       if (ev.t === "giveup") toast(mode === "online" && ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
       if (ev.t === "finish" && v.phase === "play") setTimeout(() => flash("Alle im Ziel!", `${pname2(v, ev.pi)}: Platz ${ev.place}`, "blue"), 500);
     }
@@ -330,8 +325,10 @@
   let spinning = false;
   function spinDie() {
     const d = $("#dieBtn");
-    if (!V || !V.dice) return;
-    const final = V.dice;
+    // a roll that allows no move is over at once: the view is already at the next turn (dice 0), the number is in lastRoll
+    const final = V ? V.dice || (V.lastRoll && V.lastRoll.d) || 0 : 0;
+    if (!final) return;
+    d.dataset.f = final;
     d.classList.remove("roll"); void d.offsetWidth; d.classList.add("roll");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let n = 0;
@@ -510,7 +507,7 @@
     $("#roundEnd").hidden = V.phase !== "roundEnd" || peek;
     if (V.phase === "roundEnd") {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`; // rid is new for every round, also after a rematch
       if (confettiFor !== k) {
         confettiFor = k; record(k);
         if (V.last.winners.some((i) => mode === "online" ? V.me < 0 || i === V.me : !V.players[i].bot)) setTimeout(() => { confetti(); sfx("win"); }, 700);
@@ -617,9 +614,8 @@
   function scoreList(el, order, winners) {
     el.innerHTML = order.map((i, n) => {
       const p = V.players[i], you = i === V.me && mode === "online" ? " (du)" : "";
-      const place = "";
       const info = [G.COLORS[p.seat], p.out ? "aufgegeben" : `${inGoal(p)}/4 im Ziel`, statLine(p)].filter(Boolean).join(" · ");
-      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${place}${avi(p.avatar)}${esc(p.name)}${you}<small>${info}</small></span>` +
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${info}</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
   }
@@ -657,7 +653,7 @@
     return list.map(([v, a, b]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${a}${b ? `<small>${b}</small>` : ""}</button>`).join("");
   }
 
-  function renderHome(force) {
+  function renderHome() {
     renderLocalRules();
     LOOK.render();
     $("#myAvatar").textContent = myAvatar;
@@ -697,8 +693,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     memberExtra: (m, i) => { const seats = G.SEATS[Math.max(2, R.members.length)] || G.SEATS[4]; return `<i class="dot c${seats[i]}" title="${G.COLORS[seats[i]]}"></i>`; },
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
@@ -732,7 +727,7 @@
         );
       },
       player(box) {
-        if (V && V.phase === "play" && V.me >= 0 && !V.players[V.me].out)
+        if (V && V.phase === "play" && V.me >= 0 && !V.players[V.me].out && (!V.players[V.me].done || V.rules.teams))
           box.append(UI.armed("Aufgeben", () => wsSend({ t: "act", a: { t: "giveup" } })));
       },
       skip: (v) => v.phase === "play" && v.cur !== v.me && !v.players[v.cur].bot
@@ -740,7 +735,7 @@
   });
 
   // avatar picker in the online form
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // look settings on the start screen and in the menu
   $("#goalOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", goal: +b.dataset.v }); });

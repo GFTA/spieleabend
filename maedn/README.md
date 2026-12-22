@@ -14,9 +14,9 @@ ums Brett und in dein Ziel. Wer auf einer fremden Figur landet, wirft sie raus. 
 zuerst alle vier Figuren im Ziel hat, gewinnt. Zu zweit sitzt ihr euch gegenüber
 (Rot gegen Grün). Ab 5 Spielern wächst das Brett: 5 bis 6 spielen auf einem Brett mit
 sechs Armen, 7 bis 8 auf einem mit acht Armen, jeweils mit den Farben Rot, Blau, Grün,
-Gelb, Lila, Türkis, Orange und Rosa. Auf den großen Brettern geht es nicht einmal
-ganz ums Brett: Nach 30 Feldern biegst du in dein Ziel ab (es liegt auf einem der
-Arme vor dir), sonst würde ein Spiel mit vielen Leuten ewig dauern.
+Gelb, Lila, Türkis, Orange und Rosa. Mit sechs Armen ist eine Runde 48 Felder lang (8 je
+Arm). Mit acht Armen geht es nicht ganz ums Brett: Nach 30 Feldern biegst du in dein Ziel
+ab (es liegt auf einem der Arme vor dir), sonst würde ein Spiel mit vielen Leuten ewig dauern.
 
 - **Spielziel**: „Erster gewinnt“ oder „Alle Plätze“ (weiterspielen bis zum letzten Platz).
 - **Grundregeln**: Rauskommen und das Startfeld räumen sind Pflicht, nach einer 6 wird
@@ -89,7 +89,7 @@ Einstellungen über Umgebungsvariablen: `PORT` (Standard 8080), `HOST`, `DATA_DI
 npm install
 npm test              # Spielregeln, Hausregeln, Computer-Gegner und Server-Protokoll
 npm start             # http://localhost:8080
-npm run build:single  # dist/maedn.html: „Ein Gerät für alle“ als einzelne Datei
+npm run build:single  # dist/maedn.html: Einzelspieler als einzelne Datei
 ```
 
 | Datei | Inhalt |

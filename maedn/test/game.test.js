@@ -372,3 +372,39 @@ test("play on: not for 'all places', teams or a hostile client", () => {
   const T = G.newGame([{ name: "A" }, { name: "B" }], 1, {}, 1);
   assert.ok(!G.canPlayOn(T));
 });
+
+test("every round has its own rid, also a second game with the same result (statistics count both)", () => {
+  const over = () => { const S = G.newGame([{ name: "A" }, { name: "B" }], 1, {}); G.act(S, 1, { t: "giveup" }); return S; };
+  const S = over(), first = G.view(S, 0), key = (v) => `${v.rid}:${v.round}:${v.last.winners}`;
+  assert.ok(Number.isInteger(first.rid) && first.last.over, "game over with a rid");
+  const rounds = [key(first)];
+  for (let i = 0; i < 2; i++) { assert.ok(G.act(S, 0, { t: "next" }).ok); G.act(S, 1, { t: "giveup" }); rounds.push(key(G.view(S, 0))); }
+  assert.strictEqual(new Set(rounds).size, 3, "a rematch: " + rounds);
+  const ids = new Set(Array.from({ length: 30 }, () => G.view(over(), 0).rid));
+  assert.ok(ids.size > 25, "new games: random start");
+  delete S.uid; // a game saved before there was a rid
+  assert.doesNotThrow(() => G.view(S, 0));
+  assert.ok(G.act(S, 0, { t: "next" }).ok && Number.isInteger(G.view(S, 0).rid));
+});
+
+test("a roll without a possible move still shows its number: lastRoll is in the view", () => {
+  const S = G.newGame([{ name: "A" }, { name: "B" }], 1, {});
+  S.rig = [3];
+  const pi = S.cur, r = G.act(S, pi, { t: "roll" });
+  assert.ok(r.events.some((e) => e.t === "pass") && S.cur !== pi);
+  const v = G.view(S, 0);
+  assert.strictEqual(v.dice, 0);
+  assert.deepStrictEqual({ pi: v.lastRoll.pi, d: v.lastRoll.d }, { pi, d: 3 });
+});
+
+test("whoever is home cannot give up any more, except in a team; a skip is an event", () => {
+  const S = G.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 2, {});
+  S.players[0].done = true; S.players[0].place = 1; S.players[0].pieces = [40, 41, 42, 43]; S.places = [0]; S.cur = 1;
+  const before = JSON.stringify(S);
+  assert.match(G.act(S, 0, { t: "giveup" }).error, /schon fertig: Platz 1/);
+  assert.strictEqual(JSON.stringify(S), before);
+  assert.deepStrictEqual(G.act(S, 0, { t: "skip" }).events, [{ t: "skip", pi: 1 }]);
+  const T = G.newGame([0, 1, 2, 3].map((i) => ({ name: "P" + i })), 1, { teams: true });
+  T.players[0].done = true;
+  assert.ok(G.act(T, 0, { t: "giveup" }).ok && T.phase === "roundEnd");
+});
