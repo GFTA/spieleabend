@@ -20,14 +20,14 @@ Das ist der Bauplan für jedes neue Spiel in diesem Repo. Arbeitsanweisung für 
 | Phase 10 | [`phase10/`](phase10/) | 2–6 Spieler plus Zuschauer, alle 10 Phasen oder kurz bis Phase 5, Joker, Aussetzen, Anlegen, Computer-Gegner, Animationen · Port 8086 |
 | Würfelpoker | [`wuerfelpoker/`](wuerfelpoker/) | 2–8 Spieler plus Zuschauer, alle sehen live, welche Würfel behalten werden, Computer-Gegner, Avatare, Tisch-Designs · Port 8083 |
 | Kniffel | [`kniffel/`](kniffel/) | 2–8 Spieler plus Zuschauer, 13 Felder mit Bonus, optionaler Joker, Computer-Gegner, Avatare, Tisch-Designs · Port 8087 |
-| Poker (Texas Hold’em) | [`poker/`](poker/) | 2–8 Spieler plus Zuschauer, No-Limit-Turnier mit Blinds und Side Pots, private Karten (Übergabe-Bildschirm bei einem Handy), Computer-Gegner, Avatare, Tisch-Designs · Port 8088 |
+| Poker (Texas Hold’em) | [`poker/`](poker/) | 2–8 Spieler plus Zuschauer, No-Limit-Turnier mit Blinds und Side Pots, private Karten, Computer-Gegner, Avatare, Tisch-Designs · Port 8088 |
 | Mensch ärgere dich nicht | [`maedn/`](maedn/) | 2–8 Spieler plus Zuschauer (ab 5 auf dem Sechser- oder Achter-Brett), elf Hausregeln (Schlagpflicht, Teams, Schnellstart …), Computer-Gegner, Avatare, Tisch-Designs · Port 8084 |
 | Sudoku | [`sudoku/`](sudoku/) | 1–8 Spieler plus Zuschauer, gleiches Rätsel für alle, Wettrennen gegen die Uhr, drei Schwierigkeiten, Computer-Gegner, Avatare, Tisch-Designs · Port 8089 |
 | Machi Koro | [`machikoro/`](machikoro/) | Stadt bauen mit Würfeln, 2–4 Spieler plus Zuschauer, Computer-Gegner · Port 8091 |
 | Carcassonne | [`carcassonne/`](carcassonne/) | Landschaft legen, Gefolgsleute setzen · 2–5 Spieler plus Zuschauer, Computer-Gegner · Port 8093 |
 | Dame | [`dame/`](dame/) | Deutsche Regeln mit Schlagzwang und fliegenden Damen, Ziehen per Drag & Drop, 2 Spieler plus Zuschauer, Computer-Gegner · Port 8094 |
 | Schach | [`schach/`](schach/) | Alle Regeln (Rochade, en passant, Umwandlung), Ziehen per Drag & Drop, optional Schachuhr, 2 Spieler plus Zuschauer, Computer-Gegner · Port 8095 |
-| Monopoly | [`monopoly/`](monopoly/) | Vorlage „Pig“, 2–6 Spieler plus Zuschauer, Computer-Gegner · Port 8092 |
+| Monopoly | [`monopoly/`](monopoly/) | Würfeln, kaufen, bauen, versteigern, Hausregeln, 2–6 Spieler plus Zuschauer, Computer-Gegner · Port 8092 |
 | Skip-Bo | [`skipbo/`](skipbo/) | Vorrat leer spielen, Ziehen per Drag & Drop, 2–6 Spieler plus Zuschauer, Computer-Gegner · Port 8097 |
 | Rummikub | [`rummikub/`](rummikub/) | Reihen und Gruppen, ganzer Tisch umbaubar, Ziehen per Drag & Drop, 2–4 Spieler plus Zuschauer, Computer-Gegner · Port 8098 |
 | Exploding Kittens | [`explodingkittens/`](explodingkittens/) | Katzen verstecken, Nö! sagen, nicht explodieren, Ziehen per Drag & Drop, 2–5 Spieler plus Zuschauer, Computer-Gegner · Port 8099 |
@@ -35,9 +35,8 @@ Das ist der Bauplan für jedes neue Spiel in diesem Repo. Arbeitsanweisung für 
 | Catan | [`catan/`](catan/) | Siedeln, handeln, bauen auf dem Sechseckbrett, Bauen und Räuber per Drag & Drop, Handel mit Bank und Spielern, 2–4 Spieler plus Zuschauer, Computer-Gegner · Port 8101 |
 | Scrabble | [`scrabble/`](scrabble/) | Wörter legen auf dem 15×15-Brett, Plättchen und Prämienfelder, Ziehen per Drag & Drop, deutsches Wörterbuch, 2–4 Spieler plus Zuschauer, Computer-Gegner · Port 8110 |
 | Skyjo | [`skyjo/`](skyjo/) | Karten aufdecken und tauschen im 4×3-Raster, Dreierspalten räumen, 2–8 Spieler plus Zuschauer, Computer-Gegner in drei Stufen · Port 8111 |
-| Scribble | [`scribble/`](scribble/) | Vorlage „Pig“, 2–10 Spieler plus Zuschauer, Computer-Gegner · Port 8112 |
-| Roulette | [`roulette/`](roulette/) | Europäischer Kessel, ganzer Tisch mit Chips, 1–8 Spieler, Computer-Gegner · Port 8113 |
-| Roulette | [`roulette/`](roulette/) | Vorlage „Pig“, 2–8 Spieler plus Zuschauer, Computer-Gegner · Port 8113 |
+| Scribble | [`scribble/`](scribble/) | Zeichnen und raten, Live-Zeichenfläche mit Farbeimer, 2–10 Spieler plus Zuschauer, Computer-Gegner · Port 8112 |
+| Roulette | [`roulette/`](roulette/) | Europäischer Kessel, ganzer Tisch mit Chips, 2–8 Spieler plus Zuschauer oder allein, Computer-Gegner · Port 8113 |
 
 Alle Spiele auf einen Blick: **https://games.cool-kidz.net** (Ordner [`start/`](start/)).
 
@@ -64,7 +63,7 @@ Alles Weitere steht in der README des jeweiligen Spiels.
 ## Lizenz
 
 [MIT](LICENSE). Enthalten ist eine Kopie von `qrcode-generator` (ebenfalls MIT, Kazuhiko Arase) unter
-`start/public/vendor/qrcode.js`. Die Schriften Bowlby One und Figtree lädt der Browser von Google Fonts.
+`start/public/vendor/qrcode.js`. Die Schriften (`shared/fonts/`, Lizenzen daneben) liefert der Server selbst aus.
 
 Die Tests aller Spiele und der Startseite laufen bei jedem Push über GitHub Actions
 (`.github/workflows/test.yml`); lokal: `npm test` im jeweiligen Ordner.

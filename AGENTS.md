@@ -27,7 +27,7 @@ Gemeinsames in `shared/`, Werkzeuge in `scripts/`. Neue Spiele heißen klein ges
 | Neues Spiel anlegen | `scripts/new-game <id> "<Titel>" --max N --desc "…"` |
 | Host-Port | neue Spiele bekommen automatisch einen Port ab **8110** (8090–8109 nutzen andere Dienste auf dem Server; `check-games` meldet doppelte Ports) |
 | Tests eines Spiels | `cd <id> && npm ci && npm test` |
-| Alle Spiele im Browser durchspielen | `scripts/e2e/playtest` (lokaler Teststack in Docker, Computer spielt alle Plätze, Zuschauer-Seite prüft Fehler, Fortschritt und Ergebnisfenster; `GAMES=uno,maedn`, `T=90`; läuft auch in der CI) |
+| Alle Spiele im Browser durchspielen | `scripts/e2e/playtest` (lokaler Teststack in Docker, Computer spielt alle Plätze, Zuschauer-Seite prüft Fehler, Fortschritt und Ergebnisfenster, im Einzelspieler dazu Menü und „Nächste Runde“; `GAMES=uno,maedn`, `T=90`; läuft auch in der CI) |
 | Konventionen prüfen | `scripts/check-games <id>` (neue Spiele: `--strict`, dann zählen Warnungen als Fehler) |
 | Spiel lokal starten | `cd <id> && node server.js` (Port 8080 im Container, sonst `PORT=…`) |
 
@@ -46,16 +46,16 @@ Gemeinsames in `shared/`, Werkzeuge in `scripts/`. Neue Spiele heißen klein ges
 2. Lies ein ähnliches bestehendes Spiel, bevor du Regeln schreibst. Kopiere dessen Muster, erfinde keine eigenen.
 3. Regeln, Bots und Bot-Tempo stehen **nur** in `public/game.js` (kein DOM). Server und Browser rufen sie bloß auf.
 4. `server.js` ist ein dünner Adapter um `../shared/room-server.js`. `app.js` nutzt `RoomUI`, `HomeUI` und `Spieleabend.*`. Nichts davon selbst nachbauen.
-5. Das Rundenende läuft **immer** über `UI.roundEndFooter`, danach genau einmal `profile.result(...)` und bei Sieg `confetti()`.
+5. Das Rundenende läuft **immer** über `UI.roundEndFooter`, danach genau einmal `profile.result(...)` und bei Sieg `confetti()`. Der Schlüssel von `profile.result` beginnt mit der Nummer der Runde: Engine `S.uid` (einmal pro `newGame`/`startRound`, `S.uid == null ? rand(1e6) : S.uid + 1`), in `view()` als `rid`, Schlüssel `` `${V.rid}:…` ``. Der Rundenzähler wiederholt sich nach einer Revanche, dann zählt die Partie nicht.
 6. Kein Hot-Seat. Einzelspieler ist Mensch plus Computer-Gegner (`HomeUI({ min: 0 })`, wenn das Spiel auch allein Spaß macht).
 7. Alles, was sich bewegt, ist sichtbar animiert, auch Bot-Züge und Züge der anderen. Karten ziehen, ablegen und fliegen lassen **immer** über `shared/cards.js` (`Cards.dnd`, `Cards.flights`, `Cards.fly`, `Cards.cascade`), nie mit eigenem Ghost-/Pointer-Code.
 8. Die Engine muss schnell sein (keine Sekunden-Generatoren) und Computer-Gegner spielen in Menschen-Tempo. Beides braucht einen Test.
 9. Eingaben zeigen sofort Wirkung (optimistisch), Uhren laufen vom Server-Wert aus.
 10. **Jede Aktion vom Client ist feindlich**: Die Engine prüft in `act` alles. Nachschlagen in Tabellen nur mit `Object.prototype.hasOwnProperty.call(TABELLE, key)` oder über `Map`/`Object.create(null)`, nie mit `TABELLE[a.id]`: `"constructor"`, `"__proto__"` oder `"toString"` sind sonst gültige Schlüssel. Zahlen mit `Number.isInteger` und Bereich prüfen, Strings auf Typ. Dazu gehört ein Test mit solchen Nachrichten.
 11. **Jedes Engine-Event hat eine sichtbare Reaktion im Client** (Zahlung: Zahler *und* Empfänger, Tausch, Zug, Wurf, Kauf). Liste vor dem Commit alle `events.push({ t: … })` der Engine und prüfe, dass `handleEvents` jeden davon anzeigt.
-12. `view()` schickt nur, was sich ändert. Statische Daten (Kartentexte, Namen, Regeln) stehen einmal im Client (`game.js` ist dort ohnehin geladen), nicht in jedem Update. Bewusste Abweichungen von den Originalregeln stehen in der `README.md` des Spiels.
+12. `view()` schickt nur, was sich ändert. Statische Daten (Kartentexte, Namen, Regeln) stehen einmal im Client (`game.js` ist dort ohnehin geladen), nicht in jedem Update. `log` ist immer dabei (Array, das Spielmenü zeigt es). Bewusste Abweichungen von den Originalregeln stehen in der `README.md` des Spiels.
 13. Jedes Spiel hat ein **interaktives Tutorial**: `public/tour.js` mit `Tutorial.define({ opponents, steps })` (Engine: `shared/tutorial.js`, wird nur auf Wunsch nachgeladen). Die Vorlage hat ein Muster. Schritte zeigen auf echte Elemente (`target`), Zug-Schritte warten mit `wait: "tap"` und `$("#dock.myturn")`, `idle` erklärt das Warten auf den Computer. Tutorials sind **geskriptet** (immer dieselben Karten, Würfel und Computerzüge): `seed: <n>` (suche mit `node scripts/tour-seed.js <spiel>`: der Mensch muss zuerst dran sein, kein Computerzug vor dem ersten Warte-Schritt), `game: (args) => feste newGame-Argumente` (keine Spielereinstellungen, Stufe fest) und optional `arrange(state, engine)` für gezielte Szenen. Die Engine (`shared/tutorial.js`) setzt pro Aufruf von newGame/act/botMove… einen Zufallsstrom aus Seed+Zugzähler. Der Timer des Computers in `app.js` muss `Tutorial.held()` abfragen (wartet, solange eine Erklärkarte offen ist). Der Checker prüft diese Hooks und dass jede `#id` in `tour.js` existiert. Ändert sich die Oberfläche, `tour.js` mitpflegen und mit Playwright durchklicken (Start über `?tutorial=1`).
-14. **Skins sind universell** (Level, Schilder, Hüte, Würfel- und Kartendesigns): Spielerleisten bekommen `data-seat="${i}"` und die üblichen Klassen (`.plate`, `.pav`, `.pname`), dann malt `SASkins.layer` (von `RoomUI` gestartet) Schild, Namensschrift, Hut, Rahmen und Level automatisch, auch für die anderen am Tisch. Würfel (`.die`, `.d6`) und Kartenrücken lesen die Variablen aus `shared/skins.css` mit dem eigenen Aussehen als Rückfall (`background:var(--die-bg,…)`, `var(--back-bg,…)`), der Checker prüft das. Ungewöhnliches Markup: `RoomUI({ skins: [{ root, name, avatar, plate, skin }] })`. Details in ARCHITECTURE.md „Die universelle Skin-Schicht“.
+14. **Skins sind universell** (Schilder, Hüte, Würfel- und Kartendesigns): Spielerleisten bekommen `data-seat="${i}"` und die üblichen Klassen (`.plate`, `.pav`, `.pname`), dann malt `SASkins.layer` (von `RoomUI` gestartet) Schild, Namensschrift, Hut und Rahmen automatisch, auch für die anderen am Tisch. Das Level steht in der Spielerliste des Warteraums und auf der Visitenkarte (lange auf eine Spielerleiste drücken oder Rechtsklick), nicht am Tisch. Würfel (`.die`, `.d6`) und Kartenrücken lesen die Variablen aus `shared/skins.css` mit dem eigenen Aussehen als Rückfall (`background:var(--die-bg,…)`, `var(--back-bg,…)`), der Checker prüft das. Ungewöhnliches Markup: `RoomUI({ skins: [{ root, name, avatar, plate, skin }] })`. Details in ARCHITECTURE.md „Die universelle Skin-Schicht“.
 15. **Kein Gendern** in Texten (kein „Letzte:r“, „Spieler:innen“, „Jede*r“): einfach die normale Form („Letzter“, „Spieler“).
 16. Fertig ist ein Spiel erst, wenn `npm test` und `scripts/check-games <id>` grün sind **und** du es im Browser bis zum Rundenende gespielt hast (Einzel- und Mehrspieler, Handy- und Desktop-Breite). Jede Warnung des Checkers beheben, auch wenn sie nicht abbricht.
 
@@ -88,10 +88,12 @@ Keine fremden Server einbinden (Schriften, Skripte, Bilder, Analytics): die Schr
 - **Oberfläche (`public/app.js`)**: nutzt `RoomUI` (Verbindung, Lobby, Bereit, Weg zurück in den Warteraum), `HomeUI` (Gegner-Auswahl),
   `Spieleabend.look/identity/profile/sound/followTurn` aus `shared/kit.js`. Keine eigenen WebSockets, keine eigenen
   Lobby-, Avatar- oder Profil-Bausteine.
+- **„Nächste Runde“ im Einzelspieler geht an Sitz 0**: `G.act(L, a.t === "next" ? 0 : L.cur, a)`. Zwischen den Runden ist niemand dran (`L.cur` ist -1), mit `L.cur` tut der Knopf nichts.
+- **Optionen von `RoomUI`** stehen oben in `shared/room-ui.js`. `avatars`, `setAvatar`, `watchers` und `menu.standIn` gibt es nicht mehr (Zuschauer erlaubt `watchers` in `server.js`).
 - **Rundenende immer mit `UI.roundEndFooter({ over, next })`**, darin stecken „Zurück in den Warteraum“ (online), „Revanche“/„Zurück zum Start“ (lokal) und die
   Abstimmung. Danach `Spieleabend.profile.result(...)` und bei Sieg `confetti()`, genau einmal pro Runde.
 - **Weiterspielen nach dem Sieg** (Spiele, in denen der Erste gewinnt und die anderen noch im Rennen sind: Skip-Bo, Rummikub, Uno, Mensch ärgere dich nicht, Sudoku, Catan, Machi Koro, Monopoly): Die Engine hat `canPlayOn(S)` und `playOn(S)` (nur über diese Funktion, nie als `act`-Aktion, ein Client darf es nicht auslösen), `view()` meldet `playOn` (Zahl der noch Spielenden, sonst 0), Plätze stehen in `last.places` mit `last.played`, der Sieger behält seinen einen Sieg. `UI.roundEndFooter({ …, playOn: () => … })` zeigt online die Abstimmung (`playon`/`playonGo` im Raum-Server), lokal einen Knopf. Spiele, deren Rangfolge schon durch Punkte feststeht (Phase 10, Skyjo, Kniffel, Scrabble …) brauchen das nicht.
-- **Skriptreihenfolge in `index.html`**: `kit.css`, `room-ui.css`, `avatars.js`, `progress.js`, `profile.js`, `kit.js`, `room-ui.js`,
+- **Skriptreihenfolge in `index.html`**: `kit.css`, `skins.css`, `room-ui.css`, `avatars.js`, `progress.js`, `profile.js`, `skins.js`, `kit.js`, `room-ui.js`,
   `home-ui.js`, `game.js`, `app.js` (Kartenspiele laden zusätzlich `cards.css` nach `room-ui.css` und `cards.js` nach `home-ui.js`). Gemeinsames liegt in `shared/`. Wird dort etwas geändert, betrifft es alle Spiele gleichzeitig:
   Änderungen sind additiv (neue optionale Parameter mit altem Standardwert).
 - **Kein Hot-Seat / „Ein Handy für alle“.** Einzelspieler heißt: Mensch plus Computer-Gegner. Darf ein Spiel auch allein
@@ -118,13 +120,15 @@ Keine fremden Server einbinden (Schriften, Skripte, Bilder, Analytics): die Schr
 | `CARDS[a.id]` / `market[a.id]` mit Client-Wert. `"constructor"` wird akzeptiert, die Münzen werden `NaN`, Funktionen landen im Spielstand. | `own(tabelle, key)` (hasOwnProperty) vor jedem Nachschlagen, Test mit `constructor`/`__proto__`/`toString`/`null`/Zahlen |
 | Engine erzeugt Events (`pay`, `trade`), der Client zeigt nur einen Teil. Ein Tausch ist nur im Log zu sehen, der Zahler blitzt nicht. | Jedes Event in `handleEvents` behandeln: bewegen, blitzen oder einblenden |
 | `view()` schickt bei jedem Zug alle Kartentexte (mehrere KB) mit. | Statisches einmal im Client, im View nur Zustand |
+| Schlüssel für Statistik/Konfetti aus dem Rundenzähler: nach einer Revanche kommt derselbe wieder, die Partie wird nicht gezählt. | `S.uid` → `view().rid` → `` `${V.rid}:…` `` |
+| „Nächste Runde“ im Einzelspieler mit `L.cur` gesendet (-1 am Rundenende), der Knopf tut nichts. | Sitz 0: `a.t === "next" ? 0 : L.cur` |
 | Nur die Form der Daten getestet. | Tests für Regeln, Bots, Rundenende, Server-Runde über echten WebSocket |
 
 ## Nie gegen den Live-Server testen
 
 Gilt für jeden Agent, auch für fremde: Keine Lasttests, Scans, automatisch angelegten Partys/Räume oder Verbindungen
 gegen eine öffentlich laufende Instanz, auch nicht „nur kurz zum Prüfen“. Dort spielen echte Menschen. Getestet wird
-ausschließlich gegen eine eigene lokale Instanz (siehe unten). Limits werden nicht umgangen.
+ausschließlich gegen eine eigene lokale Instanz (siehe unten); `scripts/e2e/*` starten dafür von selbst einen Teststack. `scripts/canary-run` ist der Wächter des Betreibers für seinen eigenen Server, kein Test. Limits werden nicht umgangen.
 
 ## Testen
 

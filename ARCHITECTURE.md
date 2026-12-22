@@ -3,8 +3,7 @@
 Dieses Dokument beschreibt, was alle Spiele in diesem Repo gemeinsam haben —
 designtechnisch und servertechnisch. Es ist der Bauplan für jedes neue Spiel:
 wer sich daran hält, fühlt sich sofort wie die anderen an und lässt sich mit
-demselben Handgriff deployen. Stand heute (uno, schiffe, wuerfelpoker,
-viergewinnt, maedn, hangman, phase10, kniffel, poker, sudoku) sind alle zehn Punkt für Punkt danach gebaut — das hier ist die
+demselben Handgriff deployen. Alle Spiele in `start/games.json` sind Punkt für Punkt danach gebaut — das hier ist die
 Doku dieser bereits gelebten Konvention, nicht ein Wunschzettel.
 
 Wer ein neues Spiel baut (Mensch oder KI-Agent), liest zuerst [`AGENTS.md`](AGENTS.md):
@@ -22,7 +21,7 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
 
 - `/g/<id>/…` wird per Reverse-Proxy (HTTP **und** WebSocket) an den Container des Spiels weitergereicht (Ziel = Host aus
   `status` in `games.json`; das Spiel sieht den Pfad ohne `/g/<id>`). Der Proxy setzt `x-hub: 1`; `/party-room` und
-  `/party-status` sind von außen nicht erreichbar.
+  `/party-status` sind von außen nicht erreichbar (alles unter `/party-…`).
 - Weil alles eine Origin ist, teilen sich Startseite und Spiele `localStorage` (Profil, Einstellungen), und die Party-Übergabe
   ist ein normaler Link innerhalb der Seite statt Domainwechsel. Cookies bleiben auf `.cool-kidz.net`.
 - `games.json` → `url` ist darum ein Pfad (`/g/uno/`), nie eine volle Adresse.
@@ -38,42 +37,47 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   `PARTY_STORE`.
 - **Playtest (alle Spiele im Browser):** `scripts/e2e/playtest` startet in Docker einen Teststack (`playtest-stack.sh`: Hub auf 18000, jedes Spiel ab 18100,
   `NODE_ENV=test`, schneller Computer, `PLAYTEST_AUTOPLAY=1` lässt den Computer alle Plätze spielen). Pro Spiel legt `playtest.js` über den Socket einen Raum mit Host und
-  Computer an, lässt eine Zuschauer-Seite die ganze Runde verfolgen (kein JavaScript-Fehler, der Tisch ändert sich, das Ergebnisfenster mit „Zurück“ erscheint) und startet danach das
-  Spiel im Einzelspieler-Bildschirm. Ergebnis pro Spiel: ok, WARN (kein Ergebnisfenster in `T` Sekunden, z. B. langsame Spiele wie Kniffel oder Activity, in dem der Computer allein nicht weiterkommt) oder FAIL.
+  Computer an, lässt eine Zuschauer-Seite die ganze Runde verfolgen (kein JavaScript-Fehler, der Tisch ändert sich, das Ergebnisfenster mit „Zurück“ erscheint; der Host bleibt verbunden,
+  bis das Ergebnis gesehen wurde, sonst wäre ein kurzes Spiel schon wieder im Warteraum) und startet danach das Spiel im Einzelspieler-Bildschirm: Das Menü muss auf- und zugehen, dann spielt der
+  Computer die Runde für alle zu Ende und „Nächste Runde“ bzw. „Revanche“ muss eine neue starten. Geht das bei einem Spiel nicht, steht es als `NOTE` in der Zeile.
+  Ergebnis pro Spiel: ok, WARN (kein Ergebnisfenster in `T` Sekunden, z. B. langsame Spiele wie Kniffel oder Activity, in dem der Computer allein nicht weiterkommt) oder FAIL.
+  Zwei Läufe nebeneinander: `STACK_NAME`, `HUB_PORT`, `GAME_PORT` (`scripts/e2e/lib.sh`).
   Läuft in der CI als Job `playtest`. Screenshots landen in `/tmp/playtest` (`SHOTS=…`).
 - **Absicherung:** `start/test/proxy.test.js` (Proxy: Pfade, Header, interne Endpunkte gesperrt, WebSocket nur `/ws` laufender Spiele,
-  kaputte/abgebrochene Verbindungen), `scripts/e2e/run` (zwei Browser durch den ganzen Party-Ablauf, läuft gegen die echte Seite oder
-  `BASE=…`) und `scripts/e2e/run-chaos` (Neustart von Spiel-Server und Startseite mitten in der Party). `scripts/check-games` meldet
+  kaputte/abgebrochene Verbindungen, Spiel-Server stirbt mitten in der Antwort), `scripts/e2e/run` (zwei Browser durch den ganzen Party-Ablauf;
+  startet einen eigenen lokalen Teststack, mit `BASE=…` läuft er gegen einen schon laufenden eigenen) und `scripts/e2e/run-chaos` (Neustart von Spiel-Server und
+  Startseite mitten in der Party; läuft nur mit ausdrücklich genannten `BASE`, `GAME_CONTAINER` und `HUB_CONTAINER` einer Testinstanz). `scripts/check-games` meldet
   absolute Pfade, falsche `games.json`-`url` und fehlendes `HUB_URL`.
 - **Jedes Mitglied hat ein Ticket (nie „Zuschauer aus unbekanntem Grund“):** Die Party schickt keine Sitz-Geheimnisse mehr herum. Jedes
   Mitglied bekommt im Party-Zustand `game.params = {pr: RAUM, pt: TICKET}`. Das Ticket ist `base64url(JSON{room,id,name,avatar,color,exp}).HMAC`
   (SHA-256 mit `PARTY_SECRET`), das Spiel prüft es selbst (`verifyTicket`/`partyJoin` in `shared/room-server.js`, Nachricht `{t:"partyjoin"}`):
   dieselbe Person (Zuordnung per `id`, dann Name) bekommt immer denselben Sitz, ein Neuer einen freien (läuft eine Runde: wartet in der
-  Lobby), sonst Zuschauen oder `{t:"left", reason:"full"}`; gefälscht/abgelaufen ist `reason:"ticket"`. Es gibt kein `claim`/`reseat`/„pending“ mehr;
-  `/party-seat` bleibt nur für Altgeräte im Spiel-Server. `/party-status` (alle 4 s) liefert nur noch, wer wo ist. Wer seine Seite noch lädt, steht
+  Lobby), sonst Zuschauen oder `{t:"left", reason:"full"}`; gefälscht/abgelaufen ist `reason:"ticket"`. Es gibt kein `claim`/`reseat`/„pending“ und
+  kein `/party-seat` mehr. `/party-status` (alle 4 s) liefert nur noch, wer wo ist: mit `pid` (die Party-`id` des Sitzes), denn der Sitz behält seinen Namen, auch wenn sich jemand in der Party umbenennt. Wer seine Seite noch lädt, steht
   30 s als `loading` in der Spielerliste (Start wartet, `partyAt`/`LOADING_MS`).
   **Bereit gibt es nur in der Lobby des Spiels** (nicht im Party-Menü): Beim Start kommen alle mit, die da sind.
 - **Rückmeldung des Spiels:** Das Spiel im Frame meldet `postMessage({sa:"game", ev:"in"|"fail", …})` (`shared/room-ui.js`).
   Ohne „in“ binnen 15 s oder bei „fail“ lädt die Startseite das Spiel neu (3 Versuche, dann
   Fehlerbox mit Grund; bei „voll“, „Name vergeben“, „entfernt“ oder „Ticket“ sofort die Fehlerbox). Ein neu geladener Tab springt selbst zurück ins offene Spiel; wer das Spiel absichtlich schließt, wird nicht
   zurückgeholt (die Markierung setzt nur das absichtliche Schließen). Tests: `scripts/e2e/run seats.js` und `lobby.js` (spät dazu, mitten im Spiel, Reload, volles Spiel, Rückkehr, ladende Mitspieler), `viergewinnt/test/ticket.test.js` (Ticket gegen echten Socket).
-- **Start nur durch den Host, nur Bereite spielen mit:** „Bereit“ in der Party heißt „ich spiele mit“. Der Host startet mit „Spielen“ auf
-  einer Spielkarte (die Zahl daran zeigt, wie viele mitkommen): ins Spiel geholt werden **der Host und alle Bereiten**
-  (`launch` in `start/party.js`), alle anderen bleiben in der Party (Rolle `idle`, Text „nicht bereit“, Knopf „Mitspielen“ = bereit +
-  Platz). Wer später bereit wird (oder „Mitspielen“ drückt), wird nachgeholt (`ensurePlace`). Im Warteraum des Spiels startet nichts
+- **Start nur durch den Host, alle kommen mit:** Der Host startet mit „Spielen“ auf einer Spielkarte (die Zahl daran zeigt, wie viele mitkommen): ins Spiel geholt werden
+  **der Host und alle, die da sind** (`launch` in `start/party.js`); wer später in die Party kommt, ist mit seinem Ticket auch gleich im Raum. Im Warteraum des Spiels startet nichts
   von selbst, auch nicht, wenn alle bereit sind oder jemand die Verbindung verliert: nur „Starten“ des Hosts (`start`, mit den
-  Bereiten und dem Host; `autoStart` gibt es nicht mehr). Eine Revanche-Abstimmung gibt es nicht mehr: nach dem Spiel geht es zurück in den Warteraum (s. dort). Test: `scripts/e2e/run seats.js` (Szenarien 1, 7).
+  Bereiten und dem Host). Test: `scripts/e2e/run seats.js` (Szenarien 1, 7).
+- **Rauswerfen aus der Party** (× in der Party-Leiste, `act {t:"kick"}`) nimmt die Person auch aus dem laufenden Raum, über denselben Weg wie das Admin-Panel (`/party-admin`):
+  im Spiel übernimmt der Computer den Platz, für ein paar Minuten lässt der Raum sie auch mit dem alten Ticket nicht wieder herein.
 - **Deploy ohne Rauswurf:** `scripts/deploy-all` (auch `~/deploy-all.sh`) baut alle Spiele aus `start/games.json` und zuletzt den Hub neu.
   Ein Spiel-Server mit Leuten im Raum (`/info` → `active`) wird erst neu gestartet, wenn die Räume leer sind (`WAIT`, Standard 600 s;
-  `WAIT=0` sofort), damit niemand mitten in einer Runde rausfliegt. Einzelne Spiele: `scripts/deploy-all uno maedn`.
-- **Weitere Tests gegen die echte Seite:** `scripts/e2e/run rounds.js` (Rundenende in 8 Spielen, bei denen Aufgeben das Spiel beendet),
+  `WAIT=0` sofort), damit niemand mitten in einer Runde rausfliegt. Einzelne Spiele: `scripts/deploy-all uno maedn`. Schlägt eines fehl, laufen die anderen
+  weiter; am Ende stehen die Fehlschläge in einer Zeile `FAILED: …` und der Exit-Code ist 1.
+- **Weitere Browser-Tests:** `scripts/e2e/run rounds.js` (Rundenende in 8 Spielen, bei denen Aufgeben das Spiel beendet),
   `scripts/e2e/run mobile.js` (Handy-Emulation: Verbindungsabbruch, eingefrorener Tab, Zurück-Taste, Querformat). Hangman, Sudoku,
   Schiffe, Activity und die Spiele ohne Aufgeben-Funktion sind dort nicht dabei; für alle gilt die statische Prüfung in `check-games`
-  (Weg zurück in den Warteraum). Vor E2E-Läufen `docker restart spiele-start` (Limit: 6 neue Partys pro 10 Minuten und Adresse).
-- **Wächter:** `scripts/canary.js` prüft in rund einer Sekunde den ganzen Weg (Hub, alle 20 Spiele durch den Proxy, öffentliche Adresse,
-  Weiterleitung einer alten Subdomain, Party anlegen/beitreten/bereit/starten, Plätze, WebSocket ins Spiel, Nachzügler) und gibt eine
-  JSON-Zeile aus, Exit 1 bei einem Fehler (mit dem Schritt). `scripts/canary-run` ist die Cron-Hülle: meldet nur beim Wechsel ok ↔ kaputt
-  per ntfy (`NTFY_URL`), sonst nur Log. Beispiel: `*/10 * * * * NTFY_URL=http://127.0.0.1:8200/<thema> ~/apps/spieleabend/scripts/canary-run`.
+  (Weg zurück in den Warteraum). Alle laufen gegen den lokalen Teststack, nie gegen eine Instanz, auf der Leute spielen (`AGENTS.md`).
+- **Wächter:** `scripts/canary.js` prüft in rund einer Sekunde den ganzen Weg (Hub, alle Spiele aus `games.json` durch den Proxy, Party anlegen/beitreten/starten, Plätze per
+  Ticket über den WebSocket des Spiels, Nachzügler; mit `PUBLIC=…` auch die öffentliche Adresse, mit `OLD=…` die Weiterleitung einer alten Subdomain) und gibt eine
+  JSON-Zeile aus, Exit 1 bei einem Fehler (mit dem Schritt). `scripts/canary-run` ist die Cron-Hülle des Betreibers für den eigenen Server (Hub auf Port 8090): meldet nur beim Wechsel ok ↔ kaputt
+  per ntfy (`NTFY_URL`), sonst nur Log. Beispiel: `*/10 * * * * NTFY_URL=http://127.0.0.1:8200/<thema> PUBLIC=https://<adresse> ~/apps/spieleabend/scripts/canary-run`.
 - **Robustheit gegen kaputte Eingaben und wildes Kommen und Gehen:** `scripts/fuzz-engines.js` wirft für jede Engine (über den echten
   Server des Spiels) tausende kaputte Aktionen (falsche Typen, `__proto__`, riesige Zahlen, unbekannte Aktionen, falsche Spieler) und
   Müll-Nachrichten auf den Socket: `act`/`view`/`tick` dürfen nie werfen, eine abgelehnte Aktion darf nichts Bestehendes ändern, der
@@ -106,14 +110,14 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   die Leisten, ohne dass ein Spiel etwas tun muss; die Frame-Breite folgt dem Öffnen und Schließen. Die Spielekacheln richten ihre Spalten
   nach der Breite der Mitte (`@container centre`), nicht nach dem Fenster. Test: `scripts/e2e/run sidebars.js`.
 - **Lobby im Hub (Brücke Spiel ↔ Startseite):** Läuft ein Spiel im Frame der Startseite, sprechen beide per `postMessage` (`shared/room-ui.js` ↔
-  `start/public/index.html`). Das Spiel meldet `hi`, `room` (Phase Warteraum/Spiel, Mitglieder mit Bereit), `chat` (die letzten Zeilen) und `ready`;
+  `start/public/index.html`). Das Spiel meldet `hi`, `room` (Phase Warteraum/Spiel, Mitglieder mit Bereit), `chat` (die letzten Zeilen), `look` (Größen des Tischs) und `result`;
   die Startseite antwortet mit `mode` (Seitenleisten ja/nein), `sync` und `chat` (Text senden). Mit Seitenleisten (`.in-sidebars` auf `<html>`)
   entfallen in der Lobby die Spielerliste, der Party-Code-Kasten und das eigene Chatfeld (sie stecken links in der Party-Leiste und rechts im
   Chat, der dort neben „Du“ als Reiter erscheint, mit Zähler am Randreiter); die Lobby ist eine mittige Spalte mit den Einstellungen, den
-  Computer-Gegnern und „Zurück zur Party“. „Bereit“ der Lobby wirkt auch auf den Haken in der Party-Liste, und die Party-Leiste bietet
+  Computer-Gegnern und „Zurück zur Party“. „Bereit“ der Lobby erscheint als Haken in der Party-Liste (aus `room`), und die Party-Leiste bietet
   kein „Zurück ins Spiel“ an, solange man in diesem Spiel ist. Auf dem Handy bleibt alles im Spiel selbst.
 - **Farbe pro Spiel (`--game-tint`):** Jedes Spiel setzt in seinem `:root` `--game-tint:#rrggbb` (dieselbe Farbe wie die Bannerfarbe seiner Karte,
-  `TINT` in `start/public/index.html`). `shared/kit.css` macht daraus ein weiches Leuchten oben im Spiel und den getönten Banner auf dem Startbildschirm
+  `TINT` in `start/public/index.html`; der Checker vergleicht beide, `scripts/new-game` trägt sie ein). `shared/kit.css` macht daraus ein weiches Leuchten oben im Spiel und den getönten Banner auf dem Startbildschirm
   (`#home .hero`). `check-games` verlangt die Variable. Große Fenster: Spiele mit kleiner Spielfläche (Sudoku, Skip-Bo, Rummikub, Exploding Kittens,
   Galgenmännchen) skalieren ihre Größen ab 1300 × 820 px mit der Fensterhöhe (`vh`).
 - Offen/bewusst nicht gemacht: alle Spielserver in einen Prozess zusammenlegen (großer Umbau, kein akuter Nutzen); die Tunnel-Einträge
@@ -193,7 +197,8 @@ Scrollen sichtbar bleibt. „Einladen“ öffnet das Sheet `#shareSheet` (QR, Co
 landet man nur auf der Spiel-Startseite; die Einstellungen-Schaltfläche (`.setfab`) belegt
 oben rechts die erste Grid-Zeile (Label-Zeile).
 
-**Startseite (`start/public/index.html`):** eigenständig (kein `shared/`). Alles liegt auf einer Mittelachse: Titel, darunter „Du“
+**Startseite (`start/public/index.html`):** eigenes Layout und CSS (kein `kit.css`/`kit.js`); aus `shared/` kommen `avatars.js`, `progress.js`, `profile.js`,
+`skins.js`, `skins.css` und `fonts.css`. Alles liegt auf einer Mittelachse: Titel, darunter „Du“
 (Design-Auswahl) und Party nebeneinander (ab 900 px, sonst untereinander), darunter Suche und das Raster der Spiele (3 Spalten bei 1240 px).
 Jede Spielkachel ist eine Karte: Banner in der Spielfarbe (`--tint`) mit großem Icon, Marken (Spiel des Tages, Neu, Zuletzt gespielt) und
 Favoriten-Stern darauf, darunter Name, Spielerzahl/Online-Status, Beschreibung und ein breiter „Spielen“-Knopf (in einer Party ersetzt
@@ -228,14 +233,16 @@ spiel-eigene Variablen (Schiffe: `--sea`/`--hull`/`--wreck`, Würfelpoker:
 Aussehen-Menü, s.u.) — jedes Spiel multipliziert seine Spielelement-Größe
 damit.
 
-### Tisch-Designs (immer exakt diese sieben, gleiche Reihenfolge, gleiche Farben)
+### Tisch-Designs (`TABLES` in `shared/kit.js`)
+
+Acht Grund-Designs hat jeder, in dieser Reihenfolge und mit diesen Farben; dazu kommen sechs, die ein Level freischaltet, und die aus dem Shop (`SHOP.table` in `progress.js`):
 
 ```js
-const TABLES = [["night", "Nacht", "#1a1426"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"]];
+const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"], /* … sunset, aurora, desert, space, arcade, cherry mit Level */];
 ```
 
 „Nacht“ ist der Default (kein `data-table`-Attribut nötig). Für die anderen
-sechs überschreibt `:root[data-table="X"]{...}` dieselben Variablennamen wie
+überschreibt `:root[data-table="X"]{...}` dieselben Variablennamen wie
 oben, plus die spiel-eigenen:
 
 ```css
@@ -257,7 +264,7 @@ bleibt Gelb, weil die Primär-Buttons einen fest gelben Schatten haben.
 
 Die Design-Buttons im Spiel liegen in `<div class="seg tables">` mit
 `.look .seg.tables{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}`,
-damit sieben (oder später mehr) Optionen auf schmalen Handys umbrechen statt
+damit viele Optionen auf schmalen Handys umbrechen statt
 rauszulaufen.
 
 Im JS (`app.js`, Abschnitt „look“):
@@ -319,31 +326,33 @@ ersten `applyLook()`-Aufruf, damit kein falsches Design kurz aufblitzt.
   plus Spiegel in localStorage `spieleabend.profile`; der neuere Zeitstempel `u` gewinnt. Auf anderen Hosts (IP im WLAN) ist es host-bezogen.
 - `kit.js`: `identity()` nimmt `?name=`/`?av=` (Vorrang), sonst das Profil; das `#myName`-Feld schreibt ins Profil.
   `pickerHTML()` zeigt Farbwahl (`.avcols`) und Avatar-Raster (`.avgrid`) – nur auf Startseite und Profil; `avatarPicker()` zeigt in den Spielen nur noch Avatar und Farbe an.
-- **Farbe** geht als validierter Hex-Wert mit `create`/`join`/`avatar` zum Server (`colorOf()` in `room-server.js`) und
+- **Farbe** geht als validierter Hex-Wert mit `create`/`join` und dem Party-Ticket zum Server (`colorOf()` in `room-server.js`) und
   steht in `members`, Chat, Zuschauer- und Party-Daten. Sie erscheint in Warteraum, Chat, Party-Liste und Profil, nicht auf den Spielplaketten.
 - **Krönchen** 👑 (`.avc.crown::after`) trägt der Host in Warteraum und Party-Liste.
 - **Statistik:** jedes Spiel meldet beendete Partien über `Spieleabend.profile.result()` (Spiele mit Runden nur bei `last.over`);
   die alte Bilanz eines Browsers wird einmal per `importLegacy()` (nach Name) übernommen. Die Spielstartseite verlinkt
   nur noch auf `profile.html` der Startseite (`data-start-link="profile.html"`).
 - **Startseite:** `start/public/profile.html` (Bearbeiten, Summen, Statistik je Spiel, Zurücksetzen mit Doppel-Tipp).
-  Es gibt nur eine Quelle: `shared/`. Der Startseiten-Server liefert `/avatars.js` und `/profile.js` direkt daraus aus
+  Es gibt nur eine Quelle: `shared/`. Der Startseiten-Server liefert `/avatars.js`, `/progress.js`, `/profile.js`, `/skins.js`, `/skins.css`, `/fonts.css` und `/fonts/` direkt daraus aus
   (`SHARED_DIR`, sonst `start/shared`, sonst `../shared`). Das Image baut deshalb wie die Spiele aus dem Repo-Root
-  (`start/Dockerfile` kopiert die beiden Dateien nach `/app/shared`, `docker-compose.yml` mountet `../shared` live).
+  (`start/Dockerfile` kopiert sie nach `/app/shared`, `docker-compose.yml` mountet `../shared` live).
   `start/test/profile.test.js` und `server.test.js` stellen sicher, dass es keine Kopie in `start/public/` gibt.
-- App-Vertrag für `RoomUI`: `avatars: G.AVATARS` und `setAvatar(a)` (statt früher `cycleAvatar`).
+- **Der Ergebnis-Schlüssel beginnt mit der Nummer der Runde.** `profile.result(spiel, schlüssel, …)` zählt denselben Schlüssel nur einmal (Schutz vor doppeltem Zählen beim Neuladen). Der Rundenzähler
+  taugt dafür nicht: Nach einer Revanche beginnt er wieder bei 1, und eine echte Partie würde nicht gezählt. Darum setzt die Engine in `newGame`/`startRound` genau einmal
+  `S.uid = S.uid == null ? rand(1e6) : S.uid + 1`, `view()` schickt sie als `rid`, und der Schlüssel (auch der fürs Konfetti) ist `` `${V.rid}:…` ``. `check-games` prüft beides.
 
 `#myName` hat überall `maxlength="18"`.
 
 ### Level, XP, Coins & Kosmetik (`shared/progress.js`, Teil von `shared/profile.js`)
 
-Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche dafür, nur den Kern.
+Der Kern ohne Oberfläche; Profilseite, Shop und Skins stehen in den Phasen darunter (die Reihenfolge, in der sie gebaut wurden, alles ist fertig).
 
 - **`shared/progress.js`** (UMD, im Browser `SAProgress`, serverseitig `require`bar): reine Funktionen und der Katalog, keine Speicherung.
   `CONFIG` enthält jede Balance-Zahl (XP pro Partie/Sieg, XP pro Level = 350, Coins, Seltenheits-Gewichte, Preise); nur dort ändern.
-  Der Katalog: 60 Farben, 17 Texturen (Seltenheit c/r/e/l/m = gewöhnlich bis mythisch), 11 Schilder, 11 Schriften, 6 neue Tische (Level-Belohnungen)
-  und Hüte/Rahmen (Shop, kosten Coins). `levelOf`, `award`, `grant`, `draws`, `owned`, `clean`, `pick`, `buy`, `equip`, `migrate`.
-- **Wann was freigeschaltet wird:** Level n → Farbe n+1 (zwei Farben zu Beginn); Level 5, 15 … 55 → Zufallstextur (Würfel *oder* Karte, aus dem Seed
-  der Person gezogen, nie doppelt pro Typ); Level 10, 20 … 60 → eine frei gewählte Textur (nicht mythisch); Schilder, Schriften und Tische je nach `lv` im Katalog.
+  Der Katalog: 60 Farben, 26 Texturen (Seltenheit c/r/e/l/m = gewöhnlich bis mythisch), 11 Schilder, 11 Schriften, 6 neue Tische (Level-Belohnungen)
+  und Hüte, Rahmen, Avatar-Formen, Avatare und weitere Tische (Shop, kosten Coins). `levelOf`, `award`, `grant`, `draws`, `owned`, `clean`, `pick`, `buy`, `equip`, `migrate`.
+- **Wann was freigeschaltet wird:** Level n → Farbe n+1 (zwei Farben zu Beginn); Level 5, 15 … 55 → Zufallstextur (gilt für Würfel *und* Karten, aus dem Seed
+  der Person gezogen, nie doppelt); Level 10, 20 … 60 → eine frei gewählte Textur (nicht mythisch); Schilder, Schriften und Tische je nach `lv` im Katalog.
   Alles davon wird **abgeleitet**, nicht gespeichert (`owned(state)`): Statistik zurücksetzen nimmt kein Level weg. Gespeichert werden nur XP, Coins,
   Seed, die Wunschtexturen, die gekauften Shop-Dinge und was gerade getragen wird.
 - **Zufall ist fest:** `draws(seed, level)` liefert bei gleichem Seed immer dasselbe. Neuladen oder ein Backup-Code würfelt nichts neu. Der Seed
@@ -371,14 +380,15 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
   (SVG in `SASkins.HATS`), Schilder (`.pl-<id>`), Schriften (`.fn-<id>`), Namenseffekte (`.nfx-*`), Würfel und Karten (`.sk-die`, `.sk-card` mit
   `--body`, `--pip`, `--mark`). `SASkins.avatar/name/plate/die/cardBack/cardFace` liefern HTML (Namen werden dort escaped, nur Katalog-IDs
   werden übernommen). Prozent-Padding in Skin-Bausteinen vermeiden: es bezieht sich auf die Breite des Elternelements (`calc(var(--s) * …)` nehmen).
-  Die Spiele laden `skins.css` noch nicht, das kommt mit Phase 3 (Würfel/Karten) und Phase 4 (Schilder in Lobby und Leisten).
-- **Schriften:** `shared/fonts.css` hat jetzt 14 Gesichter (Bowlby One, Figtree, 10 Namensschriften), selbst ausgeliefert, Lizenzen in `shared/fonts/LICENSE-*.txt`
+  Alle Spiele laden `skins.css` und `skins.js` (Reihenfolge s. `AGENTS.md`).
+- **Schriften:** `shared/fonts.css` hat jetzt 14 Gesichter (Bowlby One, Figtree und die Namensschriften), selbst ausgeliefert, Lizenzen in `shared/fonts/LICENSE-*.txt`
   (Special Elite und Permanent Marker stehen unter Apache 2.0, der Rest unter OFL). Der Browser lädt nur, was auf der Seite vorkommt.
-- **Erfolge** (`achievements.js`): 28 Stück mit Stufe (Bronze 50 XP, Silber 150, Gold 400, Platin 1000), Kategorie und optionalen Level-/Shop-Werten
+- **Erfolge** (`achievements.js`): 42 Stück mit Stufe (Bronze 50 XP, Silber 150, Gold 400, Platin 1000), Kategorie und optionalen Level-/Shop-Werten
   (`ctx.look`). Wer einen Erfolg schafft, bekommt seine XP **einmal** (`SAProfile.claimAchievements`, `claimed` im Look-Cookie); die Seite zahlt beim Öffnen aus.
   Titel und Medaillen kann nur tragen, wer den Erfolg schon ausgezahlt bekommen hat. Neue Erfolge: nie eine bestehende ID ändern.
 - **Level-Fenster** (`#lvwin`): zeigt beim Öffnen der Profilseite, was seit dem letzten `ackLevel()` dazukam, zusammengefasst; ein Vielspieler sieht
-  „Willkommen“ einmal. In den Spielen kommt es erst nach dem Rundenende (spätere Phase).
+  „Willkommen“ einmal. In den Spielen kommt es erst nach dem Rundenende (Phase 6).
+
 **Phase 3: Würfel und Karten in den Spielen** (`shared/skins.css` Vertrag, `shared/kit.js` `Spieleabend.skin`, CSS der Spiele)
 
 - **Vertrag (Custom Properties, in `skins.css` beschrieben):** Würfel `--die-bg`, `--die-pip`, `--die-one`, `--die-ring`, `--die-glow`; Karten `--back-bg`, `--back-mark`, `--back-glow`, `--face-frame`.
@@ -386,7 +396,7 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
   `scripts/check-games` prüft das für `.die` und Kartenrücken (`.card.back`, `.card-back`, `.tile.back`). Das geteilte `.d6` (Mensch ärgere dich nicht, Machi Koro) steht in `kit.css`.
 - **Wer trägt was:** `kit.js` setzt den eigenen Look auf `<body>` (`applySkin`, bei jeder Profiländerung). Ein fremder Becher oder eine fremde Hand bekommt seinen Look auf dem eigenen Element:
   `Spieleabend.skin.set(el, "die" | "card", who)` mit `{ me: true }` (der Look vom Body fließt durch), `{ eq }` (deren Ausrüstung) oder `null` (das Spiel wie es ist, auch wenn der Body etwas trägt).
-  Kniffel und Würfelpoker machen das schon pro Würfler (`players[i].look.eq`, kommt mit der Visitenkarte in Phase 5); in den anderen Spielen gilt vorerst der eigene Look für alles.
+  Kniffel und Würfelpoker machen das schon pro Würfler (`players[i].look.eq` aus der Besuchskarte).
 - **Texturen sind `--tx-<id>` auf `:root`**, nicht Klassen: Würfel und Karten eines Spielers können so verschiedene Texturen tragen. Pip-/Markenfarbe wird auf Kontrast geprüft (`readable()`),
   Farbenblind-Modus und Hoher Kontrast schalten Texturen ab (`flat`), die Farben bleiben.
 - **Kartenvorderseite mit Rahmen (Uno, Phase 10):** Das Element trägt den Rahmen (`background:var(--face-frame,#fff)` mit transparentem Rand), die Fläche liegt auf `::before`.
@@ -397,11 +407,11 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
 
 - **Besuchskarte** (`SAProgress.card()` / `cleanCard()`): `{ lv, eq }` mit der Ausrüstung, die andere sehen (Schild, Schrift, Namensfarbe/-effekt, Hut, Rahmen, Würfel- und Kartenfarben/-texturen, Titel, Medaillen-IDs).
   Der Server kann den Besitz nicht prüfen, nur die Form: jede ID muss im Katalog stehen, Zahlen werden begrenzt, Standardwerte fehlen (meist 100 bis 300 Byte). Kein Konto, daher kann jeder sich selbst etwas ausrüsten; für Freunde gewollt.
-- **Weg der Karte:** `profile.card()` -> `create`/`join` (room-ui.js `send`) und Party-Anfragen (Start-Seite) -> `room-server.js` `lookOf()` (Mitglied, Zuschauer, Ticket, Chatzeile, `avatar`-Nachricht) und `party.js` `cleanLook()`
+- **Weg der Karte:** `profile.card()` -> `create`/`join` (room-ui.js `send`) und Party-Anfragen (Start-Seite) -> `room-server.js` `lookOf()` (Mitglied, Zuschauer, Ticket, Chatzeile) und `party.js` `cleanLook()`
   (Liste, signiertes Ticket, Start-Anfrage an den Spiel-Server, Speicherstand). Raum-Nachrichten und Chat tragen `look`, Bots haben keine.
 - **Darstellung:** `SASkins.member.avatar/name/plate/level(m)` (und dieselben Namen unter `Spieleabend.skin.*`) liefern Markup für ein Mitglied; ohne Karte kommt genau das alte Markup heraus.
   Benutzt in: Warteraum-Liste, Chat (Spiel und Hub), Abstimmung „ist weg“ (nur Name), Party-Liste der Startseite. Der Hut sitzt über dem Avatar, der Rahmen ist ein Ring, das Schild ersetzt den Zeilenhintergrund.
-  Spielerleisten im Spiel selbst nutzen es noch nicht (jedes Spiel baut seine eigene).
+  Die Spielerleisten im Spiel malt die universelle Skin-Schicht (s. u.).
 - **Würfel der anderen:** `RoomUI.look(seat)` gibt die Karte eines Sitzes. Kniffel, Würfelpoker, Mensch ärgere dich nicht (jeder Sitz hat seinen Würfel), Machi Koro, Catan und Monopoly setzen den Look des Würflers auf Becher bzw. Würfel
   (`Spieleabend.skin.set` / `.style`): ich sehe meinen eigenen vom Body, andere ihren eigenen, Computer das Aussehen des Spiels.
 - **Neue Tische** (Sonnenuntergang, Nordlicht, Wüste, Weltraum, Arcade, Kirschnacht): Basisfarben in `kit.css` (mit etwas Hintergrund), die spielspezifischen Variablen kommen aus einem verwandten Tisch
@@ -535,7 +545,7 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
 
 ### Sonstige geteilte UI-Konventionen
 
-- Schriften: Google Fonts „Bowlby One“ (Überschriften/Logos) + „Figtree“ (UI)
+- Schriften: „Bowlby One“ (Überschriften/Logos) + „Figtree“ (UI), selbst ausgeliefert über `shared/fonts.css`, nie von Google oder anderen Servern
 - `#confetti`-Canvas + `confetti()`-Funktion für Sieg-Feiern
 - `prefers-reduced-motion: reduce` schaltet global alle Animationen ab
   (`*{animation:none!important;transition:none!important}`) — das ist
@@ -643,6 +653,8 @@ sofort aufzugeben oder einen Bot einzusetzen:
   nutzen. Soft-Timeout ca. 45 s wertet die abgegebenen Stimmen.
 - Reconnect während der Abstimmung (`attach`/`resume`) löscht `leaveVote`.
   Reconnect nach Stand-In nimmt dem Computer den Platz wieder weg (wie bisher).
+- Sind mehrere weg, bekommt jeder nacheinander seine eigene Abstimmung. Nach „warten“ wird über dieselbe Person erst wieder gefragt, wenn sie zwischendurch da war. Nach dem Spielende gibt es keine Abstimmung.
+- Wer im Warteraum sitzt, während die anderen weiterspielen, behält seinen Platz: Der Computer spielt ihn, „Mitspielen“ (`{t:"sit"}`) oder Neuladen gibt ihn zurück. Ein Platz wird während eines laufenden Spiels nie aus der Liste genommen.
 - UI: Banner in `shared/room-ui.js` („X hat verlassen — Bot oder warten?“).
 - Pro-Spiel-`leaveGame` (früher Sofort-Bot oder Sofort-Aufgeben) gibt es nicht mehr.
 
@@ -745,7 +757,7 @@ eine Zeile mit „Weiterspielen“ sowie Icons für „Raum verlassen“
 
 **Beides steht nur einmal im Repo: `shared/room-ui.js` + `shared/room-ui.css`.**
 Der Server liefert sie neben den Spieldateien aus (`room-ui.js?v=…`, im
-Versions-Hash enthalten), `sw.js` cached sie, `scripts/build-single.js` baut
+Versions-Hash enthalten), `sw.js` cached sie, `scripts/build-single.js <spiel>` (im Repo-Root, für alle Spiele dasselbe) baut
 sie mit ein. `room-ui.js` wird vor `game.js`/`app.js` geladen und baut beim
 Laden das Markup von `#lobby` und `#menu`. Das Spiel liefert in `index.html` nur
 Platzhalter:
@@ -763,9 +775,9 @@ Platzhalter:
 
 In `app.js` ruft das Spiel `const UI = RoomUI({...})` mit seinen Zuständen
 (`room`, `view`, `mode`, `server`, `watching`), `send`, `toast`, `render`,
-`maxPlayers`, `watchers` sowie den Haken `renderSettings(host)`,
-`memberExtra(m, i)` (Farbpunkt, Team), `cycleAvatar()` und `menu: { open,
-local, player, skip, standIn }` auf. Zurück kommen `UI.renderLobby()` (inkl.
+`maxPlayers` sowie den Haken `renderSettings(host)`,
+`memberExtra(m, i)` (Farbpunkt, Team) und `menu: { open,
+local, player, skip }` auf. (Zuschauer erlaubt der Server-Adapter mit `watchers: 20`.) Zurück kommen `UI.renderLobby()` (inkl.
 Bereit-Logik), `UI.rematchStatus()` und `UI.armed()` für eigene
 Zweimal-tippen-Aktionen. Neue Warteraum- oder Menü-Funktionen gehören **nur**
 dorthin.
@@ -821,14 +833,17 @@ landet auf dem neuen Index.
   eines Spiels beitritt, landet ebenfalls im Warteraum statt abgewiesen zu
   werden; nur bei vollem Raum wird man reiner Zuschauer (Spiele mit
   Zuschauer-Modus).
-- **Nach dem Spiel** (`phase === "roundEnd" && last.over`) geht es für alle **zurück in den Warteraum**; eine Revanche-Abstimmung gibt
-  es nicht mehr. Jeder tippt auf „Zurück in den Warteraum“ (`{t:"lobby"}`), und der Host startet das nächste Spiel dort wie jedes andere
+- **Nach dem Spiel** (`phase === "roundEnd" && last.over`) gibt es online zwei Wege. **„Revanche“** ist eine Abstimmung aller, die das Ergebnis noch ansehen (`{t:"rematch", on}`): Sind alle dafür,
+  spielen dieselben Leute und Computer gleich noch einmal; der Host kann mit denen starten, die schon zugestimmt haben (`{t:"rematchGo"}`). Oder **zurück in den Warteraum**:
+  Jeder tippt auf „Zurück in den Warteraum“ (`{t:"lobby"}`), und der Host startet das nächste Spiel dort wie jedes andere
   („Bereit“, dann „Starten“). `{t:"act", a:{t:"next"}}` nach dem Ende wird abgelehnt. Sobald niemand (online) mehr das Ergebnis ansieht,
   ist der Raum von selbst im Warteraum (`settleOver`). Drückt der Host „Starten“, während noch Leute das Ergebnis ansehen, kommen sie
   in den Warteraum und es spielen nur die Bereiten (`toLobby` behält das „Bereit“ derer, die schon dort sind); ist ein Start nicht
-  möglich (zu wenige Bereite), ändert sich für niemanden etwas. Gegen den Computer (lokal) heißt der Knopf weiter „Revanche“: das
-  ist einfach ein neuer Start. „Nächste Runde“ mitten in einem Spiel bleibt, und der Host kann über das Menü für alle beenden
+  möglich (zu wenige Bereite), ändert sich für niemanden etwas. Gegen den Computer (lokal) ist „Revanche“
+  einfach ein neuer Start (`{t:"next"}`). „Nächste Runde“ mitten in einem Spiel bleibt, und der Host kann über das Menü für alle beenden
   (`{t:"end"}` → `toLobby`).
+- **„Nächste Runde“ im Einzelspieler geht an Sitz 0.** Zwischen den Runden ist niemand dran (`S.cur` ist dann -1), der Mensch sitzt lokal immer auf 0:
+  `G.act(L, a.t === "next" ? 0 : L.cur, a)`, nie `G.act(L, L.cur, …)` für `next`, sonst tut der Knopf nichts. `check-games` und der Playtest prüfen das.
 
 Die Raum-Nachricht trägt pro Mitglied `lobby` und `ready`. Serverseitig ist das ein gemeinsamer Baustein
 (`inGame`, `seatPlayers`, `readyPlayers`, `startWith`, `toLobby`, `settleOver` in `shared/room-server.js`), clientseitig
@@ -882,7 +897,7 @@ eindeutig sein soll (Sudoku-Lösung), prüft ein Test die Eindeutigkeit wirklich
 
 ### HTTP-Oberfläche
 
-- `GET /info` → `{"<spielid>": true, "version": "<git-kurz-hash o.ä.>", "ips": [...], "port": 8080, "rooms": <anzahl>}`
+- `GET /info` → `{"<spielid>": true, "version": "<hash der Dateien>"}`, aus dem Docker-Netz zusätzlich `rooms` und `active` (Räume mit verbundenen Leuten, für `deploy-all`)
   — das ist der Healthcheck- **und** der Cross-Container-Endpunkt, den
   sowohl `docker healthcheck` als auch die Startseite (`spiele-start`)
   abfragen. Muss exakt dieses Shape haben.
@@ -890,22 +905,22 @@ eindeutig sein soll (Sudoku-Lösung), prüft ein Test die Eindeutigkeit wirklich
 - WebSocket-Upgrade für den Online-Modus
 - `POST /party-room` → legt einen Raum an, in dem alle Party-Mitglieder schon sitzen (Header
   `x-party-secret` = Env `PARTY_SECRET`, sonst 403; ohne gesetztes Secret 503). Body
-  `{party, members:[{id, name, avatar, color}]}`, Antwort `{code, max, seats:[{name, id, secret}], watch:[name], out:[name]}`.
+  `{party, members:[{id, name, avatar, color, look}]}`, in der Antwort zählt für die Party nur `code` (hinein kommt jeder mit seinem Ticket).
   Es sitzen die ersten `max` (Host zuerst), alle ohne Bereit; der Rest kommt über sein Ticket als Zuschauer oder bekommt „voll“. Das Raum-Objekt trägt `party` (Code), die `room`-Nachricht ebenfalls.
 
 ### Party-System (Startseite)
 
-`start/party.js` + `start/server.js`: Gruppen im Speicher des Start-Servers (weg bei Neustart, nach
-3 h ohne Besuch aufgeräumt). Aktionen per `POST /party/{create,join,act}`, Updates per Server-Sent
+`start/party.js` + `start/server.js`: Gruppen im Speicher des Start-Servers und in der Datei `PARTY_STORE`, damit sie einen Neustart
+überstehen (3 h, nachdem der Letzte die Seite verlassen hat, aufgeräumt; solange jemand da ist, nie). Aktionen per `POST /party/{create,join,act}`, Updates per Server-Sent
 Events (`GET /party/events`, ohne Abhängigkeiten). Nur der Host startet ein Spiel (`act {t:"launch"}`):
 der Start-Server ruft `<status-origin>/party-room` des Spiels auf und schickt jedem Mitglied nur seine
 eigene Einlass-URL (`?pr=RAUM&pt=TICKET`). Die Startseite folgt
 einmal pro Raum automatisch (`spieleabend.went` in localStorage). `shared/room-ui.js` legt diese
-Parameter beim Laden wie ein gespeichertes Raum-Secret ab, das normale `UI.resume()` des Spiels
+Parameter beim Laden wie einen gespeicherten Raum ab, das normale `UI.resume()` des Spiels
 übernimmt den Rest (keine Änderung an den `app.js` nötig). Ist der Raum von einer Party, gibt es
 „Zurück zur Party“ im Warteraum und im Menü (`Spieleabend.startUrl("?party=CODE")`).
-`games.json`: `max` (Plätze), `watch` (Spiel hat Zuschauer), `hint:false` (kein Hinweis bei zu
-großer Party, gibt es aktuell bei keinem Spiel mehr).
+`games.json`: `max` (Plätze), optional `hint:false` (kein Hinweis bei zu
+großer Party, nutzt gerade kein Spiel).
 `PARTY_SECRET` steht in der `.env` jedes Spiels und der Startseite (gleicher Wert, nicht im Repo).
 
 **Wiederverbinden nach Standby/Netzwechsel:** Ein Handy behält oft einen Socket, der offen aussieht,
@@ -954,8 +969,8 @@ CMD ["node", "server.js"]
 
 Basis-Compose macht das Spiel lokal im LAN erreichbar (Host-Port
 konfigurierbar über eine Env-Var, Default individuell pro Spiel: uno 8080,
-schiffe 8081, viergewinnt 8082, wuerfelpoker 8083, maedn 8084, hangman 8085, phase10 8086, kniffel 8087, poker 8088, sudoku 8089, start 8090 — neues Spiel
-nimmt sich den nächsten freien):
+schiffe 8081, viergewinnt 8082, wuerfelpoker 8083, maedn 8084, hangman 8085, phase10 8086, kniffel 8087, poker 8088, sudoku 8089, start 8090 …; ein neues Spiel
+bekommt von `scripts/new-game` den nächsten freien ab 8110):
 
 ```yaml
 services:
@@ -1002,11 +1017,11 @@ Subdomains `<spielid>.cool-kidz.net` gibt es nur noch als Weiterleitung auf den 
 - Eintrag in `start/games.json`: `id`, `name`, `title`, `desc`, `players`,
   `url` (`/g/<spielid>/`), `status`
   (`http://<container_name>:8080/info`) — daraus baut `spiele-start` sowohl
-  die Startseiten-Kachel als auch den `?table=`-Link automatisch, ohne dass
-  `start/public/index.html` angefasst werden muss
+  die Startseiten-Kachel als auch den `?table=`-Link automatisch
 - Icon `start/public/<spielid>.svg`
-- `spiele-start` liest `games.json` und `public/` per Volume live aus dem Repo: auf dem
-  Server reicht `git pull`, damit die Kachel erscheint (kein Rebuild der Startseite)
+- Farbe in `TINT` (`start/public/index.html`, gleich `--game-tint` im Spiel) und Name in `GAME_NAMES` (`shared/skins.js`, für die Profilkarte)
+- `spiele-start` bindet `games.json` und `public/` per Volume aus dem Repo ein, kein Rebuild nötig. `games.json` ist aber als einzelne Datei eingebunden, und
+  `git pull` ersetzt die Datei: der Container sieht die neue erst nach `docker restart spiele-start`. `public/` ist ein Ordner und sofort aktuell
 - Zeile in der Tabelle in diesem Repo-Root-`README.md`
 
 ## Checkliste: neues Spiel hinzufügen
@@ -1014,19 +1029,19 @@ Subdomains `<spielid>.cool-kidz.net` gibt es nur noch als Weiterleitung auf den 
 **Kurzweg:** `scripts/new-game <id> "<Titel>" [--port N] [--sub name] [--max N] [--desc "…"] [--dry-run]`
 legt aus `scripts/game-template/` einen lauffähigen Ordner an (kleines Würfelspiel „Pig“ mit
 Engine, Server-Adapter, Oberfläche, Tests, Dockerfile, Compose, systemd, Icons), kopiert die `.env` eines
-anderen Spiels, wählt den nächsten freien Port und trägt `start/games.json`, `start/public/<id>.svg` und
+anderen Spiels, wählt den nächsten freien Port und trägt `start/games.json`, `start/public/<id>.svg`, `TINT`, `GAME_NAMES` und
 die README-Tabelle ein (Punkte 1, 2, 4 und 5 unten sind damit erledigt). Danach nur noch die Regeln in
 `game.js`/`app.js`/`index.html` ersetzen. Die Vorlage hat eigene Tests (`test/`), die im Generat mitlaufen.
-Übrig bleiben Punkt 6 (Tunnel-Ingress, DNS, Start) und Committen. Vor jedem Commit:
+Übrig bleiben Punkt 6 (Start auf dem Server) und Committen. Dass der Generator ein Spiel erzeugt, das alles besteht, prüft der CI-Job `generator`. Vor jedem Commit:
 `scripts/check-games <id>` (Konventionen) und `cd <id> && npm test`. Ein Spiel, das den Checker nicht besteht, wird nicht gemergt.
 
 Die einzelnen Schritte, falls man ohne Generator arbeitet:
 
 1. Ordner mit `server.js` (Adapter für `shared/room-server.js`, s. o.), `public/{index.html,app.js,game.js,tour.js,sw.js,manifest.webmanifest}`, `Dockerfile`, `docker-compose(.tunnel).yml`, `test/` — bestehendes Spiel als Vorlage kopieren, nicht bei null anfangen
-2. `kit.css`/`room-ui.css` und `kit.js`/`room-ui.js` einbinden (Reihenfolge s. o.), `Spieleabend.look()`/`identity()`/`avatarPicker()` aufrufen; aus dem Design-System dazu: sieben `TABLES` (inkl. „Blüte“, „Vulkan“, „Minze“ mit passenden Spielfarben), `data-table`-Overrides, `applyLook()`, `?table=`- und `?name=`/`?av=`-Übernahme, `shared/avatars.js` + `shared/profile.js` einbinden (Profil, Statistik-Hook `profile.result`, „Profil & Statistik“-Link), responsives `.avgrid`, `.avbtn`/`.look`/`.seg.tables`-Markup, `showBubble()`-Overlay für Reaktionen, Hauptaktion fest in der Dock-Leiste
+2. `kit.css`/`room-ui.css` und `kit.js`/`room-ui.js` einbinden (Reihenfolge s. o.), `Spieleabend.look()`/`identity()`/`avatarPicker()` aufrufen; aus dem Design-System dazu: `data-table`-Regeln mit den Spielfarben für jedes Tisch-Design (Wahl und Übernahme von `?table=`/`?name=`/`?av=` stecken in `kit.js`), `shared/avatars.js` + `shared/profile.js` einbinden (Profil, Statistik-Hook `profile.result`, „Profil & Statistik“-Link), responsives `.avgrid`, `.avbtn`/`.look`/`.seg.tables`-Markup, `showBubble()`-Overlay für Reaktionen, Hauptaktion fest in der Dock-Leiste
 3. Server: kommt aus `shared/room-server.js` (`IDLE_TTL`/`ROOM_TTL`, `closeRoom()` für Idle-Cleanup (`reason:"idle"`) und den Host-Befehl `{t:"close"}` (`reason:"closed"`), alle Erstell-Einstellungen im Warteraum änderbar, `/info`-Endpunkt im Standard-Shape) — das Spiel liefert nur Engine + Haken
    Client: „Raum für alle schließen“ (Host, Warteraum + Spielmenü), `gone`-Meldung je nach `reason`
-4. `start/games.json` + `start/public/<id>.svg` + Root-`README.md` ergänzen
+4. `start/games.json` + `start/public/<id>.svg` + `TINT` + `GAME_NAMES` + Root-`README.md` ergänzen
 5. Freien Port wählen, `docker-compose.yml`/`.tunnel.yml` nach obigem Muster
 6. Auf dem Server: `.env` mit `TUNNEL_NETWORK` (Container im Tunnel-Netz), kein Cloudflare-Eintrag nötig; danach
-  `docker restart spiele-start` (liest `games.json` neu) und `scripts/e2e/run` gegen die Seite laufen lassen
+  `docker restart spiele-start` (liest `games.json` neu). `scripts/e2e/run` und `scripts/e2e/playtest` laufen vorher, lokal
