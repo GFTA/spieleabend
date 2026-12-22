@@ -115,7 +115,7 @@
     if (typeof a !== "string" || !a) return "";
     if (AVATARS.includes(a)) return a;
     if (a === "🤖") return BOT;
-    if (OLD[a]) return byName("Tierbande", OLD[a]);
+    if (Object.prototype.hasOwnProperty.call(OLD, a)) return byName("Tierbande", OLD[a]);
     if (!/^\p{Extended_Pictographic}/u.test(a)) return "";
     return FREE[a.codePointAt(0) % FREE.length];
   }

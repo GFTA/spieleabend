@@ -366,5 +366,5 @@
     return c;
   }
 
-  return { cleanDisplay, cleanStats, cleanEq, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, EQ0, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, rewardsFor, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip, isLook: (x) => !!x && typeof x === "object" };
+  return { cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
 });

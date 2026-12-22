@@ -130,18 +130,20 @@
   // app: {
   //   room() -> R, view() -> V, mode() -> "online" | "local" | null, server() -> /info of this server
   //   watching(v?) get/set "watching the running game from the waiting room"
-  //   toast(text), render(), maxPlayers, watchers (full rooms let people watch)
+  //   toast(text), render(), maxPlayers
   //   onlineKey: where the room code + secret are stored to rejoin after a reload
   //   on: { opened(), joined(m), room(m), react(m), error(m), left(), msg(m) }  what the game does with server messages
   //   bubble(pi, text, name) -> show a short text over a player (reactions; chat lines during a game)
   //   memberExtra(m, i) -> html after the name (colour dot, ...)
   //   renderSettings(host) -> fill the settings slot and the house rules
-  //   avatars -> the list to pick from; setAvatar(a) -> remember my new avatar
-  //   menu: { open(), local(box), player(box), skip(V) -> may the host skip the current player, standIn }
+  //   memberInfo(i) -> optional short text for the player list of the hub's sidebar
+  //   menu: { open(), local(box), player(box), skip(V) -> may the host skip the current player }
   // }
-  // returns { send, resume, update, renderLobby, armed, detectServer(path, flag), roomCode(), ... }; update() runs on every render
+  // returns { look(seat), send, resume, update, renderLobby, roundEndFooter, armed, detectServer(path, flag), roomCode() }; update() runs on every render
   window.RoomUI = function (app) {
     const R = () => app.room(), V = () => app.view();
+    // whom the table waits for: games where that is not always the one whose turn it is say so with view.actor (Catan, Monopoly)
+    const turnOf = (v) => (Number.isInteger(v.actor) ? v.actor : v.cur);
     const store = window.Spieleabend.store, startUrl = window.Spieleabend.startUrl;
     // skins everywhere: the universal layer paints player bars, names, avatars and dice/card areas of this game for their owners.
     // A game only has to say more than the defaults when its markup is unusual: RoomUI({ skins: [{ root, name, avatar, plate, skin }] })
@@ -163,7 +165,7 @@
       window.Spieleabend.skins.map(); window.Spieleabend.skins.map(app.skins);
     }
 
-    // ---------- party hand-off: the start page opens the game with ?pr=ROOM and ?ps=SEAT-SECRET (or ?pw=NAME to watch) ----------
+    // ---------- party hand-off: the start page opens the game with ?pr=ROOM and ?pt=TICKET (or ?pw=NAME to watch) ----------
     // it lands in the same place a reload would: the stored room, which the game's own start code resumes
     // The hub shows this page in a frame and wants to know whether the seat worked: "in" (with the role we really got) or
     // "fail" (and why), so it can fetch a new place instead of leaving somebody sitting in an empty start screen.
@@ -172,15 +174,13 @@
     // the start page keeps the party's ranking of the evening: it is told how each online game ended for us
     { const P = window.Spieleabend.profile; if (inFrame && P.onResult) P.onResult((r) => { if (r.online) tellHub({ ev: "result", game: r.game, won: r.won, draw: r.draw, key: r.key }); }); }
     let booting = null; // "play" | "watch" while the party's seat is still being taken
-    let ticketBoot = false; // the seat comes from a ticket: "watching" is the honest answer for a full room, not a reason to retry
     (function partyBoot() {
       const q = new URLSearchParams(location.search), code = (q.get("pr") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
-      if (!code || !(q.get("ps") || q.get("pw") || q.get("pt"))) return;
-      booting = q.get("ps") || q.get("pt") ? "play" : "watch";
-      // pt = the party's signed ticket (the game server checks it and gives a seat); ps = an old-style seat secret
-      ticketBoot = !!q.get("pt");
-      store.set(app.onlineKey, q.get("pt") ? { code, token: q.get("pt").slice(0, 4000) } : q.get("ps") ? { code, secret: q.get("ps") } : { code, watch: q.get("pw").slice(0, 18) });
-      for (const n of ["pr", "ps", "pw", "pt", "r"]) q.delete(n);
+      if (!code || !(q.get("pw") || q.get("pt"))) return;
+      booting = q.get("pt") ? "play" : "watch";
+      // pt = the party's signed ticket (the game server checks it and gives a seat, or lets us watch when the room is full)
+      store.set(app.onlineKey, q.get("pt") ? { code, token: q.get("pt").slice(0, 4000) } : { code, watch: q.get("pw").slice(0, 18) });
+      for (const n of ["pr", "pw", "pt", "r"]) q.delete(n);
       history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : ""));
     })();
     // "back to the party" links in the waiting room and the menu, only in rooms a party made
@@ -274,10 +274,9 @@
         wantOnline = true;
         if (location.search) history.replaceState(null, "", location.pathname);
         app.on.joined(m);
-        const wanted = booting; booting = null;
+        booting = null;
         tellHub({ ev: "in", role: m.t === "watching" ? "watch" : "play", code: m.code });
-        if (m.t === "watching" && wanted === "play" && !ticketBoot) tellHub({ ev: "fail", why: "watching" }); // a seat was meant: the hub gets us one
-        if (m.t === "watching") app.toast(wanted === "watch" || !wanted || ticketBoot ? "Du schaust zu." : "Dein Platz wird geholt …");
+        if (m.t === "watching") app.toast("Du schaust zu.");
       } else if (m.t === "room") {
         app.on.room(m);
         if (window.Spieleabend.skins) window.Spieleabend.skins.refresh(); // someone joined or changed their look
@@ -374,15 +373,15 @@
     let nudgeKey = "", nudgeSince = 0, nudgeT = 0;
     function nudgeCheck() {
       const v = V(), r = R(), btn = $("#nudgeBtn");
-      const ok = app.mode() === "online" && !!v && !!r && v.me >= 0 && Number.isInteger(v.cur) && v.cur !== v.me && v.phase !== "roundEnd" &&
-        !!r.members[v.cur] && !r.members[v.cur].bot && !(r.members[r.you] && r.members[r.you].lobby);
-      const key = ok ? `${v.cur}|${v.phase}|${v.log ? v.log.length : 0}` : "";
+      const ok = app.mode() === "online" && !!v && !!r && v.me >= 0 && Number.isInteger(turnOf(v)) && turnOf(v) !== v.me && v.phase !== "roundEnd" &&
+        !!r.members[turnOf(v)] && !r.members[turnOf(v)].bot && !(r.members[r.you] && r.members[r.you].lobby);
+      const key = ok ? `${turnOf(v)}|${v.phase}|${v.log ? v.log.length : 0}` : "";
       if (key !== nudgeKey) { nudgeKey = key; nudgeSince = Date.now(); }
       clearTimeout(nudgeT);
       const wait = nudgeSince + 20000 - Date.now();
       if (!ok || wait > 0) { btn.hidden = true; if (ok) nudgeT = setTimeout(nudgeCheck, wait + 50); return; }
       if (btn.hidden) { btn.hidden = false; btn.classList.remove("ring"); void btn.offsetWidth; btn.classList.add("ring"); }
-      btn.title = `${r.members[v.cur].name} anstupsen`; btn.setAttribute("aria-label", btn.title);
+      btn.title = `${r.members[turnOf(v)].name} anstupsen`; btn.setAttribute("aria-label", btn.title);
     }
     $("#nudgeBtn").addEventListener("click", () => {
       send({ t: "nudge" });
@@ -394,7 +393,7 @@
     let wasMine = false;
     function turnCue() {
       const K = window.Spieleabend, hidden = document.visibilityState === "hidden";
-      const v = V(), mine = app.mode() === "online" && !!v && v.me >= 0 && v.cur === v.me && (v.phase === "play" || v.phase === "drawn");
+      const v = V(), mine = app.mode() === "online" && !!v && v.me >= 0 && turnOf(v) === v.me && (v.phase === "play" || v.phase === "drawn");
       const want = mine && hidden ? `● Du bist dran · ${baseTitle}` : baseTitle;
       if (document.title !== want) document.title = want;
       K.badge(mine && hidden);
@@ -413,14 +412,14 @@
     }
     let chat = [], unread = 0;
     const chatLine = (id) => chat.find((l) => String(l.id) === String(id)) || null;
-    const mine = (line) => { const r = R(), s = store.get(app.onlineKey); return !!r && line.pi === r.you && (r.you >= 0 || (s && s.watch === line.name)); };
+    const mine = (line) => { const r = R(); if (!r) return false; const me = r.members[r.you], s = store.get(app.onlineKey); return line.name === (me ? me.name : s && s.watch); }; // by name (unique in a room): seats move between games
     const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
     function renderChat() {
       const html = chat.length ? chat.map((l) => `<li data-pcl="${l.id}" class="${mine(l) ? "me" : ""}">${SKIN.avatar(l, { size: 30 })}<div><b>${SKIN.name(l) || "?"}</b> <time>${hhmm(l.at)}</time><p>${esc(l.text)}</p></div></li>`).join("")
         : '<li class="empty">Noch keine Nachrichten.</li>';
       for (const id of ["#chatLobbyLog", "#chatLog"]) { const el = $(id); el.innerHTML = html; el.scrollTop = el.scrollHeight; }
       renderBadge();
-      tellHub({ ev: "chat", list: chat.slice(-60).map((l) => ({ id: l.id, name: l.name, avatar: l.avatar || "", color: l.color || "", look: l.look || null, text: l.text, t: l.t, me: mine(l) })) });
+      tellHub({ ev: "chat", list: chat.slice(-60).map((l) => ({ id: l.id, name: l.name, avatar: l.avatar || "", color: l.color || "", look: l.look || null, text: l.text, me: mine(l) })) });
     }
     function renderBadge() {
       const b = $("#chatBadge");
@@ -526,7 +525,8 @@
       $("#partyLobby").hidden = !r.party; if (r.party) $("#partyLobby").href = partyHref();
       const watcher = r.you < 0, seen = r.watchers || [];
       $("#membersLabel").textContent = `Spieler (${r.members.length}/${max})` + (seen.length ? ` · ${seen.length} ${seen.length === 1 ? "schaut" : "schauen"} zu` : "");
-      $("#sitBtn").hidden = !watcher || r.members.length >= max;
+      const run = r.view, over = !!(run && run.phase === "roundEnd" && run.last && run.last.over), subbed = !watcher && r.members[r.you].standIn && !!run && !over; // the computer plays on for me
+      $("#sitBtn").hidden = !subbed && (!watcher || r.members.length >= max);
       const before = new Set([...document.querySelectorAll("#members > li .nm")].map((e) => e.textContent));
       $("#members").innerHTML = r.members.map((m, i) =>
         `<li data-pc="${i}" class="${i === r.you ? "me" : ""} ${SKIN.plate(m)}">${m.bot ? `<span class="botico">${ICONS.bot}</span>` : `<span class="on${m.online ? "" : " off"}"></span>`}` +
@@ -547,7 +547,7 @@
       const over = !!(run && run.phase === "roundEnd" && run.last && run.last.over);
       const n = run ? run.players.length : 0, playing = (i) => !!run && i < n && !r.members[i].lobby;
       const btn = $("#readyBtn"), start = $("#startOnline"), box = $("#nowPlaying");
-      btn.hidden = !me || me.bot;
+      btn.hidden = !me || (me.bot && !me.standIn);
       // while a round runs, somebody in the waiting room can still get ready for the next one AND watch the running game
       btn.dataset.act = "ready";
       btn.textContent = me && me.ready ? "Bereit ✓" : "Bereit";
@@ -575,6 +575,7 @@
       if (!me) return;
       const people = r.members.filter((m) => !m.bot && m.online), ready = people.filter((m) => m.ready).length;
       $("#lobbyHint").textContent = loading.length && !run ? `Einen Moment: ${loading.map((m) => m.name).join(", ")} ${loading.length > 1 ? "laden" : "lädt"} noch. Der Host kann gleich starten.`
+        : me.standIn && run && !over ? "Der Computer spielt gerade für dich weiter. Mit „Mitspielen“ bekommst du deinen Platz zurück."
         : run && !over
         ? "Wer im Warteraum ist, spielt die nächste Runde mit, wenn er sich bereit meldet."
         : host ? go.length < 2 ? "Es fehlt noch ein Spieler: Füge einen Computer-Gegner hinzu oder warte, bis jemand „Bereit“ tippt." : `${ready} von ${people.length} bereit. Mit „Starten“ geht es los: Es spielen du und alle, die bereit sind; wer nicht bereit ist, wartet hier.`
@@ -730,7 +731,7 @@
     // waiting room buttons
     $("#readyBtn").addEventListener("click", () => {
       const r = R(), me = r && r.members[r.you];
-      if (me) { send({ t: "ready", on: !me.ready }); tellHub({ ev: "ready", on: !me.ready }); }
+      if (me) send({ t: "ready", on: !me.ready });
     });
     $("#watchBtn").addEventListener("click", () => { app.watching(true); app.render(); });
     $("#startOnline").addEventListener("click", () => send({ t: "start" }));
@@ -901,7 +902,7 @@
     }
     function openMenu() {
       const v = V(), r = R(), mode = app.mode();
-      $("#menuLog").innerHTML = v ? v.log.slice().reverse().map((l) => `<li>${esc(l)}</li>`).join("") : "";
+      $("#menuLog").innerHTML = v ? (v.log || []).slice().reverse().map((l) => `<li>${esc(l)}</li>`).join("") : "";
       app.menu.open(); // scores, the goal and house rules line, the look settings, ...
       const box = $("#menuActions"); box.innerHTML = "";
       const hb = $("#hostActions"); hb.innerHTML = ""; // host-only actions, folded away
@@ -914,10 +915,10 @@
           b.addEventListener("click", () => { app.watching(false); $("#menu").hidden = true; app.render(); });
           box.append(b);
         } else {
-          if (host && v && app.menu.skip(v)) hb.append(armed(`${v.players[v.cur].name} überspringen`, () => send({ t: "act", a: { t: "skip" } })));
+          if (host && v && app.menu.skip(v)) hb.append(armed(`${v.players[turnOf(v)].name} überspringen`, () => send({ t: "act", a: { t: "skip" } })));
           app.menu.player(box);
-          if (host && v && app.menu.standIn) r.members.forEach((m, i) => {
-            if (!m.bot && !m.online && !(r.leaveVote && r.leaveVote.seat === i))
+          if (host && v) r.members.forEach((m, i) => {
+            if (!m.bot && !m.online && !m.lobby && i < v.players.length && !(r.leaveVote && r.leaveVote.seat === i))
               hb.append(armed(`🤖 Computer spielt für ${m.name}`, () => send({ t: "standIn", seat: i })));
           });
           if (host) hb.append(armed("Spiel für alle beenden", () => send({ t: "end" })));
@@ -1048,9 +1049,9 @@
     }
     function roomCode() {
       const code = new URLSearchParams(location.search).get("r");
-            return code;
+      return code;
     }
 
-    return { look: (seat) => { const r = R(); return r && r.members[seat] && r.members[seat].look || null; }, members: () => { const r = R(); return r ? r.members : []; }, send, resume, update, renderLobby, renderReady, roundEndFooter, armed, openMenu, detectServer, roomCode, ICONS };
+    return { look: (seat) => { const r = R(); return r && r.members[seat] && r.members[seat].look || null; }, send, resume, update, renderLobby, roundEndFooter, armed, detectServer, roomCode };
   };
 })();

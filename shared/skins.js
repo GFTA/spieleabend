@@ -137,8 +137,6 @@
     const sv = shapeVars(o.shape), style = `--sz:${Math.max(16, Math.min(160, +o.size || 40))}px;` + Object.keys(sv).map((k) => `${k}:${sv[k]};`).join("");
     return `<span class="${cls}" style="${style}"><span class="sk-face">${esc(o.av || "")}</span>${ringHTML(o.shape, fr, col)}${hasItem(PR.SHOP.hat, o.hat) ? hatSVG(o.hat) : o.crown ? '<i class="sk-crown">👑</i>' : ""}</span>`;
   }
-  // class and inline style that put a texture on an element: texture("ice") -> { cls: "tx tx-ice" }
-  const texture = (id) => (PR.find(PR.TEXTURES, id) ? { cls: "tx tx-" + id } : { cls: "" });
   const sample = (id) => (PR.find(PR.TEXTURES, id) ? `<span class="tx-sample tx-${id}"></span>` : "");
 
   // the name with its font, colour and effect (a span)
@@ -237,12 +235,11 @@
   // ===================================================================================================================
   // The universal layer. A game does not build skins into its markup: it (or the shared room UI) says once where its player
   // bars, names, avatars and dice/card areas are, and this layer paints whatever is there for the seat's owner and keeps doing
-  // so when the game redraws. Rules: { root, seat?, name?, avatar?, plate?, skin?, level? } (selectors; root = one element per
+  // so when the game redraws. Rules: { root, seat?, name?, avatar?, plate?, skin? } (selectors; root = one element per
   // player, e.g. ".plate[data-seat]"). The seat comes from data-seat (or data-i) or rule.seat(el). A seat's card is looked up
   // through bind({ look(seat), me(), mine(), flat() }); the own seat shows the own look, a computer player the game as it is.
   //   name:   font, colour and effect on the name element          avatar: frame ring and hat on the avatar element
   //   plate:  the plate as background of the root                  skin:   the owner's dice and card properties on the root
-  //   level:  a small "Lv n" chip after the name
   // Nothing is replaced: the game's markup stays, classes and one child (the hat) are added and taken off again.
   // ===================================================================================================================
   const layer = (() => {
@@ -294,11 +291,6 @@
       if (!eq || !hasItem(PR.PLATES, eq.plate) || eq.plate === "plain") return;
       r.classList.add("sk-pbg"); for (const c of plateClass(eq.plate).split(" ")) r.classList.add(c);
     }
-    function paintLevel(r, rule, card) {
-      r.querySelectorAll(".sk-lv[data-sk]").forEach((x) => x.remove());
-      const n = card ? +card.lv | 0 : 0, anchor = rule.name && r.querySelector(rule.name);
-      if (n > 0 && anchor && rule.level !== false) anchor.insertAdjacentHTML("afterend", `<span class="sk-lv" data-sk>Lv ${Math.min(n, 999)}</span>`);
-    }
     function paintOne(el, rule) {
       const seat = seatOf(el, rule); if (seat == null) return;
       const card = cardOf(seat), flat = !!S.flat(), sig = JSON.stringify([seat, card, flat, el.isConnected]);
@@ -310,7 +302,6 @@
       if (rule.skin) { if (eq) apply(el, { cls: "", style: dieAttrs(eq, { flat }).style + cardAttrs(eq, { flat }).style }); else reset(el); }
       if (rule.name) el.querySelectorAll(rule.name).forEach((n) => paintName(n, eq));
       if (rule.avatar) el.querySelectorAll(rule.avatar).forEach((a) => paintAvatar(a, eq));
-      if (rule.level) paintLevel(el, rule, card);
     }
     // a long press (or a right click) on a player's bar opens their profile card; a plain tap stays the game's own
     let press = null, suppress = 0, wired = false;
@@ -331,7 +322,7 @@
       document.addEventListener("click", (e) => { if (Date.now() < suppress) { e.preventDefault(); e.stopPropagation(); suppress = 0; } }, true); // the press that opened a card is not a tap
       document.addEventListener("contextmenu", (e) => { const hit = rootAt(e.target); if (!hit) return; const seat = seatOf(hit.el, hit.r), m = seat == null ? null : S.member(seat); if (m) { e.preventDefault(); profileCard.open(m); } });
     }
-    function run() { mineOk = false; for (const r of RULES) document.querySelectorAll(r.root).forEach((el) => { try { paintOne(el, r); } catch (e) { if (typeof console !== "undefined" && layer.debug) console.error(e); } }); }
+    function run() { mineOk = false; for (const r of RULES) document.querySelectorAll(r.root).forEach((el) => { try { paintOne(el, r); } catch (e) { /* a broken row never stops the others */ } }); }
     function schedule() { if (queued || typeof requestAnimationFrame !== "function") return; queued = requestAnimationFrame(() => { queued = 0; run(); }); }
     return {
       // where the data comes from (the shared room UI and kit.js set this up)
@@ -349,8 +340,7 @@
         schedule();
       },
       // something changed that the markup does not show (a new card arrived, the profile changed): paint everything again
-      refresh() { done = new WeakMap(); schedule(); },
-      rules: () => RULES.slice(), defaults: () => DEFAULT.slice()
+      refresh() { done = new WeakMap(); schedule(); }
     };
   })();
 
@@ -473,5 +463,5 @@
     return { show, hide };
   })();
 
-  return { SHAPES, FRAMES, ring, levelWindow, rewardToast, profileCard, GAME_NAMES, layer, resetStyle, member, dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
+  return { SHAPES, ring, levelWindow, rewardToast, profileCard, GAME_NAMES, layer, resetStyle, member, dieAttrs, cardAttrs, apply, reset, ratio, hatSVG, die, cardBack, cardFace, plateClass, avatar, sample, name, plate, esc };
 });

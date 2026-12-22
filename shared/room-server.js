@@ -159,21 +159,30 @@ module.exports = function roomServer(g) {
   const bump = (room) => moves.set(room.code, (moves.get(room.code) || 0) + 1);
 
   function clearTimer(map, code) { const x = map.get(code); if (x) clearTimeout(x.t || x); map.delete(code); }
-  function armDrop(room, pid) {
+  function armDrop(room, pid, ms = DROP_GRACE_MS) {
     const key = room.code + ":" + pid;
     clearTimeout(graceTimers.get(key));
     const t = setTimeout(guard("Verbindungsabbruch", () => {
       graceTimers.delete(key);
-      if (rooms.get(room.code) !== room || !room.state || room.leaveVote || !inGame(room, pid)) return;
+      if (rooms.get(room.code) !== room || !room.state || room.leaveVote || !inGame(room, pid)) return; // (a running vote: resolveLeaveVote comes back to this seat)
       const m = room.members[pid];
-      if (!m || m.bot || [...(sockets.get(room.code) || [])].some((s) => s.pid === pid)) return;
+      if (!m || m.bot || online(room.code).has(pid)) return;
+      if (gameOver(room.state)) { maybeAgain(room); return; } // the votes on the result sheet no longer wait for this person
       startLeaveVote(room, pid);
       broadcast(room); saveRooms();
-    }), DROP_GRACE_MS);
+    }), ms);
     if (t.unref) t.unref();
     graceTimers.set(key, t);
   }
-  function clearTimers(code) { for (const [k, t] of graceTimers) if (k.startsWith(code + ":")) { clearTimeout(t); graceTimers.delete(k); } clearTimer(botTimers, code); clearTimer(deadTimers, code); clearTimer(turnTimers, code); clearLeaveVoteTimer(code); moves.delete(code); }
+  // everybody who is still gone and was not asked about yet gets their own vote, one after the other (only while somebody is here to vote)
+  function armGone(room) {
+    if (!room.state || room.leaveVote || gameOver(room.state)) return;
+    const on = online(room.code);
+    const gone = room.members.map((_, i) => i).filter((i) => inGame(room, i) && !room.members[i].bot && !on.has(i) && !room.members[i].waited);
+    if (!gone.length || !room.members.some((m, i) => inGame(room, i) && !m.bot && on.has(i))) return;
+    for (const i of gone) if (!graceTimers.has(room.code + ":" + i)) armDrop(room, i, 0); // no timer left: the grace time is over already
+  }
+  function clearTimers(code) { for (const [k, t] of graceTimers) if (k.startsWith(code + ":")) { clearTimeout(t); graceTimers.delete(k); } clearTimer(botTimers, code); clearTimer(deadTimers, code); clearTimer(turnTimers, code); clearTimer(loadTimers, code); clearLeaveVoteTimer(code); moves.delete(code); }
 
   // Mid-game leave: remaining players vote bot vs wait (same for every game).
   // leaveVote keeps the member + secret so reconnect still works; bot path uses standIn.
@@ -191,6 +200,17 @@ module.exports = function roomServer(g) {
     if (Game.resetClock && room.state.phase === "play") Game.resetClock(room.state);
     room.touched = Date.now();
   }
+  // the computer hands the seat back to its person
+  function endStandIn(room, seat) {
+    const m = room.members[seat];
+    m.bot = false; delete m.standIn;
+    if (room.state && room.state.players[seat]) room.state.players[seat].bot = false;
+  }
+  // back at the table: also somebody who sat in the waiting room while the computer played on for them
+  function takeSeatBack(room, seat) {
+    endStandIn(room, seat);
+    if (holdsSeat(room, seat)) room.members[seat].lobby = false;
+  }
   function eligibleLeaveVoters(room) {
     const on = online(room.code), seat = room.leaveVote && room.leaveVote.seat;
     return room.members.map((_, i) => i).filter((i) => i !== seat && inGame(room, i) && !room.members[i].bot && on.has(i));
@@ -206,7 +226,7 @@ module.exports = function roomServer(g) {
     }), left).unref());
   }
   function startLeaveVote(room, pid) {
-    if (room.leaveVote || !room.state || !inGame(room, pid)) return;
+    if (room.leaveVote || !room.state || gameOver(room.state) || !inGame(room, pid)) return;
     const m = room.members[pid];
     if (!m || m.bot) return;
     room.leaveVote = { seat: pid, name: m.name, secret: m.secret, started: Date.now(), votes: {} };
@@ -226,8 +246,10 @@ module.exports = function roomServer(g) {
     const seat = lv.seat;
     clearLeaveVote(room);
     if (bots > waits) installStandIn(room, seat); // tie prefers wait
+    else if (eligible.length && room.members[seat]) room.members[seat].waited = true; // they decided to wait: not asked again until the person was back
     room.touched = Date.now();
     broadcast(room); saveRooms();
+    armGone(room); // somebody else may have dropped out during this vote
   }
   function maybeResolveLeaveVote(room) {
     if (!room.leaveVote) return false;
@@ -308,6 +330,11 @@ module.exports = function roomServer(g) {
 
   function broadcast(room, events) {
     const on = online(room.code);
+    if (room.state && gameOver(room.state)) {
+      if (room.leaveVote) clearLeaveVote(room); // nobody is waited for any more
+      // who watched the computer play on for them from the waiting room is a normal member again
+      room.members.forEach((m, i) => { if (m.standIn && m.lobby && on.has(i)) endStandIn(room, i); });
+    }
     // in a party room the party host is the host whenever they are here, and nobody takes over while their page is still loading
     const boss = room.partyHost ? room.members.findIndex((m) => !m.bot && m.pid === room.partyHost) : -1;
     const awaited = boss >= 0 && !room.members[boss].connected && !on.has(boss) && Date.now() - room.partyAt < LOADING_MS;
@@ -317,19 +344,19 @@ module.exports = function roomServer(g) {
       const h = room.members.findIndex((m, i) => !m.bot && on.has(i));
       if (h >= 0) room.host = h;
     }
-        if (g.hostHandover && !awaited && !on.has(room.host)) { const h = room.members.findIndex((m, i) => !m.bot && on.has(i)); if (h >= 0) room.host = h; }
+    if (g.hostHandover && !awaited && !on.has(room.host)) { const h = room.members.findIndex((m, i) => !m.bot && on.has(i)); if (h >= 0) room.host = h; }
     if (boss >= 0 && on.has(boss)) room.host = boss;
     schedule(room);
     const clock = turnTimers.get(room.code);
     const members = room.members.map((m, i) => ({
-      name: m.name, online: !!m.bot || on.has(i), bot: !!m.bot, avatar: m.bot && !m.standIn ? BOT_AVATAR : avatarOf(m.avatar), color: m.bot ? "" : colorOf(m.color), ...((!m.bot || m.standIn) && m.look ? { look: m.look } : {}),
+      name: m.name, online: !!m.bot || on.has(i), bot: !!m.bot, ...(m.standIn ? { standIn: true } : {}), avatar: m.bot && !m.standIn ? BOT_AVATAR : avatarOf(m.avatar), color: m.bot ? "" : colorOf(m.color), ...((!m.bot || m.standIn) && m.look ? { look: m.look } : {}),
       lobby: !!room.state && !inGame(room, i), ready: !!m.ready, ...(m.rematch ? { rematch: true } : {}), ...(m.playon ? { playon: true } : {}),
       // seated by the party but the page is still loading: the host waits a moment for them instead of starting without them
       ...(!m.bot && !m.connected && !on.has(i) && room.partyAt && Date.now() - room.partyAt < LOADING_MS ? { loading: true } : {})
     }));
     const seen = watchers(room.code), fields = g.roomFields(room);
     const loadLeft = members.some((m) => m.loading) ? Math.max(0, LOADING_MS - (Date.now() - room.partyAt)) : 0;
-    if (loadLeft) { clearTimeout(loadTimers.get(room.code)); const t = setTimeout(() => { if (rooms.get(room.code) === room) broadcast(room); }, loadLeft + 100); if (t.unref) t.unref(); loadTimers.set(room.code, t); }
+    if (loadLeft) { clearTimeout(loadTimers.get(room.code)); const t = setTimeout(guard("Ladezeit", () => { loadTimers.delete(room.code); if (rooms.get(room.code) === room) broadcast(room); }), loadLeft + 100); if (t.unref) t.unref(); loadTimers.set(room.code, t); }
     for (const ws of sockets.get(room.code) || []) {
       if (ws.pid == null) continue;
       const viewer = room.state && ws.pid >= 0 && ws.pid < room.state.players.length ? ws.pid : -1;
@@ -352,13 +379,11 @@ module.exports = function roomServer(g) {
     const m = room.members[pid];
     clearTimeout(graceTimers.get(room.code + ":" + pid)); graceTimers.delete(room.code + ":" + pid); // back in time: nothing happened
     if (room.leaveVote && room.leaveVote.seat === pid) clearLeaveVote(room); // back during the vote: cancel it
-    if (m.bot && m.standIn) { // back from a break: the computer hands the seat back
-      m.bot = false; delete m.standIn;
-      if (room.state && room.state.players[pid]) room.state.players[pid].bot = false;
-    }
-    m.connected = true;
+    if (m.bot && m.standIn) takeSeatBack(room, pid); // back from a break: the computer hands the seat back
+    m.connected = true; delete m.waited;
     send(ws, { t: "joined", code: room.code, pid, secret: m.secret });
     send(ws, { t: "chatlog", list: room.chat || [] });
+    armGone(room); // others may have dropped out while nobody was here to vote
   }
   function detach(ws) {
     if (!ws.code) return;
@@ -372,12 +397,13 @@ module.exports = function roomServer(g) {
     // phone kill / drop mid-game: after the grace time the same leave vote as for an explicit leave (if none is running yet)
     if (pid != null && pid >= 0 && room.state && inGame(room, pid)) {
       const m = room.members[pid];
-      if (m && !m.bot && !room.leaveVote) {
-        const still = [...(sockets.get(code) || [])].some((s) => s.pid === pid);
-        if (!still) { if (DROP_GRACE_MS > 0) armDrop(room, pid); else startLeaveVote(room, pid); }
-      } else if (room.leaveVote && !maybeResolveLeaveVote(room)) { /* voter dropped: maybe everyone else already voted */ }
+      if (m && !m.bot && !online(code).has(pid)) {
+        if (DROP_GRACE_MS > 0) armDrop(room, pid); else startLeaveVote(room, pid);
+      }
+      if (room.leaveVote) maybeResolveLeaveVote(room); // voter dropped: maybe everyone else already voted
     }
-    if (!settleOver(room)) broadcast(room);
+    if (settleOver(room)) return;
+    if (DROP_GRACE_MS > 0 || !maybeAgain(room)) broadcast(room);
   }
 
   const KICK_BAN_MS = 5 * 60 * 1000;
@@ -389,7 +415,15 @@ module.exports = function roomServer(g) {
     return false;
   }
 
-  // take a seat out of the waiting room and shift everyone behind it
+  // While a game runs, member i is seat i, also for somebody who sits in the waiting room: such a seat is never taken out,
+  // the computer plays it (or it just stays, for somebody who is through already).
+  const holdsSeat = (room, i) => !!room.state && !gameOver(room.state) && i >= 0 && i < room.state.players.length;
+  // tell every connection of a seat (somebody may have two tabs open) that it is out, and let go of it
+  function letGo(room, pid, msg) {
+    for (const s of [...(sockets.get(room.code) || [])]) if (s.pid === pid) { send(s, msg); detach(s); }
+  }
+
+  // take a seat out of the waiting room and shift everyone behind it (its sockets are gone already, see letGo)
   function removeMember(room, pid) {
     // While a game exists, member i is seat i. Somebody who went back to the waiting room after the game still holds a seat of the
     // finished game: taking him out would slide everybody behind him onto the wrong seat, so the finished table is closed first.
@@ -397,7 +431,18 @@ module.exports = function roomServer(g) {
     room.members.splice(pid, 1);
     for (const s of sockets.get(room.code) || []) if (s.pid > pid) s.pid--;
     if (room.host > pid) room.host--;
-    else if (room.host === pid) room.host = Math.max(0, room.members.findIndex((m) => !m.bot));
+    else if (room.host === pid) {
+      const on = online(room.code), here = room.members.findIndex((m, i) => !m.bot && on.has(i));
+      room.host = here >= 0 ? here : Math.max(0, room.members.findIndex((m) => !m.bot)); // somebody who is here, so the room is not stuck
+    }
+  }
+  // no person left among the members: somebody who only watches the computer play for them gets the seat back, else the room closes
+  function nobodyLeft(room) {
+    if (room.members.some((m) => !m.bot)) return false;
+    const on = online(room.code), i = room.members.findIndex((m, k) => m.standIn && on.has(k));
+    if (i < 0) return true;
+    takeSeatBack(room, i);
+    return false;
   }
 
   // A party (start page group) asks for a room with everyone already seated, host first. More
@@ -426,33 +471,6 @@ module.exports = function roomServer(g) {
     return { code: r.code, max: MAX_PLAYERS, seats: r.members.map((m) => ({ name: m.name, secret: m.secret, id: idOf.get(m.name.toLowerCase()) || "" })),
       watch: watch.map((m) => m.name), watchIds: watch.map((m) => m.id), out: out.map((m) => m.name), outIds: out.map((m) => m.id) };
   }
-  // The party asks for a place in a room that exists already (somebody joined the party after the launch, a seat
-  // went wrong, a seat became free). Always answers with what the person gets and never leaves them without an answer:
-  // same name -> the seat they have; free seat -> a new one (waiting for the next round while a game runs); else watch / out.
-  function partySeat(body) {
-    const room = rooms.get(String(body.code || "").toUpperCase());
-    if (!room) return { exists: false };
-    const name = cleanName(body.name);
-    if (!name) return { error: "Kein Name." };
-    const low = name.toLowerCase();
-    const mine = room.members.find((m) => m.name.toLowerCase() === low);
-    const started = !!room.state;
-    if (banned(room, name)) return { exists: true, role: "out", reason: "kicked", started };
-    if (mine) {
-      if (mine.bot && !mine.standIn) return { exists: true, role: "out", reason: "name", started };
-      room.touched = Date.now();
-      return { exists: true, role: "play", secret: mine.secret, name: mine.name, started, waiting: !!mine.lobby };
-    }
-    if (room.members.length < MAX_PLAYERS && !body.watchOnly) {
-      room.members.push({ name, secret: crypto.randomUUID(), avatar: avatarOf(body.avatar), color: colorOf(body.color), look: lookOf(body.look), ready: false, lobby: started });
-      room.touched = Date.now();
-      broadcast(room); saveRooms();
-      const m = room.members[room.members.length - 1];
-      return { exists: true, role: "play", secret: m.secret, name, started, waiting: started };
-    }
-    if (MAX_WATCHERS) return { exists: true, role: "watch", name, started, full: room.members.length >= MAX_PLAYERS };
-    return { exists: true, role: "out", reason: "full", started };
-  }
   const PARTY_SECRET = process.env.PARTY_SECRET || "";
   // The party hands everybody a signed ticket for the room ("pt" in the game's address): { room, id, name, avatar, color, exp }, signed
   // with PARTY_SECRET. The game checks it itself, so there are no seat secrets to carry around and no second server to ask:
@@ -476,10 +494,12 @@ module.exports = function roomServer(g) {
     const id = typeof d.id === "string" ? d.id.slice(0, 24) : "";
     if (banned(r, name) || (id && banned(r, "#" + id))) return send(ws, { t: "left", reason: "kicked" }); // before looking for a seat: a removed player's seat is still there mid-game
     let i = id ? r.members.findIndex((m) => m.pid === id) : -1;
+    const byId = i >= 0;
     if (i < 0) i = r.members.findIndex((m) => m.name.toLowerCase() === name.toLowerCase());
     if (i >= 0) {
       const m = r.members[i];
-      if (m.bot && !m.standIn) return send(ws, { t: "left", reason: "name" });
+      // the name alone opens a seat only when nobody else sits there (the same person after joining the party anew)
+      if ((m.bot && !m.standIn) || (!byId && m.pid && online(r.code).has(i))) return send(ws, { t: "left", reason: "name" });
       if (id) m.pid = id;
       attach(ws, r, i); broadcast(r); return;
     }
@@ -532,17 +552,28 @@ module.exports = function roomServer(g) {
     if (m) {
       if (id && m.name.toLowerCase() !== low) ban[m.name.toLowerCase()] = Date.now() + ms;
       if (m.pid) ban["#" + m.pid] = Date.now() + ms;
-      if (room.state && inGame(room, i)) {
+      if (inGame(room, i) || holdsSeat(room, i)) {
         if (room.leaveVote && room.leaveVote.seat === i) clearLeaveVote(room);
-        installStandIn(room, i);
+        installStandIn(room, i); m.lobby = false;
         m.secret = crypto.randomUUID(); delete m.pid; // neither the old seat secret nor the ticket opens this seat again
       }
     }
     for (const s of gone) { send(s, { t: "left", reason: "kicked" }); detach(s); }
-    if (m && !(room.state && inGame(room, i)) && room.members[i] === m) removeMember(room, i);
-    if (!room.members.some((x) => !x.bot)) closeRoom(room.code, "closed");
+    if (m && !inGame(room, i) && !holdsSeat(room, i) && room.members[i] === m) removeMember(room, i);
+    if (nobodyLeft(room)) closeRoom(room.code, "closed");
     else if (rooms.get(room.code) === room) { room.touched = Date.now(); if (!room.leaveVote || !maybeResolveLeaveVote(room)) broadcast(room); saveRooms(); }
     return !!m || gone.length > 0;
+  }
+  // where the members of a party room are: waiting room, in the game, watching
+  function partyStatus(b) {
+    const room = rooms.get(String(b.code || "").toUpperCase());
+    if (!room) return { exists: false };
+    const on = online(room.code);
+    return {
+      exists: true, started: !!room.state, free: Math.max(0, MAX_PLAYERS - room.members.length), max: MAX_PLAYERS,
+      members: room.members.map((m, i) => ({ pid: m.pid || "", name: m.name, online: on.has(i), state: inGame(room, i) ? "game" : "lobby" })),
+      watchers: watchers(room.code)
+    };
   }
   function partyAdmin(b) {
     if (b.t === "list") {
@@ -629,6 +660,11 @@ module.exports = function roomServer(g) {
         return;
       }
       case "sit": { // a spectator takes a free seat in the waiting room (also while a game runs)
+        if (room && ws.pid >= 0 && room.members[ws.pid].standIn) { // or somebody in the waiting room takes over from the computer again
+          takeSeatBack(room, ws.pid); room.touched = Date.now();
+          broadcast(room); saveRooms();
+          return;
+        }
         if (!room || ws.pid !== -1) return;
         if (room.members.length >= MAX_PLAYERS) return err(`Der Raum ist voll (${MAX_PLAYERS} Spieler).`);
         const name = ws.watchName;
@@ -640,7 +676,7 @@ module.exports = function roomServer(g) {
         return;
       }
       case "ready": { // waiting room: ready for the next game
-        if (!room || ws.pid == null || ws.pid < 0 || inGame(room, ws.pid) || room.members[ws.pid].bot) return;
+        if (!room || ws.pid == null || ws.pid < 0 || inGame(room, ws.pid) || (room.members[ws.pid].bot && !room.members[ws.pid].standIn)) return;
         room.members[ws.pid].ready = !!msg.on;
         room.touched = Date.now();
         broadcast(room); saveRooms();
@@ -675,7 +711,7 @@ module.exports = function roomServer(g) {
         if (!gameOver(room.state)) return;
         room.members[ws.pid].lobby = true; room.members[ws.pid].ready = false; delete room.members[ws.pid].rematch; delete room.members[ws.pid].playon;
         room.touched = Date.now();
-        if (!settleOver(room) && !maybeRematch(room)) { broadcast(room); saveRooms(); }
+        if (!settleOver(room) && !maybeAgain(room)) { broadcast(room); saveRooms(); }
         return;
       }
       case "close": { // host closes the room for everyone
@@ -687,12 +723,19 @@ module.exports = function roomServer(g) {
         if (!room) return;
         const pid = ws.pid;
         if (pid === -1) { send(ws, { t: "left" }); detach(ws); return; }
-        // mid-game seat: keep the member + secret and start a leave vote (bot vs wait)
-        if (room.state && inGame(room, pid)) startLeaveVote(room, pid);
-        else removeMember(room, pid);
-        send(ws, { t: "left" });
-        detach(ws);
-        if (!room.members.some((m) => !m.bot)) closeRoom(room.code, "closed"); // the last person went: whoever still watches is told, nothing stays attached to a dead room
+        if (inGame(room, pid)) { // at the table: keep the member + secret and (mid-game) start a leave vote (bot vs wait)
+          startLeaveVote(room, pid);
+          letGo(room, pid, { t: "left" });
+          if (rooms.get(room.code) === room && room.state && gameOver(room.state)) maybeAgain(room);
+        } else if (holdsSeat(room, pid)) { // from the waiting room while the others play on: the computer keeps the seat
+          installStandIn(room, pid); room.members[pid].lobby = false;
+          letGo(room, pid, { t: "left" });
+        } else {
+          const m = room.members[pid];
+          letGo(room, pid, { t: "left" });
+          if (room.members[pid] === m) removeMember(room, pid);
+        }
+        if (nobodyLeft(room)) closeRoom(room.code, "closed"); // the last person went: whoever still watches is told, nothing stays attached to a dead room
         else if (!room.leaveVote || !maybeResolveLeaveVote(room)) broadcast(room);
         saveRooms();
         return;
@@ -706,7 +749,7 @@ module.exports = function roomServer(g) {
         if (!maybeResolveLeaveVote(room)) { broadcast(room); saveRooms(); }
         return;
       }
-      case "bot": case "addBot": { // host adds a computer player in the waiting room
+      case "bot": { // host adds a computer player in the waiting room
         if (!room || !isHost || room.state) return;
         if (room.members.length >= MAX_PLAYERS) return err(`Mehr als ${MAX_PLAYERS} Spieler gehen nicht.`);
         const taken = new Set(room.members.map((m) => m.name));
@@ -715,8 +758,8 @@ module.exports = function roomServer(g) {
         broadcast(room); saveRooms();
         return;
       }
-      case "unbot": case "removeBot": {
-        const i = +(msg.i != null ? msg.i : msg.seat);
+      case "unbot": {
+        const i = +msg.i;
         if (!room || !isHost || room.state || !room.members[i] || !room.members[i].bot) return;
         removeMember(room, i);
         broadcast(room); saveRooms();
@@ -725,12 +768,7 @@ module.exports = function roomServer(g) {
       case "kick": { // host removes a person from the waiting room; they cannot come back under that name for a few minutes
         const i = +msg.i;
         if (!room || !isHost || !room.members[i] || room.members[i].bot || i === ws.pid || (room.state && inGame(room, i))) return;
-        const name = room.members[i].name.toLowerCase();
-        for (const s of [...(sockets.get(room.code) || [])]) if (s.pid === i) { send(s, { t: "left", reason: "kicked" }); detach(s); }
-        removeMember(room, i);
-        (room.banned || (room.banned = {}))[name] = Date.now() + KICK_BAN_MS;
-        room.touched = Date.now();
-        broadcast(room); saveRooms();
+        throwOut(room, { id: room.members[i].pid, name: room.members[i].name }, KICK_BAN_MS);
         return;
       }
       case "standIn": { // host lets the computer play for someone who dropped out (manual override when no vote / after "wait")
@@ -739,15 +777,6 @@ module.exports = function roomServer(g) {
         if (room.leaveVote && room.leaveVote.seat === i) return err("Die anderen stimmen gerade ab.");
         if (online(room.code).has(i)) return err(`${room.members[i].name} ist noch online.`);
         installStandIn(room, i);
-        broadcast(room); saveRooms();
-        return;
-      }
-      case "avatar": { // change your own avatar, only in the waiting room
-        if (!room || room.state || ws.pid == null || ws.pid < 0) return;
-        const m = room.members[ws.pid];
-        if (Game.AVATARS.includes(A.upgrade(msg.avatar))) m.avatar = A.upgrade(msg.avatar);
-        if (msg.color !== undefined) m.color = colorOf(msg.color);
-        if (msg.look !== undefined) m.look = lookOf(msg.look);
         broadcast(room); saveRooms();
         return;
       }
@@ -814,7 +843,7 @@ module.exports = function roomServer(g) {
       case "nudge": { // a gentle "your move" for the player whose turn it is (people only, one every 20 s per sender)
         const S = room && room.state;
         if (!S || ws.pid == null || ws.pid < 0 || !inGame(room, ws.pid) || S.phase === "roundEnd") return;
-        const cur = S.cur, target = Number.isInteger(cur) ? room.members[cur] : null;
+        const cur = actorOf(S) ?? S.cur, target = Number.isInteger(cur) ? room.members[cur] : null;
         if (!target || cur === ws.pid || !inGame(room, cur)) return;
         if (target.bot) return err("Der Computer braucht keinen Anstoß.");
         const now = Date.now();
@@ -852,7 +881,7 @@ module.exports = function roomServer(g) {
     room.members = order.map((i) => room.members[i]);
     for (const ws of sockets.get(room.code) || []) if (ws.pid != null && ws.pid >= 0) ws.pid = to.get(ws.pid);
     room.host = to.get(room.host);
-    room.members.forEach((m, i) => { m.lobby = i >= play.length; m.ready = false; delete m.rematch; delete m.playon; });
+    room.members.forEach((m, i) => { m.lobby = i >= play.length; m.ready = false; delete m.rematch; delete m.playon; delete m.waited; });
   }
   // who plays next: the computers, and whoever is here and ready (the host too when starting by hand)
   function readyPlayers(room, withHost) {
@@ -877,6 +906,8 @@ module.exports = function roomServer(g) {
   // A game never starts by itself because everybody is ready: only the host starts it ("start"), with the ready players.
   // everyone back to the waiting room (somebody who is back there already keeps being ready)
   function toLobby(room) {
+    const on = online(room.code);
+    room.members.forEach((m, i) => { if (m.standIn && on.has(i)) endStandIn(room, i); }); // the person is here: no computer any more
     room.state = null;
     clearLeaveVote(room);
     room.members.forEach((m) => { if (!m.lobby) m.ready = false; m.lobby = false; delete m.rematch; delete m.playon; });
@@ -913,7 +944,7 @@ module.exports = function roomServer(g) {
     if (!people.some((i) => room.members[i].playon)) return false;
     const res = Game.playOn(S);
     if (!res || !res.ok) return false;
-    // somebody who already went back to the waiting room is still in the game: the computer plays for them
+    // somebody who already went back to the waiting room is still in the game: the computer plays for them until they come back ("sit", or a reload)
     for (const i of room.members.map((_, i) => i)) {
       const m = room.members[i];
       if (m.lobby && !m.bot && S.players[i] && !S.players[i].fin && i < S.players.length) installStandIn(room, i);
@@ -921,6 +952,7 @@ module.exports = function roomServer(g) {
     }
     bump(room);
     broadcast(room, res.events || []); saveRooms();
+    armGone(room);
     return true;
   }
 
@@ -939,6 +971,9 @@ module.exports = function roomServer(g) {
     if (!people.some((i) => room.members[i].rematch)) return false;
     return !startWith(room, rematchPlayers(room));
   }
+
+  // somebody left the result sheet: are the votes of everybody who still looks at it complete now?
+  const maybeAgain = (room) => maybeRematch(room) || maybePlayOn(room);
 
   // close a room for good and tell everyone still in it why ("idle" or "closed" by the host)
   function closeRoom(code, reason) {
@@ -1002,6 +1037,27 @@ module.exports = function roomServer(g) {
     res.end(buf);
   }
 
+  // what only the hub's party server may call: it knows PARTY_SECRET (POST, JSON in and out)
+  const PARTY_API = {
+    "/party-room": { max: 32768, run: partyRoom },
+    "/party-status": { max: 1024, run: partyStatus },
+    "/party-admin": { max: 1024, run: partyAdmin }
+  };
+  function partyApi(req, res, api) {
+    const answer = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
+    if (req.method !== "POST") return answer(405, { error: "POST" });
+    if (!PARTY_SECRET) return answer(503, { error: "Party-Räume sind hier nicht eingerichtet." });
+    if (!sameSecret(req.headers["x-party-secret"])) return answer(403, { error: "Nicht erlaubt." });
+    const parts = []; let size = 0;
+    req.on("data", (c) => { parts.push(c); size += c.length; if (size > api.max) req.destroy(); });
+    req.on("end", () => {
+      let body, out;
+      try { body = JSON.parse(Buffer.concat(parts).toString("utf8")); } catch (e) { return answer(400, { error: "Kein JSON." }); }
+      try { out = api.run(body && typeof body === "object" ? body : {}); } catch (e) { console.error(e); return answer(500, { error: "Serverfehler." }); }
+      answer(out.error ? 400 : 200, out);
+    });
+  }
+
   const server = http.createServer((req, res) => {
     res.setHeader("x-content-type-options", "nosniff");
     res.setHeader("referrer-policy", "same-origin");
@@ -1012,7 +1068,7 @@ module.exports = function roomServer(g) {
     let url;
     try { url = new URL(req.url, "http://x"); } catch (e) { res.writeHead(400); return res.end(); }
     // the old public address of this game (<game>.cool-kidz.net): everything lives at HUB_URL/g/<id>/ now
-    if (HUB_URL && /\.cool-kidz\.net$/i.test(String(req.headers.host || "").split(":")[0]) && !req.headers["x-hub"] && !/^\/(info|party-room|party-status|party-seat|party-admin)$/.test(url.pathname)) {
+    if (HUB_URL && /\.cool-kidz\.net$/i.test(String(req.headers.host || "").split(":")[0]) && !req.headers["x-hub"] && !/^\/(info|party-room|party-status|party-admin)$/.test(url.pathname)) {
       const rest = url.pathname === "/index.html" ? "/" : url.pathname;
       res.writeHead(301, { location: `${HUB_URL}/g/${process.env.HUB_ID || g.id}${rest}${url.search}`, "cache-control": "public, max-age=3600" });
       return res.end();
@@ -1023,69 +1079,7 @@ module.exports = function roomServer(g) {
       const outside = req.headers["cf-connecting-ip"] || req.headers["x-hub"];
       return res.end(JSON.stringify({ [g.id]: true, version: VERSION, ...(outside ? {} : { rooms: rooms.size, active: [...rooms.keys()].filter((c) => (sockets.get(c) || new Set()).size > 0).length }) }));
     }
-    if (url.pathname === "/party-room") { // only for the start page's party server, which knows PARTY_SECRET
-      const reply = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
-      if (req.method !== "POST") return reply(405, { error: "POST" });
-      if (!PARTY_SECRET) return reply(503, { error: "Party-Räume sind hier nicht eingerichtet." });
-      if (!sameSecret(req.headers["x-party-secret"])) return reply(403, { error: "Nicht erlaubt." });
-      let raw = "";
-      req.on("data", (c) => { raw += c; if (raw.length > 16384) req.destroy(); });
-      req.on("end", () => {
-        let body;
-        try { body = JSON.parse(raw); } catch (e) { return reply(400, { error: "Kein JSON." }); }
-        const out = partyRoom(body || {});
-        reply(out.error ? 400 : 200, out);
-      });
-      return;
-    }
-    if (url.pathname === "/party-seat") { // the party server wants a place for one member (see partySeat)
-      const reply = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
-      if (req.method !== "POST") return reply(405, { error: "POST" });
-      if (!PARTY_SECRET || !sameSecret(req.headers["x-party-secret"])) return reply(403, { error: "Nicht erlaubt." });
-      let raw = "";
-      req.on("data", (c) => { raw += c; if (raw.length > 2048) req.destroy(); });
-      req.on("end", () => {
-        let body;
-        try { body = JSON.parse(raw); } catch (e) { return reply(400, { error: "Kein JSON." }); }
-        const out = partySeat(body || {});
-        reply(out.error ? 400 : 200, out);
-      });
-      return;
-    }
-    if (url.pathname === "/party-status") { // the party server asks where the members of a party room are: waiting room, in the game, watching
-      const reply = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
-      if (req.method !== "POST") return reply(405, { error: "POST" });
-      if (!PARTY_SECRET || !sameSecret(req.headers["x-party-secret"])) return reply(403, { error: "Nicht erlaubt." });
-      let raw = "";
-      req.on("data", (c) => { raw += c; if (raw.length > 1024) req.destroy(); });
-      req.on("end", () => {
-        let body;
-        try { body = JSON.parse(raw); } catch (e) { return reply(400, { error: "Kein JSON." }); }
-        const room = rooms.get(String((body && body.code) || "").toUpperCase());
-        if (!room) return reply(200, { exists: false });
-        const on = online(room.code);
-        reply(200, {
-          exists: true, started: !!room.state, free: Math.max(0, MAX_PLAYERS - room.members.length), max: MAX_PLAYERS,
-          members: room.members.map((m, i) => ({ name: m.name, online: on.has(i), state: inGame(room, i) ? "game" : "lobby" })),
-          watchers: watchers(room.code)
-        });
-      });
-      return;
-    }
-    if (url.pathname === "/party-admin") { // the hub's admin panel, see partyAdmin
-      const reply = (code, obj) => { res.writeHead(code, { "content-type": "application/json", "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
-      if (req.method !== "POST") return reply(405, { error: "POST" });
-      if (!PARTY_SECRET || !sameSecret(req.headers["x-party-secret"])) return reply(403, { error: "Nicht erlaubt." });
-      let raw = "";
-      req.on("data", (c) => { raw += c; if (raw.length > 1024) req.destroy(); });
-      req.on("end", () => {
-        let body, out;
-        try { body = JSON.parse(raw); } catch (e) { return reply(400, { error: "Kein JSON." }); }
-        try { out = partyAdmin(body && typeof body === "object" ? body : {}); } catch (e) { console.error(e); return reply(500, { error: "Serverfehler." }); }
-        reply(out.error ? 400 : 200, out);
-      });
-      return;
-    }
+    if (Object.prototype.hasOwnProperty.call(PARTY_API, url.pathname)) return partyApi(req, res, PARTY_API[url.pathname]);
     const p0 = url.pathname;
     if (url.pathname === "/vendor/qrcode.js") {
       return fs.readFile(QR_LIB, (e, data) => {

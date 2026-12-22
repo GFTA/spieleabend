@@ -171,7 +171,6 @@ body:has(#game:not([hidden])) .setfab{display:none}
 #nudgeBtn.ring svg{animation:nudge .6s ease-in-out 2}
 @keyframes nudge{0%,100%{rotate:0deg}25%{rotate:-18deg}75%{rotate:18deg}}
 @media (max-width:420px){#updateBar{flex-wrap:wrap;justify-content:center;text-align:center}}
-.setmore .btn-danger-ghost{color:var(--muted)}
 
 /* inside the hub with sidebars: the party sidebar shows the people (and the party code), the right one the chat; the waiting room keeps the computers and the settings */
 .in-sidebars #partyBar,.in-sidebars .chatpanel,.in-sidebars #membersLabel,.in-sidebars #members>li:not(:has(.botico)){display:none!important}

@@ -74,7 +74,7 @@
   }
 
   // ---------- name and avatar (the profile: shared/profile.js) ----------
-  const P = window.SAProfile, COLORS = window.SAAvatars.COLORS;
+  const P = window.SAProfile;
 
   // ---------- settings that follow the player (profile prefs) ----------
   const pref = (k, d) => { const v = P.prefs()[k]; return v === undefined ? d : v; };
@@ -213,17 +213,9 @@
     if (nameField) nameField.addEventListener("input", () => P.set({ name: nameField.value.trim() }));
     return a;
   }
-  // colour swatches + avatar grid; data-col / data-pick buttons
-  function pickerHTML(avatars, cur, col) {
-    return `<div class="avcols" role="group" aria-label="Farbe">` +
-      `<button type="button" data-col="" class="avnone" aria-pressed="${!col}" aria-label="Keine Farbe">∅</button>` +
-      COLORS.map((c) => `<button type="button" data-col="${c}" aria-pressed="${c === col}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("") + `</div>` +
-      avatars.map((a) => `<button type="button" data-pick="${a}" aria-pressed="${a === cur}">${a}</button>`).join("");
-  }
   // the avatar next to the name field (#myAvatar) only shows the profile's avatar and colour; they are chosen on the start page
   function avatarPicker() {
-    const btn = $("#myAvatar"), grid = $("#avatarGrid");
-    if (grid) grid.hidden = true;
+    const btn = $("#myAvatar");
     if (!btn) return;
     const paint = () => { btn.style.background = P.get().col || ""; };
     btn.tabIndex = -1; btn.style.pointerEvents = "none"; btn.style.cursor = "default";
@@ -643,5 +635,5 @@
   function feat(cond, id) {
     if (cond && FEATS[id] && P.feat && P.feat(id)) setTimeout(() => { toast(`Meisterstück: ${FEATS[id]}. Neues Design!`); wearLook(); }, 2600);
   }
-  window.Spieleabend = { gameLooks, setLook, feat, cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
+  window.Spieleabend = { gameLooks, setLook, feat, cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
 })();

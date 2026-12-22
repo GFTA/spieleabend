@@ -1,6 +1,5 @@
 /* Look of the things players unlock (progress.js): textures, avatar frames, hats, name plates, name fonts and effects.
-   Everything is CSS and inline SVG, no image files. The markup comes from skins.js. Textures only set --tx (the background) and --tx-base
-   (about the colour of the surface, for contrast checks), so dice, cards, plates and previews all use the same pictures.
+   Everything is CSS and inline SVG, no image files. The markup comes from skins.js. Textures only set --tx (the background), so dice, cards, plates and previews all use the same pictures.
    Animations are few and slow; they stop with "less motion" (data-motion="off") and prefers-reduced-motion. */
 
 /* ---------- textures: the pictures are custom properties on :root (--tx-<id>), so any element can use any of them;
@@ -33,32 +32,32 @@
   --tx-diamond:linear-gradient(0deg,transparent 47%,rgba(255,255,255,.95) 49% 51%,transparent 53%),linear-gradient(90deg,transparent 47%,rgba(255,255,255,.95) 49% 51%,transparent 53%),radial-gradient(circle at 50% 50%,#fff 0 3%,transparent 14%),conic-gradient(from 0deg at 50% 50%,#ffffff,#bdeaff,#7ec8ff,#ffffff,#d8f4ff,#6fb6f0,#ffffff,#c5ecff,#86d0ff,#ffffff,#e3f7ff,#78bff0,#ffffff);
   --tx-disco:linear-gradient(135deg,rgba(255,255,255,.5) 0,transparent 34%),radial-gradient(circle at 28% 28%,rgba(255,80,200,.6),transparent 42%),radial-gradient(circle at 76% 72%,rgba(80,210,255,.6),transparent 42%),conic-gradient(#ffffff 25%,#9aa0b0 0 50%,#d6d9e2 0 75%,#6e7384 0) 0 0/12.5% 12.5%
 }
-.tx-ice{--tx-base:#b7e3f5;--tx:var(--tx-ice)}
-.tx-lava{--tx-base:#3a0d05;--tx:var(--tx-lava)}
-.tx-wood{--tx-base:#8b5a2b;--tx:var(--tx-wood)}
-.tx-marble{--tx-base:#e5e6ec;--tx:var(--tx-marble)}
-.tx-gold{--tx-base:#c9961f;--tx:var(--tx-gold)}
-.tx-carbon{--tx-base:#222;--tx:var(--tx-carbon)}
-.tx-galaxy{--tx-base:#2a1259;--tx:var(--tx-galaxy)}
-.tx-neon{--tx-base:#0a0620;--tx:var(--tx-neon)}
-.tx-crystal{--tx-base:#8a6bff;--tx:var(--tx-crystal)}
-.tx-grass{--tx-base:#3fa34d;--tx:var(--tx-grass)}
-.tx-water{--tx-base:#2a9be0;--tx:var(--tx-water)}
-.tx-candy{--tx-base:#ff7fa3;--tx:var(--tx-candy)}
-.tx-sakura{--tx-base:#ffa8c9;--tx:var(--tx-sakura)}
-.tx-lightning{--tx-base:#16318a;--tx:var(--tx-lightning)}
-.tx-inferno{--tx-base:#7a1a0a;--tx:var(--tx-inferno)}
-.tx-void{--tx-base:#12041f;--tx:var(--tx-void)}
-.tx-rainbow{--tx-base:#a47bff;--tx:var(--tx-rainbow)}
-.tx-cloud{--tx-base:#7cc4f5;--tx:var(--tx-cloud)}
-.tx-camo{--tx-base:#5b6b2e;--tx:var(--tx-camo)}
-.tx-tiger{--tx-base:#e8821e;--tx:var(--tx-tiger)}
-.tx-toxic{--tx-base:#2a7a12;--tx:var(--tx-toxic)}
-.tx-aurora{--tx-base:#0a2a3a;--tx:var(--tx-aurora)}
-.tx-circuit{--tx-base:#06352c;--tx:var(--tx-circuit)}
-.tx-steampunk{--tx-base:#a8742a;--tx:var(--tx-steampunk)}
-.tx-diamond{--tx-base:#a8dcff;--tx:var(--tx-diamond)}
-.tx-disco{--tx-base:#b8bcc8;--tx:var(--tx-disco)}
+.tx-ice{--tx:var(--tx-ice)}
+.tx-lava{--tx:var(--tx-lava)}
+.tx-wood{--tx:var(--tx-wood)}
+.tx-marble{--tx:var(--tx-marble)}
+.tx-gold{--tx:var(--tx-gold)}
+.tx-carbon{--tx:var(--tx-carbon)}
+.tx-galaxy{--tx:var(--tx-galaxy)}
+.tx-neon{--tx:var(--tx-neon)}
+.tx-crystal{--tx:var(--tx-crystal)}
+.tx-grass{--tx:var(--tx-grass)}
+.tx-water{--tx:var(--tx-water)}
+.tx-candy{--tx:var(--tx-candy)}
+.tx-sakura{--tx:var(--tx-sakura)}
+.tx-lightning{--tx:var(--tx-lightning)}
+.tx-inferno{--tx:var(--tx-inferno)}
+.tx-void{--tx:var(--tx-void)}
+.tx-rainbow{--tx:var(--tx-rainbow)}
+.tx-cloud{--tx:var(--tx-cloud)}
+.tx-camo{--tx:var(--tx-camo)}
+.tx-tiger{--tx:var(--tx-tiger)}
+.tx-toxic{--tx:var(--tx-toxic)}
+.tx-aurora{--tx:var(--tx-aurora)}
+.tx-circuit{--tx:var(--tx-circuit)}
+.tx-steampunk{--tx:var(--tx-steampunk)}
+.tx-diamond{--tx:var(--tx-diamond)}
+.tx-disco{--tx:var(--tx-disco)}
 .tx{background:var(--tx)}
 
 /* a small round or square sample of a texture (shop, pick lists) */

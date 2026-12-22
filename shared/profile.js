@@ -226,8 +226,8 @@
         s.g += int(rounds); s.w += Math.min(int(wins), int(rounds)); s.i = 1;
       });
     },
-    // one game's statistics, or (without argument) all of them
-    reset(game) { if (!game) writeAct({ h: [], p: {}, d: [] }); return update((p) => { if (game) delete p.stats[game]; else p.stats = {}; delete p.feats; }); },
+    // one game's statistics, or (without argument) all of them and the Meisterstücke
+    reset(game) { if (!game) writeAct({ h: [], p: {}, d: [] }); return update((p) => { if (game) delete p.stats[game]; else { p.stats = {}; delete p.feats; } }); },
     // a profile taken from a backup code (see profile.html): everything is validated again; returns the new profile or null
     importAll(obj) {
       if (!obj || typeof obj !== "object" || Array.isArray(obj)) return null;
