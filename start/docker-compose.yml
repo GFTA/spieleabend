@@ -6,6 +6,11 @@ services:
     image: spiele-start:latest
     container_name: spiele-start
     restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
     environment:
       PARTY_SECRET: ${PARTY_SECRET:-}
       PARTY_STORE: /app/data/parties.json
