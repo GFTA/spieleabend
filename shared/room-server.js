@@ -16,7 +16,7 @@
 //     botMove(room, pi, ctx)  -> make that move, true if it happened (default: Game.botMove)
 //     turnClock(room)         -> key of the running 30 s turn clock (Game.TURN_MS), or null
 //     minPlayers: 4           -> fewer players (computers count) cannot start (default 2)
-//     chatBlock(room, pid)    -> a text when this person (-1: a watcher) may not use the room's chat and reactions right now, else null
+//     chatBlock(room, pid, what) -> a text when this person (-1: a watcher) may not use the chat (what "react": the reactions) right now, else null
 //     hostHandover: true      -> when the host goes offline, the next person online becomes host
 //     legacyPath, metaName    -> old /info alias and the version <meta> name
 //   })  -> { server, wss, rooms }
@@ -839,7 +839,7 @@ module.exports = function roomServer(g) {
       }
       case "react": { // emoji for everyone at the table, at most one per second
         if (!room || !g.reactions.includes(msg.e)) return;
-        if (g.chatBlock && room.state && g.chatBlock(room, ws.pid)) return;
+        if (g.chatBlock && room.state && g.chatBlock(room, ws.pid, "react")) return;
         const now = Date.now();
         if (now - (ws.lastReact || 0) < 1000) return;
         ws.lastReact = now;
