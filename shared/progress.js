@@ -73,7 +73,9 @@
       { id: "jeans", n: "Jeans", r: "c", c: "#314a77" }, { id: "autumn", n: "Herbstlaub", r: "c", c: "#a8521f" },
       { id: "reef", n: "Korallenriff", r: "r", c: "#0f5270" }, { id: "candy", n: "Zuckerland", r: "r", c: "#ffa9c8" },
       { id: "forest", n: "Zauberwald", r: "e", c: "#1f5a4c" }, { id: "ice", n: "Eispalast", r: "e", c: "#a9d4ee" },
-      { id: "royal", n: "Königssaal", r: "l", c: "#8d1730" }, { id: "dragon", n: "Drachenhort", r: "l", c: "#c4461c" }
+      { id: "royal", n: "Königssaal", r: "l", c: "#8d1730" }, { id: "dragon", n: "Drachenhort", r: "l", c: "#c4461c" },
+      { id: "clean", n: "Clean Cards", r: "r", c: "#5865f2" }, { id: "board", n: "Brettspiel", r: "e", c: "#c99b5f" },
+      { id: "neongrid", n: "Arcade-Neon", r: "e", c: "#1c1250" }, { id: "casino", n: "Casino-Gold", r: "l", c: "#146043" }
     ],
     tex: TEXTURES.map((t) => ({ id: t.id, n: t.n, r: t.r }))
   };

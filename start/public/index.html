@@ -398,8 +398,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
         <a class="resume" id="resume" hidden></a>
         <div class="gamescol">
   <div class="section-head"><div class="label">Spiele</div><p class="hint">Ohne Party startet ein Spiel allein gegen den Computer.</p></div>
-  <div class="finder" role="search"><input id="q" type="search" placeholder="Spiel suchen (Taste /)" aria-label="Spiel suchen" autocomplete="off" enterkeyhint="search"><button class="chip" id="favOnly" type="button" aria-pressed="false">★ Favoriten</button><button class="chip" id="randomBtn" type="button">🎲 Überrasch mich</button><button class="chip" id="installBtn" type="button" hidden>📲 Als App installieren</button></div>
-  <p class="hint" id="installHint" hidden>Tippe unten im Browser auf „Teilen“ und wähle „Zum Home-Bildschirm“.</p>
+  <div class="finder" role="search"><input id="q" type="search" placeholder="Spiel suchen" aria-label="Spiel suchen" autocomplete="off" enterkeyhint="search"><button class="chip" id="randomBtn" type="button">🎲 Überrasch mich</button></div>
   <section class="games" id="games" aria-label="Spiele" aria-busy="true"><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article></section>
   </div>
       </div>
@@ -426,7 +425,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     <label class="prow" for="pfCb"><span>Farbenblind-Modus</span><input type="checkbox" id="pfCb" role="switch"></label>
     <label class="prow" for="pfHaptic" id="pfHapticRow" hidden><span>Vibration</span><input type="checkbox" id="pfHaptic" role="switch"></label>
     <label class="prow" for="pfNotify" id="pfNotifyRow" hidden><span>Benachrichtigungen<small>Dein Zug und Chat, wenn dieser Tab im Hintergrund ist</small></span><input type="checkbox" id="pfNotify" role="switch"></label>
-    <div class="sbbtns"><button class="btn" type="button" id="pfFs">Vollbild</button><button class="btn" type="button" id="pfKeys" hidden>Tastenkürzel</button><button class="btn" type="button" id="pfReset" data-label="Zurücksetzen">Zurücksetzen</button></div>
+    <p class="hint" id="installHint" hidden>Tippe unten im Browser auf „Teilen“ und wähle „Zum Home-Bildschirm“.</p>
+    <div class="sbbtns"><button class="btn" type="button" id="installBtn" hidden>📲 Als App installieren</button><button class="btn" type="button" id="pfFs">Vollbild</button><button class="btn" type="button" id="pfKeys" hidden>Tastenkürzel</button><button class="btn" type="button" id="pfReset" data-label="Zurücksetzen">Zurücksetzen</button></div>
   </section>
       </div>
       <section class="chatbox" id="chatBox" aria-label="Chat" hidden>
@@ -658,7 +658,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   }
   let games = [];
   // favourites (starred) first, then the games played last, then the rest in the usual order
-  let favs = [], recent = [], favOnly = false, query = "";
+  let favs = [], recent = [], query = "";
   // one game per day, the same for everybody
   const dayNo = Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 864e5);
   const dailyId = () => (games.length ? games[(dayNo * 7 + 3) % games.length].id : "");
@@ -675,7 +675,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   let fitN = 0;
   function shown() {
     const q = query.trim().toLowerCase(), daily = dailyId(), rank = (g) => (favs.includes(g.id) ? 0 : g.id === daily ? 0.5 : recent.includes(g.id) ? 1 + recent.indexOf(g.id) / 10 : 5);
-    return games.map((g, i) => [g, i]).filter(([g]) => (!favOnly || favs.includes(g.id)) && (!q || `${g.name} ${g.title || ""} ${g.desc} ${g.players}`.toLowerCase().includes(q)))
+    return games.map((g, i) => [g, i]).filter(([g]) => (!q || `${g.name} ${g.title || ""} ${g.desc} ${g.players}`.toLowerCase().includes(q)))
       .sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([g]) => g);
   }
   function render(status) {
@@ -685,7 +685,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     fitN = partyN();
     const list = all.filter((g) => fits(g, fitN)).concat(all.filter((g) => !fits(g, fitN)));
     const firstOut = list.findIndex((g) => !fits(g, fitN));
-    $("#games").innerHTML = !list.length ? `<p class="nogames">${favOnly && !favs.length ? "Noch keine Favoriten. Tippe bei einem Spiel auf den Stern." : "Kein Spiel gefunden."}</p>` : list.map((g, i) => {
+    $("#games").innerHTML = !list.length ? `<p class="nogames">Kein Spiel gefunden.</p>` : list.map((g, i) => {
       const s = st[g.id];
       const pill = !s ? `<span class="pill">Prüfe …</span>`
         : s.online ? `<span class="pill on">Online</span>`
@@ -744,7 +744,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   let lastStatus = null;
   const isLive = (pg) => pg.alive !== false;
   $("#q").addEventListener("input", (e) => { query = e.target.value; render(); });
-  $("#favOnly").addEventListener("click", (e) => { favOnly = !favOnly; e.currentTarget.setAttribute("aria-pressed", String(favOnly)); render(); });
   $("#games").addEventListener("click", (e) => {
     const f = e.target.closest("[data-fav]");
     if (f) { const id = f.dataset.fav; favs = favs.includes(id) ? favs.filter((x) => x !== id) : favs.concat(id); keep("spieleabend.fav", favs); render(); return; }

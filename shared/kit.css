@@ -400,6 +400,6 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
 /* the start button of a game stays in reach on long forms */
 #home:not([hidden]) #startLocal{position:sticky;bottom:10px;z-index:5}
 /* yellow title words need more weight on light designs */
-:root:not([data-contrast="high"]):is([data-table="light"],[data-table="blossom"],[data-table="mint"],[data-table="desert"],[data-table="candy"],[data-table="ice"]) h1 span{color:color-mix(in srgb,var(--accent) 62%,#4a3200)}
+:root:not([data-contrast="high"]):is([data-table="light"],[data-table="blossom"],[data-table="mint"],[data-table="desert"],[data-table="candy"],[data-table="ice"],[data-table="board"]) h1 span{color:color-mix(in srgb,var(--accent) 62%,#4a3200)}
 /* a die that waits to be rolled says so */
 .tdock button.d6:not(:disabled)[data-f="0"]::before{content:"Würfeln";position:absolute;left:0;right:0;bottom:2px;z-index:1;font:800 10.5px/1.2 var(--ui);color:var(--die-pip,#1b1325)}
