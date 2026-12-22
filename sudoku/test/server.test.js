@@ -41,12 +41,12 @@ test("rooms, shared puzzle race, privacy, spectator and computer opponent over W
 
   const a = client(port), b = client(port);
   await a.open; await b.open;
-  a.send({ t: "create", name: "Anna", goal: 1, level: 1, avatar: "🐙" });
+  a.send({ t: "create", name: "Anna", goal: 1, level: 1, avatar: "\ue109" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "🦖" });
+  b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: "\ue10a" });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
-  assert.strictEqual(lobby.members[0].avatar, "🐙");
+  assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.strictEqual(lobby.level, 1);
 
   a.send({ t: "settings", level: 2 });
