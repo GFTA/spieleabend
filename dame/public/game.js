@@ -183,7 +183,7 @@
     S.last = { winners, over, why, moves: S.players.reduce((n, p) => n + p.moves, 0) };
     const text = {
       captured: "alle gegnerischen Steine sind geschlagen", blocked: "der Gegner kann nicht mehr ziehen", giveup: "der Gegner gibt auf",
-      repetition: "Unentschieden: dieselbe Stellung zum dritten Mal.", quiet: `Unentschieden: ${QUIET_PLIES / 2} Züge ohne Schlag oder Steinzug.`
+      repetition: "Unentschieden: dieselbe Stellung zum dritten Mal.", quiet: `Unentschieden: ${QUIET_PLIES} Züge (${QUIET_PLIES / 2} pro Spieler) ohne Schlag oder Steinzug.`
     }[why];
     log(S, winners.length ? `${S.players[winners[0]].name} ${S.last.over ? "gewinnt das Spiel" : "gewinnt die Runde"}: ${text}.` : text);
     events.push({ t: "end", winners, why });
@@ -253,7 +253,9 @@
       rebuild(S);
       log(S, `${P.name} nimmt den Zug zurück.`);
       events.push({ t: "undo", pi });
+      const left = S.deadline;
       beginTurn(S, pi);
+      if (left) S.deadline = left; // taking a move back does not buy new time
       return ok();
     }
     if (a.t === "move") {
@@ -392,7 +394,7 @@
     const legal = S.phase === "play" ? movesOf(S, S.cur).map((m) => ({ path: m.path, caps: m.caps })) : [];
     return {
       me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, level: S.level == null ? 2 : S.level,
-      rules: S.rules, col: S.col.slice(), grid: S.grid.slice(), draws: S.draws || 0, nextStarter: S.starter % 2,
+      rules: S.rules, col: S.col.slice(), grid: S.grid.slice(), nextStarter: S.starter % 2,
       clockMs: S.rules.clock ? CLOCK_MS : 0, clock: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
       players: S.players.map((p, i) => Object.assign({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, moves: p.moves || 0 }, count(S.grid, S.col[i]))),
       lastMove: S.lastMove, log: S.log.slice(), last: S.last, legal,
@@ -405,7 +407,7 @@
   const suggest = (S, pi) => botMove(S, pi, 3);
 
   return {
-    MAX_PLAYERS, COLORS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, RULES, CLOCK_MS, QUIET_PLIES, normRules, normGoal, normLevel,
+    MAX_PLAYERS, COLORS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, RULES, QUIET_PLIES, normRules, normGoal, normLevel,
     startGrid, legalMoves, sq, newGame, startRound, act, tick, nextDeadline, resetClock, botMove, suggest, view
   };
 });

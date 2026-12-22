@@ -6,7 +6,7 @@ siehe [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 
 - **Brett und Steine**: 8×8, jeder Spieler 12 Steine auf den dunklen Feldern, Weiß beginnt. Männer ziehen schräg vorwärts und schlagen auch rückwärts. Damen ziehen und schlagen über beliebig viele Felder („fliegende Dame“).
 - **Schlagzwang** mit Pflicht zum Weiterspringen im selben Zug. Gesprungene Steine bleiben bis zum Zugende liegen, keiner wird zweimal übersprungen. Ein Mann, der die letzte Reihe erreicht, wird Dame und beendet damit den Zug.
-- **Ende**: Wer keinen Stein oder keinen Zug mehr hat, verliert. Unentschieden bei dreimal derselben Stellung oder 50 Zügen ohne Schlag und ohne Männerzug. Aufgeben geht jederzeit.
+- **Ende**: Wer keinen Stein oder keinen Zug mehr hat, verliert. Unentschieden bei dreimal derselben Stellung oder 50 Zügen (25 pro Spieler) ohne Schlag und ohne Männerzug. Aufgeben geht jederzeit.
 - **Hausregeln**: „Ohne Schlagzwang“ und „Zugzeit“ (30 Sekunden, danach zieht das Spiel zufällig).
 - **Bedienung**: Steine mit Maus oder Finger aufs Zielfeld ziehen (Auswahl rastet ein oder springt zurück), oder Stein und Feld antippen. Mehrfachsprünge geht Feld für Feld oder direkt aufs Endfeld. Leuchtende Steine zeigen, welche schlagen müssen.
 - **Einzelspieler**: Stufen Leicht, Normal, Profi und Zufällig. „Tipp“ zeigt den Zug, den der Computer spielen würde (auch online), „Zug zurück“ nimmt den eigenen Zug gegen den Computer zurück.

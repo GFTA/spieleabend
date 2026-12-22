@@ -8,6 +8,7 @@ const WebSocket = require("ws");
 
 process.env.PORT = "0";
 process.env.BOT_MS = "20";
+process.env.PARTY_SECRET = "dame-secret";
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "dame-"));
 const { server, wss, rooms } = require("../server.js");
 const Game = require("../public/game.js");
@@ -120,4 +121,84 @@ test("rooms, settings, spectators, moves, starting again from the waiting room a
   assert.strictEqual(v.last.winners[0], 1);
   assert.ok(rooms.get(joined.code));
   a.ws.close(); b.ws.close(); c.ws.close();
+});
+
+// ---------- the shared room server (shared/room-server.js) ----------
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ticket = (o) => {
+  const b = Buffer.from(JSON.stringify(Object.assign({ exp: Date.now() + 3600e3 }, o))).toString("base64url");
+  return b + "." + require("crypto").createHmac("sha256", "dame-secret").update(b).digest("base64url");
+};
+async function pair() {
+  await new Promise((r) => (server.listening ? r() : server.once("listening", r)));
+  const port = server.address().port, a = client(port), b = client(port);
+  await a.open; await b.open;
+  a.send({ t: "create", name: "Anna" });
+  const ja = await a.next((m) => m.t === "joined");
+  b.send({ t: "join", code: ja.code, name: "Ben" });
+  const jb = await b.next((m) => m.t === "joined");
+  await a.next((m) => m.t === "room" && m.members.length === 2);
+  return { port, a, b, ja, jb, code: ja.code, room: rooms.get(ja.code) };
+}
+
+test("leaving the waiting room takes all tabs of that person along: the second one never lands on somebody else's seat", async () => {
+  const { port, a, b, ja, code, room } = await pair();
+  const a2 = client(port); await a2.open;
+  a2.send({ t: "resume", code, secret: ja.secret });
+  await a2.next((m) => m.t === "room");
+  a.send({ t: "leave" });
+  await a.next((m) => m.t === "left");
+  await a2.next((m) => m.t === "left");
+  await sleep(50);
+  assert.deepStrictEqual(room.members.map((m) => m.name), ["Ben"]);
+  assert.deepStrictEqual([...wss.clients].filter((ws) => ws.code === code).map((ws) => ws.pid), [0], "only Ben's connection is left, on his own seat");
+  for (const x of [a, a2, b]) x.ws.close();
+});
+
+test("a ticket with somebody else's name does not open a seat that is in use", async () => {
+  const { port, a, b, code, room } = await pair();
+  room.members[0].pid = "id-anna";
+  const x = client(port); await x.open;
+  x.send({ t: "partyjoin", code, token: ticket({ room: code, id: "id-neu", name: "anna" }) });
+  const m = await x.next((q) => q.t === "left" || q.t === "joined");
+  assert.deepStrictEqual([m.t, m.reason], ["left", "name"]);
+  assert.strictEqual(room.members[0].pid, "id-anna");
+  // the same person after joining the party anew (new id): fine once the old connection is gone
+  a.ws.terminate(); await sleep(80);
+  x.send({ t: "partyjoin", code, token: ticket({ room: code, id: "id-neu", name: "Anna" }) });
+  assert.strictEqual((await x.next((q) => q.t === "joined")).pid, 0);
+  x.ws.close(); b.ws.close();
+});
+
+test("whoever was kicked does not come back under another name with the same party id", async () => {
+  const { port, a, b, code, room } = await pair();
+  room.members[1].pid = "id-ben";
+  a.send({ t: "kick", i: 1 });
+  assert.strictEqual((await b.next((m) => m.t === "left")).reason, "kicked");
+  const x = client(port); await x.open;
+  x.send({ t: "partyjoin", code, token: ticket({ room: code, id: "id-ben", name: "Benno" }) });
+  assert.strictEqual((await x.next((m) => m.t === "left" || m.t === "joined")).reason, "kicked");
+  assert.strictEqual(room.members.length, 1);
+  for (const c of [a, b, x]) c.ws.close();
+});
+
+test("leaving after the game is over starts no vote about waiting or a computer", async () => {
+  const { a, b, room } = await pair();
+  b.send({ t: "ready", on: true });
+  await a.next((m) => m.t === "room" && m.members[1].ready);
+  a.send({ t: "start" });
+  await a.next((m) => m.t === "room" && m.view);
+  while (room.state && !(room.state.last && room.state.last.over)) {
+    const phase = room.state.phase;
+    a.send({ t: "act", a: { t: phase === "play" ? "giveup" : "next" } });
+    await sleep(30);
+  }
+  a.flush();
+  b.send({ t: "leave" });
+  await b.next((m) => m.t === "left");
+  await sleep(80);
+  assert.ok(!room.leaveVote);
+  const r = await a.next((m) => m.t === "room");
+  assert.strictEqual(r.leaveVote, null);
+  a.ws.close(); b.ws.close();
 });

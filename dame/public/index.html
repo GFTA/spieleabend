@@ -17,15 +17,15 @@
 <link rel="stylesheet" href="skins.css">
 <link rel="stylesheet" href="room-ui.css">
 <style>
-:root{--game-tint:#d9622b;--sea:#1f2350;--felt:#2a2350}
+:root{--game-tint:#d9622b;--sea:#1f2350}
 /* table designs; "Nacht" is the default without an attribute */
-:root[data-table="vulkan"],:root[data-table="sunset"]{--sea:#3a1c1a;--felt:#3d1f18}
-:root[data-table="schwarz"],:root[data-table="space"],:root[data-table="arcade"]{--sea:#11132c;--felt:#17132c}
-:root[data-table="mint"]{--sea:#cfe9e0;--felt:#d3ecdf}
-:root[data-table="felt"]{--sea:#10363a;--felt:#0f3a2b}
-:root[data-table="ocean"],:root[data-table="aurora"]{--sea:#123057;--felt:#123a66}
-:root[data-table="light"],:root[data-table="desert"]{--sea:#cfe0f3;--felt:#dfe8f5}
-:root[data-table="blossom"]{--sea:#e6d9f4;--felt:#f4dfe9}
+:root[data-table="vulkan"],:root[data-table="sunset"]{--sea:#3a1c1a}
+:root[data-table="schwarz"],:root[data-table="space"],:root[data-table="arcade"]{--sea:#11132c}
+:root[data-table="mint"]{--sea:#cfe9e0}
+:root[data-table="felt"]{--sea:#10363a}
+:root[data-table="ocean"],:root[data-table="aurora"]{--sea:#123057}
+:root[data-table="light"],:root[data-table="desert"]{--sea:#cfe0f3}
+:root[data-table="blossom"]{--sea:#e6d9f4}
 /* The page itself never scrolls (iOS Safari would slide the whole page); only inner areas do. */
 /* ---------- buttons & fields ---------- */
 .btn{border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:16px;background:var(--surface);
@@ -96,7 +96,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .chip{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1.5px var(--line)}
 .chip.c0{background:#f3ead7} .chip.c1{background:#2a2933}
 /* ---------- lobby ---------- */
-.members .dot.p0{background:#f3ead7} .members .dot.p1{background:#2a2933;box-shadow:0 0 0 1.5px var(--line)}
 /* ---------- game ---------- */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
 .roundinfo{display:none;flex:none;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
@@ -104,8 +103,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .plate{position:relative;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s,background .2s}
 .plate.active{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--accent)}
 .plate.away{opacity:.55}
-.plate.pulse{animation:pulse .5s ease-out}
-@keyframes pulse{40%{transform:scale(1.06)}}
 .plate .pav{font-size:26px;line-height:1;flex:none}
 .plate .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .plate .pname{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -150,8 +147,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 #reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
 .bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
 /* avatars */
-.avgrid button{border:0;background:transparent;font-size:26px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0}
-.avgrid button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
 .prow .avbtn:disabled{opacity:1}
 .av-i{font-style:normal;margin-right:.3em}
 /* look: table design and size */
@@ -207,7 +202,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
@@ -317,7 +311,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
           <li>Du schlägst, indem du über einen gegnerischen Stein auf das freie Feld dahinter springst. Männer schlagen auch rückwärts.</li>
           <li><b>Schlagzwang:</b> Wer schlagen kann, muss schlagen. Kannst du danach weiter springen, musst du das im selben Zug tun.</li>
           <li>Ein Stein, der die letzte Reihe erreicht, wird zur Dame. Sein Zug endet dort.</li>
-          <li>Wer keine Steine mehr hat oder nicht mehr ziehen kann, verliert. Dreimal dieselbe Stellung oder 50 Züge ohne Schlag oder Steinzug sind unentschieden.</li>
+          <li>Wer keine Steine mehr hat oder nicht mehr ziehen kann, verliert. Dreimal dieselbe Stellung oder 50 Züge (25 pro Spieler) ohne Schlag oder Steinzug sind unentschieden.</li>
           <li>Ziehen: Stein <b>festhalten und aufs Zielfeld schieben</b>, oder erst den Stein und dann das Feld antippen. Bei Mehrfachsprüngen tippst du Feld für Feld oder gleich das Endfeld.</li>
         </ul>
   </template>

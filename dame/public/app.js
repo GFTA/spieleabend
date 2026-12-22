@@ -20,7 +20,7 @@
   // table design and size (shared, kit.js), applied before anything is drawn
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
 
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
   const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
@@ -461,7 +461,7 @@
   // ---------- table ----------
   const RESULT_WHY = {
     captured: "Alle Steine geschlagen.", blocked: "Kein Zug mehr möglich.", giveup: "Aufgabe.",
-    repetition: "Dreimal dieselbe Stellung.", quiet: `${G.QUIET_PLIES} Züge ohne Schlag oder Steinzug.`
+    repetition: "Dreimal dieselbe Stellung.", quiet: `${G.QUIET_PLIES} Züge (${G.QUIET_PLIES / 2} pro Spieler) ohne Schlag oder Steinzug.`
   };
 
   function renderGame() {
@@ -602,7 +602,7 @@
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
     profile.result("dame", key, { won: V.last.winners.includes(i), draw: !V.last.winners.length, online: mode === "online" });
-    Spieleabend.feat(V.last.winners.includes(i) && V.players[i].moves <= 25, "damefix");
+    Spieleabend.feat(V.last.winners.includes(i) && V.last.why !== "giveup" && V.players[i].moves <= 25, "damefix");
   }
 
   function segHTML(list, cur) {
@@ -664,9 +664,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
-    memberExtra: (m, i) => `<i class="dot p${i}" title="${G.COLORS[i]}"></i>`,
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
@@ -703,7 +701,7 @@
   function wsSend(m) { return UI.send(m); }
 
   // avatar picker on the start screen
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // ---------- start screen ----------
   for (const [id, key] of [["goal", "goal"], ["level", "level"]]) {

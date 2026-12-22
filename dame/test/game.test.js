@@ -283,3 +283,24 @@ test("stronger beats weaker", () => {
   }
   assert.ok(strong >= 4 && strong > weak, `${strong}:${weak}`);
 });
+
+test("taking a move back does not buy new time", () => {
+  const S = G.newGame([{ name: "A" }, { name: "Bot", bot: true }], 1, { clock: true }, 1);
+  while (S.cur !== 0) assert.ok(G.act(S, 1, G.botMove(S, 1)).ok);
+  S.players[0].bot = true; const a = G.botMove(S, 0); S.players[0].bot = false;
+  assert.ok(G.act(S, 0, a).ok);
+  assert.ok(G.act(S, 1, G.botMove(S, 1)).ok);
+  S.deadline -= 9000;
+  const left = S.deadline;
+  assert.ok(G.act(S, 0, { t: "undo" }).ok);
+  assert.strictEqual(S.deadline, left);
+});
+
+test("the draw after quiet moves names the same number as the rules", () => {
+  const S = G.newGame([{ name: "A" }, { name: "B" }], 1, {});
+  S.grid = S.grid.map(() => -1); S.grid[0] = 1; S.grid[63] = 3; S.col = [0, 1]; S.cur = 0; S.quiet = G.QUIET_PLIES - 1; S.keys = [];
+  const m = G.view(S, 0).legal.find((x) => !x.caps.length && x.path[1] === 9);
+  assert.ok(G.act(S, 0, { t: "move", path: m.path }).ok);
+  assert.strictEqual(S.last.why, "quiet");
+  assert.match(S.log[S.log.length - 1], new RegExp(`${G.QUIET_PLIES} Züge \\(${G.QUIET_PLIES / 2} pro Spieler\\)`));
+});
