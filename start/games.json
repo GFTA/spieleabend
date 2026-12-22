@@ -4,7 +4,7 @@
     "name": "Uno",
     "title": "Uno",
     "desc": "Karten auf den Stapel ziehen, UNO rufen, Hausregeln nach Wahl. Mit Computer-Gegnern und Avataren.",
-    "players": "2–10 Spieler + Zuschauer",
+    "players": "2–10 Spieler",
     "url": "/g/uno/",
     "max": 10,
     "status": "http://pass-uno:8080/info"
@@ -14,7 +14,7 @@
     "name": "Schiffe versenken",
     "title": "Schiffe versenken",
     "desc": "Flotte verstecken, Koordinaten raten, versenken. Verschiedene Kartengrößen, Waffen und Computer-Gegner.",
-    "players": "2–4 Spieler + Zuschauer",
+    "players": "2–4 Spieler",
     "url": "/g/schiffe/",
     "max": 4,
     "status": "http://schiffe:8080/info"
@@ -24,7 +24,7 @@
     "name": "Vier gewinnt",
     "title": "Vier gewinnt",
     "desc": "Scheiben einwerfen, vier in eine Reihe bringen. Pop Out, 5 gewinnt und ein Computer-Gegner in drei Stufen.",
-    "players": "2 Spieler + Zuschauer",
+    "players": "2 Spieler",
     "url": "/g/viergewinnt/",
     "max": 2,
     "status": "http://viergewinnt:8080/info"
@@ -34,7 +34,7 @@
     "name": "Würfelpoker",
     "title": "Würfelpoker",
     "desc": "Fünf Würfel, drei Würfe, die beste Hand gewinnt. Alle sehen live, welche Würfel behalten werden.",
-    "players": "2–8 Spieler + Zuschauer",
+    "players": "2–8 Spieler",
     "url": "/g/wuerfelpoker/",
     "max": 8,
     "status": "http://wuerfelpoker:8080/info"
@@ -44,7 +44,7 @@
     "name": "Kniffel",
     "title": "Kniffel",
     "desc": "Fünf Würfel, drei Würfe, 13 Felder im Block. Mit Bonus, optionalem Joker und Computer-Gegnern in drei Stufen.",
-    "players": "2–8 Spieler + Zuschauer",
+    "players": "2–8 Spieler",
     "url": "/g/kniffel/",
     "max": 8,
     "status": "http://kniffel:8080/info"
@@ -54,7 +54,7 @@
     "name": "Poker",
     "title": "Poker (Texas Hold’em)",
     "desc": "Zwei Karten auf die Hand, fünf auf den Tisch, No Limit. Turnier bis einer alle Chips hat, mit Blinds, Side Pots und Computer-Gegnern in drei Stufen.",
-    "players": "2–8 Spieler + Zuschauer",
+    "players": "2–8 Spieler",
     "url": "/g/poker/",
     "max": 8,
     "status": "http://poker:8080/info"
@@ -64,7 +64,7 @@
     "name": "Mensch ärgere dich nicht",
     "title": "Mensch ärgere dich nicht",
     "desc": "Würfeln, rauskommen, rauswerfen. Elf Hausregeln von Schlagpflicht bis Teams, dazu Computer-Gegner in drei Stufen.",
-    "players": "2–8 Spieler + Zuschauer",
+    "players": "2–8 Spieler",
     "url": "/g/maedn/",
     "max": 8,
     "status": "http://maedn:8080/info"
@@ -74,7 +74,7 @@
     "name": "Galgenmännchen",
     "title": "Galgenmännchen",
     "desc": "Deutsche Wörter Buchstabe für Buchstabe erraten, bevor das Männchen hängt. Zufallswörter oder einer denkt sich eins aus.",
-    "players": "1–8 Spieler + Zuschauer",
+    "players": "1–8 Spieler",
     "url": "/g/hangman/",
     "max": 8,
     "status": "http://hangman:8080/info"
@@ -84,7 +84,7 @@
     "name": "Phase 10",
     "title": "Phase 10",
     "desc": "Zehn Phasen, eine nach der anderen: Drillinge, Folgen, eine Farbe. Mit Jokern, Aussetzen, Anlegen und Computer-Gegnern.",
-    "players": "2–6 Spieler + Zuschauer",
+    "players": "2–6 Spieler",
     "url": "/g/phase10/",
     "max": 6,
     "status": "http://phase10:8080/info"
@@ -94,7 +94,7 @@
     "name": "Sudoku",
     "title": "Sudoku",
     "desc": "Klassisches Sudoku allein oder im Wettrennen: alle bekommen dasselbe Rätsel, wer zuerst richtig fertig ist, gewinnt. Drei Schwierigkeitsstufen und Computer-Gegner.",
-    "players": "1–8 Spieler + Zuschauer",
+    "players": "1–8 Spieler",
     "url": "/g/sudoku/",
     "max": 8,
     "status": "http://sudoku:8080/info"
@@ -104,7 +104,7 @@
     "name": "Machi Koro",
     "title": "Machi Koro",
     "desc": "Bau deine Stadt mit Würfeln und Gebäuden — wer zuerst alle Wahrzeichen fertig hat, gewinnt. Allein gegen den Computer oder online mit Freunden.",
-    "players": "2–4 Spieler + Zuschauer",
+    "players": "2–4 Spieler",
     "url": "/g/machikoro/",
     "max": 4,
     "status": "http://machikoro:8080/info"
@@ -114,7 +114,7 @@
     "name": "Carcassonne",
     "title": "Carcassonne",
     "desc": "Landschaft legen, Gefolgsleute setzen, Punkte sammeln",
-    "players": "2–5 Spieler + Zuschauer",
+    "players": "2–5 Spieler",
     "url": "/g/carcassonne/",
     "max": 5,
     "status": "http://carcassonne:8080/info"
@@ -124,7 +124,7 @@
     "name": "Dame",
     "title": "Dame",
     "desc": "Dame mit deutschen Regeln: Schlagzwang, Mehrfachsprünge und fliegende Damen. Allein gegen den Computer oder zu zweit online.",
-    "players": "2 Spieler + Zuschauer",
+    "players": "2 Spieler",
     "url": "/g/dame/",
     "max": 2,
     "status": "http://dame:8080/info"
@@ -134,7 +134,7 @@
     "name": "Schach",
     "title": "Schach",
     "desc": "Schach mit allen Regeln: Rochade, en passant, Umwandlung, Matt und Patt. Allein gegen den Computer oder zu zweit online.",
-    "players": "2 Spieler + Zuschauer",
+    "players": "2 Spieler",
     "url": "/g/schach/",
     "max": 2,
     "status": "http://schach:8080/info"
@@ -144,7 +144,7 @@
     "name": "Monopoly",
     "title": "Monopoly",
     "desc": "Würfeln, kaufen, bauen, pleite machen: der Brettspiel-Klassiker mit Hausregeln und Computer-Gegnern.",
-    "players": "2–6 Spieler + Zuschauer",
+    "players": "2–6 Spieler",
     "url": "/g/monopoly/",
     "max": 6,
     "status": "http://monopoly:8080/info"
@@ -154,7 +154,7 @@
     "name": "Skip-Bo",
     "title": "Skip-Bo",
     "desc": "Vorratsstapel leer spielen: Karten von 1 bis 12 auf die Bauhaufen legen, Skip-Bo-Joker nutzen. Mit Computer-Gegnern.",
-    "players": "2–6 Spieler + Zuschauer",
+    "players": "2–6 Spieler",
     "url": "/g/skipbo/",
     "max": 6,
     "status": "http://skipbo:8080/info"
@@ -164,7 +164,7 @@
     "name": "Rummikub",
     "title": "Rummikub",
     "desc": "Zahlenplättchen zu Reihen und Gruppen legen, den Tisch umbauen und als Erster den Ständer leeren.",
-    "players": "2–4 Spieler + Zuschauer",
+    "players": "2–4 Spieler",
     "url": "/g/rummikub/",
     "max": 4,
     "status": "http://rummikub:8080/info"
@@ -174,7 +174,7 @@
     "name": "Exploding Kittens",
     "title": "Exploding Kittens",
     "desc": "Kartenspiel: Katzen verstecken, „Nö!“ sagen und nicht explodieren",
-    "players": "2–5 Spieler + Zuschauer",
+    "players": "2–5 Spieler",
     "url": "/g/explodingkittens/",
     "max": 5,
     "status": "http://explodingkittens:8080/info"
@@ -185,7 +185,7 @@
     "name": "Activity",
     "title": "Activity",
     "desc": "Zeichnen, Erklären, Emojis: errate die Begriffe der anderen.",
-    "players": "2–8 Spieler + Zuschauer",
+    "players": "2–8 Spieler",
     "url": "/g/activity/",
     "max": 8,
     "status": "http://activity:8080/info"
@@ -196,7 +196,7 @@
     "name": "Catan",
     "title": "Catan",
     "desc": "Siedeln, handeln, bauen: Wer zuerst 10 Siegpunkte hat, gewinnt.",
-    "players": "2–4 Spieler + Zuschauer",
+    "players": "2–4 Spieler",
     "url": "/g/catan/",
     "max": 4,
     "status": "http://catan:8080/info"
@@ -206,7 +206,7 @@
     "name": "Scrabble",
     "title": "Scrabble",
     "desc": "Wörter legen auf dem Brett: Buchstabenplättchen, Prämienfelder, Computer-Gegner und Wörterbuch.",
-    "players": "2–4 Spieler + Zuschauer",
+    "players": "2–4 Spieler",
     "url": "/g/scrabble/",
     "max": 4,
     "status": "http://scrabble:8080/info"
@@ -216,7 +216,7 @@
     "name": "Scribble",
     "title": "Scribble",
     "desc": "Zeichnen und raten wie skribbl.io",
-    "players": "2–10 Spieler + Zuschauer",
+    "players": "2–10 Spieler",
     "url": "/g/scribble/",
     "max": 10,
     "status": "http://scribble:8080/info"
@@ -226,7 +226,7 @@
     "name": "Skyjo",
     "title": "Skyjo",
     "desc": "Karten aufdecken, tauschen, Dreierreihen loswerden: wer am Ende die wenigsten Punkte hat, gewinnt.",
-    "players": "2–8 Spieler + Zuschauer",
+    "players": "2–8 Spieler",
     "url": "/g/skyjo/",
     "max": 8,
     "status": "http://skyjo:8080/info"
@@ -236,7 +236,7 @@
     "name": "Roulette",
     "title": "Roulette",
     "desc": "Der ganze Roulette-Tisch mit Chips: setzen, Kessel drehen, abräumen. Allein oder mit Freunden.",
-    "players": "2–8 Spieler + Zuschauer",
+    "players": "2–8 Spieler",
     "url": "/g/roulette/",
     "max": 8,
     "status": "http://roulette:8080/info"
@@ -246,7 +246,7 @@
     "name": "Codenames",
     "title": "Codenames",
     "desc": "Zwei Teams, 25 Wörter: der Chef gibt einen Hinweis, das Team findet die eigenen Agenten. Finger weg vom Attentäter!",
-    "players": "4–10 Spieler + Zuschauer",
+    "players": "4–10 Spieler",
     "url": "/g/codenames/",
     "max": 10,
     "status": "http://codenames:8080/info"
@@ -256,7 +256,7 @@
     "name": "Werwolf",
     "title": "Werwolf",
     "desc": "Nachts jagen die Wölfe, tagsüber stimmt das Dorf ab. Geheime Rollen, die App ist der Spielleiter.",
-    "players": "5–16 Spieler + Zuschauer",
+    "players": "5–16 Spieler",
     "url": "/g/werwolf/",
     "max": 16,
     "status": "http://werwolf:8080/info"

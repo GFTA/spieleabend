@@ -663,7 +663,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   if (!Array.isArray(favs)) favs = [];
   if (!Array.isArray(recent)) recent = [];
   const keep = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
-  // "2–6 Spieler + Zuschauer" -> [2, 6]
+  // "2–6 Spieler" -> [2, 6]
   const range = (g) => { const m = /(\d+)(?:\s*[–-]\s*(\d+))?/.exec(g.players || ""); return m ? [+m[1], +(m[2] || m[1])] : [1, 99]; };
   const FRESH_DAYS = 14;
   const isFresh = (g, stats) => { const t = g.added && Date.parse(g.added); return !!t && Date.now() - t < FRESH_DAYS * 864e5 && !(stats[g.id] && stats[g.id].g); };
@@ -694,7 +694,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
         <div class="body">
           <h2>${esc(g.name)}</h2>
           <div class="meta"><span>${esc(g.players)}</span>${pill}${rec}</div>
-          <p>${esc(g.desc)}</p>
           <div class="partybox" data-for="${esc(g.id)}"></div>
           <div class="actions">
             <a class="btn btn-primary" href="${esc(gameUrl(g.url))}" data-url="${esc(g.url)}" aria-label="${esc(g.name)} spielen">Spielen</a>

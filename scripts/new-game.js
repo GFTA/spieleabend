@@ -88,7 +88,7 @@ const destName = (r) => (r === "gitignore" ? ".gitignore" : subst(r));
 const startIcon = path.join(repo, "start", "public", id + ".svg");
 const entry = {
   id, name: vars.TITLE, title: vars.TITLE, desc: vars.DESC,
-  players: `2${max > 2 ? "–" + max : ""} Spieler + Zuschauer`,
+  players: `2${max > 2 ? "–" + max : ""} Spieler`,
   url: `/g/${id}/`, max, status: `http://${id}:8080/info`
 };
 
