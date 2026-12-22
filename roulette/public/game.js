@@ -10,7 +10,7 @@
   const MAX_PLAYERS = 8;
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
-  const BOT_AVATAR = "🤖";
+  const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
   const SPINS = { 5: "5 Runden", 10: "10 Runden", 15: "15 Runden", 20: "20 Runden" };
   const BANKS = { 500: "500", 1000: "1000", 2000: "2000" };
   const TIMES = { 20: "20 s", 30: "30 s", 45: "45 s", 60: "60 s" };

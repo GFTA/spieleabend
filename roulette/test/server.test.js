@@ -37,9 +37,9 @@ test("a room with two people and a computer: bets are shared, the wheel turns an
 
   const a = client(port), b = client(port);
   await a.open; await b.open;
-  a.send({ t: "create", name: "Anna", spins: 5, bank: 500, time: 20, avatar: "🐙" });
+  a.send({ t: "create", name: "Anna", spins: 5, bank: 500, time: 20, avatar: "\ue109" });
   const joined = await a.next((m) => m.t === "joined");
-  b.send({ t: "join", code: joined.code, name: "Ben", avatar: "🦖" });
+  b.send({ t: "join", code: joined.code, name: "Ben", avatar: "\ue10a" });
   await b.next((m) => m.t === "joined");
   a.send({ t: "bot" });
   await a.next((m) => m.t === "room" && m.members.length === 3);
