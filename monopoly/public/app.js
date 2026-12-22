@@ -19,7 +19,7 @@
   const BOARD = G.BOARD, GROUPS = G.GROUPS;
 
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
   const GOALS = [[1, "Eine Runde"], [2, "Bis 2 Siege"], [3, "Bis 3 Siege"]];
   const entries = (o) => Object.entries(o).map(([v, name]) => [+v, name]);
@@ -220,7 +220,7 @@
     $("#roundEnd").hidden = busy || V.phase !== "roundEnd" || peek;
     if (!busy && V.phase === "roundEnd") {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`; // rid is new for every round, also after a rematch
       if (confettiFor !== k) {
         confettiFor = k; record(k);
         if (V.last.winners.includes(V.me)) setTimeout(() => confetti(), 400);
@@ -441,8 +441,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, who) => bubble(pi, text, who),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     renderSettings(host) { fillSettings($("#setOnline"), { goal: R.goal, level: R.level || 2, rules: R.rules }, host); },
     menu: {
       open() {
@@ -458,10 +457,10 @@
         );
       },
       player() {},
-      skip: (v) => v.phase === "play" && !v.players[v.cur].bot && v.cur !== v.me
+      skip: (v) => v.phase === "play" && v.actor !== v.me && !v.players[v.actor].bot // the one who has to act: also in auctions and trade offers
     }
   });
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
   Spieleabend.followTurn("#plates", ".plate.active");
 
   // ---------- start screen ----------

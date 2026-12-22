@@ -113,7 +113,6 @@
   const others = (S, pi) => active(S).filter((i) => i !== pi);
   const ownedBy = (S, pi) => S.props.map((p, i) => (p && p.owner === pi ? i : -1)).filter((i) => i >= 0);
   const ownsSet = (S, pi, g) => GROUPS[g].m.every((i) => S.props[i] && S.props[i].owner === pi);
-  const setLevel = (S, g) => GROUPS[g].m.map((i) => S.props[i] ? S.props[i].houses : 0);
   const mortgageValue = (i) => BOARD[i].p / 2;
   const unmortgageCost = (i) => Math.ceil((BOARD[i].p / 2) * 1.1);
   const goAmount = (S) => (S.rules.goDouble ? GO_PAY * 2 : GO_PAY);
@@ -179,6 +178,7 @@
     S.starter = (S.starter + 1) % S.players.length;
     S.cur = first;
     log(S, `Runde ${S.round}: ${S.players[first].name} beginnt.`);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics. Drawn last, so a scripted tutorial deals the same game
   }
 
   function endRound(S, winner, reason, events) {
@@ -423,8 +423,17 @@
     if (!pr || pr.owner !== pi) return "Das Grundstück gehört dir nicht.";
     if (pr.houses < 1) return "Hier steht kein Haus.";
     if (pr.houses < Math.max(...levelsOf(S, f.g))) return "Verkaufe gleichmäßig: erst bei den höchsten Straßen.";
-    if (pr.houses === 5 && S.houses < 4) return "Die Bank hat nicht genug Häuser für den Rückbau.";
     return null;
+  }
+  // What selling on idx really does: [[field, new level], ...] and the money for it. Normally one house (or a hotel back to 4 houses). When the
+  // bank has fewer than the 4 houses a hotel turns into, all hotels of the group go at once and the houses that are there are spread evenly.
+  function sellPlan(S, idx) {
+    const pr = S.props[idx], f = BOARD[idx], half = f.h / 2;
+    if (pr.houses !== 5 || S.houses >= 4) return { levels: [[idx, pr.houses - 1]], back: half };
+    const m = GROUPS[f.g].m, old = levelsOf(S, f.g), lv = old.map((n) => Math.min(4, n));
+    let have = S.houses + old.reduce((n, x) => n + (x < 5 ? x : 0), 0);
+    for (let n = lv.reduce((x, y) => x + y, 0); n > have; n--) lv[lv.lastIndexOf(Math.max(...lv))]--;
+    return { levels: m.map((i, k) => [i, lv[k]]).filter(([, l], k) => l !== old[k]), back: old.reduce((n, x, k) => n + (x - lv[k]) * half, 0) };
   }
   function mortError(S, pi, idx) {
     if (!ownable(idx)) return "Das kann man nicht beleihen.";
@@ -622,12 +631,17 @@
     sell(S, pi, a, ev) {
       const bad = (S.cur === pi && !S.trade && ["roll", "after", "debt"].includes(S.step) ? null : wait(S)) || sellError(S, pi, a.idx);
       if (bad) return bad;
-      const pr = S.props[a.idx], back = BOARD[a.idx].h / 2;
-      if (pr.houses === 5) { S.hotels++; S.houses -= 4; } else S.houses++;
-      pr.houses--;
+      const { levels, back } = sellPlan(S, a.idx), hotel = S.props[a.idx].houses === 5;
+      for (const [i, level] of levels) {
+        const pr = S.props[i];
+        if (pr.houses === 5) S.hotels++; else S.houses += pr.houses;
+        S.houses -= level;
+        pr.houses = level;
+      }
       pay(S, -1, pi, back, "sell", ev, { idx: a.idx });
-      ev.push({ t: "sell", pi, idx: a.idx, level: pr.houses });
-      log(S, `${S.players[pi].name} verkauft ein Haus auf ${BOARD[a.idx].n}.`);
+      for (const [i, level] of levels) ev.push({ t: "sell", pi, idx: i, level });
+      log(S, levels.length > 1 || back > BOARD[a.idx].h / 2 ? `${S.players[pi].name} verkauft die Hotels in ${GROUPS[BOARD[a.idx].g].name} (${back}), die Bank hat zu wenige Häuser für den Rückbau.`
+        : `${S.players[pi].name} verkauft ${hotel ? "das Hotel" : "ein Haus"} auf ${BOARD[a.idx].n}.`);
       if (S.step === "debt") settleDebt(S, ev);
     },
     mortgage(S, pi, a, ev) {
@@ -863,7 +877,7 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, cur: S.cur, actor: actorOf(S), step: S.step, turn: S.turn, round: S.round, goal: S.goal, level: S.level || 2,
+      me, phase: S.phase, cur: S.cur, actor: actorOf(S), step: S.step, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, level: S.level || 2,
       rules: { ...S.rules }, dice: S.dice.slice(), doubles: S.doubles, pot: S.pot, houses: S.houses, hotels: S.hotels, buy: S.buy,
       props: S.props.map((p) => p && { ...p }), auction: clone(S.auction), trade: clone(S.trade), debt: clone(S.debt),
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, cash: p.cash, pos: p.pos, jail: p.jail, cards: p.cards.slice(), out: p.out, turns: p.turns })),
@@ -872,9 +886,9 @@
   }
 
   return {
-    MAX_PLAYERS, CUR, money, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CASHES, LIMITS, RULE_DEFAULTS, GO_PAY, JAIL_FEE, BOARD, GROUPS, CARDS,
+    MAX_PLAYERS, money, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CASHES, LIMITS, RULE_DEFAULTS, GO_PAY, JAIL_FEE, BOARD, GROUPS, CARDS,
     normGoal, normLevel, normRules, newGame, startRound, canPlayOn, playOn, act, botMove, botPlan, view,
-    actorOf, worth, rentFor, ownsSet, ownedBy, active, mortgageValue, unmortgageCost,
-    buildError, sellError, mortError, unmortError, cleanSide, tradeError, counterError
+    actorOf, worth, ownsSet, ownedBy, active, mortgageValue, unmortgageCost,
+    buildError, sellError, sellPlan, mortError, unmortError, cleanSide, tradeError, counterError
   };
 });

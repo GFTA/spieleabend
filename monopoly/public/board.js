@@ -153,7 +153,6 @@
     } else if (c) { c.classList.remove("down"); c.classList.add("up"); setTimeout(() => c.remove(), 700); }
   }
   function siren(ms = 1400) { root.classList.add("siren"); setTimeout(() => root.classList.remove("siren"), ms); }
-  const shake = (el) => restart(el, "shake");
 
-  window.MonopolyBoard = { SEATS, build, update, syncTokens, hop, land, fly, posOf, gridPos, floatText, coins, burst, cage, siren, shake, restart, pointOf, cells: () => cells };
+  window.MonopolyBoard = { SEATS, build, update, syncTokens, hop, land, fly, posOf, floatText, coins, burst, cage, siren, restart, cells: () => cells };
 })();

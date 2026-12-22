@@ -10,6 +10,7 @@ Monopoly für 2–6 Spieler (Mensch oder Computer), lokal oder online im Raum. D
 
 ## Abweichungen vom Brettspiel
 - Pleite an die Bank: Grundstücke werden wieder frei. Pleite an einen Spieler: Häuser werden entfernt, Hypotheken bleiben.
+- Verkauft jemand ein Hotel und die Bank hat keine 4 Häuser für den Rückbau, gehen alle Hotels der Farbgruppe auf einmal zurück. Die vorhandenen Häuser werden gleichmäßig verteilt.
 - Keine 10 % Gebühr beim Tausch hypothekarisch belasteter Grundstücke.
 - „Alle zahlen“-Karten: Wer nicht zahlen kann, gibt ab, was er hat.
 - Auf ein Tauschangebot kann man mit einem Gegenangebot antworten. Computer machen selbst keine Gegenangebote.

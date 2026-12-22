@@ -193,7 +193,7 @@
 
   window.MonopolyFX = {
     init(c) { ctx = c; },
-    mountMid, piles, drawDice, info, push, skip, dieHTML,
+    mountMid, piles, drawDice, push, skip,
     busy: () => running,
     onIdle: (f) => idleCbs.push(f)
   };

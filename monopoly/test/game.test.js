@@ -319,13 +319,11 @@ test("selling houses is even too and pays half, mortgages need an empty group an
   assert.strictEqual(S.props[a].mort, 0);
 });
 
-test("a hotel can only be taken down when the bank has four houses", () => {
+test("a hotel comes down to four houses while the bank has them", () => {
   const S = setup(2);
   giveGroup(S, 0, 0);
   const [a, b] = GROUPS[0].m;
-  S.props[a].houses = 5; S.props[b].houses = 5; S.hotels = 10; S.houses = 3;
-  assert.match(Game.act(S, 0, { t: "sell", idx: a }).error, /nicht genug/);
-  S.houses = 4;
+  S.props[a].houses = 5; S.props[b].houses = 5; S.hotels = 10; S.houses = 4;
   ok(Game.act(S, 0, { t: "sell", idx: a }));
   assert.strictEqual(S.props[a].houses, 4);
   assert.strictEqual(S.houses, 0);
@@ -739,4 +737,56 @@ test("trades: the other side can answer with a counter offer, and the turn stays
   assert.deepStrictEqual([S.players[0].cash, S.players[1].cash], [1200, 1800]);
   assert.strictEqual(S.cur, 0);
   ok(Game.act(S, 0, { t: "roll" }));
+});
+
+test("every round has its own rid, also a second game with the same result (statistics count both)", () => {
+  const over = () => { const S = Game.newGame([{ name: "A" }, { name: "B" }], 1, {}); Object.assign(S, { cur: 0, step: "debt", debt: { pi: 0, to: 1, amount: 9e9, why: "rent" } }); Game.act(S, 0, { t: "bankrupt" }); return S; };
+  const S = over(), first = Game.view(S, 0), key = (v) => `${v.rid}:${v.round}:${v.last.winners}`;
+  assert.ok(Number.isInteger(first.rid) && first.last.over, "game over with a rid");
+  const rounds = [key(first)];
+  for (let i = 0; i < 2; i++) { assert.ok(Game.act(S, 0, { t: "next" }).ok); Object.assign(S, { cur: 0, step: "debt", debt: { pi: 0, to: 1, amount: 9e9, why: "rent" } }); Game.act(S, 0, { t: "bankrupt" }); rounds.push(key(Game.view(S, 0))); }
+  assert.strictEqual(new Set(rounds).size, 3, "a rematch: " + rounds);
+  const ids = new Set(Array.from({ length: 30 }, () => Game.view(over(), 0).rid));
+  assert.ok(ids.size > 25, "new games: random start");
+  delete S.uid; // a game saved before there was a rid
+  assert.doesNotThrow(() => Game.view(S, 0));
+  assert.ok(Game.act(S, 0, { t: "next" }).ok && Number.isInteger(Game.view(S, 0).rid));
+});
+
+test("hotels can be sold when the bank has too few houses: the whole group goes at once, spread evenly", () => {
+  const mk = (houses, levels) => {
+    const S = Game.newGame([{ name: "A" }, { name: "B" }], 1, {});
+    S.cur = 0; S.step = "debt"; S.players[0].cash = 10; S.debt = { pi: 0, to: 1, amount: 150, why: "rent" };
+    GROUPS[6].m.forEach((i, k) => { S.props[i] = { owner: 0, mort: 0, houses: levels[k] }; });
+    S.houses = houses; S.hotels = 12 - levels.filter((n) => n === 5).length;
+    return S;
+  };
+  const stock = (S) => S.houses + S.props.reduce((n, p) => n + (p && p.houses < 5 ? p.houses : 0), 0);
+  for (const [houses, levels, want] of [[2, [5, 5, 5], [1, 1, 0]], [0, [5, 5, 5], [0, 0, 0]], [3, [4, 5, 4], [4, 4, 3]], [1, [4, 4, 5], [3, 3, 3]]]) {
+    const S = mk(houses, levels), m = GROUPS[6].m, idx = m[levels.indexOf(5)], all = stock(S), b = Game.sellPlan(Game.view(S, 0), idx);
+    const back = levels.reduce((n, x, k) => n + (x - want[k]) * 100, 0);
+    assert.strictEqual(b.back, back);
+    assert.strictEqual(Game.sellError(Game.view(S, 0), 0, idx), null);
+    S.players[0].bot = true;
+    assert.notStrictEqual(Game.botMove(S, 0).t, "bankrupt");
+    const r = Game.act(S, 0, { t: "sell", idx });
+    assert.ok(r.ok, r.error);
+    assert.deepStrictEqual(m.map((i) => S.props[i].houses), want);
+    assert.strictEqual(S.players[0].cash, 10 + back - 150, "paid the debt with it");
+    assert.strictEqual(S.debt, null);
+    assert.strictEqual(stock(S), all, "no house appears or gets lost");
+    assert.ok(S.houses >= 0 && S.hotels === 12);
+  }
+  const N = mk(4, [5, 5, 5]); // enough houses: one hotel back to four houses, as before
+  assert.ok(Game.act(N, 0, { t: "sell", idx: GROUPS[6].m[0] }).ok);
+  assert.deepStrictEqual(GROUPS[6].m.map((i) => N.props[i].houses), [4, 5, 5]);
+  assert.strictEqual(N.houses, 0);
+});
+
+test("the view's actor is whoever has to act, also in an auction and with an open offer", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, {});
+  S.cur = 0; S.step = "auction"; S.auction = { idx: 1, bid: 0, who: -1, in: [2, 0], turn: 0 };
+  assert.strictEqual(Game.view(S, 0).actor, 2);
+  S.auction = null; S.step = "after"; S.trade = { from: 0, to: 1, give: {}, take: {} };
+  assert.strictEqual(Game.view(S, 0).actor, 1);
 });

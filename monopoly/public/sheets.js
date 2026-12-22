@@ -1,7 +1,7 @@
 // Monopoly: what you open from the table: the title deed pop-up, "my properties" (build, mortgage) and trade offers.
 (() => {
   "use strict";
-  const G = window.MonopolyGame, B = window.MonopolyBoard, BOARD = G.BOARD, GROUPS = G.GROUPS;
+  const G = window.MonopolyGame, BOARD = G.BOARD, GROUPS = G.GROUPS;
   const $ = (s) => document.querySelector(s);
   const M = (n) => G.money(n);
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -125,7 +125,7 @@
     let bs = "";
     if (f.k === "prop" && !pr.mort) {
       bs += btn("build", `+ Haus ${M(f.h)}`, buildOk ? G.buildError(V, me, i) : "x");
-      if (pr.houses) bs += btn("sell", `− Haus ${M(f.h / 2)}`, sellOk ? G.sellError(V, me, i) : "x");
+      if (pr.houses) bs += btn("sell", `− ${pr.houses < 5 ? "Haus" : G.sellPlan(V, i).levels.length > 1 ? "Hotels" : "Hotel"} ${M(G.sellPlan(V, i).back)}`, sellOk ? G.sellError(V, me, i) : "x");
     }
     bs += pr.mort ? btn("unmortgage", `Auslösen ${M(G.unmortgageCost(i))}`, buildOk ? G.unmortError(V, me, i) : "x") : btn("mortgage", `Hypothek ${M(G.mortgageValue(i))}`, sellOk ? G.mortError(V, me, i) : "x");
     h += `<div class="trow" style="--bc:${colorOf(i)}"><div class="nmx">${esc(f.n)}${st ? `<small>${st}</small>` : ""}</div>${bs}</div>`;
