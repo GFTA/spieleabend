@@ -21,7 +21,7 @@
   // table design and size (shared, kit.js), applied before anything is drawn
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
 
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
   const CHECKS = [[2, "Mit Zusammensetzungen"], [1, "Streng"], [0, "Aus"]];
@@ -100,14 +100,14 @@
       if (ev.t === "exchange") { pulse = { pi: ev.pi }; sfx("swap"); toast(ev.pi === v.me ? `Du tauschst ${ev.n} Plättchen.` : `${v.players[ev.pi].name} tauscht ${ev.n} Plättchen.`); }
       if (ev.t === "pass") { sfx("pass"); toast(ev.pi === v.me ? "Du setzt aus." : `${v.players[ev.pi].name} setzt aus.`); }
       if (ev.t === "giveup") toast(ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
-      if (ev.t === "end") setTimeout(() => sfx("win"), 500);
+      if (ev.t === "end") setTimeout(() => sfx(v.me < 0 || v.last.winners.includes(v.me) ? "win" : "pass"), 500);
     }
   }
 
   // ---------- actions ----------
   function doAct(a) {
     if (mode === "local") {
-      const res = G.act(L, L.cur, a);
+      const res = G.act(L, L.cur >= 0 ? L.cur : 0, a); // between rounds nobody is current: the human (seat 0) starts the next one
       if (!res.ok) { toast(res.error); sfx("bad"); return false; }
       handleEvents(res.events, G.view(L, 0));
       store.set(K.local, L);
@@ -231,7 +231,7 @@
     if (dnd.defer()) return;
     if (V.phase !== "roundEnd") peek = false;
     // a new turn (or a changed table) clears the tiles that were laid but not sent
-    const ts = `${V.round}:${V.turn}:${V.tiles.length}`;
+    const ts = `${V.rid}:${V.turn}:${V.tiles.length}`;
     if (ts !== turnSig) { pend = []; sel = null; turnSig = ts; }
     if (!canPlay()) { pend = []; sel = null; }
     $("#plates").innerHTML = V.players.map((_, i) => plateHTML(i)).join("");
@@ -303,7 +303,8 @@
     $("#keys").innerHTML = play ? "<kbd>Eingabe</kbd> legen · <kbd>Esc</kbd> zurücknehmen" : "";
 
     // turn change feedback
-    const key = `${V.round}:${V.turn}:${V.cur}`;
+    const key = `${V.rid}:${V.turn}:${V.cur}`;
+    Spieleabend.mine(play && (mode === "online" || V.players.some((p) => p.bot)));
     if (play && lastTurn !== key && lastTurn !== null && (mode === "online" || V.players.some((p) => p.bot))) { buzz([40, 60, 40]); sfx("turn"); }
     lastTurn = key;
 
@@ -313,7 +314,7 @@
     $("#roundEnd").hidden = V.phase !== "roundEnd" || peek;
     if (V.phase === "roundEnd") {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`;
       if (confettiFor !== k) {
         confettiFor = k; record(k);
         if (V.last.winners.some((w) => mode === "online" ? V.me < 0 || w === V.me : !V.players[w].bot)) setTimeout(() => confetti(), 700);
@@ -527,8 +528,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#checkOnline", CHECKS, R.check == null ? 2 : R.check], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -557,7 +557,7 @@
   function wsSend(m) { return UI.send(m); }
 
   // avatar picker on the start screen
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // ---------- start screen ----------
   for (const [id, key] of [["check", "check"], ["goal", "goal"], ["level", "level"]]) {

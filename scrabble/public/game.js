@@ -177,6 +177,7 @@
     S.starter = (S.starter + 1) % S.players.length;
     log(S, `Runde ${S.round}: ${S.players[first].name} beginnt.`);
     beginTurn(S, first);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti, statistics and the clocks. Drawn last, so a seeded tutorial deals the same game
   }
 
   function draw(S, p) { while (p.rack.length < RACK && S.bag.length) p.rack.push(S.bag.pop()); }
@@ -428,7 +429,7 @@
     const tiles = [];
     S.board.forEach((c, i) => { if (c) tiles.push([i, c.l, c.p, c.b ? 1 : 0]); });
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, goal: S.goal, check: S.check, level: S.level || 2,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, rid: S.uid, round: S.round, goal: S.goal, check: S.check, level: S.level || 2,
       bag: S.bag.length, tiles, rack: me >= 0 ? S.players[me].rack.slice() : [], lastMove: S.lastMove || null,
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, moves: p.moves || 0, tiles: p.rack.length })),
       log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length

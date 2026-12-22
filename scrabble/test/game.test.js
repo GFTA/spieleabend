@@ -295,3 +295,25 @@ test("settings are normalised, never trusted", () => {
   assert.strictEqual(G.normCheck("__proto__"), 2); assert.strictEqual(G.normCheck(0), 0); assert.strictEqual(G.normCheck(1), 1); assert.strictEqual(G.normCheck(7), 2); assert.strictEqual(G.normCheck(null), 2);
   assert.strictEqual(G.normLevel("toString"), 2); assert.strictEqual(G.normLevel(3), 3);
 });
+
+test("two games that end the same have a different id (rid), a rematch counts on, old saves without one go on", () => {
+  const ids = new Set(Array.from({ length: 20 }, () => G.view(G.newGame([{ name: "Anna" }, { name: "Ben" }], 1, 0, 2), 0).rid));
+  assert.ok(ids.size >= 19 && [...ids].every(Number.isInteger), [...ids].join());
+  const S = G.newGame([{ name: "Anna" }, { name: "Ben" }], 1, 0, 2), before = S.uid;
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.strictEqual(G.view(S, 0).rid, before + 1);
+  delete S.uid;
+  assert.doesNotThrow(() => G.view(S, 0));
+  S.phase = "roundEnd"; S.last = { winners: [0], over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(G.view(S, 0).rid));
+});
+
+test("between rounds nobody is current: seat 0 starts the next round (single player)", () => {
+  const S = G.newGame([{ name: "Anna" }, { name: "Ben", bot: true }], 2, 0, 2);
+  assert.ok(G.act(S, 1, { t: "giveup" }).ok);
+  assert.strictEqual(S.cur, -1);
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.strictEqual(S.round, 2);
+});
