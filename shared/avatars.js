@@ -22,7 +22,7 @@
     if (deco === "dots") for (let y = 8; y < 100; y += 14) for (let x = (y / 14 & 1) ? 6 : 13; x < 100; x += 14) d += C(x, y, 2, "#fff", 'opacity=".13"');
     if (deco === "stars") for (const [x, y, r] of [[12,16,1.6],[84,12,2.2],[91,44,1.2],[8,52,1.1],[24,8,1],[72,28,1],[16,84,1.4],[88,78,1.6]]) d += C(x, y, r, "#fff", 'opacity=".85"');
     if (deco === "grid") { for (let y = 66; y < 100; y += 7 + (y - 66) / 5) d += L(`M0 ${y}H100`, "#ff4fd8", .7, 'opacity=".55"'); for (let x = -100; x <= 200; x += 25) d += L(`M50 56L${x} 100`, "#ff4fd8", .7, 'opacity=".4"'); }
-    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>` + R(0, 0, 100, 100, 0, `url(#${id})`) + d;
+    return `<defs><linearGradient id="${id}" x1="0" y1="0" x2=".6" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>` + R(0, 0, 100, 100, 0, `url(#${id})`) + d + "<!--fg-->";
   }
   const shoulders = (c, c2) => P("M14 100C16 82 30 76 50 76S84 82 86 100Z", c) + P("M38 78L50 92L62 78Z", c2);
 
@@ -120,6 +120,7 @@
     return FREE[a.codePointAt(0) % FREE.length];
   }
 
+  const layers = (a) => { const [bg, fg] = a.art.split("<!--fg-->"); return `url("data:image/svg+xml,${encodeURIComponent(svg(fg))}"),url("data:image/svg+xml,${encodeURIComponent(svg(bg))}")`; };
   const svg = (art) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${art}</svg>`;
 
   // ---------- painting ----------
@@ -128,9 +129,9 @@
     const HIT = /[-]/, SKIP = /^(SCRIPT|STYLE|TEXTAREA|OPTION|SA-AV|TITLE)$/;
     const style = doc.createElement("style");
     style.textContent =
-      "sa-av{display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;margin:-.2em 0;vertical-align:-.3em;border-radius:28%;overflow:hidden;background-size:cover;color:transparent;text-shadow:none;white-space:nowrap;font-style:normal;flex:none;-webkit-user-select:none;user-select:none}" +
-      ".sk-face sa-av{display:block;width:calc(var(--sz,40px) * .86);height:calc(var(--sz,40px) * .86);margin:0;border-radius:50%}" +
-      LIST.map((a) => `sa-av[data-a="${a.id}"]{background-image:url("data:image/svg+xml,${encodeURIComponent(svg(a.art))}")}`).join("");
+      "sa-av{display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;margin:-.2em 0;vertical-align:-.3em;border-radius:28%;overflow:hidden;background-repeat:no-repeat;background-size:var(--fg-s,100%) var(--fg-s,100%),100% 100%;background-position:50% var(--fg-y,100%),center;color:transparent;text-shadow:none;white-space:nowrap;font-style:normal;flex:none;-webkit-user-select:none;user-select:none}" +
+      ".sk-face sa-av,.sk-ring sa-av{display:block;width:var(--sz,40px);height:var(--sz,40px);margin:0;border-radius:0;-webkit-mask:var(--sk-mask) center/100% 100% no-repeat;mask:var(--sk-mask) center/100% 100% no-repeat}" +
+      LIST.map((a) => `sa-av[data-a="${a.id}"]{background-image:${layers(a)}${a.group === "Neon" ? ";--fg-y:50%" : ""}}`).join("");
     doc.head.appendChild(style);
     function wrap(node) {
       const p = node.parentNode;

@@ -308,7 +308,10 @@ ersten `applyLook()`-Aufruf, damit kein falsches Design kurz aufblitzt.
   (ab U+E100, neue nur hinten anhängen). Die Datei legt im Browser per MutationObserver das Bild darüber (`<sa-av>`), Spiele
   schreiben `p.avatar` also weiter als Text; in `<option>`, Canvas, SVG-Text und System-Benachrichtigungen geht das nicht.
   Freischaltung: Tierbande frei, Monster per Level, Mecha/Pixel/Neon im Shop (`SHOP.avatar` in `progress.js`).
-  `upgrade()` stellt alte Emoji-Profile um. Jedes `game.js` liest `AVATARS` von dort
+  `upgrade()` stellt alte Emoji-Profile um. **Form, Rahmen, Hut** sind getrennte Plätze (`eq.shape/frame/hat`): die Umrisse stehen als
+  Punktlisten in `skins.js` (`SHAPES`), jeder Rahmen (`FRAMES`) wird entlang dieser Punkte gezeichnet, passt also auf jede Form.
+  Eine neue Form braucht nur ihre Punkte, ein neuer Rahmen nur eine Funktion.
+  Jedes `game.js` liest `AVATARS` von dort
   (`require("../../shared/avatars.js")` bzw. `self.SAAvatars`); der Server liefert die Datei neben `kit.js` aus.
 - `shared/profile.js`: `window.SAProfile` mit `get()`, `set(patch)`, `onChange()`, `result(spiel, schlüssel, {won, draw, online})`,
   `importLegacy()`, `reset(spiel?)`, `resetAll()`. Form: `{v:1, name, av, col, u, stats:{spiel:{g,w,d,cs,bs,og,ow,k,i}}}`.

@@ -24,7 +24,8 @@ test("avatar: escapes text, knows only catalogue items, a host crown only withou
 test("every hat in the shop has a drawing, every frame and texture a style in skins.css", () => {
   const css = fs.readFileSync(path.join(shared, "skins.css"), "utf8");
   for (const h of PR.SHOP.hat) assert.ok(SK.hatSVG(h.id).startsWith("<svg"), "hat " + h.id);
-  for (const f of PR.SHOP.frame) assert.ok(css.includes(".fr-" + f.id + "{"), "frame " + f.id);
+  for (const f of PR.SHOP.frame) for (const s of Object.keys(SK.SHAPES)) assert.ok(SK.ring(s, f.id).startsWith("url("), `frame ${f.id} on ${s}`);
+  for (const s of PR.SHOP.shape.concat(PR.FREE_SHAPES)) assert.ok(SK.SHAPES[s.id], "shape " + s.id);
   for (const t of PR.TEXTURES) assert.ok(css.includes(".tx-" + t.id + "{"), "texture " + t.id);
   for (const f of PR.FONTS) assert.ok(css.includes(".fn-" + f.id + "{"), "font " + f.id);
   for (const p of PR.PLATES) assert.ok(css.includes(".pl-" + p.id), "plate " + p.id);

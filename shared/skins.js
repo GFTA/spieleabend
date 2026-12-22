@@ -20,19 +20,122 @@
     helmet: '<path d="M8 28V15C8 7 15 3 24 3s16 4 16 12v13z" fill="#aab2c0" stroke="#6b7384" stroke-width="1.5"/><path d="M22 3h4v25h-4z" fill="#8892a3"/><path d="M12 17h24v3H12z" fill="#4c5364"/><path d="M24 3c-3-3-1-2 0-3 3 1 4 2 0 3z" fill="#e0393e"/>',
     horns: '<path d="M7 28C1 18 3 8 12 3c-1 8 1 14 8 22z" fill="#c0392b"/><path d="M41 28c6-10 4-20-5-25 1 8-1 14-8 22z" fill="#c0392b"/>',
     halo: '<ellipse cx="24" cy="15" rx="16" ry="5.5" fill="none" stroke="#f6d866" stroke-width="4"/><ellipse cx="24" cy="15" rx="16" ry="5.5" fill="none" stroke="#fff6c0" stroke-width="1.2"/>',
-    wizard: '<path d="M2 28c14-1 30-1 44 0-6-3-9-8-10-12L26 1c-1 8-4 18-10 22C11 25 6 27 2 28z" fill="#5e2a8c"/><path d="M3 27c14-1 30-1 42 0v2c-14-1-28-1-42 0z" fill="#46206b"/><path d="m23 14 1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z" fill="#f6d866"/>'
+    wizard: '<path d="M2 28c14-1 30-1 44 0-6-3-9-8-10-12L26 1c-1 8-4 18-10 22C11 25 6 27 2 28z" fill="#5e2a8c"/><path d="M3 27c14-1 30-1 42 0v2c-14-1-28-1-42 0z" fill="#46206b"/><path d="m23 14 1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z" fill="#f6d866"/>',
+    beanie: '<path d="M8 27C7 12 14 7 24 7s17 5 16 20z" fill="#2fa35b"/><path d="M14 25V10M24 25V7M34 25V10" stroke="#23804a" stroke-width="2"/><rect x="6" y="22" width="36" height="7" rx="3" fill="#f4effb"/><circle cx="24" cy="5" r="5" fill="#f4effb"/>',
+    party: '<path d="M11 28 24 2l13 26z" fill="#e05a9c"/><path d="m16 18 17 5M20 10l9 3" stroke="#ffd45f" stroke-width="3"/><circle cx="24" cy="3" r="3.5" fill="#5fc8ff"/><path d="M10 27q14 4 28 0" stroke="#ffd45f" stroke-width="3" fill="none"/>',
+    bow: '<path d="M24 22 6 11q-3 10 0 18zM24 22l18-11q3 10 0 18z" fill="#e0393e" stroke="#9c1f26" stroke-width="1.5" stroke-linejoin="round"/><circle cx="24" cy="22" r="5.5" fill="#ff6b70" stroke="#9c1f26" stroke-width="1.5"/>',
+    chef: '<path d="M12 22C2 20 4 6 15 9c2-9 16-9 18 0 11-3 13 11 3 13z" fill="#fff" stroke="#c9ced8" stroke-width="1.2"/><rect x="12" y="19" width="24" height="10" rx="2" fill="#eef1f6" stroke="#c9ced8" stroke-width="1.2"/><path d="M19 20v8M29 20v8" stroke="#c9ced8"/>',
+    catears: '<path d="M5 29 8 4l15 17zM43 29 40 4 25 21z" fill="#3b3f55" stroke="#20222e" stroke-width="1.5" stroke-linejoin="round"/><path d="m9 23 1-13 8 9zM39 23l-1-13-8 9z" fill="#ff9fb2"/>',
+    headset: '<path d="M7 27C5 -1 43 -1 41 27" stroke="#2b2b35" stroke-width="4.5" fill="none"/><rect x="1" y="17" width="10" height="13" rx="4.5" fill="#e0393e"/><rect x="37" y="17" width="10" height="13" rx="4.5" fill="#e0393e"/>',
+    flowers: '<path d="M4 27q20-12 40 0" stroke="#3fa34d" stroke-width="3.5" fill="none"/>' + [[7, 25, "#ff8fb8"], [15, 20, "#ffd45f"], [24, 18, "#fff"], [33, 20, "#a47bff"], [41, 25, "#ff8a5c"]].map(([x, y, c]) => [0, 72, 144, 216, 288].map((d) => `<circle cx="${x}" cy="${y - 3.2}" r="2.6" fill="${c}" transform="rotate(${d} ${x} ${y})"/>`).join("") + `<circle cx="${x}" cy="${y}" r="2" fill="#f2a20c"/>`).join(""),
+    propeller: '<path d="M9 28C9 15 15 10 24 10s15 5 15 18z" fill="#e0393e"/><path d="M24 10c-6 3-7 10-7 18h14c0-8-1-15-7-18z" fill="#f2c230"/><path d="M24 11V5" stroke="#444" stroke-width="2"/><ellipse cx="15" cy="4.5" rx="9" ry="3" fill="#2d6fd6"/><ellipse cx="33" cy="4.5" rx="9" ry="3" fill="#2fa35b"/><circle cx="24" cy="4.5" r="2.4" fill="#444"/>',
+    mushroom: '<path d="M2 26C2 9 12 2 24 2s22 7 22 24q-22 7-44 0z" fill="#d8332f"/><circle cx="13" cy="13" r="4" fill="#fff"/><circle cx="28" cy="8" r="3" fill="#fff"/><circle cx="37" cy="18" r="4" fill="#fff"/><circle cx="23" cy="21" r="2.6" fill="#fff"/>',
+    pirate: '<path d="M1 25C8 22 9 6 24 4c15 2 16 18 23 21-12 6-34 6-46 0z" fill="#1d1d24" stroke="#f2c230" stroke-width="1.5"/><circle cx="24" cy="15" r="4.5" fill="#fff"/><rect x="21.5" y="18" width="5" height="3.5" fill="#fff"/><circle cx="22.3" cy="15" r="1.2" fill="#1d1d24"/><circle cx="25.7" cy="15" r="1.2" fill="#1d1d24"/><path d="m16 23 16-3M16 20l16 3" stroke="#fff" stroke-width="1.6"/>',
+    viking: '<path d="M11 21C0 19 0 8 3 1c2 7 7 9 12 11zM37 21c11-2 11-13 8-20-2 7-7 9-12 11z" fill="#f3e6c8" stroke="#a8905e" stroke-width="1.2"/><path d="M9 28C9 13 15 7 24 7s15 6 15 21z" fill="#9aa4b5"/><rect x="8" y="22" width="32" height="6" rx="2" fill="#7a5a2b"/><path d="M22 7h4v17h-4z" fill="#7a5a2b"/><circle cx="14" cy="25" r="1.4" fill="#f2c230"/><circle cx="24" cy="25" r="1.4" fill="#f2c230"/><circle cx="34" cy="25" r="1.4" fill="#f2c230"/>',
+    sombrero: '<ellipse cx="24" cy="23" rx="24" ry="6.5" fill="#c98a2e"/><ellipse cx="24" cy="21.5" rx="21" ry="4.6" fill="#e8b04a"/><path d="M14 22C15 7 19 2 24 2s9 5 10 20z" fill="#e8b04a"/><path d="m14 19 4-4 3 4 3-4 3 4 3-4 4 4" stroke="#d12a2a" stroke-width="2.4" fill="none"/><path d="m5 24 4-2 4 4 5-3 6 4 6-4 5 3 4-4 4 2" stroke="#2fa35b" stroke-width="1.6" fill="none"/>',
+    tiara: '<path d="M6 28q1-9 6-13l4 7 8-18 8 18 4-7q5 4 6 13-18-7-36 0z" fill="#e8ecf6" stroke="#8a94a6" stroke-width="1.4" stroke-linejoin="round"/><path d="m24 11 4 6-4 6-4-6z" fill="#5fc8ff" stroke="#2d6fd6"/><circle cx="12" cy="21" r="2" fill="#ff5fa2"/><circle cx="36" cy="21" r="2" fill="#ff5fa2"/><circle cx="24" cy="4" r="1.8" fill="#fff"/>',
+    antlers: '<g stroke="#8fe9ff" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M18 29C14 20 6 20 5 4M9 17 1 12M11 11l6-8M34 29c4-9 12-9 13-25M39 17l8-5M37 11l-6-8"/></g><g stroke="#fff" stroke-width="1" fill="none"><path d="M18 29C14 20 6 20 5 4M34 29c4-9 12-9 13-25"/></g><circle cx="5" cy="3" r="2" fill="#fff"/><circle cx="43" cy="3" r="2" fill="#fff"/>'
   };
-  const hatSVG = (id) => (has(HATS, id) ? `<svg class="sk-hat${id === "halo" ? " sk-halo" : ""}" viewBox="0 0 48 30" aria-hidden="true">${HATS[id]}</svg>` : "");
+
+  // ---- shapes: a closed outline in a 100 x 100 box, as points. Frames are drawn along these points, so each fits every shape. ----
+  // fg: how big the figure is inside, hat: how far down the hat sits (of the size), so both fit the outline
+  const poly = (n, r, cy, turn) => Array.from({ length: n }, (_, i) => { const a = (i / n) * 2 * Math.PI - Math.PI / 2 + (turn || 0); return [50 + r * Math.cos(a), (cy || 50) + r * Math.sin(a)]; });
+  const curve = (n, f) => Array.from({ length: n }, (_, i) => f((i / n) * 2 * Math.PI));
+  const roundSquare = [[78, 2], [88, 3], [95, 7], [98, 14], [98, 86], [95, 93], [88, 97], [78, 98], [22, 98], [12, 97], [5, 93], [2, 86], [2, 14], [5, 7], [12, 3], [22, 2]];
+  const SHAPES = {
+    round: { p: curve(72, (t) => [50 + 49 * Math.sin(t), 50 - 49 * Math.cos(t)]), fg: 96, hat: 0 },
+    square: { p: roundSquare, fg: 100, hat: 0 },
+    octagon: { p: poly(8, 52, 50, Math.PI / 8), fg: 94, hat: 0 },
+    pentagon: { p: poly(5, 53, 53), fg: 84, hat: .05 },
+    hexagon: { p: poly(6, 53, 50), fg: 90, hat: .02 },
+    diamond: { p: [[50, 0], [100, 50], [50, 100], [0, 50]], fg: 70, hat: .1, y: 72 },
+    triangle: { p: [[50, 0], [101, 94], [-1, 94]], fg: 66, hat: .2, y: 94 },
+    shield: { p: [[50, 1], [95, 10], [94, 52], [87, 70], [74, 85], [50, 99], [26, 85], [13, 70], [6, 52], [5, 10]], fg: 86, hat: 0 },
+    heart: { p: curve(72, (t) => [50 + 50 * Math.pow(Math.sin(t), 3), 44 - 3.1 * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t))]), fg: 76, hat: .1, y: 70 },
+    flower: { p: curve(96, (t) => { const r = 46 + 5 * Math.cos(8 * t); return [50 + r * Math.sin(t), 50 - r * Math.cos(t)]; }), fg: 90, hat: .02 },
+    star: { p: poly(10, 56, 53).map(([x, y], i) => (i % 2 ? [50 + (x - 50) * .66, 53 + (y - 53) * .66] : [x, y])), fg: 66, hat: .14, y: 76 }
+  };
+  const shapeOf = (id) => (has(SHAPES, id) ? id : "round");
+  const f1 = (n) => Math.round(n * 10) / 10;
+  const pathOf = (p) => "M" + p.map(([x, y]) => f1(x) + " " + f1(y)).join("L") + "Z";
+  const uri = (s) => "url(\x27data:image/svg+xml," + encodeURIComponent(s).replace(/\x27/g, "%27").replace(/\(/g, "%28").replace(/\)/g, "%29") + "\x27)";
+  // n places evenly along the outline: [x, y, angle of the outward normal in degrees (0 = up)]
+  function along(p, n, shift) {
+    const seg = p.map((a, i) => { const b = p[(i + 1) % p.length]; return { a, b, l: Math.hypot(b[0] - a[0], b[1] - a[1]) }; });
+    const total = seg.reduce((s, x) => s + x.l, 0), out = [];
+    for (let i = 0; i < n; i++) {
+      let d = ((i + (shift || 0)) / n) * total, k = 0;
+      while (d > seg[k].l && k < seg.length - 1) d -= seg[k++].l;
+      const { a, b, l } = seg[k], t = l ? d / l : 0;
+      out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0]) * 180 / Math.PI]);
+    }
+    return out;
+  }
+  // things to string along a frame, drawn pointing outwards (up = away from the avatar)
+  const deco = (p, n, fn, shift) => along(p, n, shift).map(([x, y, a], i) => `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(a)})">${fn(i)}</g>`).join("");
+  const grad = (cols) => `<defs><linearGradient id="g" x1="0" y1="0" x2="100" y2="100" gradientUnits="userSpaceOnUse">${cols.map((c, i) => `<stop offset="${f1(i / (cols.length - 1))}" stop-color="${c}"/>`).join("")}</linearGradient></defs>`;
+  const line = (d, c, w, x) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"${/linecap/.test(x || "") ? "" : ' stroke-linecap="round"'} ${x || ""}/>`;
+  const band = (d, cols, w) => grad(cols) + line(d, "#0006", (w || 7) + 2) + line(d, "url(#g)", w || 7) + line(d, "#fff8", 1.2);
+  const dot = (x, y, r, c, e) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${e || ""}/>`;
+  const shape = (d, c, e) => `<path d="${d}" fill="${c}" ${e || ""}/>`;
+  const blossom = (c, core, r) => [0, 72, 144, 216, 288].map((a) => dot(0, -r, r * .85, c, `transform="rotate(${a})"`)).join("") + dot(0, 0, r * .6, core);
+  const STAR = "M0-7 2-2 7-2 3 1 4 6 0 3-4 6-3 1-7-2-2-2Z";
+  const leaf = (c) => shape("M0 0C-6-3-6-10 0-13C6-10 6-3 0 0Z", c, 'stroke="#0005" stroke-width=".8"');
+  const FRAMES = {
+    silver: (d) => band(d, ["#f4f6fa", "#8f98a8", "#e8ecf3", "#7c8595"]),
+    gold: (d) => band(d, ["#7a5a10", "#f6d866", "#c9961f", "#fff0a0", "#9b6f12"], 8),
+    bronze: (d) => band(d, ["#6b3f1d", "#e0a06a", "#8a5128", "#f0c090"]),
+    wood: (d, p) => band(d, ["#a8703a", "#5a3a18", "#a8703a"], 9) + line(d, "#3b2410", 1, 'stroke-dasharray="9 4"') + deco(p, 4, () => dot(0, 0, 2.2, "#d9d2c5"), .5),
+    rope: (d) => line(d, "#7a5a2b", 9) + line(d, "#e3c488", 6.5, 'stroke-dasharray="4 3" stroke-linecap="butt"'),
+    candy: (d) => line(d, "#9c1f26", 10) + line(d, "#fff", 8) + line(d, "#e0393e", 8, 'stroke-dasharray="7 7" stroke-linecap="butt"') + line(d, "#fff9", 1.4),
+    pixel: (d, p) => deco(p, 36, (i) => `<rect x="-4" y="-4" width="8" height="8" fill="${["#ff5fa2", "#ffd45f", "#6fe38a", "#5fc8ff"][i % 4]}"/>`),
+    flower: (d, p) => line(d, "#3f9a4c", 5) + deco(p, 11, (i) => blossom(["#ff8fb8", "#ffd45f", "#fff", "#c79bff"][i % 4], "#f2a20c", 4.2)),
+    neon: (d) => line(d, "#00ffe6", 13, 'opacity=".18"') + line(d, "#00ffe6", 8, 'opacity=".4"') + line(d, "#00ffe6", 4) + line(d, "#fff", 1.4) + line(d, "#ff2fc8", 3, 'stroke-dasharray="26 40"'),
+    fire: (d, p) => deco(p, 22, (i) => shape("M-6 0C-8-8 0-9 -1-" + (15 + (i % 3) * 4) + "C3-9 9-8 6 0Z", i % 2 ? "#ff7a18" : "#e0261a") + shape("M-3 0C-4-5 1-6 1-10C4-5 4-3 3 0Z", "#ffd24d")) + band(d, ["#ffd24d", "#ff7a18", "#c0180d"], 6),
+    ice: (d, p) => deco(p, 16, (i) => shape("M-4 0 0-" + (9 + (i % 3) * 4) + " 4 0Z", "#d9f2ff", 'stroke="#5aa9d6" stroke-width="1"')) + band(d, ["#fff", "#7ec0e6", "#d9f2ff", "#5aa9d6"]),
+    galaxy: (d, p) => band(d, ["#7a3fd6", "#1a0b3d", "#b388ff", "#1a0b3d", "#e05ad0"], 10) + deco(p, 17, (i) => dot(0, (i % 3) - 1, i % 4 ? .9 : 1.8, "#fff")),
+    crystal: (d, p) => band(d, ["#b388ff", "#7c4dff", "#e1bee7", "#5e35b1"], 6) + deco(p, 12, (i) => shape("M-5 0-3-" + (7 + (i % 2) * 5) + " 0-" + (10 + (i % 2) * 5) + " 3-" + (7 + (i % 2) * 5) + " 5 0 0 3Z", i % 2 ? "#d1b3ff" : "#8a5cff", 'stroke="#fff" stroke-width=".8"')),
+    royal: (d, p) => band(d, ["#f6d866", "#c9961f", "#fff0a0", "#c9961f"], 9) + line(d, "#7a1f35", 3) + deco(p, 8, (i) => shape("M0-6 5 0 0 6-5 0Z", i % 2 ? "#e0393e" : "#2d6fd6", 'stroke="#fff0a0" stroke-width="1.4"')),
+    rainbow: (d, p) => band(d, ["#ff5fa2", "#ffd45f", "#6fe38a", "#5fc8ff", "#a47bff", "#ff5fa2"], 9) + deco(p, 10, () => shape("M0-4 1-1 4 0 1 1 0 4-1 1-4 0-1-1Z", "#fff"), .5),
+    vine: (d, p) => line(d, "#2f7a3a", 4) + deco(p, 20, (i) => `<g transform="rotate(${i % 2 ? 40 : -40})">${leaf(i % 3 ? "#4cbf5c" : "#8fd44a")}</g>`),
+    bubbles: (d, p) => line(d, "#9fdcff", 3) + deco(p, 17, (i) => { const r = 3 + ((i * 7) % 4); return dot(0, -(i % 3), r, "#bfeaff55", 'stroke="#d8f4ff" stroke-width="1.2"') + dot(-r / 3, -(i % 3) - r / 3, r / 4, "#fff"); }),
+    hearts: (d, p) => line(d, "#ff8fb8", 4) + deco(p, 13, (i) => shape("M0 4C-9-2-6-10 0-5C6-10 9-2 0 4Z", i % 2 ? "#ff5fa2" : "#e0393e", 'stroke="#fff" stroke-width="1"')),
+    sakura: (d, p) => line(d, "#6b3f3f", 4) + deco(p, 9, (i) => blossom(i % 2 ? "#ffc4da" : "#ff9cc4", "#fff0a0", 4.8)) + deco(p, 9, () => shape("M0-2C-3-5-2-8 0-9C2-8 3-5 0-2Z", "#ffd6e6"), .5),
+    stars: (d, p) => band(d, ["#2a1a6b", "#4b2fb0", "#2a1a6b"], 6) + deco(p, 12, (i) => shape(STAR, i % 2 ? "#ffd45f" : "#fff6c0", `stroke="#9a6f00" stroke-width=".7" transform="scale(${i % 2 ? 1.1 : .75})"`)),
+    thorns: (d, p) => line(d, "#2b1a22", 6) + deco(p, 22, (i) => `<g transform="rotate(${i % 2 ? 35 : -35})">${shape("M-3 0 0-11 3 0Z", "#4a2a36", 'stroke="#b0566a" stroke-width=".7"')}</g>`) + deco(p, 4, () => blossom("#c2182f", "#5a0a14", 3.6), .25),
+    toxic: (d, p) => deco(p, 18, (i) => dot(0, -2, 3 + (i % 3), "#8cf03c") + (i % 3 ? "" : dot(0, -10, 2, "#c8ff7a"))) + band(d, ["#c8ff7a", "#4bbf1d", "#c8ff7a"], 8),
+    gears: (d, p) => band(d, ["#8a7a5a", "#d9c28a", "#6b5a3a"], 7) + deco(p, 7, (i) => [0, 45, 90, 135].map((a) => `<rect x="-2" y="-8" width="4" height="16" fill="${i % 2 ? "#c9a64a" : "#a9b2c2"}" transform="rotate(${a})"/>`).join("") + dot(0, 0, 5.5, i % 2 ? "#c9a64a" : "#a9b2c2") + dot(0, 0, 2, "#3b3220")),
+    lightning: (d, p) => line(d, "#3b5bff", 11, 'opacity=".3"') + band(d, ["#5f7bff", "#1b1f6b", "#5f7bff"], 6) + deco(p, 12, (i) => line("M-5 0-1-7-4-8 3-" + (15 + (i % 3) * 3), "#fff36b", 2.4) + dot(0, 0, 1.6, "#fff")),
+    laurel: (d, p) => band(d, ["#c9961f", "#fff0a0", "#9b6f12"], 4) + deco(p, 24, (i) => `<g transform="rotate(${p.length && i % 2 ? 60 : 25}) scale(.95)">${leaf(i % 2 ? "#f6d866" : "#d4a92c")}</g>`) + deco(p, 2, () => dot(0, 0, 4, "#e0393e", 'stroke="#fff0a0" stroke-width="1.5"'), .5),
+    wings: (d) => band(d, ["#fff", "#c9d4ff", "#fff"], 6) + [1, -1].map((s) => `<g transform="translate(50 50) scale(${s} 1)">` + [0, 1, 2, 3].map((i) => shape(`M40 ${-6 + i * 8}C52 ${-20 + i * 7} 62 ${-30 + i * 9} ${66 - i * 4} ${-34 + i * 11}C64 ${-14 + i * 10} 56 ${-2 + i * 9} 40 ${4 + i * 8}Z`, i % 2 ? "#dfe6ff" : "#fff", 'stroke="#8a9ad6" stroke-width="1"')).join("") + "</g>").join(""),
+    dragon: (d, p) => deco(p, 26, (i) => shape("M-6 1C-6-6-2-9 0-" + (11 + (i % 2) * 3) + "C2-9 6-6 6 1Z", i % 2 ? "#b3261e" : "#7a1410", 'stroke="#f6b545" stroke-width="1"')) + band(d, ["#f6b545", "#8a2a10", "#f6b545"], 7) + deco(p, 4, () => dot(0, 0, 3.4, "#ffe36a", 'stroke="#5a1a05" stroke-width="1.2"'), .5)
+  };
+  const frameCache = {};
+  // the ring around an avatar: a frame, or without one a plain line in the player's colour
+  function ring(shapeId, frame, col) {
+    const sh = SHAPES[shapeOf(shapeId)], d = pathOf(sh.p), key = shapeOf(shapeId) + "|" + (has(FRAMES, frame) ? frame : /^#[0-9a-f]{6}$/i.test(col || "") ? col : "");
+    if (key.endsWith("|")) return "";
+    if (!frameCache[key]) frameCache[key] = uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="-20 -20 140 140">${has(FRAMES, frame) ? FRAMES[frame](d, sh.p) : line(d, col, 6)}</svg>`);
+    return frameCache[key];
+  }
+  // the custom properties that make the picture inside follow the outline
+  function shapeVars(shapeId) {
+    const sh = SHAPES[shapeOf(shapeId)];
+    return { "--sk-mask": uri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none"><path d="${pathOf(sh.p)}"/></svg>`), "--fg-s": sh.fg + "%", "--fg-y": (sh.y || 100) + "%", "--hat-dy": String(sh.hat), "--hat-w": String(Math.max(.8, sh.fg / 100)) };
+  }
+  const ringHTML = (shapeId, frame, col) => { const r = ring(shapeId, frame, col); return r ? `<i class="sk-fr" style="background-image:${r}" aria-hidden="true"></i>` : ""; };
+  const hatSVG = (id) => (has(HATS, id) ? `<svg class="sk-hat${id === "halo" ? " sk-halo" : id === "headset" ? " sk-phones" : ""}" viewBox="0 0 48 30" aria-hidden="true">${HATS[id]}</svg>` : "");
   const colorHex = (i) => (Number.isInteger(i) && i >= 0 && i < PR.COLORS.length ? PR.COLORS[i].h : "");
   const hasItem = (list, id) => !!id && list.some((x) => x.id === id);
 
-  // the avatar: emoji on a colour, optional frame, hat, and the crown of a host
-  // o: { av, col, size (px), hat, frame, crown }
+  // the avatar: picture in its shape, the frame (or the player's colour) along the outline, hat, and the crown of a host
+  // o: { av, col, size (px), shape, hat, frame, crown }
   function avatar(o) {
     o = o || {};
-    const cls = ["sk-av", hasItem(PR.SHOP.frame, o.frame) ? "fr-" + o.frame : ""].filter(Boolean).join(" ");
-    const style = `--sz:${Math.max(16, Math.min(160, +o.size || 40))}px;${o.col ? `--avc:${esc(o.col)};` : ""}`;
-    return `<span class="${cls}" style="${style}"><span class="sk-face">${esc(o.av || "")}</span>${hasItem(PR.SHOP.hat, o.hat) ? hatSVG(o.hat) : o.crown ? '<i class="sk-crown">👑</i>' : ""}</span>`;
+    const fr = hasItem(PR.SHOP.frame, o.frame) ? o.frame : "", col = /^#[0-9a-f]{6}$/i.test(o.col || "") ? o.col : "";
+    const cls = ["sk-av", fr ? "fr-" + fr : ""].filter(Boolean).join(" ");
+    const sv = shapeVars(o.shape), style = `--sz:${Math.max(16, Math.min(160, +o.size || 40))}px;` + Object.keys(sv).map((k) => `${k}:${sv[k]};`).join("");
+    return `<span class="${cls}" style="${style}"><span class="sk-face">${esc(o.av || "")}</span>${ringHTML(o.shape, fr, col)}${hasItem(PR.SHOP.hat, o.hat) ? hatSVG(o.hat) : o.crown ? '<i class="sk-crown">👑</i>' : ""}</span>`;
   }
   // class and inline style that put a texture on an element: texture("ice") -> { cls: "tx tx-ice" }
   const texture = (id) => (PR.find(PR.TEXTURES, id) ? { cls: "tx tx-" + id } : { cls: "" });
@@ -54,7 +157,7 @@
   // the whole plate: avatar, name, level. o: avatar fields + { name, plate, font, color, fx, level, small }
   function plate(o) {
     const sz = o.small ? 26 : 40;
-    return `<div class="sk-plate ${plateClass(o.plate)}${o.small ? " sm" : ""}">${avatar({ av: o.av, col: o.col, size: sz, hat: o.hat, frame: o.frame })}${name(o)}${(+o.level | 0) > 0 ? `<span class="sk-lv">Lv ${+o.level | 0}</span>` : ""}</div>`;
+    return `<div class="sk-plate ${plateClass(o.plate)}${o.small ? " sm" : ""}">${avatar({ av: o.av, col: o.col, size: sz, shape: o.shape, hat: o.hat, frame: o.frame })}${name(o)}${(+o.level | 0) > 0 ? `<span class="sk-lv">Lv ${+o.level | 0}</span>` : ""}</div>`;
   }
   // dice and cards. o: { body (hex), pip / mark (hex), tex (texture id) }. Without values the standard look.
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
@@ -123,8 +226,8 @@
     avatar(m, o) {
       o = o || {}; const e = eqOf(m);
       if (!m) return "";
-      if (!e || (!hasItem(PR.SHOP.hat, e.hat) && !hasItem(PR.SHOP.frame, e.frame))) return `<span class="av avc${o.crown ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "transparent")}" aria-hidden="true">${esc(m.avatar || "")}</span>`;
-      return avatar({ av: m.avatar, col: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "", size: o.size || 34, hat: e.hat, frame: e.frame, crown: o.crown });
+      if (!e || (!hasItem(PR.SHOP.hat, e.hat) && !hasItem(PR.SHOP.frame, e.frame) && !has(SHAPES, e.shape))) return `<span class="av avc${o.crown ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "transparent")}" aria-hidden="true">${esc(m.avatar || "")}</span>`;
+      return avatar({ av: m.avatar, col: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "", size: o.size || 34, shape: e.shape, hat: e.hat, frame: e.frame, crown: o.crown });
     },
     name(m) { const e = eqOf(m); return e && (e.font || e.nameColor != null || e.nameFx) ? name({ name: m.name, font: e.font, color: e.nameColor, fx: e.nameFx }) : esc((m && m.name) || ""); },
     plate(m) { const e = eqOf(m); return e && hasItem(PR.PLATES, e.plate) && e.plate !== "plain" ? "sk-plate " + plateClass(e.plate) : ""; },
@@ -172,15 +275,18 @@
       if (hex) { n.style.color = hex; n.style.setProperty("--nc", hex); const h = halo(hex); if (h) { n.classList.add("nh"); n.style.setProperty("--nh", h); } }
     }
     function paintAvatar(a, eq) {
-      dropClasses(a, (c) => c === "sk-ring" || c === "sk-sq" || c.startsWith("fr-")); Array.from(a.children).forEach((x) => { if (x.classList && x.classList.contains("sk-hat")) x.remove(); }); a.style.removeProperty("--sz");
+      dropClasses(a, (c) => c === "sk-ring" || c === "sk-sq" || c.startsWith("fr-")); Array.from(a.children).forEach((x) => { if (x.classList && (x.classList.contains("sk-hat") || x.classList.contains("sk-fr"))) x.remove(); }); a.style.removeProperty("--sz");
+      for (const k of ["--sk-mask", "--fg-s", "--fg-y", "--hat-dy", "--hat-w"]) a.style.removeProperty(k);
       if (!eq) return;
-      const hat = hasItem(PR.SHOP.hat, eq.hat) ? eq.hat : "", fr = hasItem(PR.SHOP.frame, eq.frame) ? eq.frame : "";
-      if (!hat && !fr) return;
+      const hat = hasItem(PR.SHOP.hat, eq.hat) ? eq.hat : "", fr = hasItem(PR.SHOP.frame, eq.frame) ? eq.frame : "", sh = has(SHAPES, eq.shape) ? eq.shape : "";
+      if (!hat && !fr && !sh) return;
       // an avatar written as a block over the whole column would take the column's width as its size: make it a square first
       const stretched = a.offsetWidth > a.offsetHeight * 1.6 && a.offsetHeight > 0;
       if (stretched) a.classList.add("sk-sq");
       a.classList.add("sk-ring"); a.style.setProperty("--sz", (stretched ? Math.round((parseFloat(getComputedStyle(a).fontSize) || 16) * 1.5) : px(a)) + "px");
+      const sv = shapeVars(sh); for (const k of Object.keys(sv)) a.style.setProperty(k, sv[k]);
       if (fr) a.classList.add("fr-" + fr);
+      const r = ringHTML(sh, fr, ""); if (r) a.insertAdjacentHTML("beforeend", r);
       if (hat) a.insertAdjacentHTML("beforeend", hatSVG(hat));
     }
     function paintPlate(r, eq) {
@@ -268,7 +374,7 @@
       const dv = { body: colorHex(eq.dieBody), pip: colorHex(eq.diePip), tex: eq.dieTex }, cv = { body: colorHex(eq.cardBack), mark: colorHex(eq.cardMark), tex: eq.cardTex };
       const hasGear = L && (eq.dieBody != null || eq.diePip != null || eq.dieTex || eq.cardBack != null || eq.cardMark != null || eq.cardTex);
       let h = `<div class="sk-plate pcban ${plateClass(eq.plate)}" aria-hidden="true"></div><button type="button" class="pcx" aria-label="Schließen">✕</button><div class="pcbody">`;
-      h += `<div class="pcav">${avatar({ av: m.avatar, col, size: 84, hat: eq.hat, frame: eq.frame })}${L ? `<span class="pclv">Lv ${Math.min(+L.lv | 0, 999)}</span>` : ""}</div>`;
+      h += `<div class="pcav">${avatar({ av: m.avatar, col, size: 84, shape: eq.shape, hat: eq.hat, frame: eq.frame })}${L ? `<span class="pclv">Lv ${Math.min(+L.lv | 0, 999)}</span>` : ""}</div>`;
       h += `<div class="pcname" id="pcTitle">${name({ name: m.name, font: eq.font, color: eq.nameColor, fx: eq.nameFx })}</div>`;
       if (L && L.ti) h += `<span class="pcti">${esc(L.ti)}</span>`;
       if (L && Array.isArray(L.md) && L.md.length) h += `<div class="pcmed">${L.md.map((x) => `<div class="pcm t-${"bsgp".includes(x.t) ? x.t : "b"}" title="${esc(x.n)}"><i>${esc(x.i)}</i><span>${esc(x.n)}</span></div>`).join("")}</div>`;
@@ -367,5 +473,5 @@
     return { show, hide };
   })();
 
-  return { levelWindow, rewardToast, profileCard, GAME_NAMES, layer, resetStyle, member, dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
+  return { SHAPES, FRAMES, ring, levelWindow, rewardToast, profileCard, GAME_NAMES, layer, resetStyle, member, dieAttrs, cardAttrs, apply, reset, readable, ratio, HATS, hatSVG, die, cardBack, cardFace, plateClass, avatar, texture, sample, name, plate, colorHex, esc };
 });

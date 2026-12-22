@@ -390,6 +390,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
         <section class="card" id="sec-table" aria-label="Designs"></section>
         <section class="card" id="sec-hat" aria-label="Hüte"></section>
         <section class="card" id="sec-frame" aria-label="Rahmen"></section>
+        <section class="card" id="sec-shape" aria-label="Formen"></section>
         <section class="card" id="sec-tex" aria-label="Würfel und Karten"></section>
         <section class="card" id="sec-schild" aria-label="Namensschild"><h2>Namensschild</h2><div id="wear"></div></section>
       </div>
@@ -504,7 +505,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     $("#hero").innerHTML = `<div class="sk-plate ban ${SK.plateClass(e.plate)}" aria-hidden="true"></div>
       <div class="hero-body">
         <div class="ring">
-          <div class="ringav">${SK.avatar({ av: p.av, col: p.col, size: MOBILE() ? 76 : 88, hat: e.hat, frame: e.frame })}</div><span class="lvbadge">Lv ${L.level}</span></div>
+          <div class="ringav">${SK.avatar({ av: p.av, col: p.col, size: MOBILE() ? 76 : 88, shape: e.shape, hat: e.hat, frame: e.frame })}</div><span class="lvbadge">Lv ${L.level}</span></div>
         <div class="hid"><div class="hname">${SK.name({ name: p.name || "Dein Name", font: e.font, color: e.nameColor, fx: e.nameFx })}</div>${title ? `<span class="titlechip">${esc(title.name)}</span>` : ""}</div>
         <div class="hxp"><div class="xpbar" role="progressbar" aria-label="Fortschritt zum nächsten Level" aria-valuemin="0" aria-valuemax="${L.need}" aria-valuenow="${L.into}"><i style="width:${L.pct}%"></i></div>
           <div class="xptxt"><span>${L.into} / ${L.need} XP</span><span>noch ${L.toNext} bis Level ${L.level + 1}</span><span class="coin" title="CoolCoinz">🪙 ${L.coins}</span></div></div>
@@ -558,8 +559,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function renderPlPreview() {
     const e = worn(), L = P.level();
     $("#tryBar").hidden = !tryName; $("#tryName").textContent = tryName ? "Anprobe: " + tryName : "";
-    $("#tryAv").innerHTML = SK.avatar({ av: p.av, col: p.col, size: 96, hat: e.hat, frame: e.frame });
-    $("#plPreview").innerHTML = `<div class="plprev">${SK.plate({ name: p.name || "Dein Name", av: p.av, col: p.col, plate: e.plate, font: e.font, color: e.nameColor, fx: e.nameFx, level: L.level, hat: e.hat, frame: e.frame })}${SK.plate({ name: p.name || "Dein Name", av: p.av, col: p.col, plate: e.plate, font: e.font, color: e.nameColor, fx: e.nameFx, level: L.level, small: true, hat: e.hat, frame: e.frame })}</div>`;
+    $("#tryAv").innerHTML = SK.avatar({ av: p.av, col: p.col, size: 96, shape: e.shape, hat: e.hat, frame: e.frame });
+    $("#plPreview").innerHTML = `<div class="plprev">${SK.plate({ name: p.name || "Dein Name", av: p.av, col: p.col, plate: e.plate, font: e.font, color: e.nameColor, fx: e.nameFx, level: L.level, shape: e.shape, hat: e.hat, frame: e.frame })}${SK.plate({ name: p.name || "Dein Name", av: p.av, col: p.col, plate: e.plate, font: e.font, color: e.nameColor, fx: e.nameFx, level: L.level, small: true, shape: e.shape, hat: e.hat, frame: e.frame })}</div>`;
   }
   function renderWear() {
     const st = ST(), e = st.eq, own = PR.owned(st), claimed = ACHL.filter((a) => st.claimed.includes(a.id));
@@ -579,7 +580,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
 
   // ---- shop & look: one section per thing, owned and for sale side by side ----
-  const CATS = [["table", "Designs"], ["hat", "Hüte"], ["frame", "Rahmen"], ["tex", "Würfel und Karten"], ["schild", "Namensschild"], ["du", "Name und Avatar"]];
+  const CATS = [["table", "Designs"], ["hat", "Hüte"], ["frame", "Rahmen"], ["shape", "Formen"], ["tex", "Würfel und Karten"], ["schild", "Namensschild"], ["du", "Name und Avatar"]];
   let cat = "table";
   function showCat(id) {
     cat = id;
@@ -621,11 +622,11 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     const curT = TABLES.find((t) => t[0] === cur);
     section("table", "Designs", esc(curT[1]), shopT.map((it) => tableTile(it, it.price)).concat(basic.map(([id, n, , lv]) => tableTile({ id, n }, 0, lv))));
 
-    for (const [slot, title, have, none] of [["hat", "Hüte", own.hats, "Kein Hut"], ["frame", "Rahmen", own.frames, "Kein Rahmen"]]) {
-      const w = PR.find(PR.SHOP[slot], e[slot]);
-      section(slot, title, w ? esc(w.n) : none, byPrice(PR.SHOP[slot]).map((it) => {
+    for (const [slot, title, have, none, free] of [["hat", "Hüte", own.hats, "Kein Hut", []], ["frame", "Rahmen", own.frames, "Kein Rahmen", []], ["shape", "Formen", own.shapes, "Rund", PR.FREE_SHAPES]]) {
+      const w = PR.find(PR.SHOP[slot].concat(free), e[slot]);
+      section(slot, title, w ? esc(w.n) : none, free.concat(byPrice(PR.SHOP[slot])).map((it) => {
         const on = e[slot] === it.id;
-        return tile(it, SK.avatar({ av: p.av, col: p.col, size: 64, [slot]: it.id }), have.includes(it.id)
+        return tile(it, SK.avatar({ av: p.av, col: p.col, size: 64, shape: e.shape, [slot]: it.id }), have.includes(it.id)
           ? `<button type="button" class="btn" data-eq='${attr({ [slot]: on ? "" : it.id })}'>${on ? "Ablegen" : "Anlegen"}</button>` : buyBtn(slot + ":" + it.id, it.price, L.coins), on, false, slot + ":" + it.id);
       }));
     }

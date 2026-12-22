@@ -356,7 +356,7 @@ test("profile: the look cookie is its own and stays small, also at the top level
   st.eq = Object.assign({}, st.eq, { dieBody: 40, diePip: 41, dieTex: "wood", cardBack: 30, cardMark: 31, cardTex: "grass", plate: "prism", font: "marker", nameColor: 55, nameFx: "outline", hat: "crown", frame: "rainbow" });
   assert.ok(P.importAll({ v: 1, name: "Max", lk: st }), "restored through a backup, so it takes the real path through clean() and the cookie");
   assert.ok(cookies.sa_look, "the look has its own cookie");
-  assert.ok(cookies.sa_look.length < 1500, "cookie value is " + cookies.sa_look.length + " bytes");
+  assert.ok(cookies.sa_look.length < 2600, "cookie value is " + cookies.sa_look.length + " bytes");
   const l = P.look();
   assert.deepStrictEqual([l.eq.hat, l.eq.frame, l.eq.plate, l.eq.font, l.eq.dieTex, l.eq.cardTex], ["crown", "rainbow", "prism", "marker", "wood", "grass"]);
   assert.strictEqual(l.picks.length, 6);

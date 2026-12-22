@@ -62,13 +62,25 @@
       { id: "cap", e: "🧢", n: "Baseballkappe", r: "c" }, { id: "sunhat", e: "👒", n: "Sonnenhut", r: "c" }, { id: "grad", e: "🎓", n: "Doktorhut", r: "c" },
       { id: "top", e: "🎩", n: "Zylinder", r: "r" }, { id: "cowboy", e: "🤠", n: "Cowboyhut", r: "r" }, { id: "santa", e: "🎅", n: "Weihnachtsmütze", r: "r" },
       { id: "helmet", e: "🪖", n: "Ritterhelm", r: "e" }, { id: "horns", e: "😈", n: "Teufelshörner", r: "e" }, { id: "halo", e: "😇", n: "Heiligenschein", r: "e" }, { id: "wizard", e: "🧙", n: "Zaubererhut", r: "e" },
-      { id: "crown", e: "👑", n: "Königskrone", r: "l" }
+      { id: "crown", e: "👑", n: "Königskrone", r: "l" },
+      { id: "beanie", e: "🧶", n: "Bommelmütze", r: "c" }, { id: "party", e: "🥳", n: "Partyhut", r: "c" }, { id: "bow", e: "🎀", n: "Schleife", r: "c" }, { id: "chef", e: "👨‍🍳", n: "Kochmütze", r: "c" },
+      { id: "catears", e: "🐱", n: "Katzenohren", r: "r" }, { id: "headset", e: "🎧", n: "Kopfhörer", r: "r" }, { id: "flowers", e: "🌸", n: "Blumenkranz", r: "r" }, { id: "propeller", e: "🚁", n: "Propellerkappe", r: "r" }, { id: "mushroom", e: "🍄", n: "Pilzhut", r: "r" },
+      { id: "pirate", e: "🏴‍☠️", n: "Piratenhut", r: "e" }, { id: "viking", e: "🛡️", n: "Wikingerhelm", r: "e" }, { id: "sombrero", e: "🌵", n: "Sombrero", r: "e" },
+      { id: "tiara", e: "💎", n: "Diadem", r: "l" }, { id: "antlers", e: "🦌", n: "Kristallgeweih", r: "m" }
     ],
     frame: [
       { id: "silver", n: "Silber", r: "c" }, { id: "gold", n: "Gold", r: "r" }, { id: "flower", n: "Blumen", r: "r" },
       { id: "neon", n: "Neon", r: "e", anim: 1 }, { id: "fire", n: "Feuer", r: "e", anim: 1 }, { id: "ice", n: "Eis", r: "e" },
       { id: "galaxy", n: "Galaxis", r: "l", anim: 1 }, { id: "crystal", n: "Kristall", r: "l" }, { id: "royal", n: "Königlich", r: "l" },
-      { id: "rainbow", n: "Regenbogen", r: "m", anim: 1 }
+      { id: "rainbow", n: "Regenbogen", r: "m", anim: 1 },
+      { id: "wood", n: "Holz", r: "c" }, { id: "bronze", n: "Bronze", r: "c" }, { id: "rope", n: "Seil", r: "c" }, { id: "candy", n: "Zuckerstange", r: "c" }, { id: "pixel", n: "Pixel", r: "c" },
+      { id: "vine", n: "Ranke", r: "r" }, { id: "bubbles", n: "Seifenblasen", r: "r" }, { id: "hearts", n: "Herzen", r: "r" }, { id: "sakura", n: "Kirschblüten", r: "r" },
+      { id: "stars", n: "Sterne", r: "e" }, { id: "thorns", n: "Dornen", r: "e" }, { id: "toxic", n: "Giftschleim", r: "e", anim: 1 }, { id: "gears", n: "Zahnräder", r: "e" },
+      { id: "lightning", n: "Gewitter", r: "l", anim: 1 }, { id: "laurel", n: "Lorbeer", r: "l" }, { id: "wings", n: "Schwingen", r: "l" }, { id: "dragon", n: "Drachenschuppen", r: "m", anim: 1 }
+    ],
+    shape: [ // the outline of the avatar; round (the standard) and "square" belong to everybody (FREE_SHAPES)
+      { id: "octagon", n: "Achteck", r: "c" }, { id: "pentagon", n: "Fünfeck", r: "c" }, { id: "hexagon", n: "Sechseck", r: "r" }, { id: "diamond", n: "Raute", r: "r" }, { id: "triangle", n: "Dreieck", r: "r" },
+      { id: "shield", n: "Schild", r: "e" }, { id: "heart", n: "Herz", r: "e" }, { id: "flower", n: "Blüte", r: "e" }, { id: "star", n: "Stern", r: "l" }
     ],
     table: [ // table designs that only the shop has; c = the colour of the swatch, the look is in skins.css
       { id: "jeans", n: "Jeans", r: "c", c: "#314a77" }, { id: "autumn", n: "Herbstlaub", r: "c", c: "#a8521f" },
@@ -83,6 +95,7 @@
   };
   for (const k of Object.keys(SHOP)) for (const it of SHOP[k]) it.price = CONFIG.prices[it.r];
   const SLOTS = Object.keys(SHOP);
+  const FREE_SHAPES = [{ id: "square", n: "Eckig" }];
 
   const copy = (st) => JSON.parse(JSON.stringify(st));
   const find = (list, id) => list.find((x) => x.id === id) || null;
@@ -122,7 +135,7 @@
   // ---- state ----
   // { v, u, seed, xp, coins, rl (rewards were paid up to this level), sl (level the player has been shown up to), day, botDay, botXp,
   //   vis (what others may see: a = everything, s = skins and level, h = nothing), ds (display text of the shown title and medals), mig (1 = XP was worked out from old statistics once), claimed (achievements already paid), picks: ["die:ice"], bought: ["hat:crown"], eq: {...} }
-  const EQ0 = { title: "", medals: [], dieBody: -1, diePip: -1, dieTex: "", cardBack: -1, cardMark: -1, cardTex: "", plate: "plain", font: "bowlby", nameColor: -1, nameFx: "", hat: "", frame: "" };
+  const EQ0 = { title: "", medals: [], dieBody: -1, diePip: -1, dieTex: "", cardBack: -1, cardMark: -1, cardTex: "", plate: "plain", font: "bowlby", nameColor: -1, nameFx: "", hat: "", frame: "", shape: "" };
   function blank(seed) { return { v: 1, cr: 2, u: 0, seed: seed || newSeed(), xp: 0, coins: 0, rl: 1, sl: 1, day: 0, botDay: 0, botXp: 0, mig: 0, vis: "a", ds: { ti: "", md: [] }, picks: [], bought: [], claimed: [], eq: Object.assign({}, EQ0) }; }
 
   function owned(st) {
@@ -134,7 +147,7 @@
     for (const id of boughtOf("tex")) if (!tex[id]) tex[id] = "buy";
     return {
       level, colors: Math.min(COLORS.length, level + 1), textures: { die: tex, card: tex }, plates: byLevel(PLATES), fonts: byLevel(FONTS), tables: byLevel(TABLES).concat(boughtOf("table")),
-      hats: boughtOf("hat"), frames: boughtOf("frame"),
+      hats: boughtOf("hat"), frames: boughtOf("frame"), shapes: FREE_SHAPES.map((x) => x.id).concat(boughtOf("shape")),
       avatars: AVS.filter((a) => (a.r ? st.bought.includes("avatar:" + a.id) : !a.lv || a.lv <= level)).map((a) => a.c),
       picksLeft: Math.max(0, pickLevels().filter((l) => l <= level).length - st.picks.length)
     };
@@ -184,7 +197,7 @@
       medals: (Array.isArray(e.medals) ? e.medals : []).filter((m, i, a) => typeof m === "string" && st.claimed.includes(m) && a.indexOf(m) === i).slice(0, 3),
       dieBody: col(e.dieBody), diePip: col(e.diePip), dieTex: tex(e.dieTex, "die"), cardBack: col(e.cardBack), cardMark: col(e.cardMark), cardTex: tex(e.cardTex, "card"),
       plate: own.plates.includes(e.plate) ? e.plate : "plain", font: own.fonts.includes(e.font) ? e.font : "bowlby", nameColor: col(e.nameColor),
-      nameFx: NAME_EFFECTS.includes(e.nameFx) ? e.nameFx : "", hat: own.hats.includes(e.hat) ? e.hat : "", frame: own.frames.includes(e.frame) ? e.frame : ""
+      nameFx: NAME_EFFECTS.includes(e.nameFx) ? e.nameFx : "", hat: own.hats.includes(e.hat) ? e.hat : "", frame: own.frames.includes(e.frame) ? e.frame : "", shape: own.shapes.includes(e.shape) ? e.shape : ""
     });
     return st;
   }
@@ -326,6 +339,7 @@
     if (typeof e.nameFx === "string" && e.nameFx && NAME_EFFECTS.includes(e.nameFx)) o.nameFx = e.nameFx;
     if (typeof e.hat === "string" && find(SHOP.hat, e.hat)) o.hat = e.hat;
     if (typeof e.frame === "string" && find(SHOP.frame, e.frame)) o.frame = e.frame;
+    if (typeof e.shape === "string" && (find(SHOP.shape, e.shape) || find(FREE_SHAPES, e.shape))) o.shape = e.shape;
     for (const k of ["dieBody", "diePip", "cardBack", "cardMark"]) if (COL(e[k])) o[k] = e[k];
     for (const k of ["dieTex", "cardTex"]) if (typeof e[k] === "string" && find(TEXTURES, e[k])) o[k] = e[k];
     return o;
@@ -352,5 +366,5 @@
     return c;
   }
 
-  return { cleanDisplay, cleanStats, cleanEq, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, EQ0, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, rewardsFor, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip, isLook: (x) => !!x && typeof x === "object" };
+  return { cleanDisplay, cleanStats, cleanEq, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, EQ0, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, rewardsFor, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip, isLook: (x) => !!x && typeof x === "object" };
 });
