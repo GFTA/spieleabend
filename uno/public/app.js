@@ -1,4 +1,4 @@
-// Uno UI: local pass-and-play and online rooms share one table renderer.
+// Uno UI: single player and online rooms share one table renderer.
 (() => {
   "use strict";
   const G = window.UnoGame;
@@ -36,7 +36,7 @@
   const HOME = window.HomeUI({ key: "passuno.opp", max: 10, botNames: G.BOT_NAMES, onChange: () => renderHome() });
   let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
   let goalLocal = 500;
-  let localLevel = G.BOT_LEVELS[store.get("passuno.level")] ? store.get("passuno.level") : "normal";
+  let localLevel = G.normBotLevel(store.get("passuno.level"));
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
   let myAvatar = Spieleabend.identity({ me: K.me, avatar: "passuno.avatar", avatars: G.AVATARS });
   let lastTurn = null;
@@ -104,7 +104,7 @@
   });
 
   // ---------- actions ----------
-  // messages for rule events; `me` is the viewer online, -1 on a shared phone
+  // messages for rule events; `me` is the viewer online, -1 in single player (names instead of "Du")
   function ruleEvent(ev, players, me) {
     const who = (i) => (i === me ? "Du" : players[i].name);
     if (ev.t === "took") toast(ev.pi === me ? `+${ev.n} Karten für dich.` : `${who(ev.pi)} zieht ${ev.n} Karten.`);
@@ -148,8 +148,8 @@
     }, ms + 30);
   }
 
-  // Shared phone: remember which new cards each player got (drawn, +2/+4, penalties),
-  // so they fly in from the pile when that player looks at the hand next.
+  // Single player: remember which new cards each player got (drawn, +2/+4, penalties),
+  // so they fly in from the pile at the next redraw of the hand.
   const incoming = {};
   const snapshot = () => L.players.map((p) => new Set(p.hand.map((c) => c.id)));
   function trackIncoming(before, events) {
@@ -224,7 +224,7 @@
   let pendingSwap = null;
   function openSwap(id) {
     pendingSwap = id;
-    $("#swapList").innerHTML = V.players.map((p, i) => i === V.me ? "" :
+    $("#swapList").innerHTML = V.players.map((p, i) => i === V.me || p.out ? "" :
       `<button type="button" data-target="${i}"><span>${esc(p.name)}</span><b>${p.count} Karten</b></button>`).join("");
     $("#swapPicker").hidden = false;
   }
@@ -362,19 +362,18 @@
     const html = { tl: "", t: "", tr: "", l: "", r: "", bl: "", br: "" };
     for (let k = first; k < n; k++) {
       const i = (from + k) % n, p = V.players[i], slot = slots[k - first];
-      const vertical = false; // every hand is laid out horizontally, also the ones at the sides
       // room for the fan: cards stay countable, they just overlap more when there are many
       const room = Math.max(40, slot === "t" ? Math.min(big ? 300 : 230, (W * 0.5) / perSlot.t - 14)
         : Math.min(big ? 240 : 160, W * 0.22 - 14));
       const cnt = p.count;
       const step = cnt > 1 ? Math.max(2.5, Math.min(maxStep, (room - cardLen) / (cnt - 1))) : 0;
       const away = members && !members[i].online;
-      const cls = ["seat", vertical ? "v" : "h", i === V.cur && V.phase !== "roundEnd" ? "active" : "", away || p.out ? "away" : ""].join(" ");
+      const cls = ["seat", "h", i === V.cur && V.phase !== "roundEnd" ? "active" : "", away || p.out ? "away" : ""].join(" ");
       const badge = p.fin ? `<span class="ouno fin">${MEDAL(p.fin)}</span>` : p.out ? '<span class="ouno out">RAUS</span>'
         : (V.unoWaits || []).some((w) => w.pi === i) ? '<span class="ouno wait">UNO?</span>'
         : p.count === 1 ? '<span class="ouno">UNO</span>' : "";
       html[slot] += `<div class="${cls}" data-seat="${i}" title="${esc(p.name)}: ${cnt} Karten${away ? " (offline)" : ""}" ` +
-        `style="--step:${step.toFixed(1)}px;--lw:${vertical ? (big ? 110 : 76) : Math.round(room)}px">${badge}` +
+        `style="--step:${step.toFixed(1)}px;--lw:${Math.round(room)}px">${badge}` +
         `<div class="sfan">${"<i></i>".repeat(Math.min(cnt, 60))}</div>` +
         `<div class="slabel"><span class="sname">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")} ${esc(p.name)}</span><span class="scount">${cnt}</span></div></div>`;
     }
@@ -489,8 +488,8 @@
     if (V.phase === "roundEnd") {
       renderRoundEnd();
       { const i = (mode === "online" ? V.me : V.players.findIndex((p) => !p.bot)); Spieleabend.feat(V.last.over && V.last.winner === i && V.players.length >= 6, "volltisch"); }
-      const k = `${V.round}:${V.last.winner}:${V.players[V.last.winner].score}`;
-      if (confettiFor !== k) { confettiFor = k; if (mode === "online" ? V.me < 0 || V.last.winner === V.me : !V.players[V.last.winner].bot) { confetti(); sfx("win"); } const me = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot); if (V.last.over && me >= 0) Spieleabend.profile.result("uno", k, { won: V.last.winner === me, online: mode === "online" }); }
+      const k = `${V.rid}:${V.round}:${V.last.winner}`;
+      if (confettiFor !== k) { confettiFor = k; const me = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot); if (me >= 0 && V.last.winner === me) { confetti(); sfx("win"); } if (V.last.over && me >= 0) Spieleabend.profile.result("uno", k, { won: V.last.winner === me, online: mode === "online" }); }
     }
   }
 
@@ -547,13 +546,12 @@
   function myUnoWait() {
     if (mode === "local" && L) {
       const w = (L.unoWaits || []).find((x) => !isBot(x.pi));
-      const solo = L.players.filter((p) => !p.bot).length === 1;
-      return w ? { pi: w.pi, ms: w.until - Date.now(), key: `${w.pi}:${w.until}`, name: solo ? "" : L.players[w.pi].name } : null;
+      return w ? { pi: w.pi, ms: w.until - Date.now(), key: `${w.pi}:${w.until}` } : null;
     }
     const v = mode === "online" && R && R.view;
     if (v && v.unoWaits) {
       const w = v.unoWaits.find((x) => x.pi === v.me);
-      return w ? { pi: w.pi, ms: w.ms, key: `${R.code}:${v.round}:${w.id}`, name: "" } : null;
+      return w ? { pi: w.pi, ms: w.ms, key: `${R.code}:${v.round}:${w.id}` } : null;
     }
     return null;
   }
@@ -564,7 +562,7 @@
     unoKey = w.key;
     unoEnd = Date.now() + w.ms;
     big.dataset.pi = w.pi;
-    $("#unoCallWho").textContent = w.name ? `${w.name}, nur noch eine Karte!` : "Nur noch eine Karte!";
+    $("#unoCallWho").textContent = "Nur noch eine Karte!";
     big.style.setProperty("--ms", Math.round(w.ms) + "ms");
     big.classList.remove("run"); void big.offsetWidth; big.classList.add("run");
     box.hidden = false;
@@ -647,7 +645,7 @@
       [...$("#hand").children].forEach((el, i) => el.animate([{ translate: "0 -18px", opacity: 0 }, { translate: "0 0", opacity: 1 }], { duration: 300, delay: delay + 480 + i * 35, fill: "backwards" }));
     }
   }
-  // flights for what others just did, after the screen was redrawn (online and shared phone)
+  // flights for what others just did, after the screen was redrawn
   function seatFlights(events) {
     if (!V) return;
     for (const ev of events || []) {
@@ -809,8 +807,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text) => bubble(pi, text),
-    toast, render: () => render(), maxPlayers: 10, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: 10,
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       $("#levelLobbyBox").hidden = !R.members.some((m) => m.bot);
@@ -845,8 +842,7 @@
         if (V && V.phase !== "roundEnd" && !(V.players[V.me] || {}).out)
           box.append(UI.armed("Runde aufgeben", () => wsSend({ t: "act", a: { t: "surrender" } })));
       },
-      skip: (v) => (v.phase === "play" || v.phase === "drawn") && v.cur !== v.me,
-      standIn: true
+      skip: (v) => (v.phase === "play" || v.phase === "drawn") && v.cur !== v.me
     }
   });
 
@@ -926,7 +922,7 @@
   const LOOK = Spieleabend.look({ key: "passuno.look", sizeLabel: "Kartengröße", onChange: () => { if (V && !$("#game").hidden) { layoutHand(); renderSeats(); } } });
 
   // avatar picker (online) and computer strength
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set("passuno.avatar", a); } });
+  Spieleabend.avatarPicker();
   $("#levelLocal").addEventListener("click", (e) => {
     const b = e.target.closest("[data-level]"); if (!b) return;
     localLevel = b.dataset.level; store.set("passuno.level", localLevel); renderHome();

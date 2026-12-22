@@ -77,7 +77,7 @@ test("second-to-last card opens a 3 second UNO window", () => {
   S.cur = 0; S.discard = [card("b", "5", 900)]; S.color = "b";
   S.players[0].hand = [card("b", "1", 901), card("r", "2", 902)];
   const res = G.act(S, 0, { t: "play", id: 901 });
-  assert.ok(res.events.some((e) => e.t === "unoWait" && e.pi === 0));
+  assert.ok(res.ok && S.unoWaits.some((w) => w.pi === 0));
   assert.strictEqual(S.cur, 1, "play goes on while the window is open");
   assert.strictEqual(G.act(S, 2, { t: "uno" }).ok, false, "only the waiting player can call");
   assert.strictEqual(G.act(S, 0, { t: "uno" }).ok, true, "allowed although it is not player 0's turn");
@@ -553,4 +553,44 @@ test("events keep hidden information from the others", () => {
   const { redact } = require("../public/game.js"), ev = { t: "drew", pi: 0, id: 7, n: 1 };
   assert.deepStrictEqual(redact(ev, 0), ev);
   for (const viewer of [1, -1]) assert.deepStrictEqual(redact(ev, viewer), { t: "drew", pi: 0, n: 1 });
+});
+
+test("two games in a row have different result ids, also in a game saved before there were any", () => {
+  const S = G.newGame(["a", "b"], 0, {}), first = G.view(S, 0).rid;
+  assert.ok(Number.isInteger(first));
+  assert.strictEqual(G.view(S, 1).rid, first, "everybody sees the same id");
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.notStrictEqual(G.view(S, 0).rid, first);
+  delete S.uid;
+  assert.doesNotThrow(() => G.view(S, 0));
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(G.view(S, 0).rid));
+});
+
+test("a refused jump-in with a 7 leaves the turn alone", () => {
+  const S = G.newGame(["a", "b", "c", "d"], 0, { jumpIn: true, sevenZero: true });
+  S.cur = 0; S.discard.push(card("r", "7", 900)); S.color = "r";
+  S.players[2].hand = [card("r", "7", 901), card("b", "1", 902)];
+  assert.ok(G.act(S, 3, { t: "surrender" }).ok);
+  const turn = S.turn;
+  for (const target of [3, 2, undefined, 99]) {
+    assert.strictEqual(G.act(S, 2, { t: "play", id: 901, target }).ok, false);
+    assert.strictEqual(S.cur, 0); assert.strictEqual(S.turn, turn);
+  }
+  assert.ok(G.act(S, 2, { t: "play", id: 901, target: 1 }).ok);
+});
+
+test("skipping somebody who has to draw tells everybody about the cards", () => {
+  const S = G.newGame(["a", "b", "c"], 0, {});
+  S.cur = 1; S.pending = 4;
+  const r = G.act(S, 0, { t: "skip" });
+  assert.deepStrictEqual(r.events, [{ t: "took", pi: 1, n: 4 }]);
+  assert.strictEqual(S.pending, 0);
+});
+
+test("only the real computer levels are accepted", () => {
+  assert.strictEqual(G.normBotLevel("hard"), "hard");
+  for (const l of ["constructor", "__proto__", "toString", null, undefined, 1, {}, ["hard"]]) assert.strictEqual(G.normBotLevel(l), "normal");
 });

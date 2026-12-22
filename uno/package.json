@@ -2,12 +2,12 @@
   "name": "pass-uno",
   "version": "2.0.0",
   "private": true,
-  "description": "Uno im Browser: online mit eigenen Handys oder ein Handy zum Herumreichen",
+  "description": "Uno im Browser: online mit eigenen Handys oder allein gegen den Computer",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "build:single": "node scripts/build-single.js"
+    "build:single": "node ../scripts/build-single.js uno"
   },
   "engines": { "node": ">=18" },
   "dependencies": {

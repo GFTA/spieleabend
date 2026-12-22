@@ -5,8 +5,7 @@ Uno im Browser für Android und iOS. Zwei Spielarten:
 - **Jeder sein Handy**: Einer erstellt einen Raum, die anderen scannen den QR-Code
   (oder geben den 4-Buchstaben-Code ein). Jeder sieht nur seine eigenen Karten, und
   oben, wie viele Karten die anderen noch haben. Braucht den kleinen Server unten.
-- **Ein Handy für alle**: Das Handy wird herumgereicht, zwischen den Zügen erscheint
-  ein Sichtschutz. Läuft auch ohne Server, als einzelne HTML-Datei.
+- **Einzelspieler**: Allein gegen den Computer. Läuft auch ohne Server, als einzelne HTML-Datei.
 
 Gespielt wird mit dem Finger: Karte auf den Ablagestapel ziehen, um sie zu legen,
 vom verdeckten Stapel zur Hand ziehen (oder antippen), um eine Karte aufzunehmen.
@@ -20,12 +19,12 @@ Wer eine +2 oder +4 abbekommt, zieht automatisch und spielt danach normal weiter
 Online gibt es **Emoji-Reaktionen**, dazu Töne, Vibration und Konfetti für den Sieger
 (im Menü abschaltbar).
 
-**Hausregeln** (Host im Warteraum, bzw. beim Spiel mit einem Handy aufklappbar):
+**Hausregeln** (Host im Warteraum, bzw. im Einzelspieler aufklappbar):
 +2 und +4 stapeln · Nach +2/+4 aussetzen · Ziehen, bis es passt · 7 tauscht, 0 dreht ·
 Reinwerfen (nur online) · +4 anzweifeln · Chaos-Modus · Zugzeit 30 Sekunden (nur online).
 
-**Computer-Gegner**: online fügt der Host sie im Warteraum hinzu, beim Spiel mit einem
-Handy wird jeder Platz per 🤖 zum Computer (auch allein gegen den Computer spielbar).
+**Computer-Gegner**: online fügt der Host sie im Warteraum hinzu, im Einzelspieler wählst du,
+wie viele mitspielen.
 Fällt online jemand aus, kann der Host den Computer für ihn spielen lassen; kommt er
 zurück, bekommt er seinen Platz wieder. Außerdem: **Tipp**-Knopf, Hand nach Farbe oder
 Zahl sortieren, Runde aufgeben, Tastenkürzel am Computer (D ziehen, U UNO, H Tipp,
@@ -113,7 +112,7 @@ Home-Bildschirm. Wer das will, stellt einen Reverse-Proxy mit Zertifikat davor
 npm install
 npm test              # Regel-Engine und Server-Protokoll
 npm start             # http://localhost:8080
-npm run build:single  # dist/pass-uno.html: „Ein Handy für alle“ als einzelne Datei
+npm run build:single  # dist/uno.html: Einzelspieler als einzelne Datei
 ```
 
 | Datei | Inhalt |

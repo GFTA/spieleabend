@@ -131,7 +131,7 @@ test("create, join, start and play over WebSockets", async () => {
   const h = client(port); await h.open;
   h.send({ t: "create", name: "Host", goal: 0 });
   await h.next((m) => m.t === "joined");
-  h.send({ t: "addBot" }); h.send({ t: "addBot" });
+  h.send({ t: "bot" }); h.send({ t: "bot" });
   const lobby2 = await h.next((m) => m.t === "room" && m.members.length === 3);
   assert.deepStrictEqual(lobby2.members.map((m) => m.bot), [false, true, true]);
   h.send({ t: "start" });

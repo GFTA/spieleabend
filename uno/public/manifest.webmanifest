@@ -1,7 +1,7 @@
 {
   "name": "Uno",
   "short_name": "Uno",
-  "description": "Uno für ein Handy, das am Tisch herumgereicht wird.",
+  "description": "Uno für den Spieleabend, online mit eigenen Handys oder allein gegen den Computer.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

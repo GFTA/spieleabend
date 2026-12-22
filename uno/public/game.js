@@ -61,6 +61,7 @@
     const a = S.botLvls || (S.botLvls = []);
     return a[pi] || (a[pi] = ["easy", "normal", "hard"][Math.floor(Math.random() * 3)]);
   };
+  const normBotLevel = (l) => (typeof l === "string" && Object.prototype.hasOwnProperty.call(BOT_LEVELS, l) ? l : "normal");
   // how often a computer player remembers to call UNO
   const BOT_UNO = { easy: 0.6, normal: 0.9, hard: 1 };
   function normRules(r) {
@@ -177,6 +178,7 @@
     S.starter = (S.starter + 1) % S.players.length;
     log(S, `Runde ${S.round}: Die erste Karte ist ${cardName(c)}. ${S.players[S.cur].name} beginnt.`);
     beginTurn(S, S.cur, []);
+    S.uid = S.uid == null ? Math.floor(Math.random() * 1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics (drawn last, so a seeded tutorial deals the same)
   }
 
   // Start player pi's turn. Pending +2/+4 cards wait until that player draws them from
@@ -245,7 +247,7 @@
     events.push({ t: "fin", pi, place: S.places.length });
   }
   // the places are settled: the last ones playing by the points in the hand (fewest first), then those who gave up (the later the better)
-  function endPlaces(S, events) {
+  function endPlaces(S) {
     const rest = S.players.map((p, i) => i).filter((i) => !S.players[i].fin);
     const live = rest.filter((i) => !S.players[i].out).sort((x, y) => handPts(S.players[x]) - handPts(S.players[y]));
     const gone = rest.filter((i) => S.players[i].out).sort((x, y) => S.quits.lastIndexOf(y) - S.quits.lastIndexOf(x));
@@ -253,11 +255,10 @@
     S.phase = "roundEnd"; S.unoWaits = []; S.pending = 0;
     S.last = Object.assign({}, S.last, { places: S.places.slice(), played: true });
     log(S, `${S.players[S.places[0]].name} bleibt Erster, die Plätze sind verteilt.`);
-    events.push({ t: "end", winner: S.places[0] });
   }
 
   function endRound(S, wi, events) {
-    if ((S.places || []).length) { endPlaces(S, events || []); return; } // everybody else gave up while the places are played out
+    if ((S.places || []).length) { endPlaces(S); return; } // everybody else gave up while the places are played out
     S.places = [wi]; S.players[wi].fin = 1;
     if (S.pending) { // a +2/+4 as the last card still has to be drawn
       const v = nextIdx(S, wi);
@@ -333,7 +334,7 @@
     if (a.t === "skip") { // host moves on when the current player is away
       if (S.phase !== "play" && S.phase !== "drawn") return fail("Gerade ist niemand dran.");
       log(S, `${S.players[S.cur].name} wird übersprungen.`);
-      if (S.pending) { draw(S, S.cur, S.pending); S.pending = 0; }
+      if (S.pending) { draw(S, S.cur, S.pending); events.push({ t: "took", pi: S.cur, n: S.pending }); S.pending = 0; }
       beginTurn(S, nextIdx(S, S.cur), events);
       return { ok: true, events };
     }
@@ -365,9 +366,13 @@
       return { ok: true, events };
     }
 
+    // a 7 with the house rule needs somebody else who is still playing to swap hands with
+    const swaps = (c) => R.sevenZero && c.v === "7" && p.hand.length > 1;
+    const badTarget = (c) => swaps(c) && !(Number.isInteger(a.target) && a.target !== pi && S.players[a.target] && !S.players[a.target].out);
     if (pi !== S.cur) {
       const c = a.t === "play" && p.hand.find((x) => x.id === a.id);
       if (!c || !canJumpIn(S, c)) return fail(`${S.players[S.cur].name} ist dran.`);
+      if (badTarget(c)) return fail("Wähle, mit wem du die Hand tauschst."); // before the turn moves: a refused action changes nothing
       log(S, `${p.name} wirft rein!`);
       events.push({ t: "jump", pi });
       S.cur = pi; S.phase = "play"; S.drawnId = null; S.turn++;
@@ -438,8 +443,8 @@
         return fail(`Passt nicht. Gesucht: ${CNAME[S.color]} oder ${t.c === "w" ? "eine Farbwahl-Karte" : VNAME[t.v] || t.v}.`);
       }
       if (c.c === "w" && !COLORS.includes(a.color)) return fail("Bitte eine Farbe wählen.");
-      const swap = R.sevenZero && c.v === "7" && p.hand.length > 1;
-      if (swap && !(Number.isInteger(a.target) && a.target !== pi && S.players[a.target] && !S.players[a.target].out)) return fail("Wähle, mit wem du die Hand tauschst.");
+      if (badTarget(c)) return fail("Wähle, mit wem du die Hand tauschst.");
+      const swap = swaps(c);
 
       // still waiting for your own UNO from earlier: you did not call it in time
       if (S.unoWaits.some((w) => w.pi === pi)) {
@@ -471,7 +476,6 @@
 
       if (p.hand.length === 1) {
         S.unoWaits.push({ pi, until: Date.now() + UNO_MS, id: S.turn });
-        events.push({ t: "unoWait", pi });
       }
 
       const n = activeCount(S);
@@ -494,7 +498,7 @@
             S.pending = 0;
           }
           placeOut(S, pi, events);
-          if (activeCount(S) <= 1) { S.pending = 0; endPlaces(S, events); return { ok: true, events }; }
+          if (activeCount(S) <= 1) { S.pending = 0; endPlaces(S); return { ok: true, events }; }
           beginTurn(S, nextIdx(S, pi, steps), events);
           return { ok: true, events };
         }
@@ -567,16 +571,15 @@
       me: pi,
       hand: me ? me.hand.slice() : [],
       top: top(S),
-      discardCount: S.discard.length,
       color: S.color, dir: S.dir, cur: S.cur,
       next: nextIdx(S, S.cur),
       phase: S.phase, drawnId: pi === S.cur ? S.drawnId : null,
       unoWaits: (S.unoWaits || []).map((w) => ({ pi: w.pi, id: w.id, ms: Math.max(0, w.until - Date.now()) })),
-      rules: rulesOf(S), chaos: rulesOf(S).chaos, pending: S.pending || 0,
+      rules: rulesOf(S), pending: S.pending || 0,
       deckCount: S.deck.length,
       recent: S.discard.slice(-6, -1).reverse(),
       canChallenge: pi >= 0 && canChallenge(S, pi),
-      round: S.round, goal: S.goal, turn: S.turn,
+      round: S.round, rid: S.uid, goal: S.goal, turn: S.turn,
       playOn: canPlayOn(S) ? S.players.filter((p) => !p.out && !p.fin).length : 0, log: S.log.slice(-40), last: S.last, history: S.history || []
     };
   }
@@ -588,5 +591,5 @@
     return rest;
   }
 
-  return { redact, COLORS, CNAME, VNAME, UNO_MS, TURN_MS, AVATARS, BOT_NAMES, BOT_LEVELS, botLevel, BOT_UNO, suggest, RULES, normRules, canJumpIn, newGame, startRound, act, tick, canPlayOn, playOn, nextDeadline, view, canPlay, cardName, isNum, points, nextIdx, buildDeck };
+  return { redact, COLORS, CNAME, VNAME, UNO_MS, TURN_MS, AVATARS, BOT_NAMES, BOT_LEVELS, normBotLevel, botLevel, BOT_UNO, suggest, RULES, normRules, canJumpIn, newGame, startRound, act, tick, canPlayOn, playOn, nextDeadline, view, canPlay, cardName, isNum, points, nextIdx, buildDeck };
 });

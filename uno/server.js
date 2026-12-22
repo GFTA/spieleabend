@@ -5,7 +5,7 @@
 const Uno = require("./public/game.js");
 
 const GOALS = [0, 250, 500];
-const levelOf = (r) => (Uno.BOT_LEVELS[r.botLevel] ? r.botLevel : "normal");
+const levelOf = (r) => Uno.normBotLevel(r.botLevel);
 const roomRules = (r) => r.rules || (r.rules = Uno.normRules({ chaos: r.chaos, stack: r.stack }));
 const forgotUno = new Map(); // code -> Map of UNO windows -> whether the bot forgets to call
 
@@ -33,7 +33,7 @@ module.exports = require("../shared/room-server.js")({
       room.goal = +msg.goal;
     },
     botLevel(room, msg, { isHost }) {
-      if (!isHost || !Uno.BOT_LEVELS[msg.level]) return false;
+      if (!isHost || Uno.normBotLevel(msg.level) !== msg.level) return false;
       room.botLevel = msg.level;
     }
   },

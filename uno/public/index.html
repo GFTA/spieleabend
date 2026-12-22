@@ -73,15 +73,11 @@
 .sfan i{flex:none;width:var(--bw);height:var(--bh);border-radius:3px;border:1.5px solid #fff;box-shadow:1px 1px 2px rgba(0,0,0,.5);
   background:radial-gradient(circle,#17121f 0 22%,transparent 23%),conic-gradient(from 45deg,var(--red) 0 25%,var(--yellow) 0 50%,var(--green) 0 75%,var(--blue) 0)}
 .seat.h{--bw:18px;--bh:27px}
-.seat.v{--bw:27px;--bh:18px}
 .seat.h .sfan i + i{margin-left:calc(var(--step) - var(--bw))}
-.seat.v .sfan{flex-direction:column}
-.seat.v .sfan i + i{margin-top:calc(var(--step) - var(--bh))}
 .slabel{display:flex;align-items:center;justify-content:center;gap:5px;width:max-content;max-width:var(--lw,120px);font-size:12px;font-weight:700}
 .s-t .seat{min-width:0;padding-inline:4px}
 @media (min-width:900px) and (min-height:700px){
   .seat.h{--bw:24px;--bh:36px}
-  .seat.v{--bw:36px;--bh:24px}
   .slabel{font-size:14px}
   .scount{min-width:26px;height:26px;border-radius:13px}
 }
@@ -228,7 +224,6 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
 @media (min-width:1100px) and (min-height:700px){
   .topbar{padding-inline:24px}
   .seat.h{--bw:32px;--bh:48px}
-  .seat.v{--bw:48px;--bh:32px}
   .slabel{font-size:17px;--lw:180px}
   .scount{min-width:30px;height:30px;border-radius:15px}
   .piles{gap:clamp(28px,4vw,72px)}
@@ -264,13 +259,12 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
       <p class="tagline">Jeder mit dem eigenen Handy im selben Raum, oder allein gegen den Computer.</p>
     </div>
 
-    <div class="panel" id="whoPanel">
+    <div class="panel">
     <label class="label" for="myName">Dein Name</label>
     <div class="avrow">
       <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
       <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
@@ -306,7 +300,7 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
         <summary><span class="label">Hausregeln</span><span class="rules-sum" id="rulesLocalSum"></span></summary>
         <div class="rules-list" id="rulesLocal"></div>
       </details>
-      <div class="panel" id="levelLocalBox">
+      <div class="panel">
         <div class="label">Stärke der Computer-Gegner</div>
         <div class="seg" id="levelLocal"></div>
       </div>
@@ -360,7 +354,7 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
         </div>
         <div class="pile">
           <div class="discard-wrap" id="discard"></div>
-          <span class="cap" id="discardCap">Ablage</span>
+          <span class="cap">Ablage</span>
           <div class="recent" id="recent" aria-label="Zuletzt gelegt" hidden></div>
         </div>
       </div>
@@ -436,7 +430,7 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
           <li>Legst du deine vorletzte Karte, erscheint ein großer <b>UNO!</b>-Knopf. Drück ihn innerhalb von 3 Sekunden, sonst ziehst du 2 Strafkarten.</li>
           <li>Bekommst du eine +2 oder +4, tippe den Stapel an: die Karten fliegen zu dir, und du spielst danach normal weiter (außer die Hausregel „Nach +2/+4 aussetzen“ ist an).</li>
           <li>Karte antippen hebt sie an, nochmal antippen legt sie. Am Computer: Karte anklicken oder ziehen, <b>D</b> zieht vom Stapel, <b>U</b> ruft UNO, <b>Esc</b> schließt Fenster.</li>
-          <li><b>Computer-Gegner</b>: Online fügt der Host sie im Warteraum hinzu. Beim Spiel mit einem Handy machst du mit 🤖 aus jedem Platz einen Computer, so kannst du auch allein spielen. Fällt online jemand aus, kann der Host ihn durch den Computer ersetzen lassen, bis er zurück ist.</li>
+          <li><b>Computer-Gegner</b>: Online fügt der Host sie im Warteraum hinzu. Im Einzelspieler wählst du, wie viele mitspielen. Fällt online jemand aus, kann der Host ihn durch den Computer ersetzen lassen, bis er zurück ist.</li>
           <li><b>Tipp</b> zeigt dir eine gute Karte. <b>Sortieren</b> ordnet deine Hand nach Farbe oder nach Zahl.</li>
           <li>Über das Menü kannst du eine Runde aufgeben. Deine Karten zählen dann für den Sieger, in der nächsten Runde bist du wieder dabei.</li>
           <li>Hausregeln legt der Host im Warteraum fest. Welche gelten, steht oben in diesem Menü.</li>
