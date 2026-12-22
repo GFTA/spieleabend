@@ -22,8 +22,13 @@
   }
 
   // ---------- look: table design and size, applied before anything is drawn ----------
-  const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"], ["sunset", "Sonnenuntergang", "#3a1740", 7], ["aurora", "Nordlicht", "#0c2230", 17], ["desert", "Wüste", "#f3e3bf", 27], ["space", "Weltraum", "#0a0a1c", 37], ["arcade", "Arcade", "#120a33", 47], ["cherry", "Kirschnacht", "#2a1a33", 57]]; // the 4th value: the level that unlocks it
-  const unlocked = (lv) => { try { const l = window.SAProfile && window.SAProfile.level && window.SAProfile.level(); return !!l && l.level >= lv; } catch (e) { return false; } };
+  const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"], ["sunset", "Sonnenuntergang", "#3a1740", 7], ["aurora", "Nordlicht", "#0c2230", 17], ["desert", "Wüste", "#f3e3bf", 27], ["space", "Weltraum", "#0a0a1c", 37], ["arcade", "Arcade", "#120a33", 47], ["cherry", "Kirschnacht", "#2a1a33", 57]] // the 4th value: the level that unlocks it
+    .concat(window.SAProgress && window.SAProgress.SHOP ? window.SAProgress.SHOP.table.map((t) => [t.id, t.n, t.c, 0, "buy"]) : []); // [id, name, colour, level that unlocks it, "buy" = from the shop]
+  // may this player pick the design? The eight basic ones always, the others by level or once bought
+  const usable = ([k, , , lv, buy]) => {
+    if (!lv && !buy) return true;
+    try { return window.SAProgress.owned(P.look()).tables.includes(k); } catch (e) { return false; }
+  };
   const SIZES = [["0.85", "Klein"], ["1", "Normal"], ["1.15", "Groß"]];
   // key: where the choice is stored; sizeLabel: "Größe", "Kartengröße", ...; onChange: redraw after a change
   function look({ key, sizeLabel = "Größe", onChange }) {
@@ -45,7 +50,7 @@
     }
     // the design buttons live in the settings menu (#lookSettings)
     function render() {
-      const html = `<div class="label">Tisch</div><div class="seg tables">${TABLES.filter(([k, , , lv]) => !lv || unlocked(lv) || cur.table === k).map(([k, n, c]) =>
+      const html = `<div class="label">Tisch</div><div class="seg tables">${TABLES.filter((x) => usable(x) || cur.table === x[0]).map(([k, n, c]) =>
         `<button type="button" data-table="${k}" aria-pressed="${cur.table === k}"><span class="swatch" style="background:${c}"></span>${n}</button>`).join("")}</div>` +
         `<div class="label">${sizeLabel}</div><div class="seg three">${SIZES.map(([k, n]) =>
         `<button type="button" data-size="${k}" aria-pressed="${cur.size === k}">${n}</button>`).join("")}</div>`;

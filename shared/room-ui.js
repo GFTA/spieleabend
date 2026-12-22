@@ -304,7 +304,7 @@
         tellHub({ ev: "room", room: null });
         chat = []; unread = 0; renderChat();
         app.on.left();
-        if (m.reason === "kicked") app.toast("Der Host hat dich aus dem Raum entfernt.");
+        if (m.reason === "kicked") app.toast("Du wurdest aus dem Raum entfernt.");
         else if (m.reason === "full") app.toast("Das Spiel ist voll.");
         else if (m.reason === "name") app.toast("Dein Name ist im Spiel schon vergeben.");
         else if (m.t === "gone") app.toast(m.reason === "idle" ? "Raum wegen Inaktivität geschlossen." : m.reason === "closed" ? "Der Raum wurde geschlossen." : "Diesen Raum gibt es nicht mehr.");

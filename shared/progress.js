@@ -69,6 +69,12 @@
       { id: "galaxy", n: "Galaxis", r: "l", anim: 1 }, { id: "crystal", n: "Kristall", r: "l" }, { id: "royal", n: "Königlich", r: "l" },
       { id: "rainbow", n: "Regenbogen", r: "m", anim: 1 }
     ],
+    table: [ // table designs that only the shop has; c = the colour of the swatch, the look is in skins.css
+      { id: "jeans", n: "Jeans", r: "c", c: "#314a77" }, { id: "autumn", n: "Herbstlaub", r: "c", c: "#a8521f" },
+      { id: "reef", n: "Korallenriff", r: "r", c: "#0f5270" }, { id: "candy", n: "Zuckerland", r: "r", c: "#ffa9c8" },
+      { id: "forest", n: "Zauberwald", r: "e", c: "#1f5a4c" }, { id: "ice", n: "Eispalast", r: "e", c: "#a9d4ee" },
+      { id: "royal", n: "Königssaal", r: "l", c: "#8d1730" }, { id: "dragon", n: "Drachenhort", r: "l", c: "#c4461c" }
+    ],
     tex: TEXTURES.map((t) => ({ id: t.id, n: t.n, r: t.r }))
   };
   for (const k of Object.keys(SHOP)) for (const it of SHOP[k]) it.price = CONFIG.prices[it.r];
@@ -123,7 +129,7 @@
     const boughtOf = (slot) => st.bought.filter((b) => b.startsWith(slot + ":")).map((b) => b.slice(slot.length + 1));
     for (const id of boughtOf("tex")) if (!tex[id]) tex[id] = "buy";
     return {
-      level, colors: Math.min(COLORS.length, level + 1), textures: { die: tex, card: tex }, plates: byLevel(PLATES), fonts: byLevel(FONTS), tables: byLevel(TABLES),
+      level, colors: Math.min(COLORS.length, level + 1), textures: { die: tex, card: tex }, plates: byLevel(PLATES), fonts: byLevel(FONTS), tables: byLevel(TABLES).concat(boughtOf("table")),
       hats: boughtOf("hat"), frames: boughtOf("frame"),
       picksLeft: Math.max(0, pickLevels().filter((l) => l <= level).length - st.picks.length)
     };
