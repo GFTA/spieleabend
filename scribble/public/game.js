@@ -116,7 +116,7 @@
   function newGame(players, opts) {
     opts = opts || {};
     const S = {
-      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, score: 0, drawn: 0 })),
+      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, score: 0 })),
       rounds: normRounds(opts.rounds), time: normTime(opts.time), words: normWords(opts.words), hintCount: normHints(opts.hints), level: normLevel(opts.level),
       round: 0, starter: 0, last: null, used: []
     };
@@ -132,7 +132,7 @@
     S.hist = [];
     S.turn = 0;
     S.idx = -1;
-    S.players.forEach((p) => { p.score = 0; p.drawn = 0; });
+    S.players.forEach((p) => { p.score = 0; });
     const humans = S.players.map((p, i) => i).filter((i) => !S.players[i].bot);
     const start = humans.length ? S.starter % humans.length : 0;
     S.order = [];
@@ -141,6 +141,7 @@
     S.turns = S.order.length;
     S.perRound = humans.length || 1;
     nextTurn(S, []);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti, statistics and the clocks. Drawn last, so a seeded tutorial deals the same game
   }
 
   function nextTurn(S, events) {
@@ -153,10 +154,10 @@
     S.word = null;
     S.solved = {}; S.feed = []; S.fn = 0; S.draw = []; S.dn = 0; S.hints = 0; S.hintOrder = []; S.bots = {}; S.lastTurn = null;
     S.sumPts = 0;
+    events.push({ t: "turn", pi });
     if (S.cands.length <= 1) { chooseWord(S, 0, events); return; }
     S.phase = "choose";
     S.until = Date.now() + PICK_MS;
-    events.push({ t: "turn", pi });
   }
 
   function chooseWord(S, i, events) {
@@ -197,7 +198,6 @@
     const g = guessers(S).length || 1;
     const drawerPts = solvers.length ? Math.round(S.sumPts / g) : 0; // like skribbl: the average of what the guessers got
     S.players[S.cur].score += drawerPts;
-    S.players[S.cur].drawn++;
     S.lastTurn = { pi: S.cur, word: S.word.text, solvers, got: Object.assign({}, S.solved), drawerPts, reason };
     S.hist.push({ turn: S.turn, pi: S.cur, word: S.word.text, solvers });
     if (S.hist.length > 60) S.hist.shift();
@@ -241,6 +241,16 @@
     return events;
   }
 
+  // A saved single player game goes on where it stopped: the clocks stood still while it was closed. (Older saves have no savedAt.)
+  function resume(S, now) {
+    now = now || Date.now();
+    const away = Math.max(0, now - (S.savedAt || (S.phase === "play" ? S.startedAt : now)));
+    if (S.until) S.until += away;
+    if (S.startedAt) S.startedAt += away;
+    S.savedAt = now;
+    return S;
+  }
+
   // ---------- actions ----------
   // Actions: {t:"pick",i} {t:"giveup"} {t:"guess",text} {t:"skip"} {t:"next"}
   function act(S, pi, a) {
@@ -259,7 +269,6 @@
     if (S.phase === "roundEnd") return fail("Gerade spielt niemand.");
     if (a.t === "skip") { // a computer holds the seat of whoever is on: nothing to draw
       if (!S.players[S.cur] || !S.players[S.cur].bot || (S.phase !== "choose" && S.phase !== "play")) return fail("Niemand muss übersprungen werden.");
-      S.players[S.cur].drawn++;
       nextTurn(S, events);
       return ok();
     }
@@ -301,7 +310,7 @@
       return ok();
     }
     if (a.t === "giveup") {
-      if (S.phase === "choose") { P.drawn++; events.push({ t: "giveup", pi }); nextTurn(S, events); return ok(); }
+      if (S.phase === "choose") { events.push({ t: "giveup", pi }); nextTurn(S, events); return ok(); }
       if (S.phase !== "play") return fail("Gerade läuft nichts.");
       events.push({ t: "giveup", pi });
       endTurn(S, "giveup", events);
@@ -395,22 +404,25 @@
     const showWord = S.phase === "play" && S.word && inCircle;
     const feed = playing || S.phase === "reveal" ? (S.feed || []).filter((f) => (f.priv ? inCircle || S.phase === "reveal" : f.close ? f.pi === me : true)): [];
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, turns: S.turns, round: S.round,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, turns: S.turns, rid: S.uid, round: S.round,
       cycle: S.turns ? Math.min(S.rounds, Math.floor(Math.max(0, S.turn - 1) / S.perRound) + 1) : 1, rounds: S.rounds, time: S.time, words: S.words, hints: S.hintCount, level: S.level || 2,
       left: S.until && S.phase !== "roundEnd" ? Math.max(0, S.until - Date.now()) : 0, total: S.phase === "play" ? S.total : S.phase === "choose" ? PICK_MS : REVEAL_MS,
       cands: S.phase === "choose" && me === S.cur ? S.cands.map((w) => ({ text: w.text, d: w.d })) : null,
       word: showWord ? S.word.text : null,
       pattern: S.phase === "play" && S.word ? pattern(S) : null, count: S.phase === "play" && S.word ? letterCount(S.word.text) : 0, shown: S.hints || 0,
-      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, drawn: p.drawn || 0, solved: playing && S.solved[i] != null ? S.solved[i] : null })),
+      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, solved: playing && S.solved[i] != null ? S.solved[i] : null })),
       feed, dn: S.dn || 0,
       log: S.hist.slice(-12).map((h) => `${S.players[h.pi].name}: ${h.word} (${h.solvers.length} von ${S.players.length - 1} erraten)`),
-      lastTurn: S.phase === "reveal" ? S.lastTurn : null, hist: S.hist.slice(), last: S.last, order: S.order.slice(S.idx + 1, S.idx + 5).filter((i) => !S.players[i].bot)
+      lastTurn: S.phase === "reveal" ? S.lastTurn : null, hist: S.hist.slice(), last: S.last
     };
   }
 
+  // what an event tells viewer pi: that a guess was close is only for the one who made it
+  const redact = (e, pi) => (e.t === "guess" && e.pi !== pi ? { t: e.t, pi: e.pi } : e);
+
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, ROUNDS, TIMES, WORD_CHOICES, HINTS, DEFAULTS, WORDS, PALETTE, WIDTHS,
-    PICK_MS, REVEAL_MS, CANVAS_W, CANVAS_H, normRounds, normTime, normWords, normHints, normLevel, norm, match, letterCount,
-    newGame, startRound, act, tick, nextDeadline, draw, drawFull, botPlan, botMove, view
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, ROUNDS, TIMES, WORD_CHOICES, HINTS, WORDS, PALETTE, WIDTHS,
+    CANVAS_W, CANVAS_H, normRounds, normTime, normWords, normHints, normLevel, norm, match, letterCount,
+    newGame, resume, act, tick, nextDeadline, draw, drawFull, botPlan, botMove, view, redact
   };
 });

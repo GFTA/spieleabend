@@ -154,3 +154,27 @@ test("rooms, a full game with choosing, drawing, guessing and hints, a spectator
   assert.ok(rooms.get(joined.code));
   a.ws.close(); b.ws.close(); w.ws.close();
 });
+
+test("strokes that were on their way when the turn ended are dropped without an error, a close guess is private", async () => {
+  const port = server.address().port, a = client(port), b = client(port), c = client(port), all = [a, b, c];
+  await Promise.all(all.map((x) => x.open));
+  a.send({ t: "create", name: "Anna", words: 1, time: 60, rounds: 1 });
+  const { code } = await a.next((m) => m.t === "joined");
+  for (const [x, name] of [[b, "Ben"], [c, "Cleo"]]) { x.send({ t: "join", code, name }); await x.next((m) => m.t === "joined"); x.send({ t: "ready", on: true }); }
+  await a.next((m) => m.t === "room" && m.members.length === 3 && m.members[1].ready && m.members[2].ready);
+  a.send({ t: "start" });
+  const first = await Promise.all(all.map((x) => x.next((m) => m.t === "room" && m.view))), cur = first[0].view.cur; // one word: the drawing starts at once
+  const actor = all[cur], word = first[cur].view.word, [g1, g2] = all.filter((x) => x !== actor);
+  g1.send({ t: "act", a: { t: "guess", text: "Qqqqq" } }); // wrong for sure: the event says whether it was close
+  const [near, seen] = await Promise.all([g1, g2].map((x) => x.next((m) => m.t === "room" && m.events.some((e) => e.t === "guess"))));
+  assert.ok("close" in near.events[0]);
+  assert.ok(!("close" in seen.events[0]));
+  g1.send({ t: "act", a: { t: "guess", text: word } }); g2.send({ t: "act", a: { t: "guess", text: word } });
+  await actor.next((m) => m.t === "room" && m.view && m.view.phase === "reveal");
+  actor.send({ t: "draw", ops: [["b", 0, 0, 5, 5]] });
+  actor.send({ t: "ping" });
+  await actor.next((m) => { assert.notStrictEqual(m.t, "error"); return m.t === "pong"; });
+  g1.send({ t: "draw", ops: [["b", 0, 0, 5, 5]] });
+  assert.ok(await g1.next((m) => m.t === "error"), "somebody else is still refused");
+  for (const x of all) x.ws.close();
+});
