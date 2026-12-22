@@ -343,3 +343,38 @@ test("play on: giving up puts you last, two players cannot play on, no action fo
   buildAll(T, T.cur);
   assert.ok(T.phase === "roundEnd" && !Game.canPlayOn(T));
 });
+
+test("every round has its own rid, also a second game with the same result (statistics count both)", () => {
+  const over = () => { const S = Game.newGame([{ name: "A" }, { name: "B" }], 1); Game.act(S, 1, { t: "giveup" }); return S; };
+  const S = over(), first = Game.view(S, 0), key = (v) => `${v.rid}:${v.round}:${v.last.winners}`;
+  assert.ok(Number.isInteger(first.rid) && first.last.over, "game over with a rid");
+  const rounds = [key(first)];
+  for (let i = 0; i < 2; i++) { assert.ok(Game.act(S, 0, { t: "next" }).ok); Game.act(S, 1, { t: "giveup" }); rounds.push(key(Game.view(S, 0))); }
+  assert.strictEqual(new Set(rounds).size, 3, "a rematch: " + rounds);
+  const ids = new Set(Array.from({ length: 30 }, () => Game.view(over(), 0).rid));
+  assert.ok(ids.size > 25, "new games: random start");
+  delete S.uid; // a game saved before there was a rid
+  assert.doesNotThrow(() => Game.view(S, 0));
+  assert.ok(Game.act(S, 0, { t: "next" }).ok && Number.isInteger(Game.view(S, 0).rid));
+});
+
+test("play on: whoever is through cannot give up and end it for the others", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1);
+  S.cur = 0; S.step = "build"; S.players[0].coins = 99;
+  for (const l of ["station", "mall", "park"]) S.players[0].lm[l] = true;
+  assert.ok(Game.act(S, 0, { t: "landmark", id: "tower" }).ok);
+  assert.strictEqual(S.last.why, "built");
+  assert.ok(Game.playOn(S).ok);
+  const before = JSON.stringify(S);
+  assert.match(Game.act(S, 0, { t: "giveup" }).error, /schon fertig: Platz 1/);
+  assert.strictEqual(JSON.stringify(S), before);
+  assert.ok(Game.act(S, 1, { t: "giveup" }).ok);
+  assert.deepStrictEqual(S.last.places, [0, 2, 1], "every seat once");
+});
+
+test("giving up is named as the reason, a skip is an event", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }], 1), cur = S.cur;
+  assert.deepStrictEqual(Game.act(S, 0, { t: "skip" }).events, [{ t: "skip", pi: cur }]);
+  Game.act(S, 0, { t: "giveup" });
+  assert.strictEqual(S.last.why, "giveup");
+});

@@ -13,11 +13,11 @@
   try { sessionStorage.removeItem("machikoro.reloaded"); } catch (e) {}
   const $ = (s) => document.querySelector(s);
   const K = { local: "machikoro.v1", online: "machikoro.online", me: "machikoro.me", goal: "machikoro.goal", level: "machikoro.level",
-    sound: "machikoro.sound", stats: "machikoro.stats", avatar: "machikoro.avatar", look: "machikoro.look" };
+    sound: "machikoro.sound", avatar: "machikoro.avatar", look: "machikoro.look" };
   const store = Spieleabend.store;
 
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
   const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
@@ -90,6 +90,7 @@
         sfx("pop");
       }
       if (ev.t === "pass") sel = null;
+      if (ev.t === "skip") toast(ev.pi === v.me ? "Du wirst übersprungen." : `${v.players[ev.pi].name} wird übersprungen.`);
       if (ev.t === "giveup") toast(ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
       if (ev.t === "playon") { toast("Es geht weiter: Wer wird Zweiter?"); sfx("turn"); }
       if (ev.t === "fin") { toast(ev.pi === v.me ? `Du bist fertig: Platz ${ev.place}!` : `${v.players[ev.pi].name} ist fertig: Platz ${ev.place}`); pulse = { pi: ev.pi }; sfx("win"); }
@@ -276,7 +277,7 @@
       const c = G.CARDS[id], qty = V.market[id] || 0;
       return qty ? cardHTML(c, {
         qty, data: cardAttr("card", id), sel: isSel("card", id),
-        canbuy: canBuild && affC.has(id), dim: canBuild && !affC.has(id), pop: pulse && pulse.id === id && pulse.pi == null
+        canbuy: canBuild && affC.has(id), dim: canBuild && !affC.has(id)
       }) : "";
     }).join("") || '<p class="hint">Markt leer.</p>';
 
@@ -391,7 +392,7 @@
     $("#roundEnd").hidden = V.phase !== "roundEnd" || peek;
     if (V.phase === "roundEnd") {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`; // rid is new for every round, also after a rematch
       if (confettiFor !== k) {
         confettiFor = k; record(k);
         if (V.last.winners.some((i) => mode === "online" ? V.me < 0 || i === V.me : !V.players[i].bot)) setTimeout(() => confetti(), 700);
@@ -484,14 +485,13 @@
     const last = V.last, w = last.winners[0];
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
     $("#reTitle").textContent = `${w === V.me ? "Du gewinnst" : `${V.players[w].name} gewinnt`} ${last.over ? "das Spiel" : "die Runde"}!`;
-    $("#reText").textContent = (last.played ? "Die Plätze sind ausgespielt. " : "") + `Alle Wahrzeichen nach ${last.moves} Würfen.` +
+    $("#reText").textContent = (last.played ? "Die Plätze sind ausgespielt. " : "") + (last.why === "giveup" ? `Aufgegeben nach ${last.moves} Würfen, der Beste der anderen gewinnt.` : `Alle Wahrzeichen nach ${last.moves} Würfen.`) +
       (last.over ? "" : ` Gespielt wird bis ${V.goal} Siege, als Nächstes beginnt ${V.players[V.nextStarter].name}.`);
     scoreList($("#reScores"), last.winners);
     UI.roundEndFooter({ over: last.over, next: "Nächste Runde", playOn: playOnLocal });
   }
 
   const profile = Spieleabend.profile;
-  { const old = (store.get(K.stats) || {})[profile.get().name]; if (old) profile.importLegacy("machikoro", { rounds: old.rounds || old.games, wins: old.wins }); }
   function record(key) {
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
@@ -535,8 +535,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
         const el = $(id), k = cur + ":" + host;
@@ -556,14 +555,14 @@
         );
       },
       player(box) {
-        if (V && V.phase === "play" && V.me >= 0) box.append(UI.armed("Aufgeben", () => wsSend({ t: "act", a: { t: "giveup" } })));
+        if (V && V.phase === "play" && V.me >= 0 && !V.players[V.me].fin) box.append(UI.armed("Aufgeben", () => wsSend({ t: "act", a: { t: "giveup" } })));
       },
       skip: (v) => v.phase === "play" && v.cur !== v.me && !v.players[v.cur].bot
     }
   });
   function wsSend(m) { return UI.send(m); }
 
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   for (const [id, key] of [["goal", "goal"], ["level", "level"]]) {
     $(`#${id}Online`).addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", [key]: +b.dataset.v }); });

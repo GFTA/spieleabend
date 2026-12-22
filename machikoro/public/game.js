@@ -128,6 +128,7 @@
     S.starter = (S.starter + 1) % S.players.length;
     log(S, `Runde ${S.round}: ${S.players[first].name} beginnt.`);
     beginTurn(S, first, false);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics. Drawn last, so a scripted tutorial deals the same game
   }
 
   function beginTurn(S, pi, isExtra) {
@@ -171,7 +172,7 @@
     events.push({ t: "end", winners: [S.places[0]] });
   }
 
-  function endRound(S, winner, events) {
+  function endRound(S, winner, events, why) {
     if (S.playedOn) { endPlaces(S, alive(S).sort(byProgress(S)), events); return; } // everybody else gave up
     S.places = [winner]; S.players[winner].fin = 1;
     S.players[winner].wins++;
@@ -179,7 +180,7 @@
     S.phase = "roundEnd";
     S.cur = -1;
     S.step = null;
-    S.last = { winners: [winner], over, moves: S.players.reduce((n, p) => n + p.moves, 0) };
+    S.last = { winners: [winner], over, moves: S.players.reduce((n, p) => n + p.moves, 0), why: why || "built" };
     log(S, `${S.players[winner].name} ${over ? "gewinnt das Spiel" : "gewinnt die Runde"}!`);
     events.push({ t: "end", winners: [winner] });
   }
@@ -363,17 +364,19 @@
     if (S.phase !== "play") return fail("Gerade ist niemand dran.");
     if (a.t === "skip") {
       log(S, `${S.players[S.cur].name} wird übersprungen.`);
+      events.push({ t: "skip", pi: S.cur });
       beginTurn(S, nextPlayer(S, S.cur), false);
       return ok();
     }
     if (a.t === "giveup") {
+      if (P.fin) return fail(`Du bist schon fertig: Platz ${P.fin}.`);
       log(S, `${P.name} gibt auf.`);
       events.push({ t: "giveup", pi });
       // best by landmarks then coins
       const rest = S.players.map((p, i) => i).filter((i) => i !== pi && !S.players[i].fin).sort(byProgress(S));
       if (S.playedOn) { endPlaces(S, rest.concat(pi), events); return ok(); }
-      if (!rest.length) { endRound(S, pi, events); return ok(); }
-      endRound(S, rest[0], events);
+      if (!rest.length) { endRound(S, pi, events, "giveup"); return ok(); }
+      endRound(S, rest[0], events, "giveup");
       return ok();
     }
     if (S.cur !== pi) return fail(`${S.players[S.cur].name} ist dran.`);
@@ -514,8 +517,7 @@
     if (S.step === "reroll") {
       const total = S.dice.reduce((a, b) => a + b, 0);
       // Reroll junk rolls (1 alone, or low totals that help nobody we care about)
-      const junk = total <= 2 || (level >= 2 && total === 1);
-      if (junk || (level === 3 && total <= 3 && Math.random() < 0.5)) return { t: "reroll" };
+      if (total <= 2 || (level === 3 && total <= 3 && Math.random() < 0.5)) return { t: "reroll" };
       return { t: "keep" };
     }
 
@@ -562,15 +564,11 @@
         // Prioritize landmarks in order when we can afford them and have a bit of buffer
         for (const id of LANDMARK_ORDER) {
           if (aff.landmarks.includes(id)) {
-            const cost = LANDMARKS[id].cost;
-            if (p.coins >= cost + (level === 3 && id !== "station" ? 0 : 0)) {
-              // Buy station early; mall when we have bread/cup; park/tower when rich
-              if (id === "station") return { t: "landmark", id };
-              if (id === "mall" && (countIcon(p, "bread") + countIcon(p, "cup") >= 2 || p.coins >= 14)) return { t: "landmark", id };
-              if (id === "park" && p.coins >= 18) return { t: "landmark", id };
-              if (id === "tower" && p.coins >= 22) return { t: "landmark", id };
-              if (level === 3 && p.coins >= cost) return { t: "landmark", id };
-            }
+            // Buy station early; mall when we have bread/cup; park/tower when rich; the pro takes whatever it can afford
+            if (id === "station" || level === 3) return { t: "landmark", id };
+            if (id === "mall" && (countIcon(p, "bread") + countIcon(p, "cup") >= 2 || p.coins >= 14)) return { t: "landmark", id };
+            if (id === "park" && p.coins >= 18) return { t: "landmark", id };
+            if (id === "tower") return { t: "landmark", id };
           }
         }
       } else if (aff.landmarks.length && Math.random() < 0.35) {
@@ -623,13 +621,12 @@
     const me = S.players[pi] ? pi : -1;
     const aff = (S.phase === "play" && S.step === "build" && me === S.cur) ? affordable(S, me) : { cards: [], landmarks: [] };
     return {
-      me, phase: S.phase, cur: S.cur, step: S.step, turn: S.turn, round: S.round,
+      me, phase: S.phase, cur: S.cur, step: S.step, turn: S.turn, round: S.round, rid: S.uid,
       goal: S.goal, level: S.level || 2, seq: S.seq,
-      dice: S.dice.slice(), diceN: S.diceN, doubles: !!S.doubles,
+      dice: S.dice.slice(),
       income: S.income ? { total: S.income.total, lines: S.income.lines.slice() } : null,
       market: Object.assign({}, S.market),
       affordable: aff,
-      pendingTv: !!S.pendingTv, pendingTrade: !!S.pendingTrade,
       players: S.players.map((p, i) => ({
         name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, coins: p.coins,
         cards: Object.assign({}, p.cards), lm: Object.assign({}, p.lm),
@@ -642,7 +639,7 @@
 
   return {
     MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CARDS, CARD_ORDER, LANDMARKS, LANDMARK_ORDER,
-    START_CARDS, START_COINS, normGoal, normLevel, landmarksDone, affordable, tradeableCards,
+    normGoal, normLevel, landmarksDone, affordable,
     newGame, startRound, canPlayOn, playOn, act, botMove, botPlan, view
   };
 });

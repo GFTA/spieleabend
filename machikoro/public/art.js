@@ -32,7 +32,7 @@
   const awning = () => {
     const top = [12, 18.7, 25.3, 32, 38.7, 45.3, 52], bot = [6, 15.7, 25.3, 35, 44.7, 54.3, 58];
     let s = `<path d="M12 14h40l6 14H6z" fill="#fff"/>`;
-    for (let i = 0; i < 6; i += 2) s += `<path d="M${top[i]} 14L${top[i + 1]} 14L${bot[i + 1] - (i === 4 ? 0 : 0)} 28L${bot[i]} 28z" fill="#e0393e" stroke="none"/>`;
+    for (let i = 0; i < 6; i += 2) s += `<path d="M${top[i]} 14L${top[i + 1]} 14L${bot[i + 1]} 28L${bot[i]} 28z" fill="#e0393e" stroke="none"/>`;
     return s + `<path d="M12 14h40l6 14H6z" fill="none"/><path d="M6 28q4.8 6 9.7 0q4.8 6 9.6 0q4.8 6 9.7 0q4.8 6 9.7 0q4.8 6 9.6 0q2 3 3.7 0" fill="#e0393e"/>`;
   };
 
