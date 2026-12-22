@@ -347,7 +347,14 @@
     };
   }
 
+  // events go to every phone: in a race nobody may read the others' cells and digits
+  function redact(ev, viewer) {
+    if ((ev.t !== "set" && ev.t !== "clear" && ev.t !== "note") || ev.pi === viewer) return ev;
+    return { t: ev.t, pi: ev.pi };
+  }
+
   return {
+    redact,
     MAX_PLAYERS, N, CELLS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CLUES, BOT_TOTAL_MS,
     normGoal, normLevel, generate, countSolutions, fmtTime,
     newGame, startRound, canPlayOn, playOn, act, botMove, botPlan, view

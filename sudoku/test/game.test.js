@@ -247,3 +247,9 @@ test("play on: not for two players, not by a hostile client", () => {
   assert.ok(Game.view(S, 0).solution, "nothing to hide with two players");
   assert.ok(!Game.act(S, 0, { t: "playon" }).ok);
 });
+
+test("events keep hidden information from the others", () => {
+  const { redact } = require("../public/game.js"), ev = { t: "note", pi: 0, i: 4, n: 7, notes: 64 };
+  assert.deepStrictEqual(redact(ev, 0), ev);
+  for (const viewer of [1, -1]) assert.deepStrictEqual(redact(ev, viewer), { t: "note", pi: 0 });
+});
