@@ -430,3 +430,35 @@ test("a promotion needs a valid piece", () => {
   assert.ok(mv(S, "e7e8n").ok);
   assert.strictEqual(S.grid[sqi("e8")] & 7, 2);
 });
+
+test("every round has its own rid, also a second game with the same result (statistics count both)", () => {
+  const over = () => { const S = G.newGame([{ name: "A" }, { name: "B" }], 1, {}, 2); G.act(S, 1, { t: "giveup" }); return S; };
+  const S = over(), first = G.view(S, 0), key = (v) => `${v.rid}:${v.round}:${v.last.winners}`;
+  assert.ok(Number.isInteger(first.rid) && first.last.over, "game over with a rid");
+  const rounds = [key(first)];
+  for (let i = 0; i < 2; i++) { assert.ok(G.act(S, 0, { t: "next" }).ok); G.act(S, 1, { t: "giveup" }); rounds.push(key(G.view(S, 0))); }
+  assert.strictEqual(new Set(rounds).size, 3, "a rematch: " + rounds);
+  const ids = new Set(Array.from({ length: 30 }, () => G.view(over(), 0).rid));
+  assert.ok(ids.size > 25, "new games: random start");
+  delete S.uid; // a game saved before there was a rid
+  assert.doesNotThrow(() => G.view(S, 0));
+  assert.ok(G.act(S, 0, { t: "next" }).ok && Number.isInteger(G.view(S, 0).rid));
+});
+
+test("taking a move back does not refund the clock", () => {
+  const S = G.newGame([{ name: "A" }, { name: "Bot", bot: true }], 1, { clock: true }, 1);
+  while (S.cur !== 0) assert.ok(G.act(S, 1, G.botMove(S, 1)).ok);
+  const mv = G.view(S, 0).legal[0];
+  assert.ok(G.act(S, 0, { t: "move", from: mv.from, to: mv.to }).ok);
+  assert.ok(G.act(S, 1, G.botMove(S, 1)).ok);
+  S.stamp -= 200000; S.deadline -= 200000; // thought about it for 200 s
+  const before = S.deadline - Date.now();
+  assert.ok(G.act(S, 0, { t: "undo" }).ok);
+  const after = S.deadline - Date.now();
+  assert.ok(Math.abs(after - (before - G.INC_MS)) < 200, `${before} -> ${after}`);
+  // almost out of time: the few seconds stay, the flag does not fall because of the undo
+  G.act(S, 0, { t: "move", from: mv.from, to: mv.to }); G.act(S, 1, G.botMove(S, 1));
+  S.times[0] = 2000; G.resetClock(S);
+  assert.ok(G.act(S, 0, { t: "undo" }).ok);
+  assert.ok(S.times[0] > 1500 && S.times[0] <= 2000);
+});

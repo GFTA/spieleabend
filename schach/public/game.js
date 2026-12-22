@@ -303,6 +303,7 @@
     S.keys = [keyOf(posOf(S))];
     log(S, `Runde ${S.round}: ${S.players[first].name} spielt Weiß und beginnt.`);
     beginTurn(S, first);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics. Drawn last, so a scripted tutorial deals the same game
   }
 
   // the clock of a human player runs while it is their turn; the computer does not use up time
@@ -406,6 +407,10 @@
       rebuild(S);
       log(S, `${P0.name} nimmt den Zug zurück.`);
       events.push({ t: "undo", pi });
+      if (S.rules.clock) { // the time used in this turn stays used and the 3 s for the move taken back go again (whoever is almost out of time keeps that)
+        const left = Math.max(0, S.times[pi] - (Date.now() - (S.stamp || Date.now())));
+        S.times[pi] = Math.max(Math.min(left, INC_MS), left - INC_MS);
+      }
       beginTurn(S, pi);
       return ok();
     }
@@ -643,8 +648,8 @@
     const times = S.times.slice();
     if (S.rules.clock && S.phase === "play" && S.deadline) times[S.cur] = Math.max(0, S.deadline - now);
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, goal: S.goal, level: S.level == null ? 2 : S.level,
-      rules: S.rules, col: S.col.slice(), grid: S.grid.slice(), side: S.side, castle: S.castle, ep: S.ep, half: S.half, draws: S.draws || 0, nextStarter: S.starter % 2,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, level: S.level == null ? 2 : S.level,
+      rules: S.rules, col: S.col.slice(), grid: S.grid.slice(), side: S.side, castle: S.castle, ep: S.ep, half: S.half, nextStarter: S.starter % 2,
       clockOn: !!S.rules.clock, times, running: S.rules.clock && S.deadline ? S.cur : -1,
       check: S.phase === "play" && inCheck(pos) ? pos.k[S.side] : -1,
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, moves: p.moves || 0, taken: taken[i] })),
@@ -688,8 +693,8 @@
   }
 
   return {
-    MAX_PLAYERS, COLORS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, RULES, CLOCK_MS, INC_MS, NAMES, LETTER, normRules, normGoal, normLevel,
+    MAX_PLAYERS, COLORS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, RULES, CLOCK_MS, INC_MS, NAMES, normRules, normGoal, normLevel,
     startGrid, sq, newGame, startRound, act, tick, nextDeadline, resetClock, botMove, suggest, view,
-    posFromFen, perft, newPos, legal, deadPosition, canMate
+    posFromFen, perft, legal, deadPosition
   };
 });

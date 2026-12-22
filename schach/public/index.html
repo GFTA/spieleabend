@@ -17,15 +17,15 @@
 <link rel="stylesheet" href="skins.css">
 <link rel="stylesheet" href="room-ui.css">
 <style>
-:root{--game-tint:#7a6bb0;--sea:#1f2350;--felt:#2a2350}
+:root{--game-tint:#7a6bb0;--sea:#1f2350}
 /* table designs; "Nacht" is the default without an attribute */
-:root[data-table="vulkan"],:root[data-table="sunset"]{--sea:#3a1c1a;--felt:#3d1f18}
-:root[data-table="schwarz"],:root[data-table="space"],:root[data-table="arcade"]{--sea:#11132c;--felt:#17132c}
-:root[data-table="mint"]{--sea:#cfe9e0;--felt:#d3ecdf}
-:root[data-table="felt"]{--sea:#10363a;--felt:#0f3a2b}
-:root[data-table="ocean"],:root[data-table="aurora"]{--sea:#123057;--felt:#123a66}
-:root[data-table="light"],:root[data-table="desert"]{--sea:#cfe0f3;--felt:#dfe8f5}
-:root[data-table="blossom"]{--sea:#e6d9f4;--felt:#f4dfe9}
+:root[data-table="vulkan"],:root[data-table="sunset"]{--sea:#3a1c1a}
+:root[data-table="schwarz"],:root[data-table="space"],:root[data-table="arcade"]{--sea:#11132c}
+:root[data-table="mint"]{--sea:#cfe9e0}
+:root[data-table="felt"]{--sea:#10363a}
+:root[data-table="ocean"],:root[data-table="aurora"]{--sea:#123057}
+:root[data-table="light"],:root[data-table="desert"]{--sea:#cfe0f3}
+:root[data-table="blossom"]{--sea:#e6d9f4}
 /* The page itself never scrolls (iOS Safari would slide the whole page); only inner areas do. */
 /* ---------- buttons & fields ---------- */
 .btn{border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:16px;background:var(--surface);
@@ -109,7 +109,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .ptime.run{color:var(--accent)}
 .ptime.low.run{color:var(--red);animation:blink .6s steps(2) infinite}
 /* ---------- lobby ---------- */
-.members .dot.p0{background:#f3ead7} .members .dot.p1{background:#2a2933;box-shadow:0 0 0 1.5px var(--line)}
 /* ---------- game ---------- */
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
 .roundinfo{display:none;flex:none;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
@@ -117,14 +116,10 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .plate{position:relative;min-width:0;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s,background .2s}
 .plate.active{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--accent)}
 .plate.away{opacity:.55}
-.plate.pulse{animation:pulse .5s ease-out}
-@keyframes pulse{40%{transform:scale(1.06)}}
 .plate .pav{font-size:26px;line-height:1;flex:none}
 .plate .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .plate .pname{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plate .pmeta{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.plate .pscore{flex:none;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
-.plate .pscore small{font-size:11px;font-weight:600;color:var(--muted)}
 .plate .pwins{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--surface);box-shadow:0 0 0 2px var(--bg);font-variant-numeric:tabular-nums}
 .plate.active .pwins{background:var(--accent);color:#231a05}
 .arena{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:10px 16px}
@@ -168,8 +163,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 #reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
 .bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
 /* avatars */
-.avgrid button{border:0;background:transparent;font-size:26px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0}
-.avgrid button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
 .prow .avbtn:disabled{opacity:1}
 .av-i{font-style:normal;margin-right:.3em}
 /* look: table design and size */
@@ -267,7 +260,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
