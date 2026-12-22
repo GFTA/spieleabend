@@ -12,10 +12,10 @@
   try { sessionStorage.removeItem("carcassonne.reloaded"); } catch (e) {}
   const $ = (s) => document.querySelector(s);
   const K = { local: "carcassonne.v1", online: "carcassonne.online", me: "carcassonne.me", goal: "carcassonne.goal", level: "carcassonne.level",
-    sound: "carcassonne.sound", stats: "carcassonne.stats", avatar: "carcassonne.avatar", look: "carcassonne.look" };
+    sound: "carcassonne.sound", avatar: "carcassonne.avatar", look: "carcassonne.look" };
   const store = Spieleabend.store;
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe", onChange: () => { if (V) { drawBoard(); camSync(true); } } });
-  let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
   const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
   const GOALS = Object.entries(G.GOALS).map(([v, name]) => [+v, name]);
@@ -128,12 +128,13 @@
         sfx("score");
         if (ev.tiles && ev.tiles.length) {
           scoreHighlight = { tiles: ev.tiles.map((t) => ({ x: t.x, y: t.y })), until: Date.now() + 800 };
-          ev.tiles.forEach((t, i) => flyMeepleHome(t, ev.pi, 40 + i * 50));
+          (ev.from || []).forEach((t, i) => flyMeepleHome(t, ev.pi, 40 + i * 50));
           scorePop(ev.tiles[(ev.tiles.length / 2) | 0], ev.points, ev.pi);
           setTimeout(() => { if (V) drawBoard(); }, 850);
         } else toast(`+${ev.points} für ${pname(ev.pi)}`);
       }
       if (ev.t === "endScore") sfx("endScore");
+      if (ev.t === "skip") toast(`${v.players[ev.pi].name} wird übersprungen, der Computer zieht.`);
       if (ev.t === "giveup") toast(ev.pi === v.me ? "Du hast aufgegeben." : `${v.players[ev.pi].name} gibt auf.`);
       if (ev.t === "end") setTimeout(() => sfx("win"), 400);
     }
@@ -374,7 +375,7 @@
     $("#roundEnd").hidden = V.phase !== "roundEnd" || peek;
     if (V.phase === "roundEnd") {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`; // rid is new for every round, also after a rematch
       if (confettiFor !== k) {
         confettiFor = k; record(k);
         if (V.last.winners.includes(V.me) || (mode === "local" && V.last.winners.some((i) => !V.players[i].bot)))
@@ -613,7 +614,6 @@
   }
 
   const profile = Spieleabend.profile;
-  { const old = (store.get(K.stats) || {})[profile.get().name]; if (old) profile.importLegacy("carcassonne", { rounds: old.rounds || old.games, wins: old.wins }); }
   function record(key) {
     const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0) return;
@@ -655,8 +655,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
         const el = $(id); if (!el) continue;
@@ -684,7 +683,7 @@
   });
   function wsSend(m) { return UI.send(m); }
 
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   for (const [id, key] of [["goal", "goal"], ["level", "level"]]) {
     const el = $(`#${id}Online`);

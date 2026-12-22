@@ -633,3 +633,104 @@ test("bot level 3 averages more points than level 1 over many games", () => {
   const a3 = avg(3, 100);
   assert.ok(a3 > a1, "level3 avg " + a3.toFixed(2) + " should beat level1 avg " + a1.toFixed(2));
 });
+
+test("every round has its own rid, also a second game with the same result (statistics count both)", () => {
+  const over = () => { const S = Game.newGame([{ name: "A" }, { name: "B" }], 1, 2); Game.act(S, 1, { t: "giveup" }); return S; };
+  const S = over(), first = Game.view(S, 0), key = (v) => `${v.rid}:${v.round}:${v.last.winners}`;
+  assert.ok(Number.isInteger(first.rid) && first.last.over, "game over with a rid");
+  const rounds = [key(first)];
+  for (let i = 0; i < 2; i++) { assert.ok(Game.act(S, 0, { t: "next" }).ok); Game.act(S, 1, { t: "giveup" }); rounds.push(key(Game.view(S, 0))); }
+  assert.strictEqual(new Set(rounds).size, 3, "a rematch: " + rounds);
+  const ids = new Set(Array.from({ length: 30 }, () => Game.view(over(), 0).rid));
+  assert.ok(ids.size > 25, "new games: random start");
+  delete S.uid; // a game saved before there was a rid
+  assert.doesNotThrow(() => Game.view(S, 0));
+  assert.ok(Game.act(S, 0, { t: "next" }).ok && Number.isInteger(Game.view(S, 0).rid));
+});
+
+// a finished-looking position: scores as given, everything on the board already scored
+function scored(scores) {
+  const S = Game.newGame(scores.map((_, i) => ({ name: "P" + i })), 1, 2, { meadows: true });
+  S.players.forEach((p, i) => { p.score = scores[i]; });
+  return S;
+}
+
+test("giving up: the best of the others after the final scoring wins, a tie is shared", () => {
+  const S = scored([50, 10, 9]);
+  const p = S.board[Game.START + "," + Game.START]; // the start tile: C holds its open city (1 point) and its road (1 point)
+  for (const fi of [0, 1]) { S.comp[S.uf[p.featRoots[fi]]].meeples[2] = 1; S.players[2].meeples--; }
+  assert.ok(Game.act(S, 0, { t: "giveup" }).ok);
+  assert.deepStrictEqual(S.last.scores, [50, 10, 11]);
+  assert.deepStrictEqual(S.last.winners, [2], "not B, who led before the final scoring, and not A, who gave up");
+  assert.deepStrictEqual(S.players.map((x) => x.wins), [0, 0, 1]);
+  const T = scored([50, 10, 10]);
+  Game.act(T, 2, { t: "giveup" });
+  assert.deepStrictEqual(T.last.winners, [0]);
+  const U = scored([5, 10, 10]);
+  Game.act(U, 0, { t: "giveup" });
+  assert.deepStrictEqual(U.last.winners, [1, 2]);
+});
+
+test("tile H: the meadow between two separate cities is one, F and G keep two", () => {
+  const fields = (id) => Game.TYPES[id].feats.filter((f) => f.k === "F");
+  assert.strictEqual(fields("H").length, 1);
+  assert.deepStrictEqual(fields("H")[0].cities, [0, 1]);
+  assert.strictEqual(fields("F").length, 2);
+  assert.strictEqual(fields("G").length, 2);
+  // a farmer on it counts both finished cities, and nobody else gets onto the same meadow from the other side
+  const S = Game.newGame([{ name: "A" }, { name: "B" }], 1, 2, { meadows: true });
+  const put = (id, x, y, r, feature) => {
+    S.current = id; S.phase = "place";
+    const pi = S.cur, res = Game.act(S, pi, { t: "place", x, y, r });
+    assert.ok(res.ok, id + ": " + res.error);
+    if (S.phase === "meeple") { const m = Game.act(S, pi, { t: "meeple", feature }); assert.ok(m.ok, m.error); }
+    return pi;
+  };
+  const x = Game.START, y = Game.START;
+  const farmer = put("H", x, y - 1, 0, 2); // its south city closes the start tile's city
+  put("E", x, y - 2, 2, null); // cap on the north city
+  S.current = "B"; S.phase = "place"; // a cloister tile beside it: all meadow
+  assert.ok(Game.act(S, S.cur, { t: "place", x: x + 1, y: y - 1, r: 0 }).ok);
+  assert.deepStrictEqual(Game.legalMeeples(S), [0], "only the cloister, the meadow has its farmer");
+  Game.act(S, S.cur, { t: "meeple", feature: null });
+  S.stack = []; S.current = null;
+  const r = Game.act(S, 0, { t: "skip" });
+  const f = r.events.filter((e) => e.t === "score" && e.kind === "F");
+  assert.deepStrictEqual(f.map((e) => [e.pi, e.points]), [[farmer, 6]]);
+  assert.deepStrictEqual(f[0].from, [{ x, y: y - 1 }], "one follower goes home, from the tile it stood on");
+});
+
+test("a game saved with the older tile H (two meadows) goes on and still scores its farmer", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }], 1, 2, { meadows: true });
+  S.cur = 0; S.current = "H"; S.phase = "place";
+  assert.ok(Game.act(S, 0, { t: "place", x: Game.START, y: Game.START - 1, r: 0 }).ok);
+  Game.act(S, 0, { t: "meeple", feature: null });
+  // the old layout: features 2 and 3 were the meadow's halves, a farmer stands on 3
+  const k = Game.START + "," + (Game.START - 1), p = S.board[k], id = "old,meadow,3";
+  S.uf[id] = id; p.featRoots[3] = id; p.m = { p: 1, f: 3 }; S.players[1].meeples--;
+  S.comp[id] = { kind: "F", tiles: { [k]: true }, shields: 0, open: 3, meeples: { 1: 1 }, cities: { [k + ",0"]: true, [k + ",1"]: true } };
+  delete S.uid;
+  const T = JSON.parse(JSON.stringify(S));
+  assert.doesNotThrow(() => Game.view(T, 0));
+  T.stack = []; T.current = null;
+  const r = Game.act(T, 0, { t: "skip" });
+  assert.ok(r.ok && T.phase === "roundEnd");
+  assert.ok(r.events.some((e) => e.t === "score" && e.kind === "F" && e.pi === 1 && e.points === 3));
+  assert.strictEqual(T.players[1].meeples, 7);
+});
+
+test("the host's skip: the computer plays the move, no tile gets lost", () => {
+  for (let k = 0; k < 40; k++) {
+    const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 1 + (k % 3), { meadows: true }), who = S.cur;
+    const total = () => Object.keys(S.board).length + S.stack.length + S.discarded.length + (S.current ? 1 : 0);
+    assert.strictEqual(total(), 72);
+    if (k % 2) { S.players[who].bot = true; const a = Game.botMove(S, who); S.players[who].bot = false; Game.act(S, who, a); if (S.cur !== who) continue; } // skipped while choosing a follower
+    const r = Game.act(S, 0, { t: "skip" });
+    assert.ok(r.ok);
+    assert.deepStrictEqual(r.events[0], { t: "skip", pi: who });
+    assert.strictEqual(Object.keys(S.board).length, 2, "the tile is on the board");
+    assert.strictEqual(total(), 72);
+    assert.strictEqual(S.cur, (who + 1) % 3);
+    assert.strictEqual(S.phase, "place");
+  }
+});

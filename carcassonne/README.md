@@ -13,6 +13,8 @@ von Hans im Glück** — dies ist keine offizielle Version.
 
 ## Abweichungen vom Originalspiel
 
+- **Aufgeben** beendet die Runde für alle: Nach der Schlusswertung gewinnt der Beste der anderen.
+- **Überspringen** durch den Host: Der Computer spielt den Zug zu Ende.
 - Keine Wertungsleiste als physisches Brett — Punkte stehen bei den Spielernamen.
 - Plättchen-Grafiken sind vereinfachte SVG-Darstellungen (keine Original-Illustrationen).
 - Computer-Gegner nutzen eine Heuristik, keine vollständige Baumsuche.

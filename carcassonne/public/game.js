@@ -66,8 +66,7 @@
     H: { n: 3, sides: ["CCC", "FFF", "CCC", "FFF"], feats: [
       { k: "C", e: [0, 1, 2], s: 0 },
       { k: "C", e: [6, 7, 8], s: 0 },
-      { k: "F", e: [3, 4, 5], cities: [0, 1] },
-      { k: "F", e: [9, 10, 11], cities: [0, 1] }
+      { k: "F", e: [3, 4, 5, 9, 10, 11], cities: [0, 1] } // zwei getrennte Städte: dazwischen läuft eine Wiese durch
     ]},
     I: { n: 2, sides: ["CCC", "FFF", "FFF", "CCC"], feats: [
       { k: "C", e: [0, 1, 2], s: 0 },
@@ -165,14 +164,6 @@
     ]}
   };
 
-  // Terrain-Char je Kantenfeld eines Typs (unge dreht)
-  function edgeTerrain(typeId, ei) {
-    const t = TYPES[typeId];
-    const side = (ei / 3) | 0;
-    const pos = ei % 3;
-    return t.sides[side][pos];
-  }
-
   function rotateSides(sides, r) {
     const out = [];
     for (let i = 0; i < 4; i++) out.push(sides[(i - r + 4) % 4]);
@@ -246,7 +237,7 @@
   }
 
   // Plättchen an (x,y) mit Rotation r einbinden (nachdem board[xy] gesetzt)
-  function linkTile(S, x, y, typeId, r, localShields) {
+  function linkTile(S, x, y, typeId, r) {
     const placed = S.board[keyXY(x, y)];
     const type = TYPES[typeId];
     // lokale Feature → initial eigene Komponenten
@@ -285,11 +276,6 @@
 
     // mit Nachbarn verbinden
     for (let ei = 0; ei < 12; ei++) {
-      const terr = edgeTerrain(typeId, (ei - r * 3 + 12) % 12);
-      // terrain of this edge after rotation: sideStr
-      const side = (ei / 3) | 0;
-      const pos = ei % 3;
-      const ch = sideStr(typeId, r, side)[pos];
       const nb = neighborEdge(x, y, ei);
       const nk = keyXY(nb.x, nb.y);
       if (!S.board[nk]) continue;
@@ -388,6 +374,16 @@
     return n;
   }
 
+  // Plättchen, von denen Figuren des Spielers pi nach der Wertung nach Hause gehen
+  function homeFrom(S, root, c, pi) {
+    const out = [];
+    for (const tk of Object.keys(c.tiles)) {
+      const pl = S.board[tk];
+      if (pl && pl.m && pl.m.p === pi && componentOf(S, pl.x, pl.y, pl.m.f) === ufParent(S, root)) out.push({ x: pl.x, y: pl.y });
+    }
+    return out;
+  }
+
   function scoreComponent(S, root, endGame, events) {
     const c = S.comp[root];
     if (!c || c.scored) return;
@@ -426,7 +422,7 @@
       for (const pi of holders) {
         S.players[pi].score += points;
         const tiles = Object.keys(c.tiles).map((tk) => { const [tx, ty] = tk.split(",").map(Number); return { x: tx, y: ty }; });
-        events.push({ t: "score", pi, points, kind, done: !!done, end: !!endGame, tiles });
+        events.push({ t: "score", pi, points, kind, done: !!done, end: !!endGame, tiles, from: homeFrom(S, root, c, pi) });
         log(S, `${S.players[pi].name} +${points} (${kind === "R" ? "Straße" : kind === "C" ? "Stadt" : "Kloster"}${done && !endGame ? "" : endGame ? ", Ende" : ""}).`);
       }
     }
@@ -485,13 +481,13 @@
     const seen = Object.create(null);
     for (const k of Object.keys(S.board)) {
       const p = S.board[k];
-      TYPES[p.id].feats.forEach((f, fi) => {
-        if (f.k !== "F") return;
+      // über featRoots statt TYPES: ein Spielstand kann noch eine ältere Aufteilung der Merkmale haben
+      (p.featRoots || []).forEach((_, fi) => {
         const root = componentOf(S, p.x, p.y, fi);
         if (root == null || seen[root]) return;
         seen[root] = true;
         const c = S.comp[root];
-        if (!c) return;
+        if (!c || c.kind !== "F") return;
         // fertige Städte an der Wiese
         const cities = Object.create(null);
         for (const ck of Object.keys(c.cities || {})) {
@@ -527,7 +523,7 @@
           for (const pi of holders) {
             S.players[pi].score += points;
             const tiles = Object.keys(c.tiles).map((tk) => { const [tx, ty] = tk.split(",").map(Number); return { x: tx, y: ty }; });
-            events.push({ t: "score", pi, points, kind: "F", done: true, end: true, tiles });
+            events.push({ t: "score", pi, points, kind: "F", done: true, end: true, tiles, from: homeFrom(S, root, c, pi) });
             log(S, `${S.players[pi].name} +${points} (Wiese, ${nCities} Städte).`);
           }
         }
@@ -583,13 +579,15 @@
     }
   }
 
-  function finishRound(S, events) {
+  // quit: wer aufgegeben hat, kann nicht gewinnen
+  function finishRound(S, events, quit) {
     endGameScoring(S, events);
     events.push({ t: "endScore" });
     // Gewinner
     let best = -1;
     const winners = [];
     S.players.forEach((p, i) => {
+      if (i === quit) return;
       if (p.score > best) { best = p.score; winners.length = 0; winners.push(i); }
       else if (p.score === best) winners.push(i);
     });
@@ -654,9 +652,8 @@
     S.starter = (S.starter + 1) % S.players.length;
     S.turn = 0;
     log(S, `Runde ${S.round}: Startplättchen gelegt. ${S.players[first].name} beginnt.`);
-    const events = [];
-    beginTurn(S, first, events);
-    S._bootEvents = events;
+    beginTurn(S, first, []);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics. Drawn last, so a scripted tutorial deals the same game
   }
 
   function act(S, pi, a) {
@@ -675,31 +672,23 @@
     }
     if (a.t === "skip") {
       if (S.phase === "roundEnd") return fail("Die Runde ist vorbei.");
-      log(S, `${S.players[S.cur].name} wird übersprungen.`);
-      if (S.phase === "meeple") {
-        // ohne Meeple weiter
-        scoreAfterPlace(S, S.lastPlace.x, S.lastPlace.y, events);
-        nextPlayer(S, events);
-      } else nextPlayer(S, events);
+      // der Computer spielt den Zug zu Ende: Plättchen legen und (vielleicht) eine Figur setzen
+      const who = S.cur, turn = S.turn;
+      log(S, `${S.players[who].name} wird übersprungen.`);
+      events.push({ t: "skip", pi: who });
+      while (S.cur === who && S.turn === turn && S.phase !== "roundEnd") {
+        const m = think(S, who), res = m ? act(S, who, m) : null;
+        if (!res || !res.ok) { nextPlayer(S, events); break; } // kein Zug möglich: weiter zum Nächsten
+        events.push(...res.events);
+      }
       return ok();
     }
     if (a.t === "giveup") {
       if (S.phase !== "place" && S.phase !== "meeple") return fail("Jetzt kann man nicht aufgeben.");
-      const rest = S.players.map((_, i) => i).filter((i) => i !== pi).sort((x, y) => S.players[y].score - S.players[x].score);
-      if (!rest.length) return fail("Allein kann man nicht aufgeben.");
+      if (S.players.length < 2) return fail("Allein kann man nicht aufgeben.");
       log(S, `${P.name} gibt auf.`);
       events.push({ t: "giveup", pi });
-      // Sofort Rundenende — Aufgabe = bester anderer gewinnt (nach Schlusswertung).
-      endGameScoring(S, events);
-      events.push({ t: "endScore" });
-      const winners = [rest[0]];
-      S.players[winners[0]].wins++;
-      const over = S.players[winners[0]].wins >= S.goal;
-      S.phase = "roundEnd";
-      S.cur = -1;
-      S.current = null;
-      S.last = { winners, over, scores: S.players.map((p) => p.score) };
-      events.push({ t: "end", winners });
+      finishRound(S, events, pi); // sofort Rundenende: der beste andere nach der Schlusswertung gewinnt
       return ok();
     }
 
@@ -802,7 +791,7 @@
 
   function botScoreMove(S, move, feat, pi, level) {
     // Stufe 2: gierige Heuristik. Stufe 3: eigene Fertigstellung / Gegner blocken, Bauern selektiv.
-    let s = level >= 3 ? rand(1) * 0.5 : rand(3);
+    let s = level >= 3 ? 0 : rand(3);
     const type = TYPES[S.current];
     const { x, y, r } = move;
     if (type.feats.some((f) => f.k === "C" && f.s)) s += 2;
@@ -882,8 +871,9 @@
     return s;
   }
 
-  function botMove(S, pi) {
-    if (!S.players[pi] || !S.players[pi].bot) return null;
+  const botMove = (S, pi) => (S.players[pi] && S.players[pi].bot ? think(S, pi) : null);
+  // der Zug, den der Computer für Platz pi machen würde (auch für einen Menschen, der übersprungen wird)
+  function think(S, pi) {
     if (S.phase === "place" && S.cur === pi) {
       const places = legalPlaces(S);
       if (!places.length) return null;
@@ -963,8 +953,8 @@
       board.push({ id: p.id, x: p.x, y: p.y, r: p.r, m: p.m ? { p: p.m.p, f: p.m.f } : null });
     }
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round,
-      goal: S.goal, level: S.level || 2, meadows: !!S.meadows,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid,
+      goal: S.goal, level: S.level || 2,
       stackLeft: S.stack.length,
       current: S.current,
       board,
@@ -979,7 +969,6 @@
   }
 
   // Hilfs-API für UI/Tests
-  function tileTypes() { return TYPES; }
   function checksums() {
     let total = 0, cloisters = 0, cloisterRoad = 0, shields = 0, cross = 0, straight = 0, curves = 0, tees = 0;
     for (const id of Object.keys(TYPES)) {
@@ -999,8 +988,8 @@
   }
 
   return {
-    MAX_PLAYERS, MEEPLES, BOARD, START, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, COLORS, TYPES,
+    MAX_PLAYERS, START, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, COLORS, TYPES,
     normGoal, normLevel, newGame, startRound, act, botMove, botPlan, view,
-    legalPlaces, legalMeeples, placeable, sidesMatch, sideStr, tileTypes, checksums, buildDeck
+    legalPlaces, legalMeeples, placeable, sidesMatch, sideStr, checksums
   };
 });

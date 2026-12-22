@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "build:single": "node scripts/build-single.js"
+    "build:single": "node ../scripts/build-single.js carcassonne"
   },
   "engines": { "node": ">=18" },
   "dependencies": {
