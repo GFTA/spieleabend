@@ -62,7 +62,7 @@ test("everybody sees only their own cards, and bets are shared live", async () =
 
   const a = client(port), b = client(port);
   await a.open; await b.open;
-  a.send({ t: "create", name: "Anna", avatar: "🐙", rules: { blindsUp: true } });
+  a.send({ t: "create", name: "Anna", avatar: "\ue109", rules: { blindsUp: true } });
   const joined = await a.next((m) => m.t === "joined");
   b.send({ t: "join", code: joined.code, name: "Ben" });
   await b.next((m) => m.t === "joined");
