@@ -376,7 +376,7 @@
       html[slot] += `<div class="${cls}" data-seat="${i}" title="${esc(p.name)}: ${cnt} Karten${away ? " (offline)" : ""}" ` +
         `style="--step:${step.toFixed(1)}px;--lw:${vertical ? (big ? 110 : 76) : Math.round(room)}px">${badge}` +
         `<div class="sfan">${"<i></i>".repeat(Math.min(cnt, 60))}</div>` +
-        `<div class="slabel"><span class="sname">${p.avatar || ""} ${esc(p.name)}</span><span class="scount">${cnt}</span></div></div>`;
+        `<div class="slabel"><span class="sname">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")} ${esc(p.name)}</span><span class="scount">${cnt}</span></div></div>`;
     }
     for (const sl of Object.keys(html)) { const el = tbl.querySelector(".s-" + sl); if (el.innerHTML !== html[sl]) el.innerHTML = html[sl]; }
   }
@@ -713,7 +713,7 @@
     const played = V.last && V.last.played && winner >= 0;
     const ranked = V.players.map((p, i) => ({ ...p, i })).sort((a, b) => (played ? a.fin - b.fin : b.score - a.score));
     el.innerHTML = ranked.map((p) =>
-      `<li data-seat="${p.i}" class="${p.i === winner ? "win" : ""}"><span>${avi(p.avatar || "")}${esc(p.name)}${p.i === V.me && mode === "online" ? " (du)" : ""}</span><b>${played ? MEDAL(p.fin) : `${p.score} Pkt.`}</b></li>`).join("");
+      `<li data-seat="${p.i}" class="${p.i === winner ? "win" : ""}"><span>${avi(p.avatar || (p.bot ? window.SAAvatars.BOT : ""))}${esc(p.name)}${p.i === V.me && mode === "online" ? " (du)" : ""}</span><b>${played ? MEDAL(p.fin) : `${p.score} Pkt.`}</b></li>`).join("");
   }
 
   function histHTML() {
@@ -721,7 +721,7 @@
     if (!h.length) return "";
     return `<tr><th>Runde</th><th>Sieger</th><th>Punkte</th></tr>` + h.map((r) => {
       const p = V.players[r.winner] || { name: "?" };
-      return `<tr><td>${r.round}</td><td>${p.avatar || ""} ${esc(p.name)}</td><td>+${r.pts}</td></tr>`;
+      return `<tr><td>${r.round}</td><td>${p.avatar || (p.bot ? window.SAAvatars.BOT : "")} ${esc(p.name)}</td><td>+${r.pts}</td></tr>`;
     }).join("");
   }
   function renderRoundEnd() {
@@ -863,7 +863,7 @@
   $("#startLocal").addEventListener("click", () => {
     const { names, bots } = HOME.roster($("#myName").value);
     L = G.newGame(names, goalLocal, Object.assign({}, localRules, { jumpIn: false, turnTimer: false }));
-    L.players.forEach((p, i) => { p.bot = bots[i]; p.avatar = p.bot ? G.BOT_AVATAR : myAvatar; });
+    L.players.forEach((p, i) => { p.bot = bots[i]; p.avatar = p.bot ? window.SAAvatars.BOT : myAvatar; });
     mode = "local";
     store.set(K.local, L); render(); wake();
   });
