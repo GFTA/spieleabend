@@ -674,4 +674,13 @@
     render();
     if (serverState === "ok" && code && !$("#myName").value) $("#myName").focus();
   });
+  // small screens: the board can be enlarged and then swiped, so the corners are easy to hit
+  document.getElementById("zoomBtn").addEventListener("click", (e) => {
+    const box = document.getElementById("board"), on = !box.classList.contains("zoom");
+    box.style.height = on ? box.offsetHeight + "px" : "";
+    box.classList.toggle("zoom", on);
+    e.currentTarget.setAttribute("aria-pressed", String(on));
+    e.currentTarget.setAttribute("aria-label", on ? "Brett verkleinern" : "Brett vergrößern");
+    if (on) { box.scrollLeft = (box.scrollWidth - box.clientWidth) / 2; box.scrollTop = (box.scrollHeight - box.clientHeight) / 2; }
+  });
 })();

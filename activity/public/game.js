@@ -20,7 +20,7 @@
   const MODE_BIT = { draw: 1, explain: 2, emoji: 4 };
   const MODE_HELP = {
     draw: "Zeichne den Begriff. Keine Buchstaben oder Zahlen, und nicht sprechen.",
-    explain: "Erkläre den Begriff mit Worten. Den Begriff selbst und Teile davon darfst du nicht sagen.",
+    explain: "Erkläre den Begriff mit Worten. Den Begriff selbst und Teile davon darfst du nicht sagen. Wer richtig rät, erscheint hier.",
     emoji: "Stelle den Begriff nur mit Emojis dar: tippe sie an, die anderen sehen die Reihe sofort. Keine Buchstaben und nicht sprechen."
   };
 

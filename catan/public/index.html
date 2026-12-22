@@ -245,6 +245,11 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+.zoombtn{position:absolute;top:8px;right:8px;z-index:3;width:42px;height:42px;border-radius:50%;border:0;font-size:19px;background:var(--bg2);box-shadow:0 2px 8px rgba(0,0,0,.35),inset 0 0 0 1.5px var(--line);cursor:pointer}
+.zoombtn[aria-pressed="true"]{background:var(--accent)}
+#board.zoom{overflow:auto;overscroll-behavior:contain}
+#board.zoom svg{width:190%;max-width:none;height:auto}
+@media (min-width:900px){.zoombtn{display:none}}
 </style>
 </head>
 <body>
@@ -346,6 +351,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <div class="arena" id="arena">
       <div class="bwrap" id="boardWrap">
         <div id="board"></div>
+        <button type="button" class="zoombtn" id="zoomBtn" aria-pressed="false" aria-label="Brett vergrößern">🔍</button>
         <div id="dice" aria-label="Würfel"></div>
         <div id="info" aria-live="polite"></div>
         <div id="stage"></div>

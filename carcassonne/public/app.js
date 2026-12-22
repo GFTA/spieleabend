@@ -319,7 +319,7 @@
     pl.innerHTML = V.players.map((_, i) => plateHTML(i)).join("");
     scorePulse = null;
     $("#roundInfo").innerHTML = `Runde <b>${V.round}</b> · Stapel <b>${V.stackLeft}</b>`;
-    $("#stockInfo").innerHTML = V.me >= 0 ? `${MEEPLE_ICON(V.players[V.me].color)}<b>${V.players[V.me].meeples}</b>` : "";
+    $("#stockInfo").innerHTML = V.me >= 0 ? `${MEEPLE_ICON(V.players[V.me].color)}<b>${V.players[V.me].meeples}</b> <small>Figuren</small>` : "";
 
     const play = canPlay();
     const cur = $("#curTile");

@@ -733,8 +733,17 @@
 
   function fitHand() {
     const hand = $("#hand"), cards = hand.children, n = cards.length;
+    hand.classList.remove("two"); hand.style.removeProperty("--w"); hand.style.removeProperty("--per");
     if (!n || !hand.clientWidth) return;
-    const w = cards[0].getBoundingClientRect().width, avail = hand.clientWidth - 8;
+    let w = cards[0].getBoundingClientRect().width;
+    const avail = hand.clientWidth - 8;
+    if (n > 1 && hand.clientWidth < 600 && (avail - n * w) / (n - 1) < -w * 0.15) {
+      const per = Math.max(4, Math.ceil(n / 2));
+      hand.style.setProperty("--per", per);
+      hand.style.setProperty("--w", Math.floor(Math.min(w, (avail - (per - 1) * 6) / per)) + "px");
+      hand.classList.add("two");
+      return;
+    }
     const ov = n > 1 ? Math.max(-w * 0.72, Math.min(6, (avail - n * w) / (n - 1))) : 0;
     hand.style.setProperty("--ov", ov.toFixed(1) + "px");
   }

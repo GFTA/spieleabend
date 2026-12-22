@@ -871,6 +871,8 @@
       }, true);
       $("#setBtn").addEventListener("click", open);
       $("#setFab").addEventListener("click", open);
+      const home = $("#home");
+      if (home) home.addEventListener("scroll", () => { $("#setFab").style.visibility = home.scrollTop > 40 && innerWidth < 900 ? "hidden" : ""; }, { passive: true });
       $("#settingsClose").addEventListener("click", () => { $("#settings").hidden = true; });
     })();
 

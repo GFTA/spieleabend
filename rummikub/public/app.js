@@ -546,7 +546,7 @@
       } else if (play) {
         who = "Du bist dran";
         const c = check();
-        if (!me().melded && V.meld > 0) hint = `Erstes Auslegen: ${c.value} von ${V.meld} Punkten${c.value >= V.meld ? " ✓" : ""}.`;
+        if (!me().melded && V.meld > 0) hint = `Erstes Auslegen: ${c.value} von ${V.meld} Punkten${c.value >= V.meld ? " ✓" : c.value ? `, es fehlen noch ${V.meld - c.value}` : ""}.`;
         else hint = c.bad ? "Rot markierte Sätze sind noch ungültig." : "Leg Steine an, bau um oder zieh einen.";
       } else {
         who = `${P.name} ist dran`;

@@ -245,6 +245,9 @@ button.cell{cursor:crosshair}
 /* waiting room: ready up, watch a running game, rematch status */
 /* waiting room actions in one row: main buttons, then small icon buttons */
 /* in-game menu: one bottom row (continue, leave, start page), host actions folded */
+.mine{width:calc(min(38vw,180px) * var(--cs))}
+.mine .board{--bs:calc(min(38vw,180px) * var(--cs))}
+@media (min-width:900px){.mine,.mine .board{--bs:calc(220px * var(--cs))}.mine{width:calc(220px * var(--cs))}}
 </style>
 <!-- ARTIFACT-HEAD-END -->
 </head>

@@ -168,6 +168,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+#builds{position:relative;margin-bottom:16px}
+#builds::after{content:"BAUHAUFEN";position:absolute;left:0;right:0;top:calc(100% + 3px);text-align:center;font:800 10px/1.2 var(--ui);letter-spacing:.1em;color:var(--muted)}
 </style>
 </head>
 <body>

@@ -263,6 +263,8 @@ h1{font-family:var(--display);font-weight:400;font-size:36px;letter-spacing:.01e
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+.hand.two{display:grid;grid-template-columns:repeat(var(--per),var(--w));justify-content:center;gap:10px 6px;min-height:0;overflow:visible}
+.hand.two .card + .card{margin-left:0}
 </style>
 </head>
 <body>

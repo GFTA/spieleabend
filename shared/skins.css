@@ -237,3 +237,8 @@ th .sk-ring.sk-sq{margin-top:8px}
 :root[data-table="candy"] .cell.k.s,:root[data-table="ice"] .cell.k.s{--kx:#fff}
 :root[data-contrast="high"][data-table="jeans"],:root[data-contrast="high"][data-table="autumn"],:root[data-contrast="high"][data-table="reef"],:root[data-contrast="high"][data-table="forest"],:root[data-contrast="high"][data-table="royal"],:root[data-contrast="high"][data-table="dragon"]{--text:#fff;--muted:#f0e4da;--line:#b89a8a}
 :root[data-contrast="high"][data-table="candy"],:root[data-contrast="high"][data-table="ice"]{--text:#000;--muted:#262b3a;--line:#4a5470}
+
+/* high contrast: one fixed set of colours, whatever design is chosen (hence !important over every design's own values) */
+:root[data-contrast="high"]{color-scheme:dark!important;--bg:#07070c!important;--bg2:#111119!important;--surface:#1f1f2e!important;--line:#9a9ac0!important;--text:#fff!important;--muted:#e4e4f2!important;--accent:#ffd23f!important;--scrim:rgba(0,0,0,.93)!important;--backdrop:var(--bg)!important;--felt:#15152b!important;--sea:#14305a!important;--hull:#70708a!important}
+:root[data-contrast="high"] body{background-image:none!important;background-color:var(--bg)!important}
+:root[data-contrast="high"] .panel-box h3{color:var(--muted)!important}

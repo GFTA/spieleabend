@@ -294,7 +294,7 @@
       $("#whoHint").textContent = "Die anderen spielen weiter.";
     } else if (play) {
       $("#whoName").textContent = "Dein Sudoku";
-      $("#whoHint").textContent = noteMode ? "Notiz-Modus: tippe eine Zahl für Bleistift-Markierungen." : "Tippe ein Feld, dann eine Zahl. „Fertig“ prüft deine Lösung.";
+      $("#whoHint").textContent = noteMode ? "Notiz-Modus: tippe eine Zahl für Bleistift-Markierungen." : "Tippe ein Feld, dann eine Zahl. Rot heißt: Die Zahl kommt doppelt vor.";
     } else {
       $("#whoName").textContent = "Zuschauen";
       $("#whoHint").textContent = "Du siehst nur den Fortschritt der anderen.";
