@@ -238,7 +238,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 /* who you are: name and avatar go with you into every game opened from here */
 .me{align-self:center;width:min(100%,560px);display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:20px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
 .merow{display:flex;gap:10px;align-items:center}
-.avbtn{flex:none;width:50px;height:50px;border-radius:14px;border:0;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);font-size:28px;line-height:1;cursor:pointer}
 .field{flex:1;width:0;min-width:0;border:0;border-radius:14px;padding:13px 14px;font-size:16px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
 .field::placeholder{color:var(--muted)}
 .avgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:4px;padding:8px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -250,11 +249,28 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .avgrid .avcols{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;padding:2px 2px 8px}
 .avgrid .avcols button{width:28px;height:28px;aspect-ratio:auto;border-radius:50%;padding:0;font-size:15px;color:var(--muted);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
 .avgrid .avcols button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--accent)}
+/* "Du" in the sidebar only shows the profile; it is changed on the profile page */
+.mecard{display:flex;align-items:center;gap:14px;min-width:0;color:inherit;text-decoration:none}
+.mecard b{display:block;font:400 21px/1.2 var(--display);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mecard small{color:var(--muted);font-size:13px;font-weight:700}
+.mecard>span:last-child{min-width:0}
+.melinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.melinks .btn{text-decoration:none;text-align:center;font-size:14px;padding:11px 8px}
+/* first visit: nothing works before there is a profile */
+.welcome{position:fixed;inset:0;z-index:1000;width:auto;height:auto;max-width:none;max-height:none;margin:0;border:0;padding:16px;overflow-y:auto;display:grid;place-items:center;background:var(--bg);color:var(--text)}
+.welcome[hidden]{display:none}
+.wbox{width:min(100%,460px);display:flex;flex-direction:column;gap:12px;padding:22px 20px;border-radius:24px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.wbox h2{margin:0;font:400 28px/1.15 var(--display)}
+.wbox p{margin:0;color:var(--muted);font-size:14px;line-height:1.45}
+.wbox .avgrid{max-height:min(230px,34vh)}
+.wbox .avgrid button[data-pick][aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
+.wbox .btn-primary{padding:15px;font-size:18px}
+.wprev{display:flex;align-items:center;gap:14px}
+.wprev .avc{width:64px;height:64px;font-size:40px;background:var(--avc,var(--surface))}
+.wbox summary{cursor:pointer;color:var(--muted);font-size:14px;font-weight:700;padding:6px 0}
+.wbox .merr{color:var(--red,#e5484d);font-weight:700;min-height:1.2em}
 .me .hint{margin:0;color:var(--muted);font-size:13px}
 
-.merow2{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.profilelink{font-size:14px;font-weight:800;color:var(--muted);text-decoration:none;padding:8px 4px}
-.profilelink:hover{color:var(--text)}
 /* party: play together, the host picks the game */
 .party{align-self:center;width:min(100%,560px);display:flex;flex-direction:column;gap:12px;padding:14px 16px;border-radius:20px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
 .party h3{margin:0;font-family:var(--display);font-weight:400;font-size:20px}
@@ -379,14 +395,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       <div class="sbtabs" id="meTabs" role="tablist" hidden><button type="button" role="tab" data-v="chat" aria-selected="false">💬 Chat<span class="bdg" id="chatBdg" hidden></span></button><button type="button" role="tab" data-v="me" aria-selected="true">⚙ Einstellungen</button></div>
       <div id="meBox">
       <section class="me" aria-label="Du">
-    <div class="label">Du · gilt in allen Spielen</div>
-    <div class="merow">
-      <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen" aria-expanded="false"></button>
-      <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="Dein Name" aria-label="Dein Name">
-    </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
+    <a class="mecard" href="profile.html" aria-label="Dein Profil öffnen"><span id="meAv"></span><span><b id="meName"></b><small id="meLv"></small></span></a>
     <p class="streak" id="streak" hidden></p>
-    <div class="merow2"><a class="profilelink" href="profile.html">Profil &amp; Statistik ›</a></div>
+    <div class="melinks"><a class="btn" href="profile.html#shop">Shop &amp; Aussehen</a><a class="btn" href="profile.html">Profil</a></div>
   </section>
   <section class="prefs" aria-label="Einstellungen">
     <div class="label">Einstellungen</div>
@@ -424,6 +435,21 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     <button class="btn" id="shareClose" type="button">Schließen</button>
   </div></div>
 
+<div class="welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeT" hidden>
+  <form class="wbox" id="welcomeForm" novalidate>
+    <h2 id="welcomeT">Willkommen beim Spieleabend!</h2>
+    <p>Leg kurz dein Profil an. Es gilt in allen Spielen, und du kannst es später jederzeit ändern.</p>
+    <div class="wprev"><span id="myAvatar"></span><input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="go" placeholder="Dein Name" aria-label="Dein Name" aria-describedby="welcomeErr"></div>
+    <div class="avgrid" id="avatarGrid"></div>
+    <p class="merr" id="welcomeErr" role="alert"></p>
+    <button class="btn btn-primary" type="submit">Los geht’s</button>
+    <details><summary>Ich habe schon ein Profil auf einem anderen Gerät</summary>
+      <p>Öffne dort „Profil“, dann „Einstellungen“, kopiere den Sicherungscode und füge ihn hier ein.</p>
+      <div class="merow" style="margin-top:10px"><input class="field" id="wCode" autocomplete="off" spellcheck="false" placeholder="SA1.…" aria-label="Sicherungscode"><button class="btn" type="button" id="wRestore">Übernehmen</button></div>
+    </details>
+  </form>
+</div>
+
 <script src="avatars.js"></script>
 <script src="progress.js"></script>
 <script src="profile.js"></script>
@@ -440,7 +466,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 
   // table design, same choices as in the games - picked here top-right, carried over to
   // whichever game gets opened via a ?table= param on its link (see render() below)
-  const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"], ["sunset", "Sonnenuntergang", "#3a1740", 7], ["aurora", "Nordlicht", "#0c2230", 17], ["desert", "Wüste", "#f3e3bf", 27], ["space", "Weltraum", "#0a0a1c", 37], ["arcade", "Arcade", "#120a33", 47], ["cherry", "Kirschnacht", "#2a1a33", 57]];
+  const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"], ["sunset", "Sonnenuntergang", "#3a1740", 7], ["aurora", "Nordlicht", "#0c2230", 17], ["desert", "Wüste", "#f3e3bf", 27], ["space", "Weltraum", "#0a0a1c", 37], ["arcade", "Arcade", "#120a33", 47], ["cherry", "Kirschnacht", "#2a1a33", 57]]
+    .concat(window.SAProgress.SHOP.table.map((t) => [t.id, t.n, t.c, 0, "buy"])); // bought in the shop
   const { AVATARS, COLORS } = window.SAAvatars, P = window.SAProfile;
   // the two side panels (sidebar.js): the party on the left, "Du" and the settings on the right
   const sbParty = Sidebars.add($("#sbParty"), { key: "party", tab: $("#tabParty"), home: "auto", game: false });
@@ -506,7 +533,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     if (table === "night") delete root.dataset.table; else root.dataset.table = table;
     const t = TABLES.find((x) => x[0] === table) || TABLES[0];
     document.querySelector('meta[name="theme-color"]').setAttribute("content", t[2]);
-    $("#tables").innerHTML = TABLES.filter(([k, , , lv]) => !lv || k === table || ((P.level && P.level()) && P.level().level >= lv)).map(([k, n, c]) => `<button type="button" data-t="${k}" aria-pressed="${k === table}" aria-label="${n}" title="${n}"><span class="swatch" style="background:${c}"></span></button>`).join("");
+    const own = window.SAProgress.owned(P.look());
+    $("#tables").innerHTML = TABLES.filter(([k, , , lv, buy]) => (!lv && !buy) || k === table || own.tables.includes(k)).map(([k, n, c]) => `<button type="button" data-t="${k}" aria-pressed="${k === table}" aria-label="${n}" title="${n}"><span class="swatch" style="background:${c}"></span></button>`).join("");
   }
   $("#tables").addEventListener("click", (e) => {
     const b = e.target.closest("[data-t]"); if (!b) return;
@@ -522,44 +550,65 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   let me = { name: "", avatar: "", color: "" };
   function loadMe() { const p = P.get(); me = { name: p.name, avatar: p.av, color: p.col }; }
   loadMe();
-  if (!me.avatar) { me.avatar = AVATARS[Math.floor(Math.random() * AVATARS.length)]; P.set({ av: me.avatar }); }
   function renderMe() {
-    const b = $("#myAvatar");
-    b.textContent = me.avatar; b.style.background = me.color || "";
-    if (!$("#avatarGrid").hidden) $("#avatarGrid").innerHTML = pickerHTML();
+    const eq = P.look().eq;
+    $("#meAv").innerHTML = SASkins.avatar({ av: me.avatar, col: me.color, size: 56, hat: eq.hat, frame: eq.frame });
+    $("#meName").textContent = me.name || "Noch kein Name";
+    $("#meLv").textContent = `Level ${P.level().level} · 🪙 ${P.level().coins}`;
   }
-  function pickerHTML() {
-    return `<div class="avcols" role="group" aria-label="Farbe"><button type="button" data-col="" aria-pressed="${!me.color}" aria-label="Keine Farbe">∅</button>` +
-      COLORS.map((c) => `<button type="button" data-col="${c}" aria-pressed="${c === me.color}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("") + `</div>` +
-      AVATARS.map((a) => `<button type="button" data-pick="${a}" aria-pressed="${a === me.avatar}" aria-label="Avatar ${a}">${a}</button>`).join("");
+  // ---- first visit: name, avatar and colour; there is no way around it ----
+  const welcome = $("#welcome");
+  let draft = null;
+  function renderDraft() {
+    $("#myAvatar").innerHTML = `<span class="avc" style="--avc:${draft.color || "var(--surface)"}">${esc(draft.avatar)}</span>`;
+    const g = $("#avatarGrid"), top = g.scrollTop;
+    g.innerHTML = `<div class="avcols" role="group" aria-label="Farbe"><button type="button" data-col="" aria-pressed="${!draft.color}" aria-label="Keine Farbe">∅</button>` +
+      COLORS.map((c) => `<button type="button" data-col="${c}" aria-pressed="${c === draft.color}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("") + `</div>` +
+      AVATARS.map((a) => `<button type="button" data-pick="${a}" aria-pressed="${a === draft.avatar}" aria-label="Avatar ${a}">${a}</button>`).join("");
+    g.scrollTop = top;
   }
-  // a changed name on this page follows into the party (unique there; a clash is shown, the old name stays)
-  let nameT = null;
-  function syncName() {
-    clearTimeout(nameT);
-    nameT = setTimeout(() => {
-      if (!party || !saved) return;
-      const n = me.name.trim();
-      if (!n || n === party.members[party.you].name) return;
-      act({ t: "rename", name: n }).then(() => say("")).catch(fail);
-    }, 700);
+  function openWelcome() {
+    draft = { avatar: me.avatar || AVATARS[Math.floor(Math.random() * AVATARS.length)], color: me.color };
+    welcome.hidden = false;
+    for (const el of document.body.children) if (el !== welcome && el.tagName !== "SCRIPT") el.inert = true; // nothing behind it can be reached
+    renderDraft(); $("#myName").focus();
   }
-  const tellParty = () => { if (party && saved) act({ t: "avatar", avatar: me.avatar, color: me.color, look: P.card && P.card() }).catch(() => {}); };
-  $("#myName").value = me.name;
-  $("#myName").addEventListener("input", (e) => { me.name = e.target.value; P.set({ name: me.name.trim() }); updateLinks(); if (games.length) renderHello(); syncName(); });
-  $("#myAvatar").addEventListener("click", () => {
-    const g = $("#avatarGrid");
-    g.hidden = !g.hidden;
-    if (!g.hidden) g.innerHTML = pickerHTML();
-    $("#myAvatar").setAttribute("aria-expanded", String(!g.hidden));
-  });
+  function closeWelcome() {
+    welcome.hidden = true;
+    for (const el of document.body.children) el.inert = false;
+    loadMe(); renderMe(); updateLinks(); if (games.length) renderHello();
+  }
   $("#avatarGrid").addEventListener("click", (e) => {
     const c = e.target.closest("[data-col]"), b = e.target.closest("[data-pick]");
-    if (c) { me.color = c.dataset.col; P.set({ col: me.color }); }
-    else if (b) { me.avatar = b.dataset.pick; P.set({ av: me.avatar }); $("#avatarGrid").hidden = true; $("#myAvatar").setAttribute("aria-expanded", "false"); }
-    else return;
-    renderMe(); updateLinks(); tellParty();
+    if (c) draft.color = c.dataset.col; else if (b) draft.avatar = b.dataset.pick; else return;
+    renderDraft();
   });
+  $("#welcomeForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = $("#myName").value.trim();
+    if (!name) { $("#welcomeErr").textContent = "Wie heißt du? Ohne Namen geht es nicht."; $("#myName").focus(); return; }
+    P.set({ name, av: draft.avatar, col: draft.color });
+    closeWelcome();
+  });
+  $("#wRestore").addEventListener("click", () => {
+    const raw = $("#wCode").value.trim();
+    let obj = null;
+    try { if (raw.startsWith("SA1.")) obj = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.slice(4).replace(/-/g, "+").replace(/_/g, "/")), (ch) => ch.charCodeAt(0)))); } catch (err) { /* not a code */ }
+    const np = obj && P.importAll(obj);
+    if (!np) { $("#welcomeErr").textContent = "Der Code ist ungültig."; return; }
+    if (np.name) location.reload(); // with its design and settings
+    else { $("#welcomeErr").textContent = "Übernommen. Jetzt fehlt nur noch dein Name."; loadMe(); draft = { avatar: me.avatar || draft.avatar, color: me.color }; renderDraft(); $("#myName").focus(); }
+  });
+  // back from the profile page: the party gets the new name, avatar and look (a name taken there is reported, the old one stays)
+  let told = false;
+  function tellParty() {
+    if (told || !party || !saved) return;
+    told = true;
+    const m = party.members[party.you], look = P.card && P.card();
+    if (!m) return;
+    if (m.avatar !== me.avatar || (m.color || "") !== me.color || JSON.stringify(m.look || null) !== JSON.stringify(look || null)) act({ t: "avatar", avatar: me.avatar, color: me.color, look }).catch(() => {});
+    if (me.name.trim() && m.name !== me.name.trim()) act({ t: "rename", name: me.name.trim() }).catch(fail);
+  }
   renderMe();
 
   // without a party "Spielen" opens the game in its single-player tab (?sp=1)
@@ -768,7 +817,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     if (!saved) return;
     const src = new EventSource(`party/events?code=${encodeURIComponent(saved.code)}&secret=${encodeURIComponent(saved.secret)}`);
     es = src; toldWhere = null;
-    src.onmessage = (e) => { if (es !== src) return; let v = null; try { v = JSON.parse(e.data); } catch (x) { /* ignore a broken frame */ } if (!v || !Array.isArray(v.members)) return; party = v; busy = false; if (toldWhere === null) reportWhere(); renderParty(); refit(); maybeGo(); };
+    src.onmessage = (e) => { if (es !== src) return; let v = null; try { v = JSON.parse(e.data); } catch (x) { /* ignore a broken frame */ } if (!v || !Array.isArray(v.members)) return; party = v; busy = false; tellParty(); if (toldWhere === null) reportWhere(); renderParty(); refit(); maybeGo(); };
     src.addEventListener("kicked", () => { if (es === src) leaveLocal("Du wurdest aus der Party entfernt."); });
     // a closed stream (a dropped one reconnects on its own) may mean the party is gone: ask before forgetting it
     src.onerror = async () => {
@@ -789,7 +838,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     else if (saved && (Date.now() - hiddenAt > 8000 || !es || es.readyState !== 1)) wake();
   });
   addEventListener("online", wake);
-  addEventListener("pageshow", (e) => { if (e.persisted) { unloading = false; wake(); } });
+  addEventListener("pageshow", (e) => { if (e.persisted) { unloading = false; told = false; loadMe(); renderMe(); wake(); } });
   // the host started a game: everybody follows into it, once per room (a member who closed the game on purpose is not dragged back;
   // a page that was reloaded while the game was open goes straight back into it)
   const FK = "spieleabend.frame"; // sessionStorage: the game frame this tab had open
@@ -811,7 +860,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   const WHY = {
     gone: "Der Raum existiert nicht mehr.", watching: "Dein Platz im Spiel konnte nicht belegt werden.", timeout: "Das Spiel hat nicht geantwortet.",
     left: "Du wurdest aus dem Raum entfernt.", error: "Das Spiel hat den Beitritt abgelehnt.", full: "Das Spiel ist voll.",
-    kicked: "Der Host hat dich aus dem Raum entfernt.", name: "Dein Name ist im Spiel schon vergeben.", ticket: "Dein Zugang ist abgelaufen. Lade die Party-Seite neu."
+    kicked: "Du wurdest aus dem Raum entfernt.", name: "Dein Name ist im Spiel schon vergeben.", ticket: "Dein Zugang ist abgelaufen. Lade die Party-Seite neu."
   };
   function clearFail() { clearTimeout(frameTimer); frameTimer = null; if (failBox) { failBox.remove(); failBox = null; } }
   // the game tells us it took the seat ("in"); without that message in time something went wrong and we try again
@@ -1029,7 +1078,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       <div class="row"><button class="btn" type="button" data-p="leave">Party verlassen</button></div>
       <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;
   }
-  function needName() { if (me.name.trim()) return false; say("Trag oben deinen Namen ein."); $("#myName").focus(); return true; }
+  function needName() { if (me.name.trim()) return false; openWelcome(); return true; }
   async function enter(path, body) {
     try {
       if (saved && path === "party/join" && saved.code === body.code) { say(""); connectParty(); return; } // already in this party
@@ -1105,6 +1154,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   }
   renderParty();
   connectParty();
+  if (!me.name.trim()) openWelcome();
 
   fetch("games.json", { cache: "no-store" }).then((r) => r.json()).then((g) => {
     games = g; render(null); renderParty(); renderHabits(); maybeGo(); refresh(); setInterval(refresh, 15000);

@@ -203,8 +203,8 @@ das `profile.html` beim Öffnen setzt), Party-Größe sortiert passende Spiele n
 Spiele mit `added` (YYYY-MM-DD) der letzten 14 Tage, solange sie nicht gespielt wurden, Skeleton-Karten bis `games.json`
 geladen ist.
 `start/public/achievements.js` (`window.SAAch.list({stats, games, activity})`) ist die einzige Quelle der Erfolge
-(Startseite und Profil); `profile.html` zeigt Übersicht (inkl. 8-Wochen-Kalender), Erfolge, Statistik (ungespielte Spiele
-eingeklappt), Einstellungen (Design, Ton, Lautstärke, Bewegung, Kontrast, Vibration über `SAProfile.setPrefs`).
+(Startseite und Profil). Name, Avatar und alles Kaufbare ändert man nur in `profile.html` („Shop & Aussehen“); die Karte in der Seitenleiste zeigt sie bloß an.
+Wer noch keinen Namen hat, muss zuerst im Dialog `#welcome` ein Profil anlegen (nicht wegklickbar, auch bei Einladungslinks).
 
 ### Farben & Schrift (`public/index.html`, `<style>`-Block oben)
 
@@ -356,7 +356,8 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
 
 **Phase 2: Profilseite, Shop, Erfolge** (`start/public/profile.html`, `shared/skins.css`, `shared/skins.js`, `start/public/achievements.js`)
 
-- `profile.html` hat fünf Reiter (Übersicht, Anpassen, Shop, Level & Erfolge, Statistik; Hash `#anpassen` usw.). Über den Reitern steht der Kopfbereich:
+- `profile.html` hat drei Reiter: Übersicht, „Shop & Aussehen“ (`#shop`) und Level. Der Shop ist eine Seite mit Abschnitten und fester Vorschau, dort wird
+  gekauft und ausgewählt. Kaufbare Designs stehen in `SHOP.table` (`progress.js`), ihre Farben in `skins.css`, die Auswahl für die Spiele in `kit.js` (`TABLES`). Über den Reitern steht der Kopfbereich:
   Schild als Banner, Level-Ring um den Avatar, Name in der gewählten Schrift, Titel, XP-Balken, Coins, bis zu drei Medaillen. Einstellungen und
   Sicherung stecken in einem einklappbaren Block unter „Übersicht“. Nicht noch mehr Reiter anlegen.
 - **`shared/skins.css` + `skins.js`** sind die einzige Quelle für das Aussehen: Texturen (`.tx-<id>` setzt nur `--tx`), Rahmen (`.fr-<id>`), Hüte
@@ -460,7 +461,20 @@ Phase 1 des Profil-Umbaus (Branch `profil2`). Es gibt noch keine Oberfläche daf
 - Einstellungen-Sheet: „Zurücksetzen“ (zweimal tippen) setzt alle Prefs zurück und lädt neu (`sound:true`, damit alte Spielstände nicht stumm schalten).
 - `SAProfile.importAll(obj)` ersetzt das Profil (läuft durch `clean()`); `profile.html` bietet dafür den Sicherungscode „SA1.“ + Base64url-JSON.
 - Startseite: „🎲 Überrasch mich“ (zufälliges erreichbares Spiel, nicht das zuletzt gespielte), „📲 Als App installieren“ (`beforeinstallprompt`,
-  Hinweis für iOS) und ein Service Worker `sw.js` (Network-first mit Cache-Fallback: die Startseite lädt auch offline; `/party/` und `/status.json` nie gecacht).
+  Hinweis für iOS) und ein Service Worker `sw.js` (Network-first mit Cache-Fallback: die Startseite lädt auch offline; `/party/`, `/admin` und `/status.json` nie gecacht).
+
+### Admin-Panel (`/admin`)
+
+- **Zugang nur mit Passkey** (WebAuthn, `start/server.js`): der Server kennt nur öffentliche Schlüssel (`data/admin.json`). Ein Gerät einrichten:
+  auf dem Server `docker exec spiele-start node server.js admin-link`, den Link einmal öffnen (10 Minuten, einmal gültig, gespeichert ist nur ein Hash).
+  Zugang entziehen: Eintrag in `data/admin.json` löschen. Die Sitzung (2 Std.) steht nur im Speicher der offenen Seite und reist als Header `x-admin`, es gibt kein Cookie.
+- `POST /admin/challenge|enroll|login|logout|list|act`; `admin.html` selbst enthält keine Daten. IP-Adressen gehen nie an die Seite.
+- `party.js` `adminList()` / `adminAct()` fragen die Spiele über `POST /party-admin` (`room-server.js`, Header `x-party-secret`, von außen 404):
+  `{t:"list"}`, `skip`, `kick` (mit `ban`), `end` (zurück in den Warteraum), `close`. Überspringen nutzt das `{t:"skip"}` des Spiels, sonst einen Computerzug.
+  Im laufenden Spiel übernimmt nach einem Kick der Computer den Platz.
+- **Bann:** 30 Tage für den Anschluss (IPv6: Netz), `data/bans.json`, aufhebbar; geprüft bei Erstellen, Beitreten, Verbinden und am Spiel-WebSocket.
+  Der eigene Anschluss des Admins wird nie gesperrt, dann gilt die Sperre nur für den Raum.
+- Tests: `start/test/admin.test.js`, `uno/test/partyhost.test.js`.
 
 ### Verbesserungsrunde 3 (Raum, Verlauf, Startseite)
 

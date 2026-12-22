@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="skins.css">
 <style>
-:root{
+:where(.tb){--backdrop:var(--bg)}
+:root,.tb-night{
   color-scheme: dark;
   --bg:#1a1426; --bg2:#231a33; --surface:#2b2140; --line:#3d3057;
   --text:#f4effb; --muted:#a99cc2;
@@ -20,19 +21,19 @@
   --display:"Bowlby One", "Arial Black", Impact, system-ui, sans-serif;
   --ui:"Figtree", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
-:root[data-table="schwarz"]{--bg:#050507;--bg2:#0c0c11;--surface:#16161e;--line:#272733;--text:#e9e7ef;--muted:#8f8ca0}
-:root[data-table="felt"]{--bg:#0f2a1f;--bg2:#15372a;--surface:#1c4636;--line:#2b5c48;--text:#eef7f1;--muted:#9cc3b1}
-:root[data-table="ocean"]{--bg:#0e1a2b;--bg2:#15243a;--surface:#1c3050;--line:#2b4468;--text:#eef3fb;--muted:#9fb4d3}
-:root[data-table="light"]{color-scheme:light;--bg:#eceff5;--bg2:#ffffff;--surface:#e2e7f0;--line:#cbd3e1;--text:#1b2030;--muted:#5b6479}
-:root[data-table="blossom"]{color-scheme:light;--bg:#fbe3ec;--bg2:#fff6f9;--surface:#f7d4e1;--line:#eebfd0;--text:#3a1a2b;--muted:#8b5a70}
-:root[data-table="vulkan"]{--bg:#241512;--bg2:#301c17;--surface:#3d241d;--line:#583229;--text:#fbeee8;--muted:#cfa89a}
-:root[data-table="mint"]{color-scheme:light;--bg:#dff3ea;--bg2:#f4fcf8;--surface:#c9e9db;--line:#b0d8c6;--text:#12352a;--muted:#4d7a68}
-:root[data-table="sunset"]{--bg:#2a1236;--bg2:#37183f;--surface:#4a2150;--line:#6b2f63;--text:#fff0e8;--muted:#e0a9c4;}
-:root[data-table="aurora"]{--bg:#07161f;--bg2:#0c2230;--surface:#123446;--line:#1c5560;--text:#e9fff8;--muted:#8ccdbd;}
-:root[data-table="desert"]{color-scheme:light;--bg:#f3e3bf;--bg2:#fcf1d6;--surface:#ecd6a4;--line:#d9bd83;--text:#3a2a10;--muted:#7d6636;}
-:root[data-table="space"]{--bg:#04040f;--bg2:#0a0a1c;--surface:#14122e;--line:#26224f;--text:#e8e8ff;--muted:#9a9acb;}
-:root[data-table="arcade"]{--bg:#0a0620;--bg2:#120a33;--surface:#1d1050;--line:#3a1f86;--text:#f2e9ff;--muted:#b79be8;}
-:root[data-table="cherry"]{--bg:#1e1324;--bg2:#2a1a33;--surface:#38213f;--line:#55305c;--text:#ffeef6;--muted:#d6a3bf;}
+:root[data-table="schwarz"],.tb-schwarz{--bg:#050507;--bg2:#0c0c11;--surface:#16161e;--line:#272733;--text:#e9e7ef;--muted:#8f8ca0}
+:root[data-table="felt"],.tb-felt{--bg:#0f2a1f;--bg2:#15372a;--surface:#1c4636;--line:#2b5c48;--text:#eef7f1;--muted:#9cc3b1}
+:root[data-table="ocean"],.tb-ocean{--bg:#0e1a2b;--bg2:#15243a;--surface:#1c3050;--line:#2b4468;--text:#eef3fb;--muted:#9fb4d3}
+:root[data-table="light"],.tb-light{color-scheme:light;--bg:#eceff5;--bg2:#ffffff;--surface:#e2e7f0;--line:#cbd3e1;--text:#1b2030;--muted:#5b6479}
+:root[data-table="blossom"],.tb-blossom{color-scheme:light;--bg:#fbe3ec;--bg2:#fff6f9;--surface:#f7d4e1;--line:#eebfd0;--text:#3a1a2b;--muted:#8b5a70}
+:root[data-table="vulkan"],.tb-vulkan{--bg:#241512;--bg2:#301c17;--surface:#3d241d;--line:#583229;--text:#fbeee8;--muted:#cfa89a}
+:root[data-table="mint"],.tb-mint{color-scheme:light;--bg:#dff3ea;--bg2:#f4fcf8;--surface:#c9e9db;--line:#b0d8c6;--text:#12352a;--muted:#4d7a68}
+:root[data-table="sunset"],.tb-sunset{--bg:#2a1236;--bg2:#37183f;--surface:#4a2150;--line:#6b2f63;--text:#fff0e8;--muted:#e0a9c4;}
+:root[data-table="aurora"],.tb-aurora{--bg:#07161f;--bg2:#0c2230;--surface:#123446;--line:#1c5560;--text:#e9fff8;--muted:#8ccdbd;}
+:root[data-table="desert"],.tb-desert{color-scheme:light;--bg:#f3e3bf;--bg2:#fcf1d6;--surface:#ecd6a4;--line:#d9bd83;--text:#3a2a10;--muted:#7d6636;}
+:root[data-table="space"],.tb-space{--bg:#04040f;--bg2:#0a0a1c;--surface:#14122e;--line:#26224f;--text:#e8e8ff;--muted:#9a9acb;}
+:root[data-table="arcade"],.tb-arcade{--bg:#0a0620;--bg2:#120a33;--surface:#1d1050;--line:#3a1f86;--text:#f2e9ff;--muted:#b79be8;}
+:root[data-table="cherry"],.tb-cherry{--bg:#1e1324;--bg2:#2a1a33;--surface:#38213f;--line:#55305c;--text:#ffeef6;--muted:#d6a3bf;}
 :root[data-contrast="high"]{--text:#fff;--muted:#e6dff2;--line:#9a8bc0}
 :root[data-contrast="high"][data-table="felt"]{--muted:#d5eadf;--line:#7fb59d}
 :root[data-contrast="high"][data-table="ocean"]{--muted:#d6e2f5;--line:#7f9ccb}
@@ -157,7 +158,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .tabs::-webkit-scrollbar{display:none}
 .tabs button{flex:none;background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:800 14.5px/1 var(--ui);padding:12px 12px 11px;cursor:pointer;white-space:nowrap}
 .tabs button[aria-selected="true"]{color:var(--text);border-bottom-color:var(--accent)}
-.tcoin{font-size:11.5px;color:var(--accent)}
 .fold>summary{list-style:none;cursor:pointer}
 .fold>summary::-webkit-details-marker{display:none}
 .fold>summary h2::after{content:" ▾";color:var(--muted)}
@@ -176,7 +176,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .rw{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.25}
 .rw .dot{width:18px;height:18px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1.5px rgba(128,128,128,.55)}
 .rw .ic{width:18px;text-align:center;flex:none}
-/* anpassen */
 .who{display:flex;gap:16px;align-items:center;padding-top:18px}
 .who .side{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .sec{display:flex;flex-direction:column;gap:8px;padding-top:6px}
@@ -233,19 +232,27 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .met .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .met small{color:var(--muted);font-weight:700}
 @media (max-width:480px){.hero-body{grid-template-columns:auto minmax(0,1fr);gap:6px 12px}.ring{width:86px;height:86px;margin-top:-43px}.hero .ban{height:80px}}
-/* Anpassen: stacked on phones; on wide screens one section at a time, preview fixed on the left */
-.edtabs{display:none}
-.edgrid>.ed-side,.edgrid>.ed-main{display:flex;flex-direction:column;gap:12px;min-width:0}
-.ed-main.tight{gap:0}
+/* Shop & Aussehen: one page; the preview stays in view next to it on wide screens */
+.shopwrap,.shopmain,.shopside{display:flex;flex-direction:column;gap:16px;min-width:0}
+.shophead h2{flex:1;min-width:0}
+.worn{font-size:13px;font-weight:700;color:var(--muted)}
+.more{align-self:center}
+.swnext{align-self:center;font-size:12.5px;font-weight:700;color:var(--muted);padding-left:4px}
+.sub{display:flex;flex-direction:column;gap:10px;padding-top:14px;margin-top:4px;border-top:1.5px solid var(--line)}
+.item.on{background:color-mix(in srgb,var(--rc,var(--accent)) 16%,var(--bg))}
+.item .btn.ison{background:var(--accent);color:#1b1500;box-shadow:none;opacity:1;cursor:default}
+.item .btn.buy{background:var(--green);color:#fff;box-shadow:none}
+.item .btn.btn-danger{background:var(--red)}
+.item .btn.buy[disabled]{background:var(--surface);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line);opacity:1}
+.item .btn{margin-top:auto}
+.item .pv.wide{display:block;width:100%;padding:0;position:relative;overflow:hidden;border-radius:12px;box-shadow:inset 0 0 0 1.5px rgba(128,128,128,.4)}
+.tb{position:absolute;left:0;top:0;width:200%;height:200%;transform:scale(.5);transform-origin:0 0;background:var(--backdrop);display:flex;align-items:center;justify-content:center}
+.tbcard{display:flex;align-items:center;gap:12px;padding:16px 18px;border-radius:20px;background:var(--bg2);box-shadow:inset 0 0 0 2px var(--line);color:var(--text);font:400 30px/1 var(--display)}
+.tbcard i{width:44px;height:28px;border-radius:10px;background:#f2c230}
 @media (min-width:1000px){
-  main{max-width:1100px}
-  .edtabs{display:flex}
-  #tab-anpassen>.card.off{display:none}
-  .edgrid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:24px;align-items:start}
-  .edgrid>.ed-side{position:sticky;top:62px}
-  .edgrid .avs{max-height:420px}
-  .edgrid .who{padding-top:28px}
-  #dieEd .edprev{display:grid;grid-template-columns:repeat(3,auto);justify-content:center;gap:18px}
+  main{max-width:1160px}
+  .shopwrap{display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start}
+  .shopside{position:sticky;top:62px}
 }
 </style>
 </head>
@@ -257,11 +264,9 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   <header class="hero" id="hero" aria-label="Dein Profil"></header>
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="Bereiche des Profils">
-    <button type="button" role="tab" id="t-uebersicht" data-tab="uebersicht" aria-controls="tab-uebersicht">Übersicht</button>
-    <button type="button" role="tab" id="t-anpassen" data-tab="anpassen" aria-controls="tab-anpassen">Anpassen</button>
-    <button type="button" role="tab" id="t-shop" data-tab="shop" aria-controls="tab-shop">Shop <span class="tcoin" id="tcoin"></span></button>
+    <button type="button" role="tab" id="t-uebersicht" data-tab="uebersicht" aria-controls="tab-uebersicht">Profil</button>
+    <button type="button" role="tab" id="t-shop" data-tab="shop" aria-controls="tab-shop">Shop &amp; Aussehen</button>
     <button type="button" role="tab" id="t-level" data-tab="level" aria-controls="tab-level">Level &amp; Erfolge</button>
-    <button type="button" role="tab" id="t-statistik" data-tab="statistik" aria-controls="tab-statistik">Statistik</button>
   </nav>
 
   <!-- ===== Übersicht ===== -->
@@ -292,13 +297,22 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     <h2>Zuletzt gespielt</h2>
     <ul class="hist" id="hist"></ul>
   </section>
+    <section class="card" aria-label="Statistik" id="sec-stats">
+    <h2>Statistik</h2>
+    <ul class="stats" id="stats"></ul>
+    <details class="unplayed" id="unplayed" hidden><summary id="unplayedSum"></summary><div class="chips" id="unplayedList"></div></details>
+    <p class="hint">Jede beendete Partie zählt, als Spieler, online wie gegen den Computer. Die Werte liegen in diesem Browser (ein Cookie für alle Spiele auf cool-kidz.net), auf einem anderen Gerät fängst du neu an oder nimmst sie mit dem Code aus der Sicherung mit.</p>
+    <div class="row">
+      <button class="btn" type="button" id="resetStats" data-confirm="Alle Statistiken löschen">Alle Statistiken zurücksetzen</button>
+      <button class="btn" type="button" id="resetAll" data-confirm="Profil komplett löschen">Ganzes Profil zurücksetzen</button>
+    </div>
+  </section>
     <details class="card fold" id="fold">
       <summary><h2>Einstellungen und Sicherung</h2></summary>
       <section class="card" aria-label="Einstellungen">
     <h2>Einstellungen</h2>
     <p class="hint">Gelten in allen Spielen. Im Spiel findest du dieselben Schalter im Menü.</p>
     <div class="prefs">
-      <div class="prow"><span>Design</span><div class="seg" id="tables" role="group" aria-label="Design wählen"></div></div>
       <label class="prow" for="pSound"><span>Ton<small>Spieleffekte an oder aus</small></span><input type="checkbox" id="pSound"></label>
       <label class="prow" for="pVol"><span>Lautstärke</span><input type="range" id="pVol" min="0" max="100" step="5"></label>
       <label class="prow" for="pCalm"><span>Weniger Bewegung<small>Weniger Animationen</small></span><input type="checkbox" id="pCalm"></label>
@@ -319,49 +333,34 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     </details>
   </div>
 
-  <!-- ===== Anpassen ===== -->
-  <div class="pane" id="tab-anpassen" role="tabpanel" aria-labelledby="t-anpassen" hidden>
-    <div class="chips2 edtabs" id="edTabs" role="group" aria-label="Was anpassen"></div>
-    <section class="card" aria-label="Name und Avatar" data-sec="avatar">
-      <h2>Name und Avatar</h2>
-      <div class="edgrid">
-        <div class="ed-side">
-          <div class="who">
-            <span id="preview"></span>
-            <div class="side">
-              <label class="label" for="name">Name<span class="saved" id="saved" role="status">✓ Gespeichert</span></label>
-              <input class="field" id="name" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="Dein Name">
-            </div>
-          </div>
-          <p class="hint">Als Host einer Party oder eines Raums trägst du das Krönchen.</p>
-        </div>
-        <div class="ed-main">
+  <!-- ===== Shop & Aussehen: everything to wear and to buy, one section per thing ===== -->
+  <div class="pane" id="tab-shop" role="tabpanel" aria-labelledby="t-shop" hidden>
+    <div class="shopwrap">
+      <div class="shopside">
+        <section class="card" aria-label="Vorschau">
+          <div class="shophead"><h2>Vorschau</h2><span class="coin big" id="shopCoin"></span></div>
+          <div id="plPreview"></div>
+          <div class="edprev" id="skPreview"></div>
+          <p class="hint">CoolCoinz gibt es nur fürs Spielen: bei jedem Level, mehr bei jedem zehnten. Der Shop verkauft nur Aussehen, keine Vorteile.</p>
+        </section>
+      </div>
+      <div class="shopmain">
+        <section class="card" id="sec-du" aria-label="Name und Avatar">
+          <h2>Name und Avatar</h2>
+          <label class="label" for="name">Name<span class="saved" id="saved" role="status">✓ Gespeichert</span></label>
+          <input class="field" id="name" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="Dein Name">
           <div class="label">Farbe</div>
           <div class="cols" id="cols" role="group" aria-label="Farbe"></div>
           <div class="label">Avatar</div>
           <div class="avs" id="avs"></div>
-        </div>
+        </section>
+        <section class="card" id="sec-table" aria-label="Designs"></section>
+        <section class="card" id="sec-hat" aria-label="Hüte"></section>
+        <section class="card" id="sec-frame" aria-label="Rahmen"></section>
+        <section class="card" id="sec-tex" aria-label="Würfel und Karten"></section>
+        <section class="card" id="sec-schild" aria-label="Namensschild"><h2>Namensschild</h2><div id="wear"></div></section>
       </div>
-    </section>
-    <section class="card" aria-label="Schild und Schrift" data-sec="schild">
-      <h2>Schild, Schrift und Titel</h2>
-      <div class="edgrid">
-        <div class="ed-side"><div id="plPreview"></div></div>
-        <div class="ed-main"><div id="wear"></div></div>
-      </div>
-    </section>
-    <section class="card" aria-label="Würfel" data-sec="wuerfel"><h2>Würfel</h2><div class="edgrid" id="dieEd"></div></section>
-    <section class="card" aria-label="Karten" data-sec="karten"><h2>Karten</h2><div class="edgrid" id="cardEd"></div></section>
-  </div>
-
-  <!-- ===== Shop ===== -->
-  <div class="pane" id="tab-shop" role="tabpanel" aria-labelledby="t-shop" hidden>
-    <section class="card" aria-label="Shop">
-      <div class="shophead"><h2>Shop</h2><span class="coin big" id="shopCoin"></span></div>
-      <p class="hint">CoolCoinz gibt es nur fürs Spielen: bei jedem Level, mehr bei jedem zehnten. Der Shop verkauft nur Aussehen, keine Vorteile.</p>
-      <div class="chips2" id="shopTabs" role="group" aria-label="Kategorie"></div>
-      <div class="shopgrid" id="shopGrid"></div>
-    </section>
+    </div>
   </div>
 
   <!-- ===== Level & Erfolge ===== -->
@@ -385,19 +384,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     </section>
   </div>
 
-  <!-- ===== Statistik ===== -->
-  <div class="pane" id="tab-statistik" role="tabpanel" aria-labelledby="t-statistik" hidden>
-    <section class="card" aria-label="Statistik">
-    <h2>Statistik</h2>
-    <ul class="stats" id="stats"></ul>
-    <details class="unplayed" id="unplayed" hidden><summary id="unplayedSum"></summary><div class="chips" id="unplayedList"></div></details>
-    <p class="hint">Jede beendete Partie zählt, als Spieler, online wie gegen den Computer. Die Werte liegen in diesem Browser (ein Cookie für alle Spiele auf cool-kidz.net), auf einem anderen Gerät fängst du neu an oder nimmst sie mit dem Code unten mit.</p>
-    <div class="row">
-      <button class="btn" type="button" id="resetStats" data-confirm="Alle Statistiken löschen">Alle Statistiken zurücksetzen</button>
-      <button class="btn" type="button" id="resetAll" data-confirm="Profil komplett löschen">Ganzes Profil zurücksetzen</button>
-    </div>
-  </section>
-  </div>
 </main>
 <footer><a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a></footer>
 
@@ -415,7 +401,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const { AVATARS, COLORS } = window.SAAvatars, P = window.SAProfile;
 
-  const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"], ["sunset", "Sonnenuntergang", "#3a1740", 7], ["aurora", "Nordlicht", "#0c2230", 17], ["desert", "Wüste", "#f3e3bf", 27], ["space", "Weltraum", "#0a0a1c", 37], ["arcade", "Arcade", "#120a33", 47], ["cherry", "Kirschnacht", "#2a1a33", 57]];
+  const TABLES = [["night", "Nacht", "#1a1426"], ["schwarz", "Schwarz", "#050507"], ["felt", "Filz", "#15372a"], ["ocean", "Ozean", "#15243a"], ["light", "Hell", "#eceff5"], ["blossom", "Blüte", "#f7c6d9"], ["vulkan", "Vulkan", "#301c17"], ["mint", "Minze", "#dff3ea"], ["sunset", "Sonnenuntergang", "#3a1740", 7], ["aurora", "Nordlicht", "#0c2230", 17], ["desert", "Wüste", "#f3e3bf", 27], ["space", "Weltraum", "#0a0a1c", 37], ["arcade", "Arcade", "#120a33", 47], ["cherry", "Kirschnacht", "#2a1a33", 57]]
+    .concat(window.SAProgress.SHOP.table.map((t) => [t.id, t.n, t.c, 0, "buy"])); // [id, name, colour, level that unlocks it, "buy" = from the shop]
   // the design chosen in a game or on the start page (profile), else this browser's choice, else the system's light/dark setting
   function look() {
     const pf = P.prefs(), root = document.documentElement;
@@ -433,6 +420,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 
   let games = [];
   let p = P.get();
+  if (!p.name.trim()) { location.replace("./"); return; } // no profile yet: the start page asks for it
   if (!p.av) { P.set({ av: AVATARS[Math.floor(Math.random() * AVATARS.length)] }); p = P.get(); }
 
   const PR = window.SAProgress, SK = window.SASkins, AC = window.SAAch;
@@ -447,8 +435,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   const ST = () => P.look();
 
   function renderWho() {
-    const e = ST().eq;
-    $("#preview").innerHTML = SK.avatar({ av: p.av, col: p.col, size: 84, hat: e.hat, frame: e.frame, crown: true });
     $("#cols").innerHTML = `<button type="button" data-col="" aria-pressed="${!p.col}" aria-label="Keine Farbe">∅</button>` +
       COLORS.map((c) => `<button type="button" data-col="${c}" aria-pressed="${c === p.col}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("");
     for (const b of document.querySelectorAll("#avs button")) b.setAttribute("aria-pressed", String(b.dataset.pick === p.av));
@@ -457,10 +443,12 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   $("#name").value = p.name;
   let savedT = 0;
   $("#name").addEventListener("input", (e) => {
+    if (!e.target.value.trim()) return; // a profile always has a name: the old one stays
     p = P.set({ name: e.target.value.trim() });
     renderHero(); renderPlPreview();
     $("#saved").classList.add("show"); clearTimeout(savedT); savedT = setTimeout(() => $("#saved").classList.remove("show"), 1400);
   });
+  $("#name").addEventListener("change", (e) => { if (!e.target.value.trim()) e.target.value = p.name; });
   $("#cols").addEventListener("click", (e) => { const b = e.target.closest("[data-col]"); if (!b) return; p = P.set({ col: b.dataset.col }); renderAll(); });
   $("#avs").addEventListener("click", (e) => { const b = e.target.closest("[data-pick]"); if (!b) return; p = P.set({ av: b.dataset.pick }); renderAll(); });
 
@@ -476,9 +464,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
         <div class="hid"><div class="hname">${SK.name({ name: p.name || "Dein Name", font: e.font, color: e.nameColor, fx: e.nameFx })}</div>${title ? `<span class="titlechip">${esc(title.name)}</span>` : ""}</div>
         <div class="hxp"><div class="xpbar" role="progressbar" aria-label="Fortschritt zum nächsten Level" aria-valuemin="0" aria-valuemax="${L.need}" aria-valuenow="${L.into}"><i style="width:${L.pct}%"></i></div>
           <div class="xptxt"><span>${L.into} / ${L.need} XP</span><span>noch ${L.toNext} bis Level ${L.level + 1}</span><span class="coin" title="CoolCoinz">🪙 ${L.coins}</span></div></div>
-        <div class="medals">${medals.map((a) => `<div class="medal tier-${a.tier}" title="${esc(a.name)}"><div class="m">${a.icon}</div><span>${esc(a.name)}</span></div>`).join("")}${Array.from({ length: 3 - medals.length }, () => `<button type="button" class="medal empty" data-go="anpassen" aria-label="Medaille wählen" style="background:none;border:0;padding:0;cursor:pointer"><div class="m">+</div><span>frei</span></button>`).join("")}</div>
+        <div class="medals">${medals.map((a) => `<div class="medal tier-${a.tier}" title="${esc(a.name)}"><div class="m">${a.icon}</div><span>${esc(a.name)}</span></div>`).join("")}${Array.from({ length: 3 - medals.length }, () => `<button type="button" class="medal empty" data-go="shop" aria-label="Medaille wählen" style="background:none;border:0;padding:0;cursor:pointer"><div class="m">+</div><span>frei</span></button>`).join("")}</div>
       </div>`;
-    $("#tcoin").textContent = "🪙 " + L.coins;
     // the text of title and medals travels with the visiting card (game pages do not know the achievements)
     P.setDisplay({ ti: title ? title.name : "", md: medals.map((a) => ({ i: a.icon, n: a.name, t: a.tier })) });
   }
@@ -519,13 +506,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   const chipRow = (items, cur, key, extra) => `<div class="chips2">` + items.map(([v, label, ok, cls]) => `<button type="button" class="${cls || ""}" aria-pressed="${v === cur}" data-eq='${attr({ [key]: v })}' ${ok === false ? "disabled" : ""}${extra ? ` style="${extra(v)}"` : ""}>${label}</button>`).join("") + `</div>`;
   function swatches(key, cur, own) {
     return `<div class="sw" role="group"><button type="button" class="none" aria-pressed="${cur === -1}" data-eq='${attr({ [key]: -1 })}' title="Standard" aria-label="Standard">∅</button>` +
-      PR.COLORS.map((c, i) => { const ok = i < own.colors; return `<button type="button" style="background:${c.h}" aria-pressed="${cur === i}" data-eq='${attr({ [key]: i })}' title="${c.n}${ok ? "" : " · ab Level " + need(i)}" aria-label="${c.n}" ${ok ? "" : "disabled"}></button>`; }).join("") + `</div>`;
-  }
-  function texGrid(type, cur, own, key) {
-    const ids = Object.keys(own.textures[type]);
-    return `<div class="texgrid"><button type="button" class="tex" aria-pressed="${cur === ""}" data-eq='${attr({ [key]: "" })}'><span class="tx-sample" style="background:var(--bg2)"></span>Keine<small>glatt</small></button>` +
-      ids.map((id) => { const t = PR.find(PR.TEXTURES, id); return `<button type="button" class="tex ${RAR(t.r)}" aria-pressed="${cur === id}" data-eq='${attr({ [key]: id })}'>${SK.sample(id)}${esc(t.n)}<span class="rar">${PR.RARITY[t.r]}</span></button>`; }).join("") + `</div>` +
-      (ids.length ? "" : `<p class="hint">Noch keine Textur. Die erste gibt es auf Level 5 (Zufall), 10 (zum Aussuchen) oder im Shop.</p>`);
+      PR.COLORS.slice(0, own.colors).map((c, i) => `<button type="button" style="background:${c.h}" aria-pressed="${cur === i}" data-eq='${attr({ [key]: i })}' title="${c.n}" aria-label="${c.n}"></button>`).join("") +
+      (own.colors < PR.COLORS.length ? `<span class="swnext">nächste mit Level ${need(own.colors)}</span>` : "") + `</div>`;
   }
   function renderPlPreview() {
     const e = ST().eq, L = P.level();
@@ -533,65 +515,78 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
   function renderWear() {
     const st = ST(), e = st.eq, own = PR.owned(st), claimed = ACHL.filter((a) => st.claimed.includes(a.id));
-    const hats = [["", "Keiner"]].concat(own.hats.map((id) => [id, esc(PR.find(PR.SHOP.hat, id).n)]));
-    const frames = [["", "Keiner"]].concat(own.frames.map((id) => [id, esc(PR.find(PR.SHOP.frame, id).n)]));
     const plates = PR.PLATES.map((pl) => { const ok = pl.lv <= own.level, cls = "pl-" + pl.id + (pl.id === "prism" ? " tx-rainbow" : PR.find(PR.TEXTURES, pl.id) ? " tx-" + pl.id : ""); return `<button type="button" class="tex" aria-pressed="${e.plate === pl.id}" data-eq='${attr({ plate: pl.id })}' ${ok ? "" : "disabled"}><span class="plsample ${cls}" style="background:var(--tx,var(--pl))"></span>${esc(pl.n)}<small>${ok ? "frei" : "🔒 Level " + pl.lv}</small></button>`; }).join("");
     const fonts = `<div class="chips2">` + PR.FONTS.map((f) => { const ok = f.lv <= own.level; return `<button type="button" class="fnbtn fn-${f.id}" aria-pressed="${e.font === f.id}" data-eq='${attr({ font: f.id })}' ${ok ? "" : "disabled"} title="${ok ? "" : "ab Level " + f.lv}">${esc(p.name || f.n)}${ok ? "" : " 🔒"}</button>`; }).join("") + `</div>`;
     const fx = chipRow([["", "Kein Effekt"], ["glow", "Glühen"], ["grad", "Verlauf"], ["outline", "Kontur"]], e.nameFx, "nameFx");
     const titles = chipRow([["", "Kein Titel"]].concat(claimed.map((a) => [a.id, `${a.icon} ${esc(a.name)}`])), e.title, "title");
     const med = `<div class="chips2">` + claimed.map((a) => { const on = e.medals.includes(a.id), next = on ? e.medals.filter((m) => m !== a.id) : e.medals.concat(a.id).slice(-3); return `<button type="button" aria-pressed="${on}" data-eq='${attr({ medals: next })}'>${a.icon} ${esc(a.name)}</button>`; }).join("") + `</div>`;
     $("#wear").innerHTML =
-      `<div class="sec"><div class="label">Hut</div>${own.hats.length ? chipRow(hats, e.hat, "hat") : `<p class="hint">Hüte kaufst du im Shop.</p>`}</div>` +
-      `<div class="sec"><div class="label">Rahmen</div>${own.frames.length ? chipRow(frames, e.frame, "frame") : `<p class="hint">Rahmen kaufst du im Shop.</p>`}</div>` +
       `<div class="sec"><div class="label">Schild</div><div class="texgrid">${plates}</div></div>` +
       `<div class="sec"><div class="label">Schrift</div>${fonts}</div>` +
       `<div class="sec"><div class="label">Namensfarbe</div>${swatches("nameColor", e.nameColor, own)}</div>` +
       `<div class="sec"><div class="label">Effekt</div>${fx}</div>` +
       `<div class="sec"><div class="label">Titel</div>${claimed.length ? titles : `<p class="hint">Titel kommen aus Erfolgen. Sobald du einen hast, kannst du ihn hier tragen.</p>`}</div>` +
-      `<div class="sec"><div class="label">Medaillen auf dem Profil (bis zu drei)</div>${claimed.length ? med : `<p class="hint">Noch keine Erfolge.</p>`}</div>`;
+      `<div class="sec" id="medalSec"><div class="label">Medaillen auf dem Profil (bis zu drei)</div>${claimed.length ? med : `<p class="hint">Noch keine Erfolge.</p>`}</div>`;
     renderPlPreview();
   }
-  function renderEditors() {
-    const st = ST(), e = st.eq, own = PR.owned(st);
-    const dv = { body: hex(e.dieBody) || "", pip: hex(e.diePip) || "", tex: e.dieTex };
-    $("#dieEd").innerHTML = `<div class="ed-side"><div class="edprev">${[1, 2, 3, 4, 5, 6].map((n) => SK.die(n, Object.assign({ size: 52 }, dv))).join("")}</div></div><div class="ed-main tight">` +
-      `<div class="sec"><div class="label">Würfelfarbe</div>${swatches("dieBody", e.dieBody, own)}</div>` +
-      `<div class="sec"><div class="label">Augenfarbe</div>${swatches("diePip", e.diePip, own)}</div>` +
-      `<div class="sec"><div class="label">Textur</div>${texGrid("die", e.dieTex, own, "dieTex")}</div></div>`;
-    const cv = { body: hex(e.cardBack) || "", mark: hex(e.cardMark) || "", tex: e.cardTex };
-    $("#cardEd").innerHTML = `<div class="ed-side"><div class="edprev">${SK.cardBack(Object.assign({ size: 74 }, cv))}${SK.cardFace("7", "♥", Object.assign({ size: 74 }, cv))}${SK.cardFace("K", "♠", Object.assign({ size: 74 }, cv))}</div></div><div class="ed-main tight">` +
-      `<div class="sec"><div class="label">Rückenfarbe</div>${swatches("cardBack", e.cardBack, own)}</div>` +
-      `<div class="sec"><div class="label">Musterfarbe</div>${swatches("cardMark", e.cardMark, own)}</div>` +
-      `<div class="sec"><div class="label">Textur</div>${texGrid("card", e.cardTex, own, "cardTex")}</div>` +
-      `<p class="hint">Auf Kartenvorderseiten liegt die Textur nur im Rahmen, damit Zahlen und Zeichen lesbar bleiben. Mit „Farbenblind-Modus“ oder „Hoher Kontrast“ in den Einstellungen bleiben nur die Farben.</p></div>`;
-  }
 
-  // ---- which section of Anpassen is open (wide screens only) ----
-  let edSec = "avatar";
-  function renderEdTabs() {
-    $("#edTabs").innerHTML = [["avatar", "Avatar"], ["schild", "Schild"], ["wuerfel", "Würfel"], ["karten", "Karten"]].map(([k, n]) => `<button type="button" data-ed="${k}" aria-pressed="${edSec === k}">${n}</button>`).join("");
-    for (const c of document.querySelectorAll("#tab-anpassen>[data-sec]")) c.classList.toggle("off", c.dataset.sec !== edSec);
+  // ---- shop & look: one section per thing, owned and for sale side by side ----
+  const open = {}; // sections shown in full
+  const LIMIT = () => (matchMedia("(min-width:700px)").matches ? 8 : 6);
+  const buyBtn = (key, price, coins) => `<button type="button" class="btn buy" data-buy="${key}" data-confirm="Kaufen" ${coins >= price ? "" : "disabled"}>${coins >= price ? "🪙 " + price : "Noch " + (price - coins) + " 🪙"}</button>`;
+  const tile = (it, pv, btn, on, wide) => `<div class="item ${it.r ? RAR(it.r) : ""}${on ? " on" : ""}"><div class="pv${wide ? " wide" : ""}">${pv}</div><b>${esc(it.n)}</b>${it.r ? `<span class="rar">${PR.RARITY[it.r]}</span>` : ""}${btn}</div>`;
+  // head with what is worn, the tiles (the first rows until "Alle zeigen"), then extra controls
+  function section(id, title, worn, tiles, extra) {
+    const n = LIMIT(), all = open[id] || tiles.length <= n + 2;
+    $("#sec-" + id).innerHTML = `<div class="shophead"><h2>${title}</h2><span class="worn">${worn}</span></div><div class="shopgrid">${(all ? tiles : tiles.slice(0, n)).join("")}</div>` +
+      (tiles.length > n + 2 ? `<button type="button" class="btn more" data-more="${id}" aria-expanded="${!!all}">${all ? "Weniger zeigen" : `Alle ${tiles.length} zeigen`}</button>` : "") + (extra || "");
   }
-  $("#edTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-ed]"); if (!b) return; edSec = b.dataset.ed; renderEdTabs(); });
-
-  // ---- shop ----
-  let shopTab = "hat";
   function renderShop() {
-    const st = ST(), e = st.eq, L = P.level(), own = PR.owned(st);
+    const st = ST(), e = st.eq, L = P.level(), own = PR.owned(st), cur = look().t;
     $("#shopCoin").textContent = "🪙 " + L.coins;
-    $("#shopTabs").innerHTML = [["hat", "🎩 Hüte"], ["frame", "🖼️ Rahmen"], ["tex", "✨ Texturen"]].map(([k, n]) => `<button type="button" data-shop="${k}" aria-pressed="${shopTab === k}">${n}</button>`).join("");
-    const have = shopTab === "hat" ? own.hats : shopTab === "frame" ? own.frames : Object.keys(own.textures.die);
-    $("#shopGrid").innerHTML = PR.SHOP[shopTab].slice().sort((a, b) => a.price - b.price).map((it) => {
-      const key = shopTab + ":" + it.id, bought = have.includes(it.id), worn = e[shopTab] === it.id, isTex = shopTab === "tex";
-      const pv = isTex ? `<span class="texpv">${SK.die(5, { size: 46, tex: it.id })}${SK.cardBack({ size: 40, tex: it.id })}</span>` : SK.avatar({ av: p.av, col: p.col, size: 64, [shopTab]: it.id });
-      const texBtn = (slot, label) => `<button type="button" class="btn" aria-pressed="${e[slot] === it.id}" data-eq='${attr({ [slot]: e[slot] === it.id ? "" : it.id })}'>${label}${e[slot] === it.id ? " ✓" : ""}</button>`;
-      const btn = bought
-        ? isTex ? `<div class="texwear">${texBtn("dieTex", "Würfel")}${texBtn("cardTex", "Karten")}</div>` : `<button type="button" class="btn" data-eq='${attr({ [shopTab]: worn ? "" : it.id })}'>${worn ? "Ablegen" : "Anlegen"}</button>`
-        : `<button type="button" class="btn" data-buy="${key}" data-confirm="Kaufen" ${L.coins >= it.price ? "" : "disabled"}>${L.coins >= it.price ? "🪙 " + it.price : "Noch " + (it.price - L.coins) + " 🪙"}</button>`;
-      return `<div class="item ${RAR(it.r)}"><div class="pv">${pv}</div><b>${esc(it.n)}</b><span class="rar">${PR.RARITY[it.r]}</span>${bought ? `<span class="own">✓ Besitzt du</span>` : ""}${btn}</div>`;
-    }).join("");
+    const byPrice = (l) => l.slice().sort((a, b) => a.price - b.price);
+
+    const shopT = byPrice(PR.SHOP.table), basic = TABLES.filter((t) => !t[4]);
+    const tableTile = (it, price, lv) => {
+      const have = price ? own.tables.includes(it.id) : !lv || own.level >= lv, on = cur === it.id;
+      const btn = on ? `<button type="button" class="btn ison" aria-pressed="true">Aktiv ✓</button>` : have ? `<button type="button" class="btn" data-t="${it.id}">Anwenden</button>`
+        : price ? buyBtn("table:" + it.id, price, L.coins) : `<button type="button" class="btn" disabled>🔒 Level ${lv}</button>`;
+      return tile(it, `<span class="tb tb-${it.id}"><span class="tbcard">Aa<i></i></span></span>`, btn, on, true);
+    };
+    const curT = TABLES.find((t) => t[0] === cur);
+    section("table", "Designs", esc(curT[1]), shopT.map((it) => tableTile(it, it.price)).concat(basic.map(([id, n, , lv]) => tableTile({ id, n }, 0, lv))));
+
+    for (const [slot, title, have, none] of [["hat", "Hüte", own.hats, "Kein Hut"], ["frame", "Rahmen", own.frames, "Kein Rahmen"]]) {
+      const w = PR.find(PR.SHOP[slot], e[slot]);
+      section(slot, title, w ? esc(w.n) : none, byPrice(PR.SHOP[slot]).map((it) => {
+        const on = e[slot] === it.id;
+        return tile(it, SK.avatar({ av: p.av, col: p.col, size: 64, [slot]: it.id }), have.includes(it.id)
+          ? `<button type="button" class="btn" data-eq='${attr({ [slot]: on ? "" : it.id })}'>${on ? "Ablegen" : "Anlegen"}</button>` : buyBtn(slot + ":" + it.id, it.price, L.coins), on);
+      }));
+    }
+
+    const texName = (id) => (id ? esc(PR.find(PR.TEXTURES, id).n) : "glatt");
+    const texBtn = (id, slot, label) => { const on = e[slot] === id; return `<button type="button" class="btn" aria-pressed="${on}" data-eq='${attr({ [slot]: on ? "" : id })}'>${label}${on ? " ✓" : ""}</button>`; };
+    section("tex", "Würfel und Karten", `Würfel ${texName(e.dieTex)} · Karten ${texName(e.cardTex)}`, byPrice(PR.SHOP.tex).map((it) => tile(it,
+      `<span class="texpv">${SK.die(5, { size: 46, tex: it.id })}${SK.cardBack({ size: 40, tex: it.id })}</span>`,
+      own.textures.die[it.id] ? `<div class="texwear">${texBtn(it.id, "dieTex", "Würfel")}${texBtn(it.id, "cardTex", "Karten")}</div>` : buyBtn("tex:" + it.id, it.price, L.coins),
+      e.dieTex === it.id || e.cardTex === it.id)),
+      `<div class="sub"><div class="label">Würfelfarbe</div>${swatches("dieBody", e.dieBody, own)}<div class="label">Augenfarbe</div>${swatches("diePip", e.diePip, own)}` +
+      `<div class="label">Kartenrücken</div>${swatches("cardBack", e.cardBack, own)}<div class="label">Muster auf dem Rücken</div>${swatches("cardMark", e.cardMark, own)}` +
+      `<p class="hint">Farben schaltest du mit jedem Level frei. Mit „Farbenblind-Modus“ oder „Hoher Kontrast“ bleiben nur die Farben, ohne Texturen.</p></div>`);
+
+    const cv = { body: hex(e.cardBack) || "", mark: hex(e.cardMark) || "", tex: e.cardTex }, dv = { body: hex(e.dieBody) || "", pip: hex(e.diePip) || "", tex: e.dieTex };
+    $("#skPreview").innerHTML = SK.die(5, Object.assign({ size: 52 }, dv)) + SK.cardBack(Object.assign({ size: 54 }, cv)) + SK.cardFace("K", "♠", Object.assign({ size: 54 }, cv));
   }
-  $("#shopTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-shop]"); if (!b) return; shopTab = b.dataset.shop; renderShop(); });
+  $("#tab-shop").addEventListener("click", (e) => {
+    const m = e.target.closest("[data-more]"), t = e.target.closest("[data-t]");
+    if (m) { const id = m.dataset.more; open[id] = !open[id]; renderShop(); if (!open[id]) $("#sec-" + id).scrollIntoView({ block: "nearest" }); }
+    else if (t) { setTable(t.dataset.t); renderAll(); }
+  });
+  function setTable(id) {
+    try { localStorage.setItem("spieleabend.table", JSON.stringify(id)); } catch (err) {}
+    P.setPrefs({ table: id }); look();
+  }
 
   // ---- level path, free texture choice ----
   let pathPage = 1, pickSel = "";
@@ -712,8 +707,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 
   // settings that follow the player into every game (profile prefs)
   function renderPrefs() {
-    const { pf, t } = look();
-    $("#tables").innerHTML = TABLES.filter(([k, , , lv]) => !lv || k === t || ((P.level && P.level()) && P.level().level >= lv)).map(([k, n, c]) => `<button type="button" data-t="${k}" aria-pressed="${k === t}" aria-label="${n}" title="${n}"><span class="swatch" style="background:${c}"></span></button>`).join("");
+    const { pf } = look();
     $("#pSound").checked = pf.sound !== false;
     $("#pVol").value = pf.vol == null ? 100 : pf.vol; $("#pVol").disabled = pf.sound === false;
     $("#pCalm").checked = pf.motion === false;
@@ -721,11 +715,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     $("#pHaptic").checked = pf.haptic == null ? pf.sound !== false : !!pf.haptic;
   }
   if (navigator.vibrate) $("#hapticRow").hidden = false;
-  $("#tables").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-t]"); if (!b) return;
-    try { localStorage.setItem("spieleabend.table", JSON.stringify(b.dataset.t)); } catch (err) {}
-    P.setPrefs({ table: b.dataset.t }); renderPrefs();
-  });
   $("#pSound").addEventListener("change", (e) => { P.setPrefs({ sound: e.target.checked }); renderPrefs(); });
   $("#pVol").addEventListener("change", (e) => P.setPrefs({ vol: +e.target.value }));
   $("#pCalm").addEventListener("change", (e) => { P.setPrefs({ motion: e.target.checked ? false : null }); renderPrefs(); });
@@ -763,19 +752,22 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     else if (b.dataset.reset) p = P.reset(b.dataset.reset);
     else if (b.id === "resetStats") p = P.reset();
     else if (b.id === "bkRestore") restore();
-    else if (b.id === "resetAll") { p = P.resetAll(); p = P.set({ av: AVATARS[Math.floor(Math.random() * AVATARS.length)] }); $("#name").value = ""; }
+    else if (b.id === "resetAll") { p = P.resetAll(); location.replace("./"); return; }
     renderAll();
   });
 
   function buyItem(key) {
     const r = P.buy(key);
     if (!r.ok) { toast(r.error === "coins" ? "Dafür reichen die Coins noch nicht." : "Das klappt gerade nicht."); return; }
-    const [slot, id] = key.split(":"); P.equip(slot === "tex" ? { dieTex: id, cardTex: id } : { [slot]: id });
+    const [slot, id] = key.split(":");
+    if (slot === "table") setTable(id); else P.equip(slot === "tex" ? { dieTex: id, cardTex: id } : { [slot]: id });
     toast(`${r.item.n} gehört dir und ist angelegt.`);
   }
   // ---- tabs ----
-  const TABS = ["uebersicht", "anpassen", "shop", "level", "statistik"];
+  const TABS = ["uebersicht", "shop", "level"], OLD = { anpassen: "shop", statistik: "uebersicht" }; // OLD: links from before the tabs were merged
   function showTab(name, push) {
+    if (name === "statistik") setTimeout(() => $("#sec-stats").scrollIntoView({ block: "start" }), 0);
+    if (Object.prototype.hasOwnProperty.call(OLD, name)) name = OLD[name];
     if (!TABS.includes(name)) name = "uebersicht";
     for (const t of TABS) { $("#tab-" + t).hidden = t !== name; $("#t-" + t).setAttribute("aria-selected", String(t === name)); $("#t-" + t).tabIndex = t === name ? 0 : -1; }
     if (push) try { history.replaceState(null, "", name === "uebersicht" ? location.pathname + location.search : "#" + name); } catch (e) {}
@@ -791,18 +783,18 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   document.addEventListener("click", (e) => {
     const q = e.target.closest("[data-eq]"), g = e.target.closest("[data-go]");
     if (q) { try { P.equip(JSON.parse(q.dataset.eq)); } catch (err) {} renderAll(); }
-    else if (g) { if (g.classList.contains("medal")) { edSec = "schild"; renderEdTabs(); } showTab(g.dataset.go, true); window.scrollTo({ top: 0 }); }
+    else if (g) { showTab(g.dataset.go, true); if (g.classList.contains("medal")) $("#medalSec").scrollIntoView({ block: "center" }); else window.scrollTo({ top: 0 }); }
   });
 
   // ---- level-up window (shared/skins.js): everything since the last time, summed up; a veteran sees "welcome" once ----
   function showLevelWindow() {
     const pend = P.pendingRewards(); if (!pend || !pend.levels.length) return;
-    SASkins.levelWindow.show(pend, { see: { label: "Ansehen", fn: () => { renderAll(); showTab(pend.picks ? "level" : "anpassen", true); window.scrollTo({ top: 0 }); } }, onClose: renderAll });
+    SASkins.levelWindow.show(pend, { see: { label: "Ansehen", fn: () => { renderAll(); showTab(pend.picks ? "level" : "shop", true); window.scrollTo({ top: 0 }); } }, onClose: renderAll });
   }
 
   function renderAll() {
     claimAchs();
-    renderHero(); renderWho(); renderWear(); renderEditors(); renderEdTabs(); renderShop(); renderNext(); renderLevel(); renderAchs();
+    renderHero(); renderWho(); renderWear(); renderShop(); renderNext(); renderLevel(); renderAchs();
     renderStats(); renderCal(); renderHist(); renderPrefs(); renderVis(); renderMet();
     showLevelWindow();
   }

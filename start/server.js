@@ -9,6 +9,7 @@ const zlib = require("zlib");
 const net = require("net");
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
 const { createParties, PartyError } = require("./party.js");
 
 const PORT = process.env.PORT ? +process.env.PORT : 8080;
@@ -116,7 +117,7 @@ async function partyRoute(req, res, url) {
       const release = slot(req);
       if (!release) return json(res, 429, { error: "Zu viele Verbindungen von deinem Anschluss." });
       res.on("close", release);
-      const detach = parties.attach(url.searchParams.get("code"), url.searchParams.get("secret"), res);
+      const detach = parties.attach(url.searchParams.get("code"), url.searchParams.get("secret"), res, clientIp(req));
       const beat = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) { /* closed */ } }, 20000);
       req.on("close", () => { clearInterval(beat); detach(); });
       return;
@@ -133,6 +134,110 @@ async function partyRoute(req, res, url) {
   }
 }
 
+// ---------- admin panel (/admin): opened with a passkey only ----------
+// The private key never leaves the admin's device; it signs a fresh challenge after a fingerprint, a face or the device PIN. The server
+// keeps the public key only (data/admin.json), so there is nothing here that would open the panel if somebody read it.
+// A device is registered with `node server.js admin-link` ON THE SERVER: it prints a link that works once, for ten minutes.
+// The session lives in the memory of the open page and is sent as a header: no cookie, so no other page of this address (the games) can use it.
+const ADMIN_DIR = process.env.ADMIN_DIR || path.join(__dirname, "data");
+const ADMIN_FILE = path.join(ADMIN_DIR, "admin.json"), ENROLL_FILE = path.join(ADMIN_DIR, "admin-enroll.json");
+const ENROLL_MS = 10 * 60 * 1000, CHALLENGE_MS = 2 * 60 * 1000, SESSION_MS = 2 * 60 * 60 * 1000;
+const sha = (x) => crypto.createHash("sha256").update(x).digest();
+const readFileJson = (f) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch (e) { return null; } };
+function writePrivate(f, obj) { fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f + ".tmp", JSON.stringify(obj), { mode: 0o600 }); fs.renameSync(f + ".tmp", f); }
+const adminKeys = () => { const k = readFileJson(ADMIN_FILE); return Array.isArray(k) ? k : []; };
+function adminLink() {
+  const code = crypto.randomBytes(24).toString("base64url");
+  writePrivate(ENROLL_FILE, { hash: sha(code).toString("base64url"), until: Date.now() + ENROLL_MS });
+  return `/admin#${code}`;
+}
+const sessions = new Map(); // sha256 of the session secret -> end
+const usedChallenges = new Map(); // -> end; only a valid answer gets in here, so strangers cannot fill it
+const challengeKey = crypto.randomBytes(32);
+const challengeSig = (b) => crypto.createHmac("sha256", challengeKey).update(b).digest();
+function newChallenge() { // signed instead of remembered: asking for many costs nothing and pushes nobody out
+  const b = Buffer.alloc(24); crypto.randomFillSync(b, 0, 16); b.writeDoubleBE(Date.now() + CHALLENGE_MS, 16);
+  return Buffer.concat([b, challengeSig(b)]).toString("base64url");
+}
+function goodChallenge(c) {
+  const b = Buffer.from(String(c || ""), "base64url");
+  return b.length === 56 && crypto.timingSafeEqual(b.subarray(24), challengeSig(b.subarray(0, 24))) && b.readDoubleBE(16) > Date.now() && !usedChallenges.has(b.toString("base64url"));
+}
+const useChallenge = (c) => { for (const [k, end] of usedChallenges) if (end < Date.now()) usedChallenges.delete(k); usedChallenges.set(Buffer.from(c, "base64url").toString("base64url"), Date.now() + CHALLENGE_MS); };
+const denied = () => new PartyError("Kein Zugang.", 403);
+const bytes = (x) => { if (typeof x !== "string" || !x) throw denied(); return Buffer.from(x, "base64url"); };
+// what the browser signed: the right kind of answer to our challenge, given on our own address
+function readClientData(raw, type) {
+  let d;
+  try { d = JSON.parse(raw.toString("utf8")); } catch (e) { throw denied(); }
+  if (!d || d.type !== type || d.crossOrigin === true || typeof d.origin !== "string" || !goodChallenge(d.challenge)) throw denied();
+  return d;
+}
+// authenticator data: hash of the address, flags (person present AND verified), signature counter
+function readAuthData(a, rpId) {
+  if (a.length < 37 || !crypto.timingSafeEqual(a.subarray(0, 32), sha(rpId)) || (a[32] & 0x05) !== 0x05) throw denied();
+  return { count: a.readUInt32BE(33) };
+}
+function publicKey(alg, spki) {
+  let k;
+  try { k = crypto.createPublicKey({ key: spki, format: "der", type: "spki" }); } catch (e) { throw denied(); }
+  const ok = alg === -7 ? k.asymmetricKeyType === "ec" && k.asymmetricKeyDetails.namedCurve === "prime256v1" : alg === -257 && k.asymmetricKeyType === "rsa" && k.asymmetricKeyDetails.modulusLength >= 2048;
+  if (!ok) throw denied();
+  return k;
+}
+function newSession() {
+  const s = crypto.randomBytes(32).toString("base64url"), now = Date.now();
+  for (const [k, end] of sessions) if (end < now) sessions.delete(k);
+  sessions.set(sha(s).toString("base64url"), now + SESSION_MS);
+  return { session: s, ms: SESSION_MS };
+}
+function adminEnroll(b, host) {
+  const open = readFileJson(ENROLL_FILE);
+  if (!open || !(open.until > Date.now()) || typeof open.hash !== "string") throw new PartyError("Dieser Einrichtungslink gilt nicht mehr.", 403);
+  if (typeof b.code !== "string" || !crypto.timingSafeEqual(sha(b.code), sha32(open.hash))) throw new PartyError("Dieser Einrichtungslink gilt nicht mehr.", 403);
+  const d = readClientData(bytes(b.clientData), "webauthn.create");
+  let o;
+  try { o = new URL(d.origin); } catch (e) { throw denied(); }
+  if (o.host !== host || (o.protocol !== "https:" && o.hostname !== "localhost")) throw denied();
+  const { count } = readAuthData(bytes(b.authData), o.hostname), spki = bytes(b.spki), id = bytes(b.id).toString("base64url");
+  publicKey(b.alg, spki);
+  useChallenge(d.challenge);
+  fs.unlinkSync(ENROLL_FILE); // used up before it counts
+  writePrivate(ADMIN_FILE, adminKeys().filter((k) => k.id !== id).concat({ id, alg: b.alg, spki: spki.toString("base64url"), count, origin: d.origin, rpId: o.hostname, at: Date.now() }));
+  console.log("Admin: neues Gerät eingerichtet");
+  return newSession();
+}
+const sha32 = (h) => { const b = Buffer.from(h, "base64url"); return b.length === 32 ? b : Buffer.alloc(32); };
+function adminLogin(b) {
+  const keys = adminKeys(), id = bytes(b.id).toString("base64url"), key = keys.find((k) => k.id === id);
+  if (!key) throw denied();
+  const rawClient = bytes(b.clientData), auth = bytes(b.authData), d = readClientData(rawClient, "webauthn.get");
+  if (d.origin !== key.origin) throw denied();
+  const { count } = readAuthData(auth, key.rpId);
+  if (!crypto.verify("sha256", Buffer.concat([auth, sha(rawClient)]), publicKey(key.alg, bytes(key.spki)), bytes(b.sig))) throw denied();
+  if ((count || key.count) && count <= key.count) throw denied(); // a copied authenticator; synced passkeys always say 0
+  useChallenge(d.challenge);
+  if (count !== key.count) { key.count = count; writePrivate(ADMIN_FILE, keys); }
+  return newSession();
+}
+async function adminRoute(req, res, url) {
+  try {
+    if (req.method !== "POST") return json(res, 405, { error: "POST" });
+    const b = await readJson(req), host = String(req.headers["x-forwarded-host"] || req.headers.host || "");
+    if (url.pathname === "/admin/challenge") return json(res, 200, { challenge: newChallenge() });
+    if (url.pathname === "/admin/enroll") return json(res, 200, adminEnroll(b, host));
+    if (url.pathname === "/admin/login") return json(res, 200, adminLogin(b));
+    const s = sha(String(req.headers["x-admin"] || "")).toString("base64url");
+    if (!(sessions.get(s) > Date.now())) return json(res, 401, { error: "Bitte neu anmelden." });
+    if (url.pathname === "/admin/logout") { sessions.delete(s); return json(res, 200, {}); }
+    if (url.pathname === "/admin/list") return json(res, 200, await parties.adminList());
+    if (url.pathname === "/admin/act") return json(res, 200, await parties.adminAct(b, clientIp(req)));
+    return json(res, 404, { error: "Nicht gefunden" });
+  } catch (e) {
+    if (e instanceof PartyError) return json(res, e.status, { error: e.message });
+    console.error(e); json(res, 500, { error: "Serverfehler" });
+  }
+}
 
 // ---------- one address for everything: /g/<game>/... goes to that game's container ----------
 // The browser only ever talks to this server (same origin: one profile, one set of settings, no redirects).
@@ -164,7 +269,7 @@ function proxyHttp(req, res, url, m) {
 }
 function proxyUpgrade(req, socket, head) {
   const url = new URL(req.url, "http://x"), m = GAME_PATH.exec(url.pathname), t = m && m[2] === "/ws" && gameTarget(m[1]);
-  if (!t) return socket.destroy();
+  if (!t || parties.isBanned(clientIp(req))) return socket.destroy();
   const release = slot(req);
   if (!release) return socket.end("HTTP/1.1 429 Too Many Requests\r\nconnection: close\r\n\r\n");
   socket.on("close", release);
@@ -202,6 +307,7 @@ const server = http.createServer(async (req, res) => {
   const gm = GAME_PATH.exec(url.pathname);
   if (gm) return proxyHttp(req, res, url, gm);
   if (url.pathname.startsWith("/party/")) return partyRoute(req, res, url);
+  if (url.pathname.startsWith("/admin/")) return adminRoute(req, res, url);
   // everything below is read-only: status.json and friends are computed or served, never written from outside
   if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405, { allow: "GET, HEAD", "content-type": "text/plain; charset=utf-8" }); return res.end("Nur lesen"); }
   if (url.pathname === "/status.json") {
@@ -216,6 +322,8 @@ const server = http.createServer(async (req, res) => {
   let p;
   try { p = decodeURIComponent(url.pathname); } catch (e) { res.writeHead(400); return res.end(); }
   if (p === "/") p = "/index.html";
+  if (p === "/admin") p = "/admin.html"; // the page itself is empty: everything on it comes from /admin/list
+  if (p === "/admin.html") { res.setHeader("content-security-policy", "frame-ancestors 'none'"); res.setHeader("x-frame-options", "DENY"); res.setHeader("x-robots-tag", "noindex"); }
   if (p === "/impressum" || p === "/datenschutz") p += ".html";
   const font = /^\/fonts\/[\w-]+\.woff2$/.test(p) && SHARED; // self-hosted fonts, see shared/fonts.css
   const shared = (SHARED_FILES.has(p) || font) && SHARED;
@@ -231,7 +339,11 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.on("upgrade", proxyUpgrade);
+if (require.main === module && process.argv[2] === "admin-link") { // on the server only: lets one more device open the admin panel
+  console.log(`Diesen Link einmal öffnen (gilt 10 Minuten), Adresse der Seite davor:\n${(process.env.PUBLIC_URL || "").replace(/\/$/, "")}${adminLink()}`);
+  process.exit(0);
+}
 server.listen(PORT, HOST, () => console.log(`Spieleabend-Startseite läuft auf Port ${server.address().port}`));
 // a deploy (docker stop) must not lose the parties: write them out, then leave
 if (require.main === module) for (const sig of ["SIGTERM", "SIGINT"]) process.on(sig, () => { try { parties.close(); } catch (e) { /* leaving anyway */ } process.exit(0); });
-module.exports = { server, parties };
+module.exports = { server, parties, adminLink };

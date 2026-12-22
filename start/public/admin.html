@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1426">
+<meta name="robots" content="noindex">
+<title>Admin · Spieleabend</title>
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#1a1426; --bg2:#231a33; --surface:#2b2140; --line:#3d3057; --text:#f4effb; --muted:#a99cc2;
+  --red:#e0393e; --green:#4fc47f; --accent:#f2c230;
+  --display:"Bowlby One","Arial Black",Impact,system-ui,sans-serif;
+  --ui:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.45 var(--ui);-webkit-tap-highlight-color:transparent}
+main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 60px;display:flex;flex-direction:column;gap:16px}
+a{color:inherit}
+.back{align-self:flex-start;text-decoration:none;font-weight:800;color:var(--muted)}
+h1,h2,h3{margin:0;font-family:var(--display);font-weight:400}
+h1{font-size:clamp(28px,8vw,40px);line-height:1}
+h2{font-size:18px}
+h3{font:800 15px/1.3 var(--ui)}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.bar .sum{color:var(--muted);margin-right:auto}
+.card{display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:20px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.head{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}
+.head>:nth-child(2){margin-right:auto}
+.muted{color:var(--muted);font-size:13px}
+.p{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.av{font-size:24px;width:30px;text-align:center;line-height:1;flex:none}
+.who{flex:1 1 150px;min-width:0}
+.who b{overflow-wrap:anywhere}
+.who span{display:block;color:var(--muted);font-size:13px}
+.who .turn{color:var(--accent);font-weight:700}
+.acts{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+button{min-height:40px;border:0;border-radius:12px;padding:0 14px;font:800 14px var(--ui);cursor:pointer;background:var(--surface);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line)}
+button.red{color:#ff9a9d}
+button.main{background:var(--accent);color:#231a33;box-shadow:none;min-height:48px;font-size:16px}
+button.danger{background:var(--red);color:#fff;box-shadow:none}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);padding:12px 16px;border-radius:14px;background:var(--text);color:var(--bg);font-weight:700}
+dialog{width:min(420px,calc(100vw - 32px));border:0;border-radius:20px;padding:20px;background:var(--bg2);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line)}
+dialog::backdrop{background:rgba(5,3,12,.7)}
+dialog p{margin:8px 0 18px;color:var(--muted)}
+dialog div{display:flex;gap:8px;justify-content:flex-end}
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">‹ Spieleabend</a>
+  <h1>Admin</h1>
+  <section class="card" id="gate">
+    <h2 id="gateTitle">Nur für den Admin</h2>
+    <p class="muted" id="gateText" style="margin:0">Diese Seite öffnet sich nur mit dem Passkey auf einem eingerichteten Gerät.</p>
+    <button class="main" id="enter" type="button">Mit Passkey öffnen</button>
+    <p class="muted" id="gateErr" role="alert" style="margin:0" hidden></p>
+  </section>
+  <div id="panel" hidden>
+    <div class="bar"><span class="sum" id="sum"></span><button id="lock" type="button">Sperren</button></div>
+  </div>
+  <div id="list" style="display:contents"></div>
+</main>
+<dialog id="ask" aria-labelledby="askT"><h2 id="askT"></h2><p id="askP"></p><div><button id="askNo" type="button">Abbrechen</button><button id="askYes" class="danger" type="button"></button></div></dialog>
+<div id="msg" role="status" hidden></div>
+<script>
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  // the session exists only in this variable: closing or reloading the page ends it, and no other page can read it
+  let session = "", timer = 0, last = "", busy = false;
+  let code = location.hash.slice(1);
+  if (code) history.replaceState(null, "", location.pathname);
+
+  const b64 = (buf) => { let s = ""; for (const b of new Uint8Array(buf)) s += String.fromCharCode(b); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const raw = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+  async function post(path, body) {
+    let r, j;
+    try {
+      r = await fetch("/admin/" + path, { method: "POST", headers: { "content-type": "application/json", "x-admin": session }, body: JSON.stringify(body || {}) });
+      j = await r.json();
+    } catch (e) { throw new Error("Keine Verbindung zum Server."); }
+    if (r.status === 401) lock(j.error);
+    if (!r.ok) throw new Error(j.error || "Das hat nicht geklappt.");
+    return j;
+  }
+  // built with textContent only: names come from strangers
+  function el(tag, cls, text, ...kids) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    e.append(...kids.filter(Boolean));
+    return e;
+  }
+  let msgT = 0;
+  function say(t) { $("msg").textContent = t; $("msg").hidden = false; clearTimeout(msgT); msgT = setTimeout(() => { $("msg").hidden = true; }, 5000); }
+
+  // ---------- the door ----------
+  function gate() {
+    if (!code) return;
+    $("gateTitle").textContent = "Dieses Gerät einrichten";
+    $("gateText").textContent = "Dein Gerät legt einen Passkey an. Danach öffnest du das Panel mit Fingerabdruck, Gesicht oder Geräte-PIN.";
+    $("enter").textContent = "Passkey anlegen";
+  }
+  gate();
+  function lock(why) {
+    session = ""; last = ""; clearTimeout(timer);
+    $("panel").hidden = true; $("gate").hidden = false; $("list").replaceChildren();
+    $("gateErr").hidden = !why; $("gateErr").textContent = why || "";
+  }
+  $("enter").onclick = async () => {
+    $("enter").disabled = true; $("gateErr").hidden = true;
+    try {
+      if (!window.PublicKeyCredential) throw new Error("Dieser Browser kann keine Passkeys.");
+      const { challenge } = await post("challenge");
+      let r;
+      if (code) {
+        const c = await navigator.credentials.create({ publicKey: {
+          challenge: raw(challenge), rp: { name: "Spieleabend" }, user: { id: crypto.getRandomValues(new Uint8Array(16)), name: "Admin", displayName: "Admin" },
+          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+          authenticatorSelection: { residentKey: "required", userVerification: "required" }, attestation: "none"
+        } });
+        const a = c.response;
+        r = await post("enroll", { code, id: b64(c.rawId), alg: a.getPublicKeyAlgorithm(), spki: b64(a.getPublicKey()), clientData: b64(a.clientDataJSON), authData: b64(a.getAuthenticatorData()) });
+        code = "";
+        $("gateTitle").textContent = "Nur für den Admin"; $("gateText").textContent = "Diese Seite öffnet sich nur mit dem Passkey auf einem eingerichteten Gerät."; $("enter").textContent = "Mit Passkey öffnen";
+      } else {
+        const c = await navigator.credentials.get({ publicKey: { challenge: raw(challenge), userVerification: "required" } });
+        const a = c.response;
+        r = await post("login", { id: b64(c.rawId), clientData: b64(a.clientDataJSON), authData: b64(a.authenticatorData), sig: b64(a.signature) });
+      }
+      session = r.session;
+      $("gate").hidden = true; $("panel").hidden = false;
+      load();
+    } catch (e) {
+      $("gateErr").textContent = e.name === "NotAllowedError" ? "Abgebrochen, oder auf diesem Gerät gibt es keinen Passkey dafür." : e.message;
+      $("gateErr").hidden = false;
+    }
+    $("enter").disabled = false;
+  };
+  $("lock").onclick = () => { post("logout").catch(() => {}); lock(); };
+
+  // ---------- the rooms ----------
+  function confirmed(title, text, yes) {
+    return new Promise((done) => {
+      const d = $("ask");
+      $("askT").textContent = title; $("askP").textContent = text; $("askYes").textContent = yes;
+      d.returnValue = "";
+      $("askYes").onclick = () => d.close("yes"); $("askNo").onclick = () => d.close("");
+      d.onclose = () => done(d.returnValue === "yes");
+      d.showModal(); $("askNo").focus();
+    });
+  }
+  async function act(body, ok) {
+    if (busy) return;
+    busy = true;
+    try { const r = await post("act", body); say(r.note || ok); } catch (e) { say(e.message); }
+    busy = false;
+    if (session) load();
+  }
+  function btn(label, cls, body, ok, ask) {
+    const b = el("button", cls, label);
+    b.type = "button";
+    b.onclick = async () => { if (!ask || await confirmed(ask[0], ask[1], label)) act(body, ok); };
+    return b;
+  }
+  const LOC = { game: "im Spiel", lobby: "im Warteraum", watch: "schaut zu", menu: "auf der Startseite", away: "nicht verbunden" };
+  const ago = (ms) => ms < 90e3 ? "gerade aktiv" : ms < 5400e3 ? `seit ${Math.round(ms / 60e3)} Min. still` : `seit ${Math.round(ms / 3600e3)} Std. still`;
+  const low = (s) => String(s).toLowerCase();
+
+  function person(x, party, room) {
+    // x: {id, name, avatar, bot, info, turn, canSkip}
+    const at = { party: party ? party.code : "", id: x.id || "", name: x.name, game: room ? room.game : "", room: room ? room.code : "" };
+    return el("div", "p", null, el("span", "av", x.avatar || "🙂"),
+      el("div", "who", null, el("b", "", x.name), el("span", x.turn ? "turn" : "", x.turn ? "ist dran" + (x.info ? " · " + x.info : "") : x.info)),
+      el("div", "acts", null,
+        x.turn && btn("Überspringen", "", { t: "skip", game: room.game, room: room.code, name: x.name }, `${x.name} wurde übersprungen.`),
+        !x.bot && btn("Kicken", "", Object.assign({ t: "kick" }, at), `${x.name} ist draußen.`, [`${x.name} kicken?`, "Die Person fliegt aus Party und Spiel. Im laufenden Spiel übernimmt der Computer den Platz. In eine Party darf sie wieder."]),
+        !x.bot && btn("Bannen", "red", Object.assign({ t: "ban" }, at), `${x.name} ist gesperrt.`, [`${x.name} bannen?`, "Die Person fliegt raus und ihr Internetanschluss bleibt 30 Tage gesperrt. Das trifft alle, die denselben Anschluss nutzen. Du kannst die Sperre unten wieder aufheben."])));
+  }
+  function roomPart(r, party) {
+    const seen = new Set(), rows = [];
+    for (const m of r.members) {
+      seen.add(low(m.name));
+      const pm = party && party.members.find((x) => low(x.name) === low(m.name));
+      const info = m.standIn ? "Computer spielt für diese Person" : m.bot ? "Computer" : !m.online ? "nicht verbunden" : m.inGame === false ? "im Warteraum" : r.started ? "im Spiel" : "im Warteraum";
+      rows.push(person({ id: pm ? pm.id : m.id, name: m.name, avatar: m.avatar, bot: m.bot && !(m.standIn && pm), info, turn: m.turn }, party, r));
+    }
+    for (const n of r.watchers || []) if (!seen.has(low(n))) { seen.add(low(n)); const pm = party && party.members.find((x) => low(x.name) === low(n)); rows.push(person({ id: pm && pm.id, name: n, avatar: pm ? pm.avatar : "👀", info: "schaut zu" }, party, r)); }
+    const state = r.over ? "Runde vorbei" : r.started ? "läuft" : "Warteraum";
+    const head = el("div", "head", null, el("h3", "", r.gameName), el("span", "muted", `${party ? "" : "Raum " + r.code + " · "}${state} · ${ago(r.idle)}`),
+      r.started && btn("Spiel beenden", "", { t: "endGame", game: r.game, room: r.code }, "Alle sind zurück im Warteraum.", ["Spiel beenden?", `${r.gameName} wird abgebrochen und alle landen wieder im Warteraum.`]),
+      btn("Raum schließen", "red", { t: "closeRoom", game: r.game, room: r.code }, "Der Raum ist zu.", ["Raum schließen?", `Das Spiel ${r.gameName} endet sofort und der Raum verschwindet.`]));
+    return { seen, nodes: [head, ...rows] };
+  }
+  function render(d) {
+    const out = [], used = new Set();
+    let people = 0;
+    for (const p of d.parties) {
+      people += p.members.length;
+      const card = el("section", "card", null, el("div", "head", null, el("h2", "", "Party " + p.code), el("span", "muted", `${p.members.length} ${p.members.length === 1 ? "Person" : "Personen"} · ${ago(p.idle)}`),
+        btn("Party auflösen", "red", { t: "closeParty", party: p.code }, "Die Party ist aufgelöst.", ["Party auflösen?", `Alle in Party ${p.code} fliegen raus und ihr Spiel endet.`])));
+      const seen = new Set();
+      for (const r of d.rooms) if (r.party === p.code || (p.game && p.game.id === r.game && p.game.room === r.code)) {
+        used.add(r);
+        const part = roomPart(r, p);
+        part.seen.forEach((n) => seen.add(n));
+        card.append(...part.nodes);
+      }
+      const rest = p.members.filter((m) => !seen.has(low(m.name)));
+      if (rest.length && seen.size) card.append(el("h3", "", "Nicht im Spiel"));
+      for (const m of rest) card.append(person({ id: m.id, name: m.name, avatar: m.avatar, info: LOC[m.loc] || "" }, p, null));
+      out.push(card);
+    }
+    for (const r of d.rooms) if (!used.has(r)) { people += r.members.filter((m) => !m.bot).length; out.push(el("section", "card", null, ...roomPart(r, null).nodes)); }
+    if (!out.length) out.push(el("section", "card", null, el("h2", "", "Gerade ist niemand da"), el("span", "muted", "Sobald jemand eine Party öffnet, steht sie hier.")));
+    if (d.bans.length) {
+      const c = el("section", "card", null, el("h2", "", "Gesperrt"));
+      for (const b of d.bans) c.append(el("div", "p", null, el("div", "who", null, el("b", "", b.name), el("span", "", "bis " + new Date(b.until).toLocaleDateString("de-AT", { day: "numeric", month: "long" }))),
+        el("div", "acts", null, btn("Sperre aufheben", "", { t: "unban", id: b.id }, `${b.name} darf wieder rein.`))));
+      out.push(c);
+    }
+    if (d.down.length) out.push(el("p", "muted", "Nicht erreichbar: " + d.down.join(", ")));
+    $("sum").textContent = `${d.parties.length} ${d.parties.length === 1 ? "Party" : "Partys"} · ${d.rooms.length} ${d.rooms.length === 1 ? "Raum" : "Räume"} · ${people} ${people === 1 ? "Person" : "Personen"}`;
+    $("list").replaceChildren(...out);
+  }
+  async function load() {
+    clearTimeout(timer);
+    try {
+      const d = await post("list");
+      if (!session) return;
+      // redraw only when something changed, so the button under the finger or the keyboard focus stays
+      const key = JSON.stringify(d, (k, v) => (k === "idle" ? Math.floor(v / 60e3) : v));
+      if (key !== last) { last = key; render(d); }
+    } catch (e) { if (session) say(e.message); }
+    clearTimeout(timer);
+    if (session) timer = setTimeout(load, document.hidden ? 15000 : 3000);
+  }
+  document.addEventListener("visibilitychange", () => { if (session && !document.hidden) load(); });
+})();
+</script>
+</body>
+</html>

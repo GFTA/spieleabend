@@ -63,6 +63,24 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   const note = (ip, kind) => { if (ip) recent(kind + ":" + net(ip)).push(now()); };
   // a load test spread over many addresses of one block (IPv4 /24, IPv6 /48) has its own, wider limit
   const block = (ip) => "block:" + (String(ip).includes(".") ? String(ip).split(".").slice(0, 3).join(".") : String(ip).split(":").slice(0, 3).join(":"));
+  // ---------- bans (admin panel): an address stays out of the parties and games until the ban ends or is lifted ----------
+  const BAN_MS = 30 * 24 * 60 * 60 * 1000, MAX_BANS = 500;
+  const banFile = store ? path.join(path.dirname(store), "bans.json") : null;
+  let bans = [];
+  if (banFile) try {
+    const list = JSON.parse(fs.readFileSync(banFile, "utf8"));
+    if (Array.isArray(list)) bans = list.filter((b) => b && typeof b.net === "string" && b.net && +b.until > now()).map((b) => ({ id: String(b.id || id8()), net: b.net, name: String(b.name || ""), until: +b.until }));
+  } catch (e) { /* none yet */ }
+  function saveBans() {
+    if (!banFile) return;
+    try {
+      fs.mkdirSync(path.dirname(banFile), { recursive: true });
+      fs.writeFileSync(banFile + ".tmp", JSON.stringify(bans), { mode: 0o600 });
+      fs.renameSync(banFile + ".tmp", banFile);
+    } catch (e) { console.error("Sperren speichern fehlgeschlagen:", e.message); }
+  }
+  const isBanned = (ip) => { if (!ip || !bans.length) return false; const n = net(ip); return bans.some((b) => b.net === n && b.until > now()); };
+  const checkBan = (ip) => { if (isBanned(ip)) throw new PartyError("Du bist von dieser Seite ausgeschlossen.", 403); };
   const slow = () => new PartyError("Zu viele Versuche. Warte ein paar Minuten und probier es dann nochmal.", 429);
 
   function newCode() {
@@ -161,17 +179,19 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   const ACTIVE_MS = 15 * 60 * 1000;
   const ownedBy = (ip) => (ip ? [...parties.values()].filter((p) => p.ip === ip && (p.members.some(online) || now() - p.touched < ACTIVE_MS)).length : 0);
   function create(name, avatar, color, ip, look) {
+    checkBan(ip);
     name = clean(name);
     if (!name) throw new PartyError("Bitte gib deinen Namen ein.");
     if (tooMany(ip, "create", L.createMax) || (ip && recent(block(ip)).length >= L.blockMax) || (ip && ownedBy(ip) >= L.perIp)) throw slow();
     if (parties.size >= MAX_PARTIES) throw new PartyError("Gerade sind zu viele Partys offen. Versuch es später nochmal.", 503);
-    const me = member(name, avatar, color, look);
+    const me = member(name, avatar, color, look); me.ip = ip || "";
     const p = { code: newCode(), ip: ip || "", members: [me], host: me, game: null, launching: false, touched: now() };
     parties.set(p.code, p); note(ip, "create"); if (ip) recent(block(ip)).push(now()); save();
     return { secret: me.secret, view: view(p, me) };
   }
   function find(code) { return parties.get(String(code == null ? "" : code).toUpperCase().replace(/[^A-Z]/g, "").slice(0, CODE_LEN)); }
   function join(code, name, avatar, color, ip, look) {
+    checkBan(ip);
     if (tooMany(ip, "wrong", L.wrongMax)) throw slow();
     const p = find(code);
     if (!p) { note(ip, "wrong"); throw new PartyError("Diese Party gibt es nicht. Prüf den Code.", 404); }
@@ -182,7 +202,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       // the same person back after clearing their storage or on a new device: the seat is theirs again once the old one is gone
       const away = !online(same) && now() - same.seen > TAKEOVER_MS && (same !== p.host || !present(same));
       if (!away) { note(ip, "wrong"); throw new PartyError(`Der Name „${name}“ ist in dieser Party schon vergeben.`); }
-      same.secret = crypto.randomUUID(); same.seen = now();
+      same.secret = crypto.randomUUID(); same.seen = now(); same.ip = ip || "";
       if (avatar !== undefined && avatar !== "") same.avatar = cleanAvatar(avatar);
       if (color !== undefined) same.color = cleanColor(color) || same.color;
       if (look !== undefined) same.look = cleanLook(look);
@@ -190,7 +210,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       return { secret: same.secret, view: view(p, same) };
     }
     if (p.members.length >= MAX_MEMBERS) throw new PartyError("Die Party ist voll.");
-    const me = member(name, avatar, color, look);
+    const me = member(name, avatar, color, look); me.ip = ip || "";
     p.members.push(me); touch(p); push(p); // with a running game the ticket is in the view already
     return { secret: me.secret, view: view(p, me) };
   }
@@ -201,8 +221,10 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   }
 
   // an open event stream: returns a function that closes it again
-  function attach(code, secret, res) {
+  function attach(code, secret, res, ip) {
+    checkBan(ip);
     const [p, me] = auth(code, secret);
+    if (ip) me.ip = ip; // only in memory, for a ban
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no", connection: "keep-alive" });
     // a client that reconnects in a loop (or ten open tabs) must not pile up streams: the oldest ones go
     while (me.streams.size >= MAX_STREAMS) { const old = me.streams.values().next().value; me.streams.delete(old); try { old.end(); } catch (e) { /* gone already */ } }
@@ -343,6 +365,81 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   const poller = setInterval(refresh, STATUS_MS);
   poller.unref();
 
+  // ---------- admin panel: the caller (server.js) has checked who is asking ----------
+  async function askGame(gameId, body, ms = 2500) {
+    const g = games().find((x) => x.id === gameId);
+    if (!g || !g.status) throw new PartyError("Dieses Spiel gibt es nicht.", 404);
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetchImpl(new URL(g.status).origin + "/party-admin", {
+        method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-party-secret": secret }, body: JSON.stringify(body)
+      });
+      const j = await r.json().catch(() => null);
+      if (!r.ok || !j) throw new PartyError(String((j && j.error) || `${g.name} hat unerwartet geantwortet.`).slice(0, 200), 502);
+      return j;
+    } catch (e) {
+      if (e instanceof PartyError) throw e;
+      throw new PartyError(`${g.name} ist gerade nicht erreichbar.`, 502);
+    } finally { clearTimeout(t); }
+  }
+  async function adminList() {
+    const list = games().filter((g) => g.status), down = [], rooms = [];
+    await Promise.all(list.map(async (g) => {
+      try { for (const r of (await askGame(g.id, { t: "list" })).rooms || []) rooms.push(Object.assign({}, r, { game: g.id, gameName: g.name })); } catch (e) { down.push(g.name); }
+    }));
+    return {
+      parties: [...parties.values()].map((p) => {
+        const pg = liveGame(p);
+        return { code: p.code, idle: now() - p.touched, game: pg ? { id: pg.id, room: pg.room } : null,
+          members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, online: online(m), loc: whereIs(p, m), host: m === p.host })) };
+      }),
+      rooms, down: down.sort(), bans: bans.filter((b) => b.until > now()).map(({ id, name, until }) => ({ id, name, until }))
+    };
+  }
+  // b: { t, party, id, name, game, room }, ip: the admin's own address, which is never banned
+  async function adminAct(b, ip) {
+    const str = (x, n) => (typeof x === "string" ? x.slice(0, n) : "");
+    const t = str(b.t, 20), game = str(b.game, 24), room = str(b.room, 8), name = str(b.name, 40), id = str(b.id, 24);
+    const p = b.party ? parties.get(str(b.party, 8)) : null;
+    switch (t) {
+      case "skip": await askGame(game, { t: "skip", code: room, name }); return {};
+      case "closeRoom": await askGame(game, { t: "close", code: room }); return {};
+      case "endGame": await askGame(game, { t: "end", code: room }); return {};
+      case "closeParty": {
+        if (!p) throw new PartyError("Diese Party gibt es nicht mehr.", 404);
+        const pg = liveGame(p);
+        for (const m of [...p.members]) remove(p, m, "kicked");
+        if (pg) await askGame(pg.id, { t: "close", code: pg.room }).catch(() => {}); // it may be closed already
+        return {};
+      }
+      case "kick": case "ban": {
+        const ban = t === "ban", m = p && (p.members.find((x) => x.id === id) || p.members.find((x) => sameName(x.name, name)));
+        let done = false, note = "";
+        if (m) {
+          if (ban) {
+            if (!m.ip) note = "Die Adresse ist gerade nicht bekannt, deshalb gilt die Sperre nur für diesen Raum.";
+            else if (ip && net(m.ip) === net(ip)) note = "Diese Person nutzt denselben Anschluss wie du, deshalb gilt die Sperre nur für diesen Raum.";
+            else {
+              const n = net(m.ip);
+              bans = bans.filter((x) => x.net !== n && x.until > now()).concat({ id: id8(), net: n, name: m.name, until: now() + BAN_MS }).slice(-MAX_BANS);
+              saveBans();
+            }
+          }
+          remove(p, m, "kicked"); done = true;
+        } else if (ban) note = "Diese Person ist in keiner Party mehr, deshalb gilt die Sperre nur für diesen Raum.";
+        const pg = p && liveGame(p), at = game && room ? { id: game, room } : pg ? { id: pg.id, room: pg.room } : null;
+        if (at) {
+          try { await askGame(at.id, { t: "kick", code: at.room, id: m ? m.id : id, name: m ? m.name : name, ban }); done = true; }
+          catch (e) { if (!done) throw e; } // out of the party, and not in the room (any more)
+        }
+        if (!done) throw new PartyError("Diese Person ist nicht mehr da.", 404);
+        return note ? { note } : {};
+      }
+      case "unban": bans = bans.filter((x) => x.id !== id); saveBans(); return {};
+      default: throw new PartyError("Unbekannte Aktion.");
+    }
+  }
+
   // public facts for a link preview (Discord & co): nothing that lets you into the party
   // the link preview must not become a free way to try codes
   function peek(code, ip) {
@@ -353,7 +450,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     return { code: p.code, host: p.host.name, avatar: p.host.avatar, count: p.members.length, game: g ? g.name : null };
   }
 
-  return { create, join, attach, act, peek, sweep, refresh, flush, count: () => parties.size, close: () => { clearInterval(timer); clearInterval(poller); flush(); } };
+  return { create, join, attach, act, peek, isBanned, adminList, adminAct, sweep, refresh, flush, count: () => parties.size, close: () => { clearInterval(timer); clearInterval(poller); flush(); } };
 }
 
 module.exports = { createParties, PartyError };

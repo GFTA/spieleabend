@@ -64,13 +64,18 @@ test("dice and cards: pips follow the number, unknown textures are dropped", () 
   assert.ok(!SK.cardFace('<i>', "♠", {}).includes("<i>"));
 });
 
-test("profile.html: five tabs, loads the scripts in order, no inline handlers", () => {
+test("every design in the shop has its colours and its picture, for the page and for the shop tile", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "..", "shared", "skins.css"), "utf8");
+  for (const t of require("../../shared/progress.js").SHOP.table) assert.match(css, new RegExp(`:root\\[data-table="${t.id}"\\],\\.tb-${t.id}\\{[^}]*--backdrop:`), t.id);
+});
+
+test("profile.html: three tabs, loads the scripts in order, no inline handlers", () => {
   const h = fs.readFileSync(path.join(pub, "profile.html"), "utf8");
-  assert.strictEqual((h.match(/role="tab"/g) || []).length, 5);
+  assert.strictEqual((h.match(/role="tab"/g) || []).length, 3);
   assert.ok(["avatars.js", "progress.js", "profile.js", "skins.js", "achievements.js"].every((f, i, a) => !i || h.indexOf(`src="${f}"`) > h.indexOf(`src="${a[i - 1]}"`)));
   assert.ok(h.includes('href="skins.css"'));
   assert.ok(!/\son(click|load|error)=/i.test(h));
-  for (const id of ["hero", "next", "wear", "dieEd", "cardEd", "shopGrid", "path", "achs", "toast"]) assert.ok(h.includes(`id="${id}"`), id);
+  for (const id of ["hero", "next", "wear", "name", "avs", "sec-table", "sec-hat", "sec-frame", "sec-tex", "path", "achs", "toast"]) assert.ok(h.includes(`id="${id}"`), id);
 });
 
 test("dieAttrs: nothing chosen changes nothing; textures bring a readable pip colour and a ring", () => {
