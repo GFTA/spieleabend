@@ -399,7 +399,7 @@
       const cards = faces.map((c) => cardHTML(c, "mini" + (p.folded ? " dim" : ""))).join("");
       const shown = stackShown[i] == null ? p.chips : stackShown[i];
       return `<div class="pcard${active ? " active" : ""}${ended && winners.includes(i) ? " win" : ""}${p.folded && !p.out ? " fold" : ""}${p.out ? " out" : ""}" data-seat="${i}" style="${away ? "opacity:.5" : ""}">` +
-        `<div class="who"><span class="av">${p.avatar || ""}</span><span class="nm">${esc(i === V.me && mode === "online" ? `${p.name} (du)` : p.name)}</span><span class="tags">${tags}</span></div>` +
+        `<div class="who"><span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span class="nm">${esc(i === V.me && mode === "online" ? `${p.name} (du)` : p.name)}</span><span class="tags">${tags}</span></div>` +
         `<div class="stack"><span class="coin"></span><span class="sv" data-seat="${i}">${money(shown)}</span></div>` +
         `<div class="cards">${cards}<span class="chips" aria-hidden="true">${chipStacks(p.chips, 3)}</span></div><div class="act${cls}">${esc(act)}</div>` +
         (p.bet ? `<span class="bet">${money(p.bet)}</span>` : "") + `</div>`;
@@ -587,7 +587,7 @@
     const win = V.last && V.last.over ? V.last.champ : -1;
     return idx.map((i) => {
       const p = V.players[i];
-      return `<li data-seat="${i}" class="${final && i === win ? "win" : ""}"><span class="av">${p.avatar || ""}</span><span class="nm">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
+      return `<li data-seat="${i}" class="${final && i === win ? "win" : ""}"><span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span class="nm">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
         `<span class="w">${money(p.chips)}</span><span class="res">${p.out ? `Platz ${p.place}, ausgeschieden` : p.folded && V.phase === "play" ? "hat gepasst" : i === win ? "Turniersieger" : ""}</span></li>`;
     }).join("");
   }
