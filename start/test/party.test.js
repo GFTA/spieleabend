@@ -21,7 +21,6 @@ function setup(reply) {
   const calls = [];
   const fetchImpl = async (url, opts) => {
     calls.push({ url, opts, body: JSON.parse(opts.body) });
-    if (/\/party-seat$/.test(url)) return { ok: true, json: async () => ({ exists: true, role: "play", secret: "s-" + calls.at(-1).body.name }) };
     return reply ? reply(calls.at(-1)) : { ok: true, json: async () => ({ code: "ABCD", max: 6, seats: calls.at(-1).body.members.map((m) => ({ name: m.name, secret: "s-" + m.name })), watch: [], out: [] }) };
   };
   return { calls, parties: createParties({ games: () => GAMES, secret: "geheim", fetchImpl }) };
@@ -120,7 +119,7 @@ test("peek gives a link preview without anything that lets you in", () => {
   const { parties } = setup();
   const a = parties.create("Anna", "🦊");
   parties.join(a.view.code, "Ben", "🐼");
-  assert.deepStrictEqual(parties.peek(a.view.code.toLowerCase()), { code: a.view.code, host: "Anna", avatar: "\ue100", count: 2, game: null });
+  assert.deepStrictEqual(parties.peek(a.view.code.toLowerCase()), { code: a.view.code, host: "Anna", count: 2, game: null });
   assert.strictEqual(parties.peek("ZZZZ"), null);
 });
 

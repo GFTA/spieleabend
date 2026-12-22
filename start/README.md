@@ -1,29 +1,29 @@
 # Spieleabend – Startseite
 
 Eine Übersichtsseite mit allen Spielen (`games.cool-kidz.net`). Pro Spiel gibt es einen
-Knopf zum Spielen, Party-Code mit Teilen-Sheet (QR) und eine
-Live-Anzeige, ob der Spiel-Server läuft und wie viele Räume offen sind.
+Knopf zum Spielen und eine Live-Anzeige, ob der Spiel-Server läuft; dazu die Party (Code und Teilen-Sheet mit QR),
+das Profil mit Shop und Statistik und das Admin-Panel.
 
-Das Image baut aus dem Repo-Root (wie die Spiele): `avatars.js` und `profile.js` kommen aus `../shared`
+Das Image baut aus dem Repo-Root (wie die Spiele): `avatars.js`, `progress.js`, `profile.js`, `skins.js`, `skins.css` und die Schriften kommen aus `../shared`
 und werden von der Startseite direkt von dort ausgeliefert, es gibt keine Kopie in `public/`.
 
-**Party**: Einer erstellt eine Party (4-Buchstaben-Code oder Link), die anderen treten bei. Nur der
+**Party**: Einer erstellt eine Party (6-Buchstaben-Code oder Link), die anderen treten bei. Nur der
 Host wählt das Spiel, dann landen alle automatisch im selben Raum (Name und Avatar wandern mit).
-Hat die Party mehr Leute als das Spiel Plätze, spielen der Host und alle mit „Bereit“, die anderen
-schauen zu. Im Spiel führt „Zurück zur Party“ wieder her. Dafür
+Hat die Party mehr Leute als das Spiel Plätze, spielen der Host und die Ersten in der Liste, die anderen
+schauen zu. „Bereit“ drückt man erst im Warteraum des Spiels. Im Spiel führt „Zurück zur Party“ wieder her. Dafür
 braucht es `PARTY_SECRET` (derselbe Wert in der `.env` von Startseite und Spielen).
 
 Die Spiele stehen in [`games.json`](games.json). Ein neues Spiel ist ein neuer Eintrag
-(Name, Beschreibung, öffentliche Adresse, interne Status-Adresse im Docker-Netzwerk) plus
-ein Icon `public/<id>.svg`.
+(Name, Beschreibung, Pfad `/g/<id>/`, interne Status-Adresse im Docker-Netzwerk) plus
+ein Icon `public/<id>.svg` (macht alles `scripts/new-game`).
 
-`games.json` und `public/` werden per Volume live aus dem Repo gelesen: Nach einem `git pull`
-steht ein neues Spiel sofort auf der Seite, ohne Rebuild (nur einmal nach dieser Umstellung
-braucht es `up -d --build`).
+`games.json` und `public/` sind per Volume aus dem Repo eingebunden, ein Rebuild ist dafür nicht nötig. Änderungen in
+`public/` gelten nach einem `git pull` sofort; für ein neues Spiel in `games.json` braucht es `docker restart spiele-start`
+(eine einzeln eingebundene Datei sieht der Container nach dem Ersetzen erst nach einem Neustart).
 
 ## Starten
 
-Auf dem Server, im selben Docker-Netzwerk wie `cloudflared` und die Spiele (`pass-uno`, `schiffe`, `viergewinnt`, `wuerfelpoker`, `maedn`, `hangman`, `phase10`, `kniffel`, `poker`):
+Auf dem Server, im selben Docker-Netzwerk wie `cloudflared` und die Spiele (`container_name` in deren Compose-Datei):
 
 ```sh
 cd spieleabend/start

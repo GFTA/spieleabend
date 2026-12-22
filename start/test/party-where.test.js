@@ -51,3 +51,18 @@ test("a member in the game room whose start page is closed is not 'away'", async
   await parties.refresh();
   assert.strictEqual(sa.last().members[1].loc, "game");
 });
+
+test("a new name does not lose the seat: the game's seat is found by id and its name is passed on", async () => {
+  const { parties, room } = setup();
+  const a = parties.create("Anna", "🦊"), code = a.view.code, b = parties.join(code, "Ben", "🐼"), id = b.view.members[1].id;
+  const sa = stream(); parties.attach(code, a.secret, sa); parties.attach(code, b.secret, stream());
+  await parties.act(code, a.secret, { t: "launch", game: "uno" });
+  await parties.act(code, b.secret, { t: "rename", name: "Benni" });
+  room.status = { exists: true, members: [{ pid: id, name: "Ben", online: true, state: "lobby" }], watchers: [] };
+  await parties.refresh();
+  const m = sa.last().members[1];
+  assert.deepStrictEqual([m.name, m.as, m.loc], ["Benni", "Ben", "lobby"]);
+  room.status = { exists: true, members: [{ pid: "other", name: "Benni", online: true, state: "game" }], watchers: [] };
+  await parties.refresh();
+  assert.strictEqual(sa.last().members[1].loc, "menu", "somebody else's seat with the same name is not mine");
+});

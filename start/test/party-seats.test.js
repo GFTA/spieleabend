@@ -48,13 +48,13 @@ test("somebody joining later, or coming back under his name, needs nothing but t
   assert.ok(!game.calls.some((x) => /party-seat/.test(x.url)), "the party never asks the game for a seat");
 });
 
-test("the game's status (who plays, who watches, free seats, room gone) comes with the polling, tickets stay", async () => {
+test("the game's status (who plays, who watches, room gone) comes with the polling, tickets stay", async () => {
   const game = fakeGame(), parties = setup(game), a = parties.create("Anna", "🦊"), code = a.view.code, sa = stream();
   parties.attach(code, a.secret, sa);
   await parties.act(code, a.secret, { t: "launch", game: "uno" });
   game.members = [{ name: "Anna", online: true, state: "lobby" }]; game.watchers = ["Zed"];
   await parties.refresh();
-  assert.deepStrictEqual([sa.last().game.playing, sa.last().game.watching, sa.last().game.free, sa.last().game.alive], [1, 1, 2, true]);
+  assert.deepStrictEqual([sa.last().game.playing, sa.last().game.watching, sa.last().game.alive], [1, 1, true]);
   game.exists = false; await parties.refresh();
   assert.strictEqual(sa.last().game.alive, false, "a room that is gone is reported, nobody is sent into it");
 });

@@ -23,7 +23,6 @@ const PRESENT_MS = 5 * 60 * 1000;      // someone who left the page (into the ga
 const EXPIRE_MS = 3 * 60 * 60 * 1000;  // a party nobody visited for this long is gone
 const GHOST_MS = 2 * 60 * 60 * 1000;   // a member offline this long is dropped from the list
 const GAME_TTL = 12 * 60 * 60 * 1000;  // the "running game" of a party is forgotten after this
-const LATE_MS = 60 * 60 * 1000;        // somebody joining within this time after a launch may watch that room
 const STATUS_MS = 4000;                // how often the game servers are asked where the members of a running game are
 const TAKEOVER_MS = 15 * 1000;         // an offline member's seat can be taken back by the same name after this
 const BAD_CODES = /SEX|FUCK|SHIT|NAZI|HURE|FICK|NUTT|PIMM|KACK|SCHW|ARSC|HASS|MORD|TOD/;
@@ -98,11 +97,18 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   }
   const liveGame = (p) => (p.game && now() - p.game.at < GAME_TTL ? p.game : null);
 
+  // the seat (or null) a member has in the running game's room, by id: the seat keeps the name it was taken with, the member may have a
+  // new one by now (an older game server sends no id, then the name has to do)
+  function seatOf(p, m) {
+    const pg = liveGame(p), st = pg && pg.status, low = m.name.toLowerCase();
+    if (!st || !st.exists) return null;
+    return st.members.find((x) => x.pid && x.pid === m.id) || st.members.find((x) => !x.pid && String(x.name).toLowerCase() === low) || null;
+  }
   // where somebody is: the waiting room or the game itself (from the game server), else this page ("menu"), else away
   function whereIs(p, m) {
     const pg = liveGame(p), st = pg && pg.status, low = m.name.toLowerCase();
     if (st && st.exists) {
-      const e = st.members.find((x) => String(x.name).toLowerCase() === low);
+      const e = seatOf(p, m);
       if (e && e.online) return e.state === "game" ? "game" : "lobby";
       if (st.watchers.some((n) => String(n).toLowerCase() === low)) return "watch";
     }
@@ -120,13 +126,15 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     const pg = liveGame(p);
     if (pg) {
       const st = pg.status;
-      game = { id: pg.id, room: pg.room, max: pg.max, at: pg.at, age: now() - pg.at, role: "play", params: { pr: pg.room, pt: ticket(pg, me) },
-        playing: st && st.exists ? st.members.length : 0, watching: st && st.exists ? st.watchers.length : 0, out: 0,
-        alive: !(st && st.exists === false), started: st && st.exists ? !!st.started : undefined, free: st && st.exists ? st.free : undefined };
+      game = { id: pg.id, room: pg.room, params: { pr: pg.room, pt: ticket(pg, me) },
+        playing: st && st.exists ? st.members.length : 0, watching: st && st.exists ? st.watchers.length : 0, alive: !(st && st.exists === false) };
     }
     return {
       code: p.code, you: p.members.indexOf(me), host: p.members.indexOf(p.host), game,
-      members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, online: online(m), loc: whereIs(p, m), score: m.score || null }))
+      members: p.members.map((m) => {
+        const s = seatOf(p, m), as = s && s.name !== m.name ? s.name : undefined; // "as": the name at the table, when it is another one
+        return { id: m.id, name: m.name, as, avatar: m.avatar, color: m.color, look: m.look || null, online: online(m), loc: whereIs(p, m), score: m.score || null };
+      })
     };
   }
   // a dead stream must never break the others
@@ -151,7 +159,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       const data = [...parties.values()].map((p) => ({
         code: p.code, ip: p.ip || "", touched: p.touched, host: p.members.indexOf(p.host),
         members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, secret: m.secret, seen: m.seen, score: m.score || null, counted: m.counted || [] })),
-        game: p.game && { id: p.game.id, room: p.game.room, max: p.game.max, at: p.game.at }
+        game: p.game && { id: p.game.id, room: p.game.room, at: p.game.at }
       }));
       fs.mkdirSync(path.dirname(store), { recursive: true });
       fs.writeFileSync(store + ".tmp", JSON.stringify(data));
@@ -171,7 +179,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
           score: m.score ? { g: m.score.g | 0, w: m.score.w | 0 } : null, counted: Array.isArray(m.counted) ? m.counted.slice(-60).map(String) : [] })).filter((m) => m.name && m.secret);
         if (!members.length) continue;
         const p = { code: d.code, ip: String(d.ip || ""), members, host: members[d.host] || members[0], game: null, launching: false, touched: now() };
-        if (d.game && d.game.id && d.game.room) p.game = { id: String(d.game.id), room: String(d.game.room), max: d.game.max, at: +d.game.at || now() };
+        if (d.game && d.game.id && d.game.room) p.game = { id: String(d.game.id), room: String(d.game.room), at: +d.game.at || now() };
         parties.set(p.code, p);
       } catch (e) { /* skip a broken entry */ }
     }
@@ -231,11 +239,11 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no", connection: "keep-alive" });
     // a client that reconnects in a loop (or ten open tabs) must not pile up streams: the oldest ones go
     while (me.streams.size >= MAX_STREAMS) { const old = me.streams.values().next().value; me.streams.delete(old); try { old.end(); } catch (e) { /* gone already */ } }
-    me.streams.add(res); me.seen = now();
+    me.streams.add(res); me.seen = now(); touch(p);
     send(me, res, `retry: 2500\ndata: ${JSON.stringify(view(p, me))}\n\n`);
     push(p); // the others see you come online
     let closed = false;
-    return () => { if (closed) return; closed = true; me.streams.delete(res); me.seen = now(); if (parties.get(p.code) === p) { reassignHost(p); push(p); } };
+    return () => { if (closed) return; closed = true; me.streams.delete(res); me.seen = now(); if (parties.get(p.code) === p) { touch(p); reassignHost(p); push(p); } };
   }
   // a host who is gone for good hands over to somebody who is here
   function reassignHost(p) {
@@ -282,7 +290,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       if (!out || !/^[A-Z]{4}$/.test(String(out.code)) || !Array.isArray(out.seats)) throw new PartyError(`${g.name} hat unerwartet geantwortet. Versuch es nochmal.`, 502);
       // the host may have left, or been removed, while the game server was working
       if (parties.get(p.code) !== p || !p.members.includes(me)) throw new PartyError("Die Party gibt es nicht mehr.", 404);
-      p.game = { id: g.id, room: out.code, max: out.max, at: now() };
+      p.game = { id: g.id, room: out.code, at: now() };
       touch(p); push(p);
     } finally { p.launching = false; }
   }
@@ -322,7 +330,11 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         if (p.host !== me) throw new PartyError("Nur der Host kann jemanden entfernen.", 403);
         const who = body.id ? p.members.find((m) => m.id === String(body.id)) : p.members[+body.index];
         if (!who || who === me) break;
-        remove(p, who, "kicked"); break;
+        const pg = liveGame(p);
+        remove(p, who, "kicked");
+        // out of the running room too, like a kick from the admin panel (a computer takes the seat; the room does not let them back in for some minutes)
+        if (pg) askGame(pg.id, { t: "kick", code: pg.room, id: who.id, name: who.name }).catch(() => {});
+        break;
       }
       case "ping": break;
       case "reseat": break; // old pages: the ticket always works, there is nothing to fetch any more
@@ -333,6 +345,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
 
   function sweep() {
     for (const p of [...parties.values()]) {
+      if (p.members.some(online)) touch(p); // somebody is here: a long game without a single party action does not age the party
       // ghosts: closed the tab without leaving
       for (const m of [...p.members]) if (!online(m) && now() - m.seen > GHOST_MS && p.members.length > 1) remove(p, m, "left");
       if (!parties.has(p.code)) continue;
@@ -366,7 +379,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
             method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-party-secret": secret }, body: JSON.stringify({ code: pg.room })
           });
           const j = r.ok ? await r.json().catch(() => null) : null;
-          if (j && typeof j.exists === "boolean") st = j.exists ? { exists: true, started: !!j.started, free: Math.max(0, +j.free || 0), members: Array.isArray(j.members) ? j.members : [], watchers: Array.isArray(j.watchers) ? j.watchers : [] } : { exists: false };
+          if (j && typeof j.exists === "boolean") st = j.exists ? { exists: true, members: Array.isArray(j.members) ? j.members : [], watchers: Array.isArray(j.watchers) ? j.watchers : [] } : { exists: false };
         } catch (e) { /* the game server is busy or old: no status, the page falls back to its own idea */ } finally { clearTimeout(t); }
         const key = JSON.stringify(st);
         if (p.game === pg && pg.statusKey !== key) { pg.status = st; pg.statusKey = key; push(p); }
@@ -458,7 +471,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     const p = find(code);
     if (!p) { note(ip, "wrong"); return null; }
     const pg = liveGame(p), g = pg && games().find((x) => x.id === pg.id);
-    return { code: p.code, host: p.host.name, avatar: p.host.avatar, count: p.members.length, game: g ? g.name : null };
+    return { code: p.code, host: p.host.name, count: p.members.length, game: g ? g.name : null };
   }
 
   return { create, join, attach, act, peek, isBanned, adminList, adminAct, sweep, refresh, flush, count: () => parties.size, close: () => { clearInterval(timer); clearInterval(poller); flush(); } };

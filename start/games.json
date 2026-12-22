@@ -212,16 +212,6 @@
     "status": "http://scrabble:8080/info"
   },
   {
-    "id": "skyjo",
-    "name": "Skyjo",
-    "title": "Skyjo",
-    "desc": "Karten aufdecken, tauschen, Dreierreihen loswerden: wer am Ende die wenigsten Punkte hat, gewinnt.",
-    "players": "2–8 Spieler + Zuschauer",
-    "url": "/g/skyjo/",
-    "max": 8,
-    "status": "http://skyjo:8080/info"
-  },
-  {
     "id": "scribble",
     "name": "Scribble",
     "title": "Scribble",
@@ -230,6 +220,16 @@
     "url": "/g/scribble/",
     "max": 10,
     "status": "http://scribble:8080/info"
+  },
+  {
+    "id": "skyjo",
+    "name": "Skyjo",
+    "title": "Skyjo",
+    "desc": "Karten aufdecken, tauschen, Dreierreihen loswerden: wer am Ende die wenigsten Punkte hat, gewinnt.",
+    "players": "2–8 Spieler + Zuschauer",
+    "url": "/g/skyjo/",
+    "max": 8,
+    "status": "http://skyjo:8080/info"
   },
   {
     "id": "roulette",

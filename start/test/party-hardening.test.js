@@ -18,7 +18,6 @@ function setup(opts = {}) {
   const clock = { t: 1000000 }, calls = [];
   const fetchImpl = async (url, o) => {
     const body = JSON.parse(o.body); calls.push({ url, body });
-    if (/\/party-seat$/.test(url)) return opts.seat ? opts.seat(body) : { ok: true, json: async () => ({ exists: true, role: "play", secret: "s-" + body.name }) };
     if (opts.reply) return opts.reply(body);
     return { ok: true, json: async () => ({ code: "ABCD", max: 6, seats: body.members.map((m) => ({ name: m.name, secret: "s-" + m.name })), watch: [], out: [] }) };
   };
@@ -289,4 +288,33 @@ test("a name that only looks different is the same name, so the party refuses it
   // "e" + invisible joiner + accent: junk has to go before the characters are composed
   const a = P.create({ name: "André" });
   assert.throws(() => P.join(a.view.code, { name: "Andre‍́" }), PartyError);
+});
+
+test("a party with somebody in it does not expire, not even without any action, a dropped stream or a restart; an empty one does", () => {
+  const file = require("path").join(require("fs").mkdtempSync(require("path").join(require("os").tmpdir(), "party-")), "parties.json");
+  const one = setup({ store: file }), HOUR = 3600 * 1000;
+  const a = one.parties.create("Anna", "🦊"), off = one.parties.attach(a.view.code, a.secret, stream());
+  for (let i = 0; i < 5 * 60; i++) { one.clock.t += 60 * 1000; one.parties.sweep(); } // five hours in one long game
+  assert.strictEqual(one.parties.count(), 1);
+  one.parties.flush();
+  const two = createParties({ games: () => GAMES, secret: "x", now: () => one.clock.t + 5000, store: file });
+  assert.strictEqual(two.count(), 1, "the party survives a restart of the hub");
+  off(); one.clock.t += 30 * 1000; one.parties.sweep();
+  assert.strictEqual(one.parties.count(), 1, "a short drop is no reason to lose the party");
+  one.clock.t += 4 * HOUR; one.parties.sweep();
+  assert.strictEqual(one.parties.count(), 0, "nobody there for more than three hours");
+  for (const p of [one.parties, two]) p.close();
+});
+
+test("the host's kick also takes the person out of the running room", async () => {
+  const { parties, calls } = setup();
+  const a = parties.create("Anna", "🦊"), code = a.view.code, b = parties.join(code, "Ben", "🐼"), c = parties.join(code, "Cem", "🐸");
+  parties.attach(code, a.secret, stream()); parties.attach(code, b.secret, stream()); parties.attach(code, c.secret, stream());
+  await parties.act(code, a.secret, { t: "kick", id: c.view.members[2].id });
+  assert.ok(!calls.some((x) => /party-admin$/.test(x.url)), "no game is running: nothing to tell");
+  await parties.act(code, a.secret, { t: "launch", game: GAMES[0].id });
+  await parties.act(code, a.secret, { t: "kick", id: b.view.members[1].id });
+  const kick = calls.filter((x) => /party-admin$/.test(x.url));
+  assert.strictEqual(kick.length, 1);
+  assert.deepStrictEqual([kick[0].body.t, kick[0].body.id, kick[0].body.name, !!kick[0].body.ban], ["kick", b.view.members[1].id, "Ben", false]);
 });

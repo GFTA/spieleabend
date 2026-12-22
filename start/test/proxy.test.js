@@ -16,6 +16,7 @@ const game = http.createServer((req, res) => {
   req.on("end", () => {
     seen.push({ url: req.url, method: req.method, headers: req.headers, body });
     if (req.url === "/slow") return; // never answers
+    if (req.url === "/dies") { res.writeHead(200, { "content-type": "text/plain", "content-length": 1000 }); res.write("halb"); return setTimeout(() => req.socket.destroy(), 50); }
     if (req.url === "/moved") { res.writeHead(302, { location: "/elsewhere", "set-cookie": ["a=1", "b=2"] }); return res.end(); }
     if (req.url === "/teapot") { res.writeHead(418, { "content-type": "text/plain" }); return res.end("tee"); }
     res.writeHead(200, { "content-type": "application/json" });
@@ -118,6 +119,12 @@ test("a client that vanishes mid-handshake does not take the hub down", async ()
   for (let i = 0; i < 20; i++) { const s = net.connect(port, "127.0.0.1", () => { s.write("GET /g/uno/ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n\r\n"); s.destroy(); }); s.on("error", () => {}); }
   await new Promise((r) => setTimeout(r, 200));
   assert.strictEqual((await fetch(base + "/g/uno/info")).status, 200);
+});
+test("a game server that dies in the middle of an answer ends it for the browser too", async () => {
+  const r = await fetch(base + "/g/uno/dies", { signal: AbortSignal.timeout(3000) });
+  assert.strictEqual(r.status, 200);
+  await assert.rejects(r.text(), (e) => e.name !== "TimeoutError", "the connection is cut, nobody waits forever");
+  assert.strictEqual((await fetch(base + "/g/uno/info")).status, 200, "the hub is fine");
 });
 test("games.json is re-read when it changes (a new game appears without a restart)", async () => {
   assert.strictEqual((await fetch(base + "/g/new/")).status, 404);

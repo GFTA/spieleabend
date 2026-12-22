@@ -16,7 +16,7 @@ services:
       PARTY_STORE: /app/data/parties.json
     ports:
       - "${START_PORT:-8090}:8080"
-    # read live from the repo: after `git pull` a new game shows up without a rebuild
+    # read from the repo, no rebuild needed; a new games.json (a single file, replaced by `git pull`) shows up after `docker restart spiele-start`
     volumes:
       - ./games.json:/app/games.json:ro
       - ./public:/app/public:ro

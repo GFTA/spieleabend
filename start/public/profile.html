@@ -170,7 +170,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .fold .card{box-shadow:none;background:var(--bg);margin-top:12px}
 .fold{gap:0}
 .chips2{display:flex;flex-wrap:wrap;gap:6px}
-.chips2 button,.pickbtn{border:0;border-radius:999px;padding:9px 13px;font:800 13px/1 var(--ui);background:var(--bg);color:var(--text);cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line)}
+.chips2 button{border:0;border-radius:999px;padding:9px 13px;font:800 13px/1 var(--ui);background:var(--bg);color:var(--text);cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line)}
 .chips2 button[aria-pressed="true"]{background:var(--accent);color:#1b1500;box-shadow:none}
 .chips2 button:disabled{opacity:.4;cursor:not-allowed}
 .chips2 .fnbtn{font-size:16px;font-weight:400;padding:8px 13px}
@@ -328,8 +328,9 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     <p class="hint">Jede beendete Partie zählt, als Spieler, online wie gegen den Computer. Die Werte liegen in diesem Browser (ein Cookie für alle Spiele auf cool-kidz.net), auf einem anderen Gerät fängst du neu an oder nimmst sie mit dem Code aus der Sicherung mit.</p>
     <div class="row">
       <button class="btn" type="button" id="resetStats" data-confirm="Alle Statistiken löschen">Alle Statistiken zurücksetzen</button>
-      <button class="btn" type="button" id="resetAll" data-confirm="Profil komplett löschen">Ganzes Profil zurücksetzen</button>
+      <button class="btn" type="button" id="resetAll" data-confirm="Name, Statistik und Einstellungen löschen">Ganzes Profil zurücksetzen</button>
     </div>
+    <p class="hint">„Ganzes Profil zurücksetzen“ löscht Name, Avatar, Farbe, Einstellungen, Statistik und Spielverlauf. Level, Coins und alles Gekaufte bleiben. Willst du auch das loswerden, lösche die Website-Daten dieser Seite in deinem Browser.</p>
   </section>
     <details class="card fold" id="fold">
       <summary><h2>Einstellungen und Sicherung</h2></summary>

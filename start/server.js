@@ -10,6 +10,7 @@ const net = require("net");
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
+const { pipeline } = require("stream");
 const { createParties, PartyError } = require("./party.js");
 
 const PORT = process.env.PORT ? +process.env.PORT : 8080;
@@ -62,7 +63,7 @@ function embed(req, url) {
   const title = p ? `${p.host} lädt dich zum Spieleabend ein` : "Spieleabend";
   const desc = p
     ? `Party ${p.code} · ${p.count} ${p.count === 1 ? "Person ist" : "Leute sind"} schon dabei${p.game ? ` · gerade: ${p.game}` : ""}. Tippen und mitspielen, ohne Anmeldung.`
-    : "20 Brett-, Karten- und Partyspiele für den Spieleabend: Catan, Monopoly, Uno, Poker, Kniffel, Schach und mehr. Online mit Freunden, direkt im Browser, ohne Anmeldung.";
+    : `${games().length} Brett-, Karten- und Partyspiele für den Spieleabend: Catan, Monopoly, Uno, Poker, Kniffel, Schach und mehr. Online mit Freunden, direkt im Browser, ohne Anmeldung.`;
   const link = p ? `${base}/?party=${p.code}` : `${base}/`;
   return [
     `<meta property="og:type" content="website">`, `<meta property="og:site_name" content="Spieleabend">`,
@@ -73,17 +74,16 @@ function embed(req, url) {
   ].join("\n");
 }
 
-// gzip/brotli for text, once per file version
+// gzip/brotli for text, once per file version (the key is the file, not the address: a query makes no new entry)
 const squeezed = new Map();
-function sendBody(req, res, code, headers, buf) {
+function sendBody(req, res, code, headers, buf, key) {
   const ae = String(req.headers["accept-encoding"] || ""), type = headers["content-type"] || "";
   if (buf.length > 1024 && /^(text\/|application\/(json|manifest)|image\/svg)/.test(type) && /\b(br|gzip)\b/.test(ae)) {
-    const enc = /\bbr\b/.test(ae) ? "br" : "gzip", k = enc + ":" + req.url;
-    let c = squeezed.get(k);
+    const enc = /\bbr\b/.test(ae) ? "br" : "gzip", k = enc + ":" + key;
+    let c = key ? squeezed.get(k) : null;
     if (!c || !c.raw.equals(buf)) {
       c = { raw: buf, out: enc === "br" ? zlib.brotliCompressSync(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }) : zlib.gzipSync(buf, { level: 9 }) };
-      if (squeezed.size > 200) squeezed.clear();
-      squeezed.set(k, c);
+      if (key) squeezed.set(k, c);
     }
     res.writeHead(code, Object.assign({}, headers, { "content-encoding": enc, vary: "accept-encoding" }));
     return res.end(c.out);
@@ -260,7 +260,7 @@ function proxyHttp(req, res, url, m) {
   if (/^\/party-/.test(m[2])) { res.writeHead(404); return res.end(); }
   const up = http.request({ host: t.host, port: t.port, method: req.method, path: m[2] + url.search, headers: hubHeaders(req) }, (r) => {
     res.writeHead(r.statusCode, r.headers);
-    r.pipe(res);
+    pipeline(r, res, () => {}); // a game server that dies halfway ends the answer to the browser too, instead of leaving it waiting
   });
   up.setTimeout(30000, () => up.destroy(new Error("timeout")));
   up.on("error", () => { if (!res.headersSent) { res.writeHead(502, { "content-type": "text/plain; charset=utf-8" }); res.end("Das Spiel ist gerade nicht erreichbar."); } else res.destroy(); });
@@ -292,14 +292,13 @@ function proxyUpgrade(req, socket, head) {
 // Impressum / Datenschutz: the contact details are not in the repo, they come from data/legal.json
 // ({ "name", "anschrift", "email", "telefon" }) or LEGAL_FILE; a missing one shows up as a visible gap
 const LEGAL_FILE = process.env.LEGAL_FILE || path.join(__dirname, "data", "legal.json");
-const escLegal = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 function legalFill(html) {
   let d = {};
   try { d = JSON.parse(fs.readFileSync(LEGAL_FILE, "utf8")) || {}; } catch (e) { /* not set up yet */ }
-  const v = (k) => (typeof d[k] === "string" && d[k].trim() ? escLegal(d[k].trim()) : "");
+  const v = (k) => (typeof d[k] === "string" && d[k].trim() ? esc(d[k].trim()) : "");
   const gap = (k) => v(k) || "[" + k + " fehlt in legal.json]";
-  return html.replace("{{name}}", gap("name")).replace("{{anschrift}}", gap("anschrift")).replace("{{email}}", gap("email"))
-    .replace("{{telefon}}", v("telefon") ? "<br>Telefon: " + v("telefon") : "");
+  return html.replace("{{name}}", () => gap("name")).replace("{{anschrift}}", () => gap("anschrift")).replace("{{email}}", () => gap("email"))
+    .replace("{{telefon}}", () => (v("telefon") ? "<br>Telefon: " + v("telefon") : ""));
 }
 
 // everything comes from this origin ('unsafe-inline': the pages' own styles and the bot check Cloudflare injects)
@@ -343,8 +342,13 @@ const server = http.createServer(async (req, res) => {
     if (e) { res.writeHead(404, { "content-type": "text/plain; charset=utf-8" }); return res.end("Nicht gefunden"); }
     const ext = path.extname(file);
     if (p === "/impressum.html" || p === "/datenschutz.html") body = Buffer.from(legalFill(String(body)));
-    if (p === "/index.html") body = Buffer.from(String(body).replace("<!--embed-->", () => embed(req, url)));
-    sendBody(req, res, 200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": ext === ".html" || ext === ".js" || ext === ".css" ? "no-store" : "public, max-age=86400" }, body);
+    let key = file;
+    if (p === "/index.html") {
+      const tags = embed(req, url);
+      if (tags.includes("/?party=")) key = ""; // the preview of one party: compressed, but not kept
+      body = Buffer.from(String(body).replace("<!--embed-->", () => tags));
+    }
+    sendBody(req, res, 200, { "content-type": TYPES[ext] || "application/octet-stream", "cache-control": ext === ".html" || ext === ".js" || ext === ".css" ? "no-store" : "public, max-age=86400" }, body, key);
   });
 });
 
