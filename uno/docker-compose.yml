@@ -8,6 +8,11 @@ services:
     image: pass-uno:latest
     container_name: pass-uno
     restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
     environment:
       PARTY_SECRET: ${PARTY_SECRET:-}
       HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
