@@ -27,8 +27,6 @@
   const LEVELS = [[1, "Leicht"], [2, "Normal"], [3, "Profi"], [0, "Zufällig"]];
   const GOALS = [[10, "Alle 10 Phasen", "das ganze Spiel"], [5, "Phasen 1–5", "kurze Partie"]];
   const ICON = {
-    person: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg>',
-    bot: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 17h6" /></svg>',
     skip: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/></svg>'
   };
 
@@ -56,6 +54,8 @@
   const myTurn = () => !!V && V.phase === "play" && V.me >= 0 && V.cur === V.me && (mode === "online" || !V.players[V.cur].bot);
   const pname = (i) => (mode === "online" && i === V.me ? "Du" : V.players[i].name);
   const me = () => (V && V.me >= 0 ? V.players[V.me] : null);
+  // the phase somebody played in this round (after the round the player already stands on the next one)
+  const phaseOf = (i) => (V.phase === "roundEnd" && V.last ? V.last.res[i].phase : V.players[i].phase);
   const COL = "rygbws";
   const sorted = (h) => [...h].sort((a, b) => sortMode === "color"
     ? COL.indexOf(a.c) - COL.indexOf(b.c) || a.v - b.v
@@ -209,7 +209,7 @@
       if (ev.t === "hit") sfx("hit");
       if (ev.t === "swap") { sfx("hit"); if (!mine) toast(`${pname(ev.pi)} tauscht einen Joker aus.`); }
       if (ev.t === "timeout") { toast(mine && mode === "online" ? "Zu langsam! Das Spiel hat für dich gezogen und abgeworfen." : `${v.players[ev.pi].name} war zu langsam.`); sfx("bad"); }
-      if (ev.t === "end") setTimeout(() => flash(`${pname(ev.out)} ${mine && mode === "online" ? "bist" : "ist"} raus!`, ev.over ? "Spiel vorbei" : "Runde vorbei", "blue"), 500);
+      if (ev.t === "end") setTimeout(() => flash(`${pname(ev.out)} ${mode === "online" && ev.out === v.me ? "bist" : "ist"} raus!`, ev.over ? "Spiel vorbei" : "Runde vorbei", "blue"), 500);
     }
   }
 
@@ -431,7 +431,7 @@
       const here = V.players.map((p, i) => i).filter((i) => V.players[i].phase === ph);
       const cls = ["lrow", V.me >= 0 && V.players[V.me].phase === ph ? "mine" : "", here.length ? "has" : "", V.players.every((p) => p.phase > ph) ? "past" : ""].join(" ");
       rows.push(`<div class="${cls}"><div class="lhead"><b>${ph}</b><span>${G.phaseName(ph)}</span></div><div class="lwho">` +
-        here.map((i) => { const p = V.players[i]; return `<span class="lav${V.phase === "play" && V.cur === i ? " cur" : ""}" style="--pc:${seatColor(i)}" title="${esc(p.name)}${p.laid ? " · Phase liegt" : ""}">${p.avatar}${p.laid ? "<i>✓</i>" : ""}</span>`; }).join("") + "</div></div>");
+        here.map((i) => { const p = V.players[i]; const laid = p.laid && V.phase === "play"; return `<span class="lav${V.phase === "play" && V.cur === i ? " cur" : ""}" style="--pc:${seatColor(i)}" title="${esc(p.name)}${laid ? " · Phase liegt" : ""}">${p.avatar}${laid ? "<i>✓</i>" : ""}</span>`; }).join("") + "</div></div>");
     }
     const fin = V.players.map((p, i) => i).filter((i) => V.players[i].phase > goal);
     if (fin.length) rows.push(`<div class="lrow fin"><div class="lhead"><b>🏁</b><span>Alle Phasen geschafft</span></div><div class="lwho">` +
@@ -446,7 +446,7 @@
     const tag = p.bot ? " · 🤖" : away ? " · offline" : "";
     return `<div class="${cls}" data-seat="${i}" style="--pc:${seatColor(i)}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
-      `<span class="pmeta">Phase ${p.phase}${p.laid ? ' <b class="ok">✓</b>' : ""} · ${p.count} 🂠${tag}</span></span>` +
+      `<span class="pmeta">Phase ${phaseOf(i)}${p.laid ? ' <b class="ok">✓</b>' : ""} · ${p.count} 🂠${tag}</span></span>` +
       `<span class="pwins" title="Strafpunkte">${p.score}</span>${p.skipped ? '<span class="stamp">SETZT AUS</span>' : ""}</div>`;
   }
 
@@ -454,7 +454,6 @@
   // swapAt: index of the joker the selected card could replace (or -1)
   const meldHTML = (m, mi, fits, tp, swapAt = -1) => `<button type="button" class="meld${fits ? " fits" : ""}${tp ? " tip" : ""}" data-meld="${mi}" aria-label="${G.groupName(m)}">${m.cards.map((c, i) => cardHTML(c, i === swapAt ? "swap" : "")).join("")}<span class="mlabel">${meldLabel(m)}</span></button>`;
   const swapIdx = (m, can, sc) => (can && sc ? G.swapSpot(m, sc) : -1);
-  const swapTip = (mi) => tipNow() && tipNow().t === "swap" && tipNow().meld === mi;
   // the tip is only valid for the moment it was asked for: the same turn, step and hand
   let tipAsked = null;
   const tipKey = () => `${V.round}:${V.turn}:${V.step}:${V.hand.length}:${me() && me().laid}`;
@@ -467,7 +466,7 @@
       if (i === V.me) return "";
       const ms = V.melds.map((m, mi) => [m, mi]).filter(([m]) => m.owner === i);
       if (!ms.length) return "";
-      return `<div class="mrow"><div class="who">${p.avatar} ${esc(p.name)} <small>Phase ${p.phase} · ${G.phaseName(p.phase)}</small></div><div class="mgroups">` +
+      return `<div class="mrow"><div class="who">${p.avatar} ${esc(p.name)} <small>Phase ${phaseOf(i)} · ${G.phaseName(phaseOf(i))}</small></div><div class="mgroups">` +
         ms.map(([m, mi]) => meldHTML(m, mi, canHit && sc && G.fitOnto(m, sc), tipNow() && (tipNow().t === "hit" || tipNow().t === "swap") && tipNow().meld === mi, swapIdx(m, canHit, sc))).join("") + "</div></div>";
     }).join("");
     $("#melds").innerHTML = rows;
@@ -487,7 +486,7 @@
     if (P.laid) {
       const sc = selCard();
       const mine = V.melds.map((m, mi) => [m, mi]).filter(([m]) => m.owner === V.me);
-      z.innerHTML = `<div class="zhead"><span class="tag done">Phase ${P.phase} ✓</span><span>${G.phaseName(P.phase)}</span><small>${V.phase === "play" ? "liegt. Jetzt anlegen, bei dir und bei den anderen." : ""}</small></div>` +
+      z.innerHTML = `<div class="zhead"><span class="tag done">Phase ${phaseOf(V.me)} ✓</span><span>${G.phaseName(phaseOf(V.me))}</span><small>${V.phase === "play" ? "liegt. Jetzt anlegen, bei dir und bei den anderen." : ""}</small></div>` +
         `<div class="mgroups">${mine.map(([m, mi]) => meldHTML(m, mi, can && sc && G.fitOnto(m, sc), tipNow() && (tipNow().t === "hit" || tipNow().t === "swap") && tipNow().meld === mi, swapIdx(m, can, sc))).join("")}</div>`;
       return;
     }
@@ -561,7 +560,7 @@
       const C = V.players[V.cur];
       av = C.avatar;
       if (turn) {
-        who = mode === "local" && humans(V).length > 1 ? `${C.name}, du bist dran` : "Du bist dran";
+        who = "Du bist dran";
         hint = V.step === "draw" ? "Zieh eine Karte: Stapel oder Ablage antippen oder auf deine Hand ziehen."
           : P.laid ? "Anlegen: Karte auf eine leuchtende Gruppe ziehen. Zum Schluss eine Karte auf die Ablage."
           : spreadReady() ? "Deine Phase passt: „Auslegen“, dann eine Karte abwerfen."
@@ -601,11 +600,11 @@
     $("#roundEnd").hidden = !end || peek;
     if (end) {
       if (!peek) renderRoundEnd();
-      const k = `${V.round}:${V.players.map((p) => p.score).join(",")}`;
+      const k = `${V.rid}:${V.round}`;
       if (confettiFor !== k) {
         confettiFor = k; if (V.last.over) record(k);
-        const good = mode === "online" ? V.last.out === V.me || (V.last.over && V.last.winners.includes(V.me)) : !V.players[V.last.out] || !V.players[V.last.out].bot;
-        if (good) setTimeout(() => { confetti(); sfx("win"); }, 700);
+        const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
+        if (i >= 0 && (V.last.over ? V.last.winners.includes(i) : V.last.out === i)) setTimeout(() => { confetti(); sfx("win"); }, 700);
       }
     }
   }
@@ -894,8 +893,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // game length, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
@@ -923,12 +921,11 @@
         );
       },
       player() {},
-      skip: (v) => v.phase === "play" && v.cur !== v.me && !v.players[v.cur].bot,
-      standIn: true
+      skip: (v) => v.phase === "play" && v.cur !== v.me && !v.players[v.cur].bot
     }
   });
 
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   $("#goalOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", goal: +b.dataset.v }); });
   $("#levelOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", level: +b.dataset.v }); });

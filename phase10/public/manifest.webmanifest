@@ -1,7 +1,7 @@
 {
   "name": "Phase 10",
   "short_name": "Phase 10",
-  "description": "Phase 10, online mit eigenen Handys oder an einem Gerät.",
+  "description": "Phase 10, online mit eigenen Handys oder allein gegen den Computer.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

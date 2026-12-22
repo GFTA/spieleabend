@@ -154,9 +154,6 @@
 .dock .who .wav{font-size:28px;line-height:1;flex:none}
 .dock .who b{display:block;font-size:clamp(15px,4.4vw,17px);font-weight:800;line-height:1.2;text-wrap:balance}
 .dock .who small{display:block;color:var(--muted);font-size:13px;line-height:1.3;margin-top:2px}
-.myphase{font-size:13px;font-weight:700;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.myphase .tag{padding:3px 8px;border-radius:8px;background:var(--surface);font-weight:800}
-.myphase .tag.done{background:var(--green);color:#fff}
 .acts{display:flex;gap:8px;flex-wrap:wrap}
 .acts .btn{flex:1;padding:11px 10px;font-size:15px;min-width:0}
 .hand{align-items:flex-start;--cw:calc(clamp(56px,16vw,82px) * var(--cs));--step:calc(var(--cw) + 6px);display:flex;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;padding:16px 4px 4px;scrollbar-width:none;min-height:calc(var(--cw) * 1.5 + 22px)}
@@ -260,13 +257,12 @@
       <p class="tagline">Zehn Phasen, eine nach der anderen: Drillinge, Folgen, eine Farbe. Wer zuerst alle schafft, gewinnt.</p>
     </div>
 
-    <div class="panel" id="whoPanel">
+    <div class="panel">
     <label class="label" for="myName">Dein Name</label>
     <div class="row">
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">

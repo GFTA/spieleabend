@@ -1,4 +1,4 @@
-// Phase 10 engine. Pure state + rules, shared by the browser (one-phone mode) and the
+// Phase 10 engine. Pure state + rules, shared by the browser (single player) and the
 // Node server (online mode). No DOM, no I/O.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -212,7 +212,7 @@
     S.deck = shuffle(buildDeck());
     S.discard = [];
     S.melds = [];
-    S.last = null; S.lastMove = null; S.log = [];
+    S.last = null; S.log = [];
     S.dealer = (S.dealer + 1) % S.players.length;
     S.players.forEach((p) => { p.hand = S.deck.splice(0, HAND); p.laid = false; p.skipped = false; p.phaseAtStart = p.phase; });
     S.discard.push(S.deck.pop());
@@ -221,6 +221,7 @@
     log(S, `Runde ${S.round}: ${S.players[S.dealer].name} gibt, ${S.players[first].name} beginnt.`);
     if (isSkip(S.discard[0])) { S.players[first].skipped = true; log(S, `Oben liegt ein Aussetzen, ${S.players[first].name} setzt aus.`); }
     beginTurn(S, first);
+    S.uid = S.uid == null ? Math.floor(Math.random() * 1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics (drawn last, so a seeded tutorial deals the same)
   }
 
   function armClock(S, now) {
@@ -316,14 +317,12 @@
         if (!top) return fail("Die Ablage ist leer.");
         if (isSkip(top)) return fail("Ein Aussetzen darf man nicht aufnehmen.");
         P.hand.push(S.discard.pop());
-        S.lastMove = { pi, t: "draw", from: "discard", card: top, turn: S.turn };
         log(S, `${P.name} nimmt ${cardName(top)} von der Ablage.`);
         events.push({ t: "draw", pi, from: "discard", id: top.id });
       } else {
         refill(S);
         const c = S.deck.pop();
         P.hand.push(c);
-        S.lastMove = { pi, t: "draw", from: "deck", turn: S.turn };
         log(S, `${P.name} zieht vom Stapel.`);
         events.push({ t: "draw", pi, from: "deck", id: c.id });
       }
@@ -351,7 +350,6 @@
       for (const id of all) take(P, id);
       for (const m of made) S.melds.push(Object.assign(m, { owner: pi }));
       P.laid = true;
-      S.lastMove = { pi, t: "lay", turn: S.turn };
       log(S, `${P.name} legt Phase ${P.phase} aus: ${phaseName(P.phase)}.`);
       events.push({ t: "lay", pi, phase: P.phase });
       return ok();
@@ -365,7 +363,6 @@
       if (!nm) return fail(`${cardName(c)} passt da nicht.`);
       take(P, c.id);
       S.melds[a.meld] = nm;
-      S.lastMove = { pi, t: "hit", meld: a.meld, card: c, turn: S.turn };
       log(S, `${P.name} legt ${cardName(c)} bei ${S.players[m.owner].name} an.`);
       events.push({ t: "hit", pi, id: c.id, meld: a.meld });
       checkOut(S, pi, events);
@@ -382,7 +379,6 @@
       m.cards[at] = c;
       take(P, c.id);
       P.hand.push(j);
-      S.lastMove = { pi, t: "swap", meld: a.meld, card: c, joker: j, turn: S.turn };
       log(S, `${P.name} tauscht bei ${S.players[m.owner].name} den Joker gegen ${cardName(c)}.`);
       events.push({ t: "swap", pi, id: c.id, joker: j.id, meld: a.meld });
       return ok();
@@ -401,7 +397,6 @@
       }
       take(P, c.id);
       S.discard.push(c);
-      S.lastMove = { pi, t: "discard", card: c, target, turn: S.turn };
       log(S, `${P.name} wirft ${cardName(c)} ab${target != null ? `, ${S.players[target].name} muss aussetzen` : ""}.`);
       events.push({ t: "discard", pi, id: c.id, target });
       if (target != null) S.players[target].skipped = true;
@@ -414,7 +409,7 @@
 
   // a turn played for someone (clock ran out, host skipped them): draw and throw the least useful card
   function autoTurn(S, pi, events) {
-    if (S.step === "draw") act(S, pi, { t: "draw", from: "deck" });
+    if (S.step === "draw") events.push(...act(S, pi, { t: "draw", from: "deck" }).events);
     const P = S.players[pi];
     const c = worstCard(S, P, 1);
     const r = act(S, pi, { t: "discard", id: c.id, target: isSkip(c) ? skipTarget(S, pi) : null });
@@ -501,15 +496,15 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1, end = S.phase === "roundEnd";
     return {
-      me, phase: S.phase, step: S.step, cur: S.cur, turn: S.turn, round: S.round, goal: S.goal, level: S.level == null ? 2 : S.level, rules: S.rules, dealer: S.dealer,
+      me, phase: S.phase, step: S.step, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, level: S.level == null ? 2 : S.level, rules: S.rules, dealer: S.dealer,
       hand: me >= 0 ? S.players[me].hand.slice() : [],
       tip: me >= 0 && S.phase === "play" && S.cur === me && !S.players[me].bot ? planMove(S, me, 3) : null,
       need: me >= 0 && S.phase === "play" && !S.players[me].laid ? missing(S.players[me].hand, S.players[me].phase) : null,
-      top: S.discard[S.discard.length - 1] || null, pile: S.discard.slice(-4), discardCount: S.discard.length, deckCount: S.deck.length,
+      top: S.discard[S.discard.length - 1] || null, pile: S.discard.slice(-4), deckCount: S.deck.length,
       melds: S.melds.map((m) => ({ k: m.k, n: m.n, owner: m.owner, cards: m.cards.slice(), value: m.value, color: m.color, start: m.start, len: m.len })),
       clockMs: S.rules.clock ? CLOCK_MS : 0, clock: S.deadline ? Math.max(0, S.deadline - Date.now()) : 0,
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), phase: p.phase, score: p.score, laid: p.laid, skipped: p.skipped, count: p.hand.length })),
-      lastMove: S.lastMove, log: S.log.slice(), last: end ? S.last : null, history: S.history.slice()
+      log: S.log.slice(), last: end ? S.last : null, history: S.history.slice()
     };
   }
 
@@ -522,9 +517,9 @@
 
   return {
     redact,
-    MAX_PLAYERS, HAND, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, COLORS, CNAME, PHASES, RULES,
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, COLORS, CNAME, PHASES, RULES,
     normRules, normGoal, normLevel, phaseName, groupName, cardName, points, isWild, isSkip, buildDeck,
-    makeGroup, fitOnto, swapSpot, groupOptions, findPhase, missing, OUT_BONUS,
+    makeGroup, fitOnto, swapSpot, findPhase, missing,
     newGame, startRound, act, tick, nextDeadline, resetClock, botMove, view
   };
 });

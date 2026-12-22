@@ -2,12 +2,12 @@
   "name": "phase10",
   "version": "1.0.0",
   "private": true,
-  "description": "Phase 10 im Browser: online mit eigenen Handys oder an einem Gerät",
+  "description": "Phase 10 im Browser: online mit eigenen Handys oder allein gegen den Computer",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "build:single": "node scripts/build-single.js"
+    "build:single": "node ../scripts/build-single.js phase10"
   },
   "engines": { "node": ">=18" },
   "dependencies": {

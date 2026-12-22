@@ -318,3 +318,24 @@ test("events keep hidden information from the others", () => {
   assert.deepStrictEqual(redact(ev, 0), ev);
   for (const viewer of [1, -1]) assert.deepStrictEqual(redact(ev, viewer), { t: "draw", pi: 0, from: "deck" });
 });
+
+test("two games in a row have different result ids, also in a game saved before there were any", () => {
+  const S = G.newGame([{ name: "a" }, { name: "b" }], 10, {}, 2), first = G.view(S, 0).rid;
+  assert.ok(Number.isInteger(first));
+  assert.strictEqual(G.view(S, 1).rid, first, "everybody sees the same id");
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.notStrictEqual(G.view(S, 0).rid, first);
+  delete S.uid;
+  assert.doesNotThrow(() => G.view(S, 0));
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(G.view(S, 0).rid));
+});
+
+test("a turn played for somebody shows the drawn card too, but only to them", () => {
+  const S = G.newGame([{ name: "a" }, { name: "b" }], 10, {}, 2), pi = S.cur;
+  const r = G.act(S, (pi + 1) % 2, { t: "skip" });
+  assert.deepStrictEqual(r.events.map((e) => e.t), ["draw", "discard"]);
+  assert.ok(!("id" in G.redact(r.events[0], (pi + 1) % 2)));
+});
