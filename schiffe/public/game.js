@@ -31,7 +31,7 @@
   const MAX_PLAYERS = 4;
   const BOT_NAMES = ["Admiral Byte", "Käpt'n Blech", "Maat Robo", "Lotse Chip"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
-  const BOT_AVATAR = "🤖";
+  const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
   // computer players always wear the robot; people keep a valid animal (or get one by seat)
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };

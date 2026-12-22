@@ -78,9 +78,9 @@ test("aim help knows where no ship can lie any more", () => {
 
 test("avatars: people keep theirs, computer players wear the robot", () => {
   assert.ok(G.AVATARS.length >= 16);
-  const S = G.newGame([{ name: "A", avatar: "🐙" }, { name: "B", avatar: "nope" }, { name: "C", bot: true, avatar: "🐙" }], 1, 10);
-  assert.deepStrictEqual(S.players.map((p) => p.avatar), ["🐙", G.AVATARS[1], "🤖"]);
-  assert.deepStrictEqual(G.view(S, 0).players.map((p) => p.avatar), ["🐙", G.AVATARS[1], "🤖"]);
+  const S = G.newGame([{ name: "A", avatar: "\ue109" }, { name: "B", avatar: "nope" }, { name: "C", bot: true, avatar: "\ue109" }], 1, 10);
+  assert.deepStrictEqual(S.players.map((p) => p.avatar), ["\ue109", G.AVATARS[1], "\ue112"]);
+  assert.deepStrictEqual(G.view(S, 0).players.map((p) => p.avatar), ["\ue109", G.AVATARS[1], "\ue112"]);
 });
 
 test("placing, then the first player shoots", () => {
