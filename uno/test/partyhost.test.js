@@ -55,3 +55,36 @@ test("the party host is the host of the room, whoever loads first and after comi
   const again = await join("m1", "Anna");
   await hostIs(again, 0);
 });
+
+test("admin panel endpoint: list, skip, kick with a stand-in, no way back after a ban, close", async () => {
+  await started(); const port = server.address().port;
+  const people = [{ id: "a1", name: "Anna" }, { id: "a2", name: "Ben" }, { id: "a3", name: "Cleo" }];
+  const room = await post(port, "/party-room", { party: "ADMN", members: people });
+  const admin = (b) => post(port, "/party-admin", b), mine = async () => (await admin({ t: "list" })).rooms.find((r) => r.code === room.code);
+  const come = async (p) => { const c = client(port); await c.open; return [c, await answer(c, room.code, ticket({ room: room.code, id: p.id, name: p.name }))]; };
+  const cs = [];
+  for (const p of people) cs.push((await come(p))[0]);
+  assert.deepStrictEqual((await mine()).members.map((m) => m.name), ["Anna", "Ben", "Cleo"]);
+  assert.strictEqual((await mine()).started, false);
+  // out of the waiting room
+  await admin({ t: "kick", code: room.code, id: "a3", name: "Cleo", ban: true });
+  assert.strictEqual((await cs[2].next((m) => m.t === "left")).reason, "kicked");
+  assert.strictEqual((await come(people[2]))[1].t, "left");
+  assert.deepStrictEqual((await mine()).members.map((m) => m.name), ["Anna", "Ben"]);
+
+  cs[1].send({ t: "ready", on: true });
+  await cs[0].next((m) => m.t === "room" && m.members[1] && m.members[1].ready);
+  cs[0].send({ t: "start" });
+  await cs[1].next((m) => m.t === "room" && m.view);
+  const turn = (await mine()).members.find((m) => m.turn).name;
+  assert.ok(!(await admin({ t: "skip", code: room.code, name: turn })).error);
+  assert.notStrictEqual((await mine()).members.find((m) => m.turn).name, turn);
+  await admin({ t: "kick", code: room.code, id: "a2", name: "Ben", ban: true });
+  assert.strictEqual((await mine()).started, true, "the game goes on with a computer");
+  await admin({ t: "end", code: room.code });
+  assert.strictEqual((await mine()).started, false);
+  assert.ok((await admin({ t: "kick", code: room.code, name: "Niemand" })).error);
+  await admin({ t: "close", code: room.code });
+  assert.strictEqual(await mine(), undefined);
+  assert.ok((await admin({ t: "close", code: room.code })).error);
+});
