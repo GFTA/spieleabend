@@ -105,6 +105,7 @@
     S.cur = first; S.owed = 1; S.tn = 1;
     log(S, `Runde ${S.round}: ${S.players[first].name} beginnt.`);
     events.push({ t: "start" });
+    S.uid = S.uid == null ? Math.floor(Math.random() * 1e6) : S.uid + 1; // never repeats, not even after a rematch: key for confetti and statistics (drawn last, so a seeded tutorial deals the same)
   }
 
   function endRound(S, winner, events) {
@@ -117,36 +118,25 @@
     events.push({ t: "end", winners: [winner] });
   }
 
-  function advance(S, events, owed) {
+  function advance(S, owed) {
     S.cur = nextAlive(S, S.cur);
     S.owed = owed || 1;
     S.tn++;
-    events.push({ t: "turn", pi: S.cur });
   }
-  function turnDone(S, events) { // one of the turns the player owes is over
+  function turnDone(S) { // one of the turns the player owes is over
     S.owed--;
-    if (S.owed <= 0) advance(S, events, 1);
-  }
-
-  function takeTop(S, events) {
-    if (!S.deck.length && S.disc.length) {
-      S.deck = shuffle(S.disc); S.disc = []; S.peeks = {};
-      events.push({ t: "reshuffle" });
-      log(S, "Der Stapel ist leer, der Ablagestapel wird neu gemischt.");
-    }
-    return S.deck.length ? S.deck.pop() : null;
+    if (S.owed <= 0) advance(S, 1);
   }
 
   function drawFor(S, pi, events) {
     const P = S.players[pi];
-    const c = takeTop(S, events);
+    const c = S.deck.pop(); // never empty: one kitten fewer than there are players alive is always in it
     S.peeks = {};
-    if (c === null) { log(S, "Es gibt keine Karte mehr zu ziehen."); turnDone(S, events); return; }
     if (c !== "kitten") {
       P.hand.push(c); P.hand.sort(byOrder);
       events.push({ t: "draw", pi, kitten: false });
       log(S, `${P.name} zieht eine Karte.`);
-      turnDone(S, events);
+      turnDone(S);
       return;
     }
     events.push({ t: "draw", pi, kitten: true });
@@ -165,7 +155,7 @@
     log(S, `${P.name} zieht eine explodierende Katze und ist raus!`);
     const left = alive(S);
     if (left.length === 1) endRound(S, left[0], events);
-    else advance(S, events, 1);
+    else advance(S, 1);
   }
 
   function take(S, from, to, c, events) {
@@ -191,15 +181,15 @@
       switch (st.c) {
         case "attack": {
           const to = nextAlive(S, pi);
-          events.push({ t: "attack", pi, to });
+          events.push({ t: "attack", pi, to, n: S.owed + 1 });
           log(S, `${P.name} greift ${S.players[to].name} an: ${S.owed + 1} Züge in Folge.`);
-          advance(S, events, S.owed + 1);
+          advance(S, S.owed + 1);
           return;
         }
         case "skip":
           events.push({ t: "skip", pi });
           log(S, `${P.name} setzt aus und zieht nicht.`);
-          turnDone(S, events);
+          turnDone(S);
           return;
         case "shuffle":
           S.deck = shuffle(S.deck); S.peeks = {};
@@ -212,7 +202,7 @@
           log(S, `${P.name} schaut in die Zukunft.`);
           return;
         case "favor":
-          if (!tgt || tgt.out || !tgt.hand.length) { log(S, `${P.name} bekommt nichts: ${tgt ? tgt.name : "niemand"} hat keine Karten.`); return; }
+          if (!tgt || tgt.out || !tgt.hand.length) { log(S, `${P.name} bekommt nichts: ${tgt ? tgt.name : "niemand"} hat keine Karten.`); events.push({ t: "empty", pi, target: st.target }); return; }
           S.phase = "give"; S.give = { from: st.target, to: pi };
           events.push({ t: "favor", pi, target: st.target });
           log(S, `${P.name} bittet ${tgt.name} um einen Gefallen.`);
@@ -221,7 +211,7 @@
       return;
     }
     // cats: a pair steals a card at random, a triple names one
-    if (!tgt || tgt.out || !tgt.hand.length) { log(S, `${P.name} geht leer aus: ${tgt ? tgt.name : "niemand"} hat keine Karten.`); return; }
+    if (!tgt || tgt.out || !tgt.hand.length) { log(S, `${P.name} geht leer aus: ${tgt ? tgt.name : "niemand"} hat keine Karten.`); events.push({ t: "empty", pi, target: st.target }); return; }
     if (st.n === 2) {
       const c = tgt.hand[rand(tgt.hand.length)];
       events.push({ t: "steal", pi, target: st.target });
@@ -278,11 +268,11 @@
     S.phase = "play"; S.place = null;
     events.push({ t: "place", pi });
     log(S, `${S.players[pi].name} schiebt die Katze heimlich zurück in den Stapel.`);
-    turnDone(S, events);
+    turnDone(S);
   }
 
   function startStack(S, pi, c, n, target, name, events) {
-    S.stack = { pi, c, n, target, name, nopes: 0, last: -1, passed: [], until: Date.now() + S.win };
+    S.stack = { pi, c, n, target, name, nopes: 0, last: -1, passed: [], until: Date.now() + S.win, seed: S.mv };
     S.phase = "stack";
     events.push({ t: n === 1 ? "play" : "combo", pi, c, n, target });
     settle(S);
@@ -423,9 +413,10 @@
   }
 
   // ---------- computer player ----------
-  // The same hash for botPlan and botMove, so the plan to say "Nö" and the move itself always agree.
-  function roll(S, pi, salt) {
-    let h = Math.imul(S.round + 1, 73856093) ^ Math.imul(S.mv + 1, 19349663) ^ Math.imul(pi + 1, 83492791) ^ Math.imul(salt + 1, 40503);
+  // The same hash for botPlan and botMove, so the plan and the move itself always agree. `mv` is the position the
+  // decision belongs to: a "Nö" is decided once per played card and Nö, whatever is counted meanwhile (a pass, the card itself).
+  function roll(S, pi, salt, mv = S.mv) {
+    let h = Math.imul(S.round + 1, 73856093) ^ Math.imul(mv + 1, 19349663) ^ Math.imul(pi + 1, 83492791) ^ Math.imul(salt + 1, 40503);
     h = Math.imul(h ^ (h >>> 15), 2246822507);
     h = Math.imul(h ^ (h >>> 13), 3266489909);
     h ^= h >>> 16;
@@ -440,7 +431,7 @@
     let p = 0;
     if (!cancelled && hostile && st.pi !== pi) p = [0, 0.4, 0.8, 0.97][S.level];
     else if (cancelled && st.pi === pi) p = [0, 0.3, 0.6, 0.9][S.level];
-    return p > 0 && roll(S, pi, 7) < p;
+    return p > 0 && roll(S, pi, 7 + 16 * st.nopes, st.seed) < p;
   }
 
   function botPlay(S, pi) {
@@ -530,11 +521,11 @@
     const me = S.players[pi] ? pi : -1;
     const st = S.stack;
     return {
-      me, phase: S.phase, cur: S.cur, owed: S.owed, turn: S.tn, mv: S.mv, round: S.round, goal: S.goal, level: S.level,
+      me, phase: S.phase, cur: S.cur, owed: S.owed, turn: S.tn, mv: S.mv, round: S.round, rid: S.uid, actor: waitingFor(S), goal: S.goal, level: S.level,
       deckN: S.deck.length, kn: kittensIn(S.deck), discN: S.disc.length, discTop: S.disc.length ? S.disc[S.disc.length - 1] : null,
       hand: me >= 0 ? S.players[me].hand.slice() : null,
       peek: me >= 0 && S.peeks[me] ? S.peeks[me].slice() : null,
-      stack: st ? { pi: st.pi, c: st.c, n: st.n, target: st.target, name: st.name, nopes: st.nopes, last: st.last, passed: me >= 0 && st.passed.includes(me), pn: st.passed.length, short: !!st.short, left: Math.max(0, st.until - Date.now()) } : null,
+      stack: st ? { pi: st.pi, c: st.c, n: st.n, target: st.target, name: st.name, nopes: st.nopes, last: st.last, passed: me >= 0 && st.passed.includes(me), short: !!st.short, left: Math.max(0, st.until - Date.now()) } : null,
       give: S.give ? { from: S.give.from, to: S.give.to } : null,
       place: S.place ? { pi: S.place.pi } : null,
       txs: S.txs.map((x) => ({ k: x.k, from: x.from, to: x.to, c: pi === x.from || pi === x.to ? x.c : null })),
@@ -546,7 +537,7 @@
   const needsTarget = (c, n) => (n > 1 ? true : c === "favor");
 
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CARDS, ORDER, ACTIONS, CATS, HAND, PEEK, WINDOW_MS, NOPE_MS, SETTLE_MS, TURN_MS,
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, CARDS, ACTIONS, WINDOW_MS, NOPE_MS, SETTLE_MS, TURN_MS,
     normGoal, normLevel, cardName, isCat, needsTarget, newGame, startRound, act, tick, nextDeadline, waitingFor, botMove, botPlan, view
   };
 });

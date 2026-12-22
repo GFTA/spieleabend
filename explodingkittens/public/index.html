@@ -71,7 +71,6 @@ h1{font-family:var(--display);font-weight:400;font-size:36px;letter-spacing:.01e
 .card.back::before{content:none}
 .card.pile{--bg-c:#c9c1e6;--cc:#8a7fb5}
 .card.pile b{margin:0;opacity:.6}
-.mini{--w:var(--mw)}
 [data-src]{cursor:grab}
 .hand .card.sel{transform:translateY(calc(var(--w) * -.16));box-shadow:inset 0 0 0 calc(var(--w) * .045) var(--cc,#9a8cff),0 0 0 3px var(--accent),0 8px 16px rgba(0,0,0,.45);z-index:2}
 /* ---------- game ---------- */
@@ -109,7 +108,6 @@ h1{font-family:var(--display);font-weight:400;font-size:36px;letter-spacing:.01e
 .pilebox{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
 .deck.shake{animation:wob .45s}
 @keyframes wob{25%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}75%{transform:rotate(-3deg)}}
-#deckBtn{cursor:pointer}
 .stackzone{position:relative;flex:1;max-width:calc(var(--tc) * 2.4);min-height:calc(var(--tc) * 1.4);display:flex;align-items:center;justify-content:center;border-radius:calc(var(--tc) * .13)}
 .stackzone .slot-empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;font-size:13px;font-weight:700;color:rgba(255,255,255,.35);border-radius:calc(var(--tc) * .13);box-shadow:inset 0 0 0 2px rgba(255,255,255,.14)}
 .stackcards{display:flex;align-items:center;justify-content:center;animation:drop .3s ease-out}
@@ -230,9 +228,6 @@ h1{font-family:var(--display);font-weight:400;font-size:36px;letter-spacing:.01e
 #reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
 .bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
 /* avatars */
-.avgrid button{border:0;background:transparent;font-size:26px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0}
-.avgrid button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
-.prow .avbtn:disabled{opacity:1}
 .av-i{font-style:normal;margin-right:.3em}
 /* look: table design and size */
 .look .seg{grid-template-columns:repeat(4,1fr)}
@@ -283,13 +278,12 @@ h1{font-family:var(--display);font-weight:400;font-size:36px;letter-spacing:.01e
       <p class="tagline">Zieh Karten, aber nicht die explodierende Katze! Wer sie ohne Entschärfen erwischt, ist raus. Für 2 bis 5 Spieler, mit Computer-Gegnern.</p>
     </div>
 
-    <div class="panel" id="whoPanel">
+    <div class="panel">
     <label class="label" for="myName">Dein Name</label>
     <div class="row">
     <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
     <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
     </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
     </div>
 
     <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
@@ -355,7 +349,7 @@ h1{font-family:var(--display);font-weight:400;font-size:36px;letter-spacing:.01e
       </button>
     </div>
 
-    <div class="arena" id="arena">
+    <div class="arena">
       <div class="opps" id="opps"></div>
       <div class="table" id="table">
         <div class="trow">
@@ -436,7 +430,7 @@ h1{font-family:var(--display);font-weight:400;font-size:36px;letter-spacing:.01e
 <div class="overlay" id="menu" hidden>
   <template data-slot="rules">
         <ul>
-          <li><b>Ziel:</b> Als Letzte oder Letzter übrig bleiben. Alle starten mit 7 Karten und einem 🧯 <b>Entschärfen</b>. Im Stapel stecken explodierende Katzen 💣.</li>
+          <li><b>Ziel:</b> Als Letzter übrig bleiben. Alle starten mit 7 Karten und einem 🧯 <b>Entschärfen</b>. Im Stapel stecken explodierende Katzen 💣.</li>
           <li><b>Dein Zug:</b> Spiele beliebig viele Karten (oder keine) und beende den Zug mit <b>Ziehen</b>. Ziehst du eine Katze, brauchst du ein Entschärfen: dann steckst du sie heimlich irgendwo in den Stapel zurück. Ohne Entschärfen bist du raus.</li>
           <li>🚫 <b>Nö!</b> wehrt jede gerade gespielte Karte ab, auch ein anderes Nö. Du hast dafür ein paar Sekunden Zeit, auch wenn du nicht dran bist.</li>
           <li>⚔️ <b>Angriff:</b> Dein Zug endet, ohne zu ziehen. Der Nächste muss zwei Züge machen. Mehrere Angriffe addieren sich.</li>

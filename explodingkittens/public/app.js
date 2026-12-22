@@ -299,7 +299,7 @@
           fl.add({ html: cardHTML("attack"), src: sr, dst: { k: "seat", pi: ev.to }, delay: t, dur: 600, hit: true, sweep: discRect });
           t += 520;
         }
-        later(() => { flash("⚔️"); sfx("zap"); toast(`${name(ev.pi)} ${verb(ev.pi, "greifst", "greift")} an! ${ev.to === me ? "Du musst" : `${name(ev.to)} muss`} zwei Züge machen.`); }, t);
+        later(() => { flash("⚔️"); sfx("zap"); toast(`${name(ev.pi)} ${verb(ev.pi, "greifst", "greift")} an! ${ev.to === me ? "Du musst" : `${name(ev.to)} muss`} ${ev.n > 2 ? ev.n : "zwei"} Züge machen.`); }, t);
       } else if (ev.t === "skip") {
         later(() => { flash("⏭️"); sfx("zap"); toast(`${name(ev.pi)} ${verb(ev.pi, "setzt", "setzt")} aus und ${verb(ev.pi, "ziehst", "zieht")} keine Karte.`); }, t);
         t += 900;
@@ -307,9 +307,8 @@
         deckShake = true;
         later(() => { flash("🔀"); sfx("shuffle"); toast(`${name(ev.pi)} ${verb(ev.pi, "mischst", "mischt")} den Stapel.`); }, t);
         t += 900;
-      } else if (ev.t === "reshuffle") {
-        deckShake = true; toast("Der Stapel war leer und wird neu gemischt.");
-        later(() => sfx("shuffle"), t);
+      } else if (ev.t === "empty") {
+        later(() => { sfx("bad"); toast(`${name(ev.pi)} ${verb(ev.pi, "gehst", "geht")} leer aus: ${name(ev.target)} ${verb(ev.target, "hast", "hat")} keine Karten mehr.`); }, t);
       } else if (ev.t === "future") {
         later(() => { flash("🔮"); toast(ev.pi === me ? "Du schaust dir die obersten Karten an." : `${name(ev.pi)} schaut in die Zukunft.`); }, t);
         t += 900;
@@ -786,7 +785,7 @@
     setHTML($("#disc"), pileCard(discFace, { count: V.discN || "", empty: !V.discN }));
     $("#danger").innerHTML = V.phase === "roundEnd" ? "" : `💣 <b>${V.kn}</b> im Stapel · Gefahr <b>${pct} %</b>`;
     $("#danger").classList.toggle("hot", pct >= 34);
-    $("#stackInfo").innerHTML = V.phase === "stack" ? stackLine() : V.phase === "place" && V.place.pi !== V.me ? "" : "";
+    $("#stackInfo").innerHTML = V.phase === "stack" ? stackLine() : "";
     renderStackBar();
 
     // cards seen with "Zukunft"
@@ -823,7 +822,6 @@
     Spieleabend.mine(play && (mode === "online" || V.players.some((p) => p.bot)));
     if (play && lastTurn !== key && lastTurn !== null && (mode === "online" || V.players.some((p) => p.bot))) { buzz([40, 60, 40]); sfx("turn"); }
     lastTurn = play ? key : (lastTurn === null ? "" : lastTurn);
-    if (!play && V.phase === "play") lastTurn = lastTurn === null ? "" : lastTurn;
 
     // the result card waits until the last cards have landed
     let showEnd = V.phase === "roundEnd" && !peek;
@@ -836,10 +834,10 @@
     $("#roundEnd").hidden = !showEnd;
     if (V.phase === "roundEnd") {
       if (showEnd) renderRoundEnd();
-      const k = `${V.round}:${V.last.winners.join(",")}:${V.players.map((p) => p.wins).join(",")}`;
+      const k = `${V.rid}:${V.round}:${V.last.winners.join(",")}`;
       if (confettiFor !== k) {
         confettiFor = k; record(k);
-        setTimeout(() => confetti(), 900);
+        if (V.last.winners.includes(V.me)) setTimeout(() => confetti(), 900);
       }
     }
     paintSel();
@@ -870,7 +868,7 @@
       const w = V.last.winners[0];
       who = `${pname(w)} ${verb(w, "gewinnst", "gewinnt")}`;
       av = V.players[w].avatar;
-      hint = "Letzte Überlebende, Runde vorbei.";
+      hint = "Als Letzter übrig, Runde vorbei.";
     } else if (!V.hand) {
       const a = actor();
       av = V.players[a] ? V.players[a].avatar : "";
@@ -965,7 +963,7 @@
     const last = V.last, w = last.winners[0];
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
     $("#reTitle").textContent = `${w === V.me ? "Du gewinnst" : `${V.players[w].name} gewinnt`} ${last.over ? "das Spiel" : "die Runde"}!`;
-    $("#reText").textContent = `${w === V.me ? "Du bist" : `${V.players[w].name} ist`} als Letzte(r) übrig geblieben. Im Stapel waren noch ${last.left} Karten.` +
+    $("#reText").textContent = `${w === V.me ? "Du bist" : `${V.players[w].name} ist`} als Letzter übrig geblieben. Im Stapel waren noch ${last.left} Karten.` +
       (last.over ? "" : ` Gespielt wird bis ${V.goal} Siege, als Nächstes beginnt ${V.players[V.nextStarter].name}.`);
     scoreList($("#reScores"), last.winners);
     UI.roundEndFooter({ over: last.over, next: "Nächste Runde" });
@@ -1019,8 +1017,7 @@
       left() { R = null; mode = null; }
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
-    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, watchers: true,
-    avatars: G.AVATARS, setAvatar: (a) => { myAvatar = a; store.set(K.avatar, a); },
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -1047,7 +1044,7 @@
   function wsSend(m) { return UI.send(m); }
 
   // avatar picker on the start screen
-  Spieleabend.avatarPicker({ avatars: G.AVATARS, get: () => myAvatar, set: (a) => { myAvatar = a; store.set(K.avatar, a); } });
+  Spieleabend.avatarPicker();
 
   // ---------- start screen ----------
   for (const [id, key] of [["goal", "goal"], ["level", "level"]]) {

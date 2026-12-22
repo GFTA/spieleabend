@@ -1,7 +1,7 @@
 # Exploding Kittens
 
 Kartenspiel für 2–5 Personen: Wer eine explodierende Katze zieht und keine Entschärfen-Karte hat, ist raus,
-wer als Letzte(r) übrig bleibt, gewinnt. Ein Spieleabend-Spiel: Warteraum, Raum-Code mit QR, Zuschauer, Chat,
+wer als Letzter übrig bleibt, gewinnt. Ein Spieleabend-Spiel: Warteraum, Raum-Code mit QR, Zuschauer, Chat,
 Computer-Gegner, Avatare und Tisch-Designs kommen aus `../shared/`, siehe [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 Einzelspieler gegen den Computer und Online-Räume benutzen dieselbe Regel-Engine (`public/game.js`).
 
@@ -22,7 +22,6 @@ Einzelspieler gegen den Computer und Online-Räume benutzen dieselbe Regel-Engin
   Kann niemand mehr Nö! sagen (keine Karte auf der Hand oder „Kein Nö“ getippt), wird die Karte nach etwa 0,6 Sekunden ausgeführt.
 - **Katzenkarten** (Taco, Melone, Kartoffel, Regenbogen, Bart) gehen nur als **Paar** (zufällige Karte der gewählten
   Person) oder **Drilling** (genannte Karte; hat sie die Person, bekommst du sie, sonst gehst du leer aus).
-- Ein leerer Stapel wird aus dem Ablagestapel neu gemischt.
 - Spielziel: eine Runde, bis 2 oder bis 3 Siege (Einstellung im Warteraum). Online läuft eine Zugzeit von 45 Sekunden,
   danach zieht das Spiel für die Person.
 

@@ -250,16 +250,6 @@ test("pairs steal at random, triples name a card", () => {
   assert.strictEqual(Game.act(S, p, { t: "combo", c: "cat2", n: 2, target: a }).ok, false);
 });
 
-test("an empty deck is refilled from the discard pile", () => {
-  const S = mk(2), p = S.cur;
-  S.deck = [];
-  S.disc = ["cat1", "cat2", "cat3"];
-  const r = Game.act(S, p, { t: "draw" });
-  assert.ok(r.ok);
-  assert.ok(r.events.some((e) => e.t === "reshuffle"));
-  assert.strictEqual(S.deck.length, 2);
-});
-
 test("cards are conserved while playing every kind of card", () => {
   for (let n = 2; n <= 5; n++) {
     const S = mk(n);
@@ -444,4 +434,77 @@ test("a Nö clears earlier passes", () => {
   assert.deepStrictEqual(S.stack.passed, []);
   assert.ok(S.stack.until - Date.now() > 1000); // a still has one, b is asked again
   assert.strictEqual(Game.act(S, p, { t: "pass" }).ok, true);
+});
+
+test("two games in a row have different result ids, also in a game saved before there were any", () => {
+  const S = Game.newGame([{ name: "a" }, { name: "b" }], 1, 2), first = Game.view(S, 0).rid;
+  assert.ok(Number.isInteger(first));
+  assert.strictEqual(Game.view(S, 1).rid, first, "everybody sees the same id");
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.notStrictEqual(Game.view(S, 0).rid, first);
+  delete S.uid;
+  assert.doesNotThrow(() => Game.view(S, 0));
+  S.phase = "roundEnd"; S.last = { over: true };
+  assert.ok(Game.act(S, 0, { t: "next" }).ok);
+  assert.ok(Number.isInteger(Game.view(S, 0).rid));
+});
+
+test("a computer that means to say Nö is waited for and says it, nobody else is waited for", () => {
+  for (const level of [1, 2, 3]) {
+    let nopes = 0;
+    for (let k = 0; k < 400; k++) {
+      const S = Game.newGame([{ name: "a" }, { name: "b", bot: true }], 1, level);
+      S.cur = 0; S.mv = k * 7;
+      S.players[0].hand = ["attack", "defuse"]; S.players[1].hand = ["nope", "defuse"];
+      assert.ok(Game.act(S, 0, { t: "play", c: "attack" }).ok);
+      const waits = !S.stack.short, plan = Game.botPlan(S);
+      assert.strictEqual(waits, !!plan, "the window is only kept open for a Nö that comes");
+      Game.act(S, 1, { t: "pass" }); // counting on does not change its mind
+      assert.strictEqual(!!Game.botMove(S, 1), waits);
+      if (waits) nopes++;
+    }
+    const want = [0, 0.4, 0.8, 0.97][level];
+    assert.ok(Math.abs(nopes / 400 - want) < 0.12, `level ${level}: ${nopes / 400}`);
+  }
+});
+
+test("a card that finds nobody with cards still tells everybody that it is over", () => {
+  const S = mk(3), p = S.cur, t = (p + 1) % 3;
+  setup(S, ["skip", "skip", "kitten", "kitten"]);
+  for (const play of [{ t: "play", c: "favor", target: t }, { t: "combo", c: "cat1", n: 2, target: t }]) {
+    S.players[p].hand = ["favor", "cat1", "cat1"]; S.players[t].hand = ["nope"];
+    assert.ok(Game.act(S, p, play).ok);
+    S.players[t].hand = [];
+    assert.deepStrictEqual(closeWindow(S), [{ t: "empty", pi: p, target: t }]);
+    assert.strictEqual(S.phase, "play");
+  }
+});
+
+test("the view names who has to act, and an attack how many turns it costs", () => {
+  const S = mk(3), p = S.cur, t = (p + 1) % 3;
+  setup(S, ["skip", "skip", "kitten", "kitten"]);
+  S.players[p].hand = ["favor", "attack"]; S.players[t].hand = ["skip", "cat1"];
+  assert.strictEqual(Game.view(S, p).actor, p);
+  Game.act(S, p, { t: "play", c: "favor", target: t }); closeWindow(S);
+  assert.strictEqual(Game.view(S, p).actor, t, "the giver, not the one on turn");
+  assert.strictEqual(Game.view(S, p).cur, p);
+  Game.act(S, t, { t: "give", c: "cat1" });
+  S.owed = 2;
+  Game.act(S, p, { t: "play", c: "attack" });
+  assert.strictEqual(closeWindow(S).find((e) => e.t === "attack").n, 3);
+  assert.strictEqual(S.owed, 3);
+});
+
+test("the deck never runs empty while somebody has to draw", () => {
+  for (let k = 0; k < 60; k++) {
+    const S = Game.newGame(Array.from({ length: 2 + k % 4 }, (_, i) => ({ name: "P" + i, bot: true })), 1, 1 + k % 3);
+    for (let n = 0; S.phase !== "roundEnd" && n < 3000; n++) {
+      if (S.phase === "stack") { closeWindow(S); continue; }
+      assert.ok(S.phase === "place" || S.deck.filter((c) => c === "kitten").length === S.players.filter((p) => !p.out).length - 1);
+      const w = Game.waitingFor(S);
+      assert.ok(Game.act(S, w, Game.botMove(S, w)).ok);
+    }
+    assert.strictEqual(S.phase, "roundEnd");
+  }
 });
