@@ -88,3 +88,11 @@ test("admin panel endpoint: list, skip, kick with a stand-in, no way back after 
   assert.strictEqual(await mine(), undefined);
   assert.ok((await admin({ t: "close", code: room.code })).error);
 });
+
+test("a ticket with a full visiting card still gets a seat", async () => {
+  await started(); const port = server.address().port;
+  const room = await post(port, "/party-room", { party: "CARD", members: [{ id: "v1", name: "Anna" }] });
+  const c = client(port); await c.open;
+  const got = await answer(c, room.code, ticket({ room: room.code, id: "v1", name: "Anna", look: { pad: "x".repeat(1500) } }));
+  assert.strictEqual(got.t, "joined");
+});

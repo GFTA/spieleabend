@@ -581,5 +581,12 @@
     };
   }
 
-  return { COLORS, CNAME, VNAME, UNO_MS, TURN_MS, AVATARS, BOT_NAMES, BOT_LEVELS, botLevel, BOT_UNO, suggest, RULES, normRules, canJumpIn, newGame, startRound, act, tick, canPlayOn, playOn, nextDeadline, view, canPlay, cardName, isNum, points, nextIdx, buildDeck };
+  // events go to every phone: which card somebody drew is only for that player
+  function redact(ev, viewer) {
+    if (ev.t !== "drew" || ev.pi === viewer) return ev;
+    const { id, ...rest } = ev;
+    return rest;
+  }
+
+  return { redact, COLORS, CNAME, VNAME, UNO_MS, TURN_MS, AVATARS, BOT_NAMES, BOT_LEVELS, botLevel, BOT_UNO, suggest, RULES, normRules, canJumpIn, newGame, startRound, act, tick, canPlayOn, playOn, nextDeadline, view, canPlay, cardName, isNum, points, nextIdx, buildDeck };
 });

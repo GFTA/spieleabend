@@ -548,3 +548,9 @@ test("play on: a +2 as the last card is still drawn by the next one", () => {
   assert.strictEqual(S.players[2].hand.length, n2 + 2);
   assert.strictEqual(S.pending, 0);
 });
+
+test("events keep hidden information from the others", () => {
+  const { redact } = require("../public/game.js"), ev = { t: "drew", pi: 0, id: 7, n: 1 };
+  assert.deepStrictEqual(redact(ev, 0), ev);
+  for (const viewer of [1, -1]) assert.deepStrictEqual(redact(ev, viewer), { t: "drew", pi: 0, n: 1 });
+});
