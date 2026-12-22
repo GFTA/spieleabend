@@ -230,5 +230,15 @@
     "url": "/g/scribble/",
     "max": 10,
     "status": "http://scribble:8080/info"
+  },
+  {
+    "id": "roulette",
+    "name": "Roulette",
+    "title": "Roulette",
+    "desc": "Der ganze Roulette-Tisch mit Chips: setzen, Kessel drehen, abräumen. Allein oder mit Freunden.",
+    "players": "2–8 Spieler + Zuschauer",
+    "url": "/g/roulette/",
+    "max": 8,
+    "status": "http://roulette:8080/info"
   }
 ]

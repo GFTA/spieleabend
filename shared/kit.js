@@ -608,9 +608,39 @@
   // players with a colour: the original stays in color0 so switching the mode off brings it back
   function cbPlayers(list) { for (const p of list || []) { if (p.color0 === undefined) p.color0 = p.color; p.color = cbColor(p.color0); } return list; }
   // a game reports something special (the list with descriptions is in start/public/achievements.js): said once, paid on the profile page
-  const FEATS = { kniffel: "Kniffel!", k300: "Über 300", fuenfling: "Fünfling", blitzmatt: "Blitzmatt", damefix: "Kurzer Prozess", vier6: "Sparsam", skyjo0: "Eiskalt", wortriese: "Wortriese", treffer: "Volltreffer", sudoku5: "Unter fünf Minuten", volltisch: "Herr am Tisch" };
-  function feat(cond, id) {
-    if (cond && FEATS[id] && P.feat && P.feat(id)) setTimeout(() => toast(`Meisterstück: ${FEATS[id]}`), 2600);
+  const FEATS = { kniffel: "Kniffel!", k300: "Über 300", fuenfling: "Fünfling", blitzmatt: "Blitzmatt", damefix: "Kurzer Prozess", vier6: "Sparsam", skyjo0: "Eiskalt", wortriese: "Wortriese", treffer: "Volltreffer", sudoku5: "Unter fünf Minuten", volltisch: "Herr am Tisch", strahne5: "Heiße Strähne", plein: "Plein getroffen", dreifach: "Bank gesprengt" };
+  const LOOKS = {
+    kniffel: { games: ["kniffel"], n: "Goldwürfel" },
+    k300: { games: ["kniffel"], n: "Eisdiamant" },
+    fuenfling: { games: ["wuerfelpoker"], n: "Schwarzgold" },
+    blitzmatt: { games: ["schach"], n: "Marmorbrett" },
+    damefix: { games: ["dame"], n: "Ebenholz und Gold" },
+    vier6: { games: ["viergewinnt"], n: "Lavagitter" },
+    skyjo0: { games: ["skyjo"], n: "Gletscher" },
+    wortriese: { games: ["scrabble"], n: "Mahagoni" },
+    treffer: { games: ["schiffe"], n: "Nachtmeer" },
+    sudoku5: { games: ["sudoku"], n: "Tinte und Papier" },
+    volltisch: { games: ["uno", "poker", "maedn"], n: "Königstisch" },
+    strahne5: { games: ["roulette"], n: "Royal Blau" },
+    plein: { games: ["roulette"], n: "Schwarzes Gold" },
+    dreifach: { games: ["roulette"], n: "Neon Vegas" },
+  };
+  // every feat brings a design for its game: the newest one won is worn unless the player picks another (or none) in the settings
+  let lookGame = "";
+  const gameLooks = () => {
+    const won = (P.get().feats) || {};
+    const list = Object.keys(won).filter((f) => LOOKS[f] && LOOKS[f].games.includes(lookGame));
+    const pick = store.get("sa.gamelook." + lookGame);
+    return { list: list.map((f) => [f, LOOKS[f].n]), cur: pick === "" ? "" : list.includes(pick) ? pick : list[list.length - 1] || "" };
+  };
+  function wearLook() {
+    const cur = gameLooks().cur;
+    if (cur) document.documentElement.dataset.look = cur; else delete document.documentElement.dataset.look;
   }
-  window.Spieleabend = { feat, cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
+  const setLook = (f) => { store.set("sa.gamelook." + lookGame, f); wearLook(); };
+  gameId.then((id) => { lookGame = id || ""; wearLook(); });
+  function feat(cond, id) {
+    if (cond && FEATS[id] && P.feat && P.feat(id)) setTimeout(() => { toast(`Meisterstück: ${FEATS[id]}. Neues Design!`); wearLook(); }, 2600);
+  }
+  window.Spieleabend = { gameLooks, setLook, feat, cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, pickerHTML, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
 })();

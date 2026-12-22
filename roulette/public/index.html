@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1426">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Roulette">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Roulette</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="skins.css">
+<link rel="stylesheet" href="room-ui.css">
+<style>
+:root{--game-tint:#1e8a4c;--sea:#1f2350;--felt:#2a2350}
+/* table designs; "Nacht" is the default without an attribute */
+:root[data-table="vulkan"],:root[data-table="sunset"]{--sea:#3a1c1a;--felt:#3d1f18}
+:root[data-table="schwarz"],:root[data-table="space"],:root[data-table="arcade"]{--sea:#11132c;--felt:#17132c}
+:root[data-table="mint"]{--sea:#cfe9e0;--felt:#d3ecdf}
+:root[data-table="felt"]{--sea:#10363a;--felt:#0f3a2b}
+:root[data-table="ocean"],:root[data-table="aurora"]{--sea:#123057;--felt:#123a66}
+:root[data-table="light"],:root[data-table="desert"]{--sea:#cfe0f3;--felt:#dfe8f5}
+:root[data-table="blossom"]{--sea:#e6d9f4;--felt:#f4dfe9}
+/* The page itself never scrolls (iOS Safari would slide the whole page); only inner areas do. */
+/* ---------- buttons & fields ---------- */
+.btn{border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:16px;background:var(--surface);
+  box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-primary{background:var(--accent);color:#231a05;box-shadow:0 4px 0 #b78d12}
+.btn-ghost{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-danger{background:var(--red);color:#fff;box-shadow:0 4px 0 #9c1f23}
+.btn-danger:active{box-shadow:0 2px 0 #9c1f23;transform:translateY(2px)}
+.btn:disabled{opacity:.45;cursor:default}
+/* ---------- home ---------- */
+.herowheel{display:grid;place-items:center}
+.herowheel img{filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
+.plates::-webkit-scrollbar{display:none}
+.screen{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 16px 32px;display:flex;flex-direction:column;gap:22px}
+h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01em;margin:10px 0 0;line-height:1;text-align:center}
+.tagline{margin:0;color:var(--muted);text-align:center;max-width:36ch;text-wrap:balance}
+.row .btn{flex:1}
+.seg button small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.seg button:disabled{cursor:default}
+.seg button:disabled:not([aria-pressed="true"]){opacity:.5}
+/* ---------- lobby ---------- */
+.members .dot.p0{background:var(--red)} .members .dot.p1{background:var(--yellow)}
+/* ---------- game ---------- */
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
+.roundinfo{flex:none;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
+.plates{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.plate{position:relative;min-width:0;display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);border-left:5px solid var(--pc)}
+.plate.away{opacity:.55}
+.plate .pav{font-size:24px;line-height:1;flex:none}
+.plate .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.plate .pname{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plate .pmeta{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate .pscore{flex:none;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+.plate .ok{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font-size:12px;font-weight:900}
+.plate .flyup{position:absolute;right:8px;top:2px;font-weight:900;font-size:15px;color:var(--green);animation:flyup 2.4s ease-out forwards;pointer-events:none}
+.plate .flyup.neg{color:var(--red)}
+@keyframes flyup{0%{opacity:0;transform:translateY(12px)}15%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
+.arena{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 10px}
+.history{display:flex;gap:5px;min-height:26px;max-width:100%;overflow:hidden;flex:none}
+.history b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff}
+.history b:first-child{box-shadow:0 0 0 2px var(--accent);animation:pop .4s ease-out}
+.history .red{background:#b8202c}.history .black{background:#17151c}.history .green{background:#1e8a4c}
+.wheelbox{flex:none;position:relative;width:min(46vw,190px);aspect-ratio:1;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.wheelbox svg{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 22px rgba(0,0,0,.5))}
+.wheelbox.big{width:min(94vw,58vh,520px)}
+.bignum{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);min-width:34%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:400 clamp(30px,9vw,62px)/1 var(--display);color:#fff;box-shadow:0 0 0 5px var(--accent),0 10px 30px rgba(0,0,0,.6);animation:bignum .45s cubic-bezier(.3,1.6,.5,1)}
+.bignum[hidden]{display:none}
+.bignum.red{background:#b8202c}.bignum.black{background:#17151c}.bignum.green{background:#1e8a4c}
+@keyframes bignum{from{transform:translate(-50%,-50%) scale(.2);opacity:0}}
+.tablewrap{flex:none;width:100%;max-width:460px;touch-action:manipulation}
+.tablewrap svg{display:block;width:100%;height:auto;cursor:pointer;-webkit-user-select:none;user-select:none}
+.tablewrap .cell{stroke:var(--rline,#e8dfc0);stroke-width:2.5}
+.tablewrap .felt{fill:var(--rfelt,#0f6b42)}
+.tablewrap .cell.red{fill:var(--rred,#b8202c)}.tablewrap .cell.black{fill:var(--rblack,#17151c)}.tablewrap .cell.green{fill:var(--rgreen,#1e8a4c)}
+.tablewrap text{fill:#fff;font-family:var(--ui);font-weight:800;pointer-events:none;text-anchor:middle;dominant-baseline:central}
+.tablewrap .cell.hl{filter:brightness(1.55)}
+.tablewrap .cell.win{stroke:var(--accent);stroke-width:7;animation:winflash .7s ease-in-out infinite alternate}
+@keyframes winflash{to{filter:brightness(1.8)}}
+.chip circle.body{stroke:#fff;stroke-width:3}
+.chip circle.ring{fill:none;stroke:#fff;stroke-width:6;stroke-dasharray:9 8}
+.chip text{font-size:21px;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:3px}
+.chip{pointer-events:none;transform-box:fill-box;transform-origin:center}
+.chip.new{animation:chipin .35s cubic-bezier(.3,1.5,.5,1)}
+.chip.lost{animation:chipout .9s .5s ease-in forwards}
+.chip.won{animation:chipwin .7s ease-in-out 4 alternate}
+@keyframes chipin{from{transform:translateY(-60px) scale(1.8);opacity:0}}
+@keyframes chipout{to{transform:translateY(-90px) scale(.3);opacity:0}}
+@keyframes chipwin{to{transform:scale(1.35)}}
+.lastmove{max-width:min(92%,440px);text-align:center;font-weight:600;color:var(--text);text-wrap:balance;flex:none}
+.lastmove .old{color:var(--muted);font-weight:400}
+.dock{position:relative;background:var(--bg2);border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--line);padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:9px}
+.dock.myturn{box-shadow:0 -2px 0 var(--accent)}
+.clock{height:7px;border-radius:99px;background:var(--bg);overflow:hidden}
+.clock i{display:block;height:100%;width:100%;background:var(--accent);transform-origin:left}
+.clock.low i{background:var(--red)}
+.who{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.who b{font-size:16px;font-weight:800}
+.who small{color:var(--muted);font-size:13px;text-align:right}
+.denoms{display:flex;justify-content:center;gap:8px}
+.denom{width:48px;height:48px;border-radius:50%;border:0;padding:0;font:900 14px var(--ui);color:#fff;background:var(--dc);box-shadow:inset 0 0 0 3px rgba(255,255,255,.9),inset 0 0 0 7px var(--dc),inset 0 0 0 9px rgba(255,255,255,.55),0 3px 6px rgba(0,0,0,.4);cursor:pointer;transition:transform .15s}
+.denom[aria-pressed="true"]{transform:translateY(-6px) scale(1.1);outline:3px solid var(--accent);outline-offset:2px}
+.denom:disabled{opacity:.3}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.quick .btn{padding:9px 4px;font-size:13px}
+.acts{display:flex;gap:8px}
+.acts .btn{flex:1;padding:12px;font-size:16px}
+/* ---------- overlays ---------- */
+.sheet{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;background:var(--bg2);border-radius:24px;padding:22px 18px;box-shadow:inset 0 0 0 1.5px var(--line),0 20px 60px rgba(0,0,0,.5);max-height:100%;overflow-y:auto}
+.scores{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.scores li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface);font-variant-numeric:tabular-nums}
+.scores li.win{box-shadow:inset 0 0 0 2px var(--accent)}
+.scores li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scores li small{color:var(--muted);font-size:12px;margin-left:6px}
+.scores b{font-weight:800;flex:none}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.toggle input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;margin:0;transition:background .2s;cursor:pointer}
+.toggle input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle span{display:flex;flex-direction:column;font-weight:800}
+.toggle small{font-weight:400;color:var(--muted);font-size:13px}
+#net{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;
+  padding:7px 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--red),0 6px 20px rgba(0,0,0,.4);color:var(--text);font-weight:700;font-size:12px;white-space:nowrap;pointer-events:none}
+#net::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink .8s steps(2) infinite}
+#reactBar{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 62px);right:16px;display:flex;gap:4px;padding:6px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line),0 12px 30px rgba(0,0,0,.5)}
+#reactBar button:active{background:var(--bg2)}
+#reactBar{flex-wrap:wrap;max-width:320px;justify-content:center}
+#reactBar .says{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}
+#reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
+.bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+/* avatars */
+.avgrid button{border:0;background:transparent;font-size:26px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0}
+.avgrid button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
+.prow .avbtn:disabled{opacity:1}
+.av-i{font-style:normal;margin-right:.3em}
+/* look: table design and size */
+.look .seg{grid-template-columns:repeat(4,1fr)}
+.look .seg.three{grid-template-columns:repeat(3,1fr)}
+.look .seg button{font-size:13px;white-space:nowrap;padding-inline:4px}
+.look .swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1.5px var(--line)}
+/* ---------- desktop ---------- */
+@media (hover:hover) and (pointer:fine){
+  .btn:not(:disabled):hover{filter:brightness(1.08)}
+}
+/* phones: a low dock and a small wheel, so the table gets the room */
+@media (max-width:899px), (max-height:599px){
+  .topbar{padding-top:6px}
+  .wheelbox{width:104px}
+  .wheelbox.big{width:min(94vw,58vh,520px)}
+  .tablewrap{max-width:min(100%,400px)}
+  .dock{gap:6px;padding:7px 10px calc(8px + env(safe-area-inset-bottom,0px))}
+  .who b{font-size:14px}.who small{font-size:12px}
+  .denom{width:40px;height:40px;font-size:13px}
+  .quick .btn{padding:7px 2px;font-size:11.5px;line-height:1.15}
+  .acts .btn{padding:9px;font-size:15px}
+  .arena{gap:6px;padding-top:4px}
+  .lastmove{display:none}
+}
+@media (min-width:900px) and (min-height:600px){
+  :root{--appw:100%}
+  #home > *{width:100%;max-width:560px;align-self:center}
+  #game{display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto minmax(0,1fr);column-gap:20px;padding:0 20px 16px}
+  .topbar{grid-column:1/-1;padding:14px 0 4px;gap:12px}
+  .arena{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;align-content:center;justify-items:center;column-gap:22px}
+  .history{grid-column:1/-1}
+  .wheelbox{grid-column:1;grid-row:2;align-self:center;width:min(20vw,44vh,380px)}
+  .wheelbox.big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(56vw,80vh,680px);z-index:6}
+  .tablewrap{grid-column:2;grid-row:2;align-self:center;justify-self:stretch;width:100%;max-width:min(100%,1150px)}
+  .lastmove{grid-column:1/-1;grid-row:3}
+  .dock{align-self:center;border-radius:22px;padding:18px;gap:14px;box-shadow:inset 0 0 0 1.5px var(--line)}
+  .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
+  .quick{grid-template-columns:1fr 1fr}
+  .quick .btn{padding:12px}
+  .denoms{flex-wrap:wrap;gap:12px}
+  .dock .keys{display:block}
+}
+.keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
+.keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
+:root[data-motion="off"] .chip,:root[data-motion="off"] .bignum,:root[data-motion="off"] .wheelbox{animation:none!important;transition:none!important}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== start ===== -->
+  <section id="home" class="screen" aria-label="Start">
+    <div class="homebar"><a class="homelink" href="https://games.cool-kidz.net/" data-start-link>‹ Spieleabend</a></div>
+    <div class="hero">
+      <div class="herowheel" aria-hidden="true"><img src="icon.svg" alt="" width="104" height="104"></div>
+      <h1>Roulette</h1>
+      <p class="tagline">Der ganze Tisch mit Chips: setzen, Kessel drehen, abräumen. Allein oder mit Freunden.</p>
+    </div>
+
+    <div class="panel" id="whoPanel">
+    <label class="label" for="myName">Dein Name</label>
+    <div class="row">
+    <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
+    <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
+    </div>
+    <div class="avgrid" id="avatarGrid" hidden></div>
+    </div>
+
+    <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
+      <button type="button" data-tab="online" aria-pressed="true">Mehrspieler</button>
+      <button type="button" data-tab="local" aria-pressed="false">Einzelspieler</button>
+    </div>
+
+    <!-- online -->
+    <div class="panel" id="onlinePanel">
+      <p class="hint" id="serverHint" hidden></p>
+      <div class="label">Raum beitreten</div>
+      <div class="row">
+        <input class="field code" id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Raum-Code">
+        <button class="btn btn-primary" id="joinBtn" type="button">Beitreten</button>
+      </div>
+      <div class="or">oder</div>
+      <div class="label">Neuen Raum erstellen</div>
+      <p class="hint">Runden, Startchips, Setzzeit und Computer-Gegner stellst du gleich danach im Warteraum ein.</p>
+      <button class="btn" id="createBtn" type="button">Raum erstellen</button>
+    </div>
+    <div class="panel" id="onlineOff" hidden>
+      <p class="hint">Für „Mehrspieler“ muss das Spiel auf einem Server laufen, zum Beispiel auf deinem eigenen Server. Öffne dann dessen Adresse. Hier geht nur „Einzelspieler“.</p>
+    </div>
+
+    <!-- local -->
+    <div class="panel" id="localPanel" hidden>
+      <div class="panel" id="resumePanel" hidden>
+        <button class="btn btn-primary btn-block" id="resumeBtn" type="button">Spiel fortsetzen</button>
+        <p class="hint" id="resumeHint"></p>
+      </div>
+      <div class="panel" id="oppBox"></div>
+      <div class="label">Runden</div>
+      <div class="seg wrap" id="spinsLocal" role="group" aria-label="Runden"></div>
+      <div class="label">Startchips</div>
+      <div class="seg wrap" id="bankLocal" role="group" aria-label="Startchips"></div>
+      <div class="label">Zeit zum Setzen</div>
+      <div class="seg wrap" id="timeLocal" role="group" aria-label="Zeit zum Setzen"></div>
+      <button class="btn btn-primary btn-block" id="startLocal" type="button">Neues Spiel starten</button>
+    </div>
+    <a class="btn btn-ghost" href="https://games.cool-kidz.net/profile.html" data-start-link="profile.html">Profil &amp; Statistik</a>
+    <p class="hint">Alle setzen gleichzeitig. Danach dreht sich der Kessel. Wer nach der letzten Runde die meisten Chips hat, gewinnt.</p>
+  </section>
+
+  <!-- ===== lobby ===== -->
+  <section id="lobby" class="screen" hidden aria-label="Warteraum">
+    <template data-slot="settings">
+    <div class="panel">
+      <div class="label">Runden</div>
+      <div class="seg wrap" id="spinsOnline" role="group" aria-label="Runden"></div>
+      <div class="label">Startchips</div>
+      <div class="seg wrap" id="bankOnline" role="group" aria-label="Startchips"></div>
+      <div class="label">Zeit zum Setzen</div>
+      <div class="seg wrap" id="timeOnline" role="group" aria-label="Zeit zum Setzen"></div>
+    </div>
+    </template>
+  </section>
+
+  <!-- ===== table ===== -->
+  <section id="game" hidden aria-label="Spieltisch">
+    <div class="topbar">
+      <div class="roundinfo" id="roundInfo"></div>
+      <div class="plates" id="plates"></div>
+      <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg>
+      </button>
+      <button class="iconbtn" id="menuBtn" type="button" aria-label="Menü">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+
+    <div class="arena" id="arena">
+      <div class="history" id="history" aria-label="Letzte Zahlen"></div>
+      <div class="wheelbox" id="wheelBox"><div id="wheel"></div><div class="bignum" id="bigNum" hidden></div></div>
+      <div class="tablewrap" id="tableWrap"></div>
+      <div class="lastmove" id="lastMove" aria-live="polite"></div>
+    </div>
+
+    <div class="dock" id="dock">
+      <div class="clock" id="clock"><i></i></div>
+      <div class="who"><b id="whoName"></b><small id="whoHint"></small></div>
+      <div class="denoms" id="denoms" role="group" aria-label="Chip wählen"></div>
+      <div class="quick" id="quick">
+        <button class="btn" id="undoBtn" type="button">↶ Zurück</button>
+        <button class="btn" id="clearBtn" type="button">✕ Alles weg</button>
+        <button class="btn" id="rebetBtn" type="button">↻ Wiederholen</button>
+        <button class="btn" id="doubleBtn" type="button">×2 Verdoppeln</button>
+      </div>
+      <div class="acts">
+        <button class="btn btn-primary" id="spinBtn" type="button">Drehen</button>
+        <button class="btn" id="resultBtn" type="button" hidden>Ergebnis zeigen</button>
+      </div>
+      <div class="keys" id="keys"></div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="roundEnd" hidden>
+  <div class="sheet">
+    <div class="label" id="reLabel"></div>
+    <h2 id="reTitle"></h2>
+    <p class="hint" id="reText"></p>
+    <ol class="scores" id="reScores"></ol>
+    <button class="btn btn-primary btn-block" id="reBtn" type="button"></button>
+    <p class="hint revotes" id="reVotes" hidden></p>
+    <button class="btn btn-block" id="reLook" type="button">Tisch ansehen</button>
+    <button class="btn btn-ghost btn-block" id="reBack" type="button"></button>
+  </div>
+</div>
+
+<div class="overlay" id="menu" hidden>
+  <template data-slot="rules">
+        <ul>
+          <li>Europäischer Kessel mit den Zahlen 0 bis 36. Alle setzen gleichzeitig, bis die Zeit abläuft oder alle „Drehen“ getippt haben.</li>
+          <li>Tippe auf eine Zahl (35:1), auf die Linie zwischen zwei Zahlen (17:1), auf eine Ecke von vier (8:1), an den Rand einer Dreierreihe (11:1) oder zwischen zwei Reihen (5:1).</li>
+          <li>Dutzend und Kolonne zahlen 2:1, Rot/Schwarz, Gerade/Ungerade und 1–18/19–36 zahlen 1:1. Bei der 0 verlieren diese Felder.</li>
+          <li>Nach der letzten Runde gewinnt, wer die meisten Chips hat. Es ist Spielgeld ohne echten Wert.</li>
+          <li>Am Computer: <b>Leertaste</b> dreht, <b>Z</b> nimmt zurück, <b>R</b> wiederholt, <b>D</b> verdoppelt.</li>
+        </ul>
+  </template>
+</div>
+
+<div id="reactBar" hidden>
+  <button type="button" data-e="👍">👍</button><button type="button" data-e="😂">😂</button><button type="button" data-e="😱">😱</button>
+  <button type="button" data-e="😡">😡</button><button type="button" data-e="🎉">🎉</button><button type="button" data-e="🙈">🙈</button>
+  <div class="says"><button type="button" data-e="Na warte!">Na warte!</button><button type="button" data-e="Glück gehabt!">Glück gehabt!</button>
+  <button type="button" data-e="Knapp daneben!">Knapp daneben!</button><button type="button" data-e="Gut gespielt!">Gut gespielt!</button></div>
+</div>
+<canvas id="confetti" hidden></canvas>
+
+<div id="net" hidden>Verbindung weg, verbinde neu …</div>
+<div id="toast" class="off" role="status" aria-live="polite"></div>
+
+<script src="avatars.js"></script>
+<script src="progress.js"></script>
+<script src="profile.js"></script>
+<script src="skins.js"></script>
+<script src="kit.js"></script>
+<script src="room-ui.js"></script>
+<script src="home-ui.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

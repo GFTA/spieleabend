@@ -1,0 +1,21 @@
+# systemd unit for running Roulette without Docker.
+# Copy ~/spieleabend/roulette to /opt/roulette, run `npm ci --omit=dev` there, then:
+#   sudo cp ~/spieleabend/roulette/deploy/roulette.service /etc/systemd/system/
+#   sudo systemctl enable --now roulette
+[Unit]
+Description=Roulette game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/roulette
+ExecStart=/usr/bin/node server.js
+Environment=PORT=8113
+Environment=DATA_DIR=/var/lib/roulette
+StateDirectory=roulette
+DynamicUser=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

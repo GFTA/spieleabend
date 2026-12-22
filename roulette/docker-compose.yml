@@ -1,0 +1,20 @@
+services:
+  roulette:
+    build:
+      context: ..
+      dockerfile: roulette/Dockerfile
+      args:
+        GAME: roulette
+    image: roulette:latest
+    container_name: roulette
+    restart: unless-stopped
+    environment:
+      PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
+    ports:
+      - "${ROULETTE_PORT:-8113}:8080"
+    volumes:
+      - roulette-data:/data
+
+volumes:
+  roulette-data:

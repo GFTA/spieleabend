@@ -101,6 +101,7 @@
   $("#menuBtn").insertAdjacentHTML("beforebegin", `<button class="iconbtn" id="setBtn" type="button" aria-label="Einstellungen" title="Einstellungen">${ICONS.sliders}</button>`);
   document.body.insertAdjacentHTML("beforeend", `<button class="iconbtn setfab" id="setFab" type="button" aria-label="Einstellungen" title="Einstellungen">${ICONS.sliders}</button>
   <div class="overlay" id="settings" hidden><div class="sheet"><h2>Einstellungen</h2>
+    <div id="lookWon" hidden><div class="label">Freigespieltes Design</div><div class="chips2" id="lookWonList" role="group" aria-label="Freigespieltes Design"></div></div>
     <div class="look" id="lookSettings"></div>
     <div class="setrow"><label class="toggle" for="soundOn"><input type="checkbox" id="soundOn" checked><span>Töne</span></label>
       <div class="volrow">${ICONS.vol}<input class="range" type="range" id="soundVol" min="0" max="100" step="5" value="100" aria-label="Lautstärke"></div></div>
@@ -795,9 +796,14 @@
         $("#fsBtn").textContent = document.fullscreenElement ? "Vollbild beenden" : "Vollbild";
       };
       // in the hub's frame with sidebars the settings live in the hub's right sidebar, not in a window of their own
+      function paintWon() {
+        const l = window.Spieleabend.gameLooks ? window.Spieleabend.gameLooks() : { list: [], cur: "" };
+        $("#lookWon").hidden = !l.list.length;
+        $("#lookWonList").innerHTML = [["", "Standard"]].concat(l.list).map(([v, n]) => `<button type="button" data-won="${v}" aria-pressed="${v === l.cur}">${n}</button>`).join("");
+      }
       const open = () => {
         if (inFrame && document.documentElement.classList.contains("in-sidebars")) { tellHub({ ev: "settings" }); return; }
-        syncPrefs(); $("#settings").hidden = false;
+        syncPrefs(); paintWon(); $("#settings").hidden = false;
       };
       $("#calmOn").addEventListener("change", (e) => P.setPrefs({ motion: e.target.checked ? false : null }));
       $("#contrastOn").addEventListener("change", (e) => P.setPrefs({ contrast: e.target.checked }));
@@ -874,6 +880,7 @@
       }, true);
       $("#setBtn").addEventListener("click", open);
       $("#setFab").addEventListener("click", open);
+      $("#lookWonList").addEventListener("click", (e) => { const b = e.target.closest("[data-won]"); if (b) { window.Spieleabend.setLook(b.dataset.won); paintWon(); } });
       const home = $("#home");
       if (home) home.addEventListener("scroll", () => { $("#setFab").style.visibility = home.scrollTop > 40 && innerWidth < 900 ? "hidden" : ""; }, { passive: true });
       $("#settingsClose").addEventListener("click", () => { $("#settings").hidden = true; });
