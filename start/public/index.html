@@ -335,12 +335,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .perr:empty{display:none}
 .partybox{display:flex;flex-direction:column;gap:8px}
 /* find a game: search, favourites first, the ones played last next */
-.finder{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.finder input{flex:1 1 200px;min-width:0;border:0;border-radius:14px;padding:11px 14px;font-size:16px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.finder{display:flex;gap:8px;align-items:stretch}
+.finder input{flex:1 1 0;min-width:0;border:0;border-radius:14px;padding:11px 14px;font-size:16px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
 .finder input::placeholder{color:var(--muted)}
 .finder .chip{border:0;border-radius:999px;padding:9px 14px;font-weight:800;font-size:14px;cursor:pointer;background:var(--bg2);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
 #offlineBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 4px);transform:translateX(-50%);z-index:90;max-width:calc(100vw - 24px);padding:5px 14px;border-radius:999px;background:#7a1d2b;color:#fff;font-size:12.5px;font-weight:700;text-align:center;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.35)}
 .finder .chip:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.finder #randomBtn{flex:none;width:48px;min-height:46px;padding:0;border-radius:14px;display:grid;place-items:center;color:var(--text)}
+.finder #randomBtn svg{width:24px;height:24px}
 .finder .chip[aria-pressed="true"]{color:var(--text);box-shadow:inset 0 0 0 2px var(--accent)}
 .nogames{grid-column:1/-1;text-align:center;color:var(--muted);padding:24px 0}
 .favbtn{position:absolute;right:10px;top:10px;z-index:2;width:38px;height:38px;margin:0;border:0;border-radius:50%;background:rgba(10,7,18,.32);color:#fff;font-size:21px;line-height:1;cursor:pointer;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
@@ -393,7 +395,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
         <a class="resume" id="resume" hidden></a>
         <div class="gamescol">
   <div class="section-head"><div class="label">Spiele</div></div>
-  <div class="finder" role="search"><input id="q" type="search" placeholder="Spiel suchen" aria-label="Spiel suchen" autocomplete="off" enterkeyhint="search"><button class="chip" id="randomBtn" type="button">🎲 Überrasch mich</button></div>
+  <div class="finder" role="search"><input id="q" type="search" placeholder="Spiel suchen" aria-label="Spiel suchen" autocomplete="off" enterkeyhint="search"><button class="chip" id="randomBtn" type="button" aria-label="Zufälliges Spiel starten" title="Zufälliges Spiel starten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h3.5c2 0 3.2 1 4.3 2.6l2.4 4.8c1.1 1.6 2.3 2.6 4.3 2.6H21"/><path d="M3 17h3.5c2 0 3.2-1 4.3-2.6l2.4-4.8C14.3 8 15.5 7 17.5 7H21"/><path d="m18 4 3 3-3 3M18 14l3 3-3 3"/></svg></button></div>
   <section class="games" id="games" aria-label="Spiele" aria-busy="true"><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article><article class="game skel" aria-hidden="true"></article></section>
   </div>
       </div>
