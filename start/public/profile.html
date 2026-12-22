@@ -236,8 +236,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .shopwrap,.shopmain,.shopside{display:flex;flex-direction:column;gap:16px;min-width:0}
 .shophead h2{flex:1;min-width:0}
 .worn{font-size:13px;font-weight:700;color:var(--muted)}
-.more{align-self:center}
-.swnext{align-self:center;font-size:12.5px;font-weight:700;color:var(--muted);padding-left:4px}
+.swnext{grid-column:1/-1;font-size:12.5px;font-weight:700;color:var(--muted);padding-left:4px}
 .sub{display:flex;flex-direction:column;gap:10px;padding-top:14px;margin-top:4px;border-top:1.5px solid var(--line)}
 .item.on{background:color-mix(in srgb,var(--rc,var(--accent)) 16%,var(--bg))}
 .item .btn.ison{background:var(--accent);color:#1b1500;box-shadow:none;opacity:1;cursor:default}
@@ -253,6 +252,21 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   main{max-width:1160px}
   .shopwrap{display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start}
   .shopside{position:sticky;top:62px}
+}
+.shopcats{position:sticky;top:50px;z-index:5;background:var(--bg);padding:4px 0}
+.shopmain>section[hidden]{display:none}
+#sec-du .ducol{display:flex;flex-direction:column;gap:12px;min-width:0}
+/* large screens: use the width instead of one long column */
+@media (min-width:1400px){
+  main{max-width:1720px;padding-inline:32px}
+  .hero-body{grid-template-columns:auto minmax(0,1fr) auto;column-gap:24px}
+  .medals{grid-column:3;grid-row:1/span 2;margin:0;align-self:center}
+  #sec-du:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px 32px;align-items:start}
+  #sec-du .avs{max-height:420px}
+  #sec-tex .sub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 32px}
+  #sec-tex .sub>p{grid-column:1/-1}
+  #tab-uebersicht:not([hidden]){display:block;columns:2;column-gap:16px}
+  #tab-uebersicht>*{break-inside:avoid;margin-bottom:16px}
 }
 </style>
 </head>
@@ -345,14 +359,19 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
         </section>
       </div>
       <div class="shopmain">
+        <div class="chips2 shopcats" id="shopCats" role="group" aria-label="Shop-Bereich"></div>
         <section class="card" id="sec-du" aria-label="Name und Avatar">
+          <div class="ducol">
           <h2>Name und Avatar</h2>
           <label class="label" for="name">Name<span class="saved" id="saved" role="status">✓ Gespeichert</span></label>
           <input class="field" id="name" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="Dein Name">
           <div class="label">Farbe</div>
           <div class="cols" id="cols" role="group" aria-label="Farbe"></div>
+          </div>
+          <div class="ducol">
           <div class="label">Avatar</div>
           <div class="avs" id="avs"></div>
+          </div>
         </section>
         <section class="card" id="sec-table" aria-label="Designs"></section>
         <section class="card" id="sec-hat" aria-label="Hüte"></section>
@@ -531,15 +550,20 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
 
   // ---- shop & look: one section per thing, owned and for sale side by side ----
-  const open = {}; // sections shown in full
-  const LIMIT = () => (matchMedia("(min-width:700px)").matches ? 8 : 6);
+  const CATS = [["table", "Designs"], ["hat", "Hüte"], ["frame", "Rahmen"], ["tex", "Würfel und Karten"], ["schild", "Namensschild"], ["du", "Name und Avatar"]];
+  let cat = "table";
+  function showCat(id) {
+    cat = id;
+    for (const [c] of CATS) $("#sec-" + c).hidden = c !== cat;
+    $("#shopCats").innerHTML = CATS.map(([c, n]) => `<button type="button" data-cat="${c}" aria-pressed="${c === cat}">${n}</button>`).join("");
+  }
+  $("#shopCats").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) showCat(b.dataset.cat); });
+  showCat(cat);
   const buyBtn = (key, price, coins) => `<button type="button" class="btn buy" data-buy="${key}" data-confirm="Kaufen" ${coins >= price ? "" : "disabled"}>${coins >= price ? "🪙 " + price : "Noch " + (price - coins) + " 🪙"}</button>`;
   const tile = (it, pv, btn, on, wide) => `<div class="item ${it.r ? RAR(it.r) : ""}${on ? " on" : ""}"><div class="pv${wide ? " wide" : ""}">${pv}</div><b>${esc(it.n)}</b>${it.r ? `<span class="rar">${PR.RARITY[it.r]}</span>` : ""}${btn}</div>`;
-  // head with what is worn, the tiles (the first rows until "Alle zeigen"), then extra controls
+  // head with what is worn, the tiles, then extra controls
   function section(id, title, worn, tiles, extra) {
-    const n = LIMIT(), all = open[id] || tiles.length <= n + 2;
-    $("#sec-" + id).innerHTML = `<div class="shophead"><h2>${title}</h2><span class="worn">${worn}</span></div><div class="shopgrid">${(all ? tiles : tiles.slice(0, n)).join("")}</div>` +
-      (tiles.length > n + 2 ? `<button type="button" class="btn more" data-more="${id}" aria-expanded="${!!all}">${all ? "Weniger zeigen" : `Alle ${tiles.length} zeigen`}</button>` : "") + (extra || "");
+    $("#sec-" + id).innerHTML = `<div class="shophead"><h2>${title}</h2><span class="worn">${worn}</span></div><div class="shopgrid">${tiles.join("")}</div>` + (extra || "");
   }
   function renderShop() {
     const st = ST(), e = st.eq, L = P.level(), own = PR.owned(st), cur = look().t;
@@ -579,9 +603,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     $("#skPreview").innerHTML = SK.die(5, Object.assign({ size: 52 }, dv)) + SK.cardBack(Object.assign({ size: 54 }, cv)) + SK.cardFace("K", "♠", Object.assign({ size: 54 }, cv));
   }
   $("#tab-shop").addEventListener("click", (e) => {
-    const m = e.target.closest("[data-more]"), t = e.target.closest("[data-t]");
-    if (m) { const id = m.dataset.more; open[id] = !open[id]; renderShop(); if (!open[id]) $("#sec-" + id).scrollIntoView({ block: "nearest" }); }
-    else if (t) { setTable(t.dataset.t); renderAll(); }
+    const t = e.target.closest("[data-t]");
+    if (t) { setTable(t.dataset.t); renderAll(); }
   });
   function setTable(id) {
     try { localStorage.setItem("spieleabend.table", JSON.stringify(id)); } catch (err) {}
@@ -783,7 +806,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   document.addEventListener("click", (e) => {
     const q = e.target.closest("[data-eq]"), g = e.target.closest("[data-go]");
     if (q) { try { P.equip(JSON.parse(q.dataset.eq)); } catch (err) {} renderAll(); }
-    else if (g) { showTab(g.dataset.go, true); if (g.classList.contains("medal")) $("#medalSec").scrollIntoView({ block: "center" }); else window.scrollTo({ top: 0 }); }
+    else if (g) { showTab(g.dataset.go, true); if (g.classList.contains("medal")) { showCat("schild"); $("#medalSec").scrollIntoView({ block: "center" }); } else window.scrollTo({ top: 0 }); }
   });
 
   // ---- level-up window (shared/skins.js): everything since the last time, summed up; a veteran sees "welcome" once ----
