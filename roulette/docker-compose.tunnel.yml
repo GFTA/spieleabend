@@ -5,8 +5,7 @@
 services:
   roulette:
     networks:
-      - default
-      - tunnel
+      - tunnel # no network of its own: Docker runs out of address ranges with one per game
 
 networks:
   tunnel:
