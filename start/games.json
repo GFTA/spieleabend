@@ -250,5 +250,15 @@
     "url": "/g/codenames/",
     "max": 10,
     "status": "http://codenames:8080/info"
+  },
+  {
+    "id": "werwolf",
+    "name": "Werwolf",
+    "title": "Werwolf",
+    "desc": "Nachts jagen die Wölfe, tagsüber stimmt das Dorf ab. Geheime Rollen, die App ist der Spielleiter.",
+    "players": "5–16 Spieler + Zuschauer",
+    "url": "/g/werwolf/",
+    "max": 16,
+    "status": "http://werwolf:8080/info"
   }
 ]

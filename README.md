@@ -38,6 +38,7 @@ Das ist der Bauplan für jedes neue Spiel in diesem Repo. Arbeitsanweisung für 
 | Scribble | [`scribble/`](scribble/) | Zeichnen und raten, Live-Zeichenfläche mit Farbeimer, 2–10 Spieler plus Zuschauer, Computer-Gegner · Port 8112 |
 | Roulette | [`roulette/`](roulette/) | Europäischer Kessel, ganzer Tisch mit Chips, 2–8 Spieler plus Zuschauer oder allein, Computer-Gegner · Port 8113 |
 | Codenames | [`codenames/`](codenames/) | Zwei Teams, 25 Wörter, Hinweise von den Chefs; 4–10 Spieler plus Zuschauer, Computer als Chef und Ermittler · Port 8114 |
+| Werwolf | [`werwolf/`](werwolf/) | Geheime Rollen, Nacht und Tag, 18 Rollen wie bei Wolvesville; 5–16 Spieler plus Zuschauer, Computer spielen mit · Port 8115 |
 
 Alle Spiele auf einen Blick: **https://games.cool-kidz.net** (Ordner [`start/`](start/)).
 

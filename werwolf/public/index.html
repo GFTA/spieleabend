@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1426">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Werwolf">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Werwolf</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="skins.css">
+<link rel="stylesheet" href="room-ui.css">
+<style>
+:root{--game-tint:#17a398;--sea:#1f2350;--felt:#2a2350}
+/* table designs; "Nacht" is the default without an attribute */
+:root[data-table="vulkan"],:root[data-table="sunset"]{--sea:#3a1c1a;--felt:#3d1f18}
+:root[data-table="schwarz"],:root[data-table="space"],:root[data-table="arcade"]{--sea:#11132c;--felt:#17132c}
+:root[data-table="mint"]{--sea:#cfe9e0;--felt:#d3ecdf}
+:root[data-table="felt"]{--sea:#10363a;--felt:#0f3a2b}
+:root[data-table="ocean"],:root[data-table="aurora"]{--sea:#123057;--felt:#123a66}
+:root[data-table="light"],:root[data-table="desert"]{--sea:#cfe0f3;--felt:#dfe8f5}
+:root[data-table="blossom"]{--sea:#e6d9f4;--felt:#f4dfe9}
+/* The page itself never scrolls (iOS Safari would slide the whole page); only inner areas do. */
+/* ---------- buttons & fields ---------- */
+.btn{border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:16px;background:var(--surface);
+  box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-primary{background:var(--accent);color:#231a05;box-shadow:0 4px 0 #b78d12}
+.btn-ghost{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-danger{background:var(--red);color:#fff;box-shadow:0 4px 0 #9c1f23}
+.btn-danger:active{box-shadow:0 2px 0 #9c1f23;transform:translateY(2px)}
+.btn:disabled{opacity:.45;cursor:default}
+/* ---------- home ---------- */
+.screen{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 16px 32px;display:flex;flex-direction:column;gap:22px}
+h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01em;margin:10px 0 0;line-height:1;text-align:center}
+.tagline{margin:0;color:var(--muted);text-align:center;max-width:36ch;text-wrap:balance}
+.row .btn{flex:1}
+.seg button small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.seg button:disabled{cursor:default}
+.seg button:disabled:not([aria-pressed="true"]){opacity:.5}
+/* ---------- lobby ---------- */
+.members .dot.p0{background:var(--red)} .members .dot.p1{background:var(--yellow)}
+/* ---------- werwolf ---------- */
+:root{--sky1:#6cc4f2;--sky2:#c5ecff;--hill1:#7cbf55;--hill2:#5da43f;--wolf:#c8323c;--vill:#2f8a4e;--lone:#8a55c8}
+.hero .logo{font-size:64px;line-height:1;display:flex;gap:6px}
+.hero .logo span:first-child{animation:moon 5s ease-in-out infinite}
+@keyframes moon{50%{transform:translateY(-6px) rotate(-6deg)}}
+#game:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.25fr) auto minmax(0,1fr);grid-template-areas:"top" "scene" "dock" "talk"}
+.topbar{grid-area:top;display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
+.phase{flex:none;display:flex;flex-direction:column;line-height:1.1}
+.phase b{font-weight:800;font-size:16px}.phase small{font-size:12px;color:var(--muted);font-weight:700}
+.timer{flex:1;min-width:20px;height:14px;border-radius:8px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden;position:relative}
+.timer i{position:absolute;inset:0;transform-origin:left;background:var(--accent);transition:transform .3s linear}
+.timer.low i{background:var(--red)}
+.secs{flex:none;min-width:3.4ch;text-align:right;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.secs.low{color:var(--red)}
+/* the room's chat is closed while a game runs (everybody talks in the game), so its button goes too */
+#game:not([data-phase="roundEnd"]) #chatBtn{display:none}
+.rolebtn .ri{position:static;width:30px;height:30px;font-size:19px}
+.rolepanel{display:none}
+/* the village: sky, sun or moon, hills; night, day and dusk */
+.scene{grid-area:scene;position:relative;min-height:0;min-width:0;margin:0 8px;border-radius:18px;overflow:hidden;isolation:isolate;background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%);box-shadow:inset 0 0 0 1.5px var(--line)}
+.scene::before{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity 1.4s;background:radial-gradient(circle at 12% 18%,#fff 0 1.3px,transparent 2px),radial-gradient(circle at 28% 8%,#fff 0 1px,transparent 1.8px),radial-gradient(circle at 47% 21%,#fff 0 1.5px,transparent 2.2px),radial-gradient(circle at 66% 9%,#fff 0 1.1px,transparent 1.9px),radial-gradient(circle at 83% 25%,#fff 0 1.4px,transparent 2.1px),radial-gradient(circle at 93% 7%,#fff 0 1px,transparent 1.8px),linear-gradient(180deg,#0b1733,#1c3259 75%)}
+#game[data-time="night"] .scene::before{opacity:1}
+.scene::after{content:"";position:absolute;inset:0;z-index:-1;opacity:0;transition:opacity 1.4s;background:linear-gradient(180deg,#5b3a7e,#e8825a 80%)}
+#game[data-time="dusk"] .scene::after{opacity:1}
+.orb{position:absolute;z-index:-1;right:7%;top:5%;width:clamp(44px,9vw,110px);aspect-ratio:1;border-radius:50%;background:#ffe27a;box-shadow:0 0 60px #ffe27a;transition:transform 1.4s cubic-bezier(.4,0,.3,1),background 1.4s,box-shadow 1.4s}
+#game[data-time="night"] .orb{background:#f1efdc;box-shadow:0 0 46px rgba(241,239,220,.55);transform:translateX(-420%)}
+#game[data-time="dusk"] .orb{background:#ff9d5c;box-shadow:0 0 70px #ff9d5c;transform:translate(-60%,150%)}
+.plates{--g:4px;height:100%;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:var(--g);padding:5px}
+.tile{flex:none;width:calc((100% - (var(--cols,4) - 1)*var(--g))/var(--cols,4) - .1px);height:calc((100% - (var(--rows,2) - 1)*var(--g))/var(--rows,2) - .1px);position:relative;container-type:size;min-width:0;min-height:0;border:0;padding:0;border-radius:12px;overflow:hidden;color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.05) 60%),radial-gradient(90% 34% at 25% 104%,var(--hill1) 98%,transparent),radial-gradient(90% 40% at 85% 108%,var(--hill2) 98%,transparent),rgba(20,60,110,.16);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22);transition:filter .5s,box-shadow .2s,transform .15s;cursor:default}
+#game[data-time="night"] .tile{--hill1:#234a3a;--hill2:#1a3a30}#game[data-time="dusk"] .tile{--hill1:#5b7a3c;--hill2:#47632f}
+.tile .tname{position:absolute;z-index:2;left:0;right:0;top:0;display:flex;gap:5px;align-items:baseline;justify-content:center;padding:3px 6px;background:rgba(10,16,34,.62);font-weight:700;font-size:clamp(12px,min(9cqw,13cqh),18px);line-height:1.25;color:#fff}
+.tile .tname b{font-weight:800;color:#ffe27a}
+.tile .pname{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.me .tname{background:var(--accent);color:#231a05}.tile.me .tname b{color:inherit}
+.tile .pav{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);font-size:min(62cqw,58cqh);line-height:1;filter:drop-shadow(0 5px 6px rgba(0,0,0,.35))}
+.ri{position:absolute;right:4px;bottom:4px;z-index:2;display:grid;place-items:center;width:clamp(26px,min(30cqw,30cqh),50px);aspect-ratio:1;border-radius:32%;font-size:clamp(16px,min(19cqw,19cqh),31px);line-height:1;background:#f6f1e4;box-shadow:0 0 0 2.5px var(--vill),0 3px 8px rgba(0,0,0,.4);font-style:normal}
+.ri.t-w{box-shadow:0 0 0 2.5px var(--wolf),0 3px 8px rgba(0,0,0,.4)}.ri.t-s{box-shadow:0 0 0 2.5px var(--lone),0 3px 8px rgba(0,0,0,.4)}.ri.aura{box-shadow:0 0 0 2.5px #8a93a8}
+.ri i,.ric i{position:absolute;right:-.3em;top:-.35em;font-size:.55em;font-style:normal}
+.marks{position:absolute;left:5px;bottom:4px;z-index:2;font-size:clamp(14px,min(17cqw,17cqh),26px);line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.votes{position:absolute;right:4px;top:clamp(24px,20cqh,34px);z-index:3;min-width:1.7em;height:1.7em;padding:0 .4em;border-radius:1em;display:grid;place-items:center;background:var(--wolf);color:#fff;font-weight:800;font-size:clamp(13px,min(13cqw,13cqh),21px);box-shadow:0 2px 6px rgba(0,0,0,.45);animation:vpop .25s ease-out}
+@keyframes vpop{from{transform:scale(.3)}60%{transform:scale(1.25)}}
+.arrow{position:absolute;left:4px;top:clamp(24px,20cqh,34px);z-index:3;padding:.15em .5em;border-radius:1em;background:rgba(10,16,34,.75);color:#fff;font-weight:800;font-size:clamp(12px,min(10cqw,11cqh),16px)}
+.grave{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);z-index:1;font-size:min(50cqw,50cqh);line-height:1}
+.tile.out .pav{display:none}
+.tile.out{filter:saturate(.35) brightness(.72)}
+.chosen{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);z-index:3;font-size:min(34cqw,34cqh);line-height:1;filter:drop-shadow(0 2px 4px rgba(0,0,0,.6));animation:vpop .25s ease-out}
+.tile.can{cursor:pointer;box-shadow:inset 0 0 0 2px rgba(255,226,122,.85)}
+.tile.can:active{transform:scale(.96)}
+.tile.no{filter:brightness(.7)}.tile.no.out{filter:saturate(.3) brightness(.5)}.tile.no.me{filter:none}
+.tile.sel{box-shadow:inset 0 0 0 4px var(--accent)}
+.tile.jailed::after{content:"";position:absolute;inset:0;z-index:2;background:repeating-linear-gradient(90deg,transparent 0 10%,rgba(20,22,30,.85) 10% 13%)}
+.tile.die{animation:die 1.1s ease-in}
+@keyframes die{0%{transform:none;filter:none}20%{transform:translate(-6px) rotate(-2deg)}35%{transform:translate(6px) rotate(2deg);filter:brightness(1.6) saturate(2)}60%{transform:scale(.92) rotate(-1deg)}100%{transform:none}}
+.tile.rise{animation:rise 1.1s ease-out}
+@keyframes rise{0%{transform:translateY(30%);filter:brightness(2.4)}60%{transform:translateY(-6%);filter:brightness(1.6)}}
+.tile.glow{animation:glow 1.2s}
+@keyframes glow{40%{box-shadow:inset 0 0 0 4px #b58cff,0 0 34px #b58cff;filter:brightness(1.35)}}
+.tile.act{animation:actp .6s}
+@keyframes actp{40%{transform:scale(1.08)}}
+.tile.nudge{animation:nudge .4s .5s}
+@keyframes nudge{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.flysign{position:fixed;z-index:58;font-size:34px;line-height:1;pointer-events:none}
+.phasetitle{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;pointer-events:none;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.7);background:radial-gradient(60% 46% at 50% 50%,rgba(10,14,34,.72),transparent);animation:ptitle 1.7s ease-in-out forwards}
+.phasetitle span{font-size:clamp(54px,14vw,110px);line-height:1}
+.phasetitle b{font-family:var(--display);font-weight:400;font-size:clamp(30px,8vw,64px);line-height:1.1}
+@keyframes ptitle{0%{opacity:0;transform:scale(.8)}18%,72%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.08)}}
+.news{position:absolute;inset:auto 0 0 0;margin:auto;top:0;z-index:5;width:min(94%,560px);height:max-content;max-height:94%;overflow-y:auto;padding:4px;display:flex;flex-direction:column;gap:8px;animation:newsin .5s 1.3s ease-out backwards}
+@keyframes newsin{from{opacity:0;transform:translateY(24px)}}
+.nw{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:18px;background:rgba(14,18,38,.93);color:#fff;box-shadow:0 0 0 2px var(--wolf),0 12px 30px rgba(0,0,0,.45)}
+.nw.calm,.nw.back{box-shadow:0 0 0 2px var(--vill),0 12px 30px rgba(0,0,0,.45)}
+.nw .nav{font-size:46px;line-height:1;flex:none}
+.nw>span:last-child{display:flex;flex-direction:column;gap:3px;min-width:0}
+.nw small{font-size:13px;color:#c6cbe0;font-weight:700}.nw b{font-size:clamp(17px,5vw,22px);font-weight:800;line-height:1.15}
+.nw em{font-style:normal;font-weight:700;display:flex;align-items:center;gap:9px}
+.nw .ri{position:relative;right:auto;bottom:auto;width:28px;font-size:17px}
+/* what I can do now */
+.dock{grid-area:dock;position:relative;padding:9px 12px 8px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:transparent;box-shadow:none}
+.dock.myturn{box-shadow:none}
+.who{flex:1 1 150px;display:flex;align-items:center;gap:10px;min-width:0}
+.who .wav{font-size:28px;line-height:1;flex:none}
+.who>div{min-width:0;flex:1}
+.who b{display:block;font-size:16px;font-weight:800;line-height:1.2}
+.who small{display:block;color:var(--muted);font-size:13px;line-height:1.3;margin-top:1px}
+.dock.myturn .who b{color:var(--text)}
+.acts{flex:none;display:flex;gap:8px}
+.acts .btn{padding:10px 13px;font-size:14px;white-space:nowrap}
+.skills{order:3;flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px}
+.sk{flex:1 1 auto;padding:9px 11px;font-size:14px;white-space:nowrap}
+.sk[aria-pressed="true"]{box-shadow:inset 0 0 0 2.5px var(--accent)}
+.sk b{margin-left:6px;display:inline-grid;place-items:center;min-width:1.6em;height:1.6em;border-radius:.8em;background:var(--accent);color:#231a05;font-size:13px}
+/* the talk */
+.talk{grid-area:talk;min-height:0;display:flex;flex-direction:column;gap:7px;padding:8px 12px 10px;background:var(--bg2);border-radius:20px 20px 0 0;box-shadow:0 -1px 0 var(--line)}
+.feed{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:3px;scrollbar-width:thin;-webkit-user-select:text;user-select:text}
+.feed>:first-child{margin-top:auto}
+.m{flex:none;font-size:15px;line-height:1.35;overflow-wrap:anywhere;padding:3px 8px;border-radius:9px}
+.m b{font-weight:800}
+.m.fresh{animation:min .25s ease-out}
+@keyframes min{from{opacity:0;transform:translateY(8px)}}
+.m.sys{font-weight:700;color:var(--muted);font-size:14px}
+.m.me{background:color-mix(in srgb,var(--lone) 22%,var(--bg2));font-weight:700}
+.m.mine{background:var(--surface)}
+.m.wolf{background:color-mix(in srgb,var(--wolf) 20%,var(--bg2))}
+.m.dead{background:color-mix(in srgb,#7d8aa8 24%,var(--bg2))}
+.m.jail{background:color-mix(in srgb,#c98a2b 24%,var(--bg2))}
+.chn{font-style:normal;font-weight:800;font-size:12px;opacity:.75;margin-right:4px}
+.sayform{display:flex;gap:8px}
+.sayform .field{flex:1;background:var(--bg)}
+.sayform .field:disabled{opacity:.6}
+.sayform .btn{padding:11px 15px;font-size:15px}
+.chtabs{display:flex;gap:6px}
+.chtabs button{flex:1;border:0;border-radius:10px;padding:7px 8px;font-weight:700;font-size:14px;background:var(--surface)}
+.chtabs button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent)}
+/* my role */
+.rolecard{--rc:var(--vill);display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 14px;padding:14px;border-radius:20px;background:color-mix(in srgb,var(--rc) 24%,var(--bg2));box-shadow:inset 0 0 0 2px var(--rc)}
+.rolecard.t-w{--rc:var(--wolf)}.rolecard.t-s{--rc:var(--lone)}
+.ric{position:relative;font-size:54px;line-height:1}
+.rolecard small{display:block;font-size:13px;color:var(--muted);font-weight:700}
+.rolecard b{font-weight:800}.rolecard div>b{display:block;font-size:21px;line-height:1.1}
+.rolecard .tm{font-size:13px;font-weight:700}
+.rolecard p{grid-column:1/-1;margin:0;font-size:15px;line-height:1.4}
+.rolecard.big{grid-template-columns:1fr;justify-items:center;text-align:center;padding:22px 18px;animation:cardflip .8s cubic-bezier(.3,.7,.3,1)}
+.rolecard.big .ric{font-size:104px}.rolecard.big div>b{font-family:var(--display);font-weight:400;font-size:28px;margin:2px 0}
+@keyframes cardflip{0%{transform:perspective(900px) rotateY(180deg) scale(.7)}100%{transform:none}}
+.deck{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px}
+.deck li{display:flex;align-items:center;gap:9px;font-weight:700;font-size:14px;min-width:0}
+.deck li span:nth-child(2){min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.deck .ri{position:relative;right:auto;bottom:auto;flex:none;width:26px;font-size:16px;margin:3px}
+.deck li.gone{opacity:.45;text-decoration:line-through}
+#roleSheet .sheet{gap:16px}
+/* small screens while typing: the tiles stay, the chat gives way */
+@media (max-width:899px){
+  .acts .btn{padding:10px 11px}
+  .m{font-size:14px}.m.sys{font-size:13px}
+}
+/* ---------- overlays ---------- */
+.sheet{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;background:var(--bg2);border-radius:24px;padding:22px 18px;box-shadow:inset 0 0 0 1.5px var(--line),0 20px 60px rgba(0,0,0,.5);max-height:100%;overflow-y:auto}
+.scores{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.scores li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface);font-variant-numeric:tabular-nums}
+.scores li.win{box-shadow:inset 0 0 0 2px var(--accent)}
+.scores li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scores li small{color:var(--muted);font-size:12px;margin-left:6px}
+.scores b{font-weight:800;flex:none}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.toggle input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;margin:0;transition:background .2s;cursor:pointer}
+.toggle input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle span{display:flex;flex-direction:column;font-weight:800}
+.toggle small{font-weight:400;color:var(--muted);font-size:13px}
+#net{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;
+  padding:7px 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--red),0 6px 20px rgba(0,0,0,.4);color:var(--text);font-weight:700;font-size:12px;white-space:nowrap;pointer-events:none}
+#net::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink .8s steps(2) infinite}
+#reactBar{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 62px);right:16px;display:flex;gap:4px;padding:6px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line),0 12px 30px rgba(0,0,0,.5)}
+#reactBar button:active{background:var(--bg2)}
+#reactBar{flex-wrap:wrap;max-width:320px;justify-content:center}
+#reactBar .says{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}
+#reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
+.bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+/* avatars */
+.avgrid button{border:0;background:transparent;font-size:26px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0}
+.avgrid button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
+.prow .avbtn:disabled{opacity:1}
+.av-i{font-style:normal;margin-right:.3em}
+/* look: table design and size */
+.look .seg{grid-template-columns:repeat(4,1fr)}
+.look .seg.three{grid-template-columns:repeat(3,1fr)}
+.look .seg button{font-size:13px;white-space:nowrap;padding-inline:4px}
+.look .swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1.5px var(--line)}
+/* ---------- desktop: my role and the roles of the game | the village | the talk ---------- */
+@media (hover:hover) and (pointer:fine){
+  .btn:not(:disabled):hover{filter:brightness(1.08)}
+  .tile.can:hover{transform:translateY(-3px);filter:brightness(1.12);box-shadow:inset 0 0 0 3px var(--accent),0 8px 18px rgba(0,0,0,.35)}
+}
+@media (min-width:900px) and (min-height:560px){
+  #home > *{width:100%;max-width:560px;align-self:center}
+  #app{--appw:min(2000px,100%)}
+  #game:not([hidden]){grid-template-columns:minmax(0,1fr) clamp(300px,25vw,440px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "scene talk" "dock talk";column-gap:18px;padding:0 20px 16px}
+  .topbar{padding:12px 0 10px;gap:14px}
+  .phase{flex-direction:row;align-items:baseline;gap:10px}
+  .phase b{font-family:var(--display);font-weight:400;font-size:26px}.phase small{font-size:16px}
+  .timer{height:20px}.secs{font-size:26px;font-family:var(--display);font-weight:400}
+  .scene{margin:0;border-radius:24px}
+  .plates{--g:10px;padding:12px}
+  /* a big village: the result in two columns */
+  #reScores:has(li:nth-child(9)){display:grid;grid-template-columns:1fr 1fr}
+  #roundEnd .sheet:has(li:nth-child(9)){max-width:980px}
+  .tile{border-radius:16px}
+  .tile .tname{padding:5px 8px}
+  .dock{margin-top:12px;flex-direction:row;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:14px 18px;border-radius:20px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
+  .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
+  .who{flex:1 1 300px}.who .wav{font-size:38px}.who b{font-size:19px}.who small{font-size:14px}
+  .skills{flex:none;order:2}.acts{order:3}
+  .sk{padding:13px 16px;font-size:15px}.acts .btn{padding:14px 20px;font-size:15px}
+  .talk{border-radius:22px;padding:14px;gap:10px;box-shadow:inset 0 0 0 1.5px var(--line)}
+  .m{padding:5px 10px;font-size:15px}
+  #roleSheet .sheet{max-width:560px}
+}
+/* enough room for the role on the left, always in sight: the button for it is not needed */
+@media (min-width:1240px) and (min-height:560px){
+  #game:not([hidden]){grid-template-columns:clamp(240px,18vw,320px) minmax(0,1fr) clamp(300px,24vw,440px);grid-template-areas:"top top top" "role scene talk" "role dock talk"}
+  .rolepanel{grid-area:role;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:14px;scrollbar-width:thin}
+  .rolepanel .deck{grid-template-columns:1fr;gap:4px;padding:12px;border-radius:20px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
+  .rolepanel .deck li{font-size:15px}
+  #roleBtn{display:none}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== start ===== -->
+  <section id="home" class="screen" aria-label="Start">
+    <div class="homebar"><a class="homelink" href="https://games.cool-kidz.net/" data-start-link>‹ Spieleabend</a></div>
+    <div class="hero">
+      <div class="logo" aria-hidden="true"><span>🌕</span><span>🐺</span></div>
+      <h1>Werwolf</h1>
+      <p class="tagline">Nachts jagen die Wölfe, tagsüber stimmt das Dorf ab. Geheime Rollen, die App ist der Spielleiter.</p>
+    </div>
+
+    <div class="panel" id="whoPanel">
+    <label class="label" for="myName">Dein Name</label>
+    <div class="row">
+    <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
+    <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
+    </div>
+    <div class="avgrid" id="avatarGrid" hidden></div>
+    </div>
+
+    <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
+      <button type="button" data-tab="online" aria-pressed="true">Mehrspieler</button>
+      <button type="button" data-tab="local" aria-pressed="false">Einzelspieler</button>
+    </div>
+
+    <!-- online -->
+    <div class="panel" id="onlinePanel">
+      <p class="hint" id="serverHint" hidden></p>
+      <div class="label">Raum beitreten</div>
+      <div class="row">
+        <input class="field code" id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Raum-Code">
+        <button class="btn btn-primary" id="joinBtn" type="button">Beitreten</button>
+      </div>
+      <div class="or">oder</div>
+      <div class="label">Neuen Raum erstellen</div>
+      <p class="hint">Rollen, Tempo und Computer stellst du gleich danach im Warteraum ein.</p>
+      <button class="btn" id="createBtn" type="button">Raum erstellen</button>
+    </div>
+    <div class="panel" id="onlineOff" hidden>
+      <p class="hint">Für „Mehrspieler“ muss das Spiel auf einem Server laufen, zum Beispiel auf deinem eigenen Server. Öffne dann dessen Adresse. Hier geht nur „Einzelspieler“.</p>
+    </div>
+
+    <!-- local -->
+    <div class="panel" id="localPanel" hidden>
+      <div class="panel" id="resumePanel" hidden>
+        <button class="btn btn-primary btn-block" id="resumeBtn" type="button">Spiel fortsetzen</button>
+        <p class="hint" id="resumeHint"></p>
+      </div>
+      <div class="panel" id="oppBox"></div>
+      <div class="label">Rollen</div>
+      <div class="seg" id="modeLocal" role="group" aria-label="Rollen"></div>
+      <div class="label">Tempo</div>
+      <div class="seg" id="tempoLocal" role="group" aria-label="Tempo"></div>
+      <div class="label">Computer</div>
+      <div class="seg" id="levelLocal" role="group" aria-label="Computer"></div>
+      <button class="btn btn-primary btn-block" id="startLocal" type="button">Neues Spiel starten</button>
+    </div>
+    <a class="btn btn-ghost" href="https://games.cool-kidz.net/profile.html" data-start-link="profile.html">Profil &amp; Statistik</a>
+    <p class="hint">Jeder bekommt eine geheime Rolle. Nachts schlagen die Werwölfe zu, tagsüber redet das Dorf und stimmt ab. Am meisten Spaß macht es mit vielen echten Leuten.</p>
+  </section>
+
+  <!-- ===== lobby ===== -->
+  <section id="lobby" class="screen" hidden aria-label="Warteraum">
+    <template data-slot="settings">
+    <div class="panel">
+      <div class="label">Rollen</div>
+      <div class="seg" id="modeOnline" role="group" aria-label="Rollen"></div>
+      <div class="label">Tempo</div>
+      <div class="seg" id="tempoOnline" role="group" aria-label="Tempo"></div>
+      <div class="label">Computer</div>
+      <div class="seg" id="levelOnline" role="group" aria-label="Computer"></div>
+      <p class="hint">5 bis 16 Spieler, Computer zählen mit. Setzt euch so, dass niemand auf fremde Handys schaut.</p>
+    </div>
+    </template>
+  </section>
+
+  <!-- ===== table ===== -->
+  <section id="game" hidden aria-label="Spieltisch">
+    <div class="topbar">
+      <div class="phase" id="phase"></div><div class="timer" id="timer" hidden><i></i></div><span class="secs" id="secs" hidden></span>
+      <button class="iconbtn rolebtn" id="roleBtn" type="button" aria-label="Meine Rolle" hidden></button>
+      <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg>
+      </button>
+      <button class="iconbtn" id="menuBtn" type="button" aria-label="Menü">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+
+    <aside class="rolepanel" id="rolePanel" aria-label="Meine Rolle"></aside>
+    <div class="scene" id="scene">
+      <div class="orb" aria-hidden="true"></div>
+      <div class="plates" id="plates" role="group" aria-label="Das Dorf"></div>
+      <div class="news" id="news" aria-live="polite" hidden></div>
+    </div>
+
+    <div class="dock" id="dock">
+      <div class="who"><span class="wav" id="whoAv"></span><div><b id="whoName"></b><small id="whoHint"></small></div>
+      </div>
+      <div class="skills" id="skills" hidden></div>
+      <div class="acts">
+        <button class="btn btn-danger" id="sureBtn" type="button" hidden></button>
+        <button class="btn" id="readyBtn2" type="button" hidden></button>
+        <button class="btn" id="resultBtn" type="button" hidden>Ergebnis zeigen</button>
+      </div>
+    </div>
+
+    <div class="talk" id="talk">
+      <div class="feed" id="feed" aria-live="polite" aria-label="Chat"></div>
+      <div class="chtabs" id="chTabs" hidden></div>
+      <form class="sayform" id="sayForm" autocomplete="off"><input class="field" id="sayInput" maxlength="160" autocomplete="off" enterkeyhint="send" aria-label="Nachricht"><button class="btn" id="sayBtn" type="submit">Senden</button></form>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="roleSheet" hidden><div class="sheet"><div id="roleBig" class="panel"></div><button class="btn btn-primary btn-block" id="roleClose" type="button">Verstanden</button></div></div>
+
+<div class="overlay" id="roundEnd" hidden>
+  <div class="sheet">
+    <div class="label" id="reLabel"></div>
+    <h2 id="reTitle"></h2>
+    <p class="hint" id="reText"></p>
+    <ol class="scores" id="reScores"></ol>
+    <button class="btn btn-primary btn-block" id="reBtn" type="button"></button>
+    <p class="hint revotes" id="reVotes" hidden></p>
+    <button class="btn btn-block" id="reLook" type="button">Tisch ansehen</button>
+    <button class="btn btn-ghost btn-block" id="reBack" type="button"></button>
+  </div>
+</div>
+
+<div class="overlay" id="menu" hidden>
+  <template data-slot="rules">
+        <ul>
+          <li>Jeder hat eine <b>geheime Rolle</b>. Das Dorf gewinnt, wenn alle Wölfe (und der Serienmörder) tot sind. Die Wölfe gewinnen, wenn sie mindestens so viele sind wie alle anderen.</li>
+          <li><b>Nacht:</b> Die Wölfe wählen gemeinsam ein Opfer, andere Rollen nutzen ihre Fähigkeit. Wer nichts tun kann, tippt auf „Fertig“.</li>
+          <li><b>Diskussion:</b> Redet, beschuldigt, lügt. Wer eine Fähigkeit für den Tag hat, findet sie unter dem Dorf.</li>
+          <li><b>Abstimmung:</b> Wer die meisten Stimmen hat (mindestens zwei), wird hingerichtet. Bei Gleichstand passiert nichts. Alle sehen, wer wen wählt.</li>
+          <li>Stirbt jemand, sieht das Dorf seine Rolle. <b>Tote</b> reden nur noch mit Toten, und nachts mit dem Medium.</li>
+          <li><b>Narr</b>, <b>Kopfgeldjäger</b> und <b>Serienmörder</b> spielen allein für sich.</li>
+          <li>Welche Rollen dabei sind, siehst du neben deiner eigenen. Was jede kann, steht auf deiner Rollenkarte.</li>
+        </ul>
+  </template>
+</div>
+
+<div id="reactBar" hidden>
+  <button type="button" data-e="👍">👍</button><button type="button" data-e="😂">😂</button><button type="button" data-e="😱">😱</button>
+  <button type="button" data-e="😡">😡</button><button type="button" data-e="🎉">🎉</button><button type="button" data-e="🙈">🙈</button>
+  <div class="says"><button type="button" data-e="Na warte!">Na warte!</button><button type="button" data-e="Glück gehabt!">Glück gehabt!</button>
+  <button type="button" data-e="Knapp daneben!">Knapp daneben!</button><button type="button" data-e="Gut gespielt!">Gut gespielt!</button></div>
+</div>
+<canvas id="confetti" hidden></canvas>
+
+<div id="net" hidden>Verbindung weg, verbinde neu …</div>
+<div id="toast" class="off" role="status" aria-live="polite"></div>
+
+<script src="avatars.js"></script>
+<script src="progress.js"></script>
+<script src="profile.js"></script>
+<script src="skins.js"></script>
+<script src="kit.js"></script>
+<script src="room-ui.js"></script>
+<script src="home-ui.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

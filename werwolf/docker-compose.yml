@@ -1,0 +1,25 @@
+services:
+  werwolf:
+    build:
+      context: ..
+      dockerfile: werwolf/Dockerfile
+      args:
+        GAME: werwolf
+    image: werwolf:latest
+    container_name: werwolf
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    environment:
+      PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
+    ports:
+      - "${WERWOLF_PORT:-8115}:8080"
+    volumes:
+      - werwolf-data:/data
+
+volumes:
+  werwolf-data:
