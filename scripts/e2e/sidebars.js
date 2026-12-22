@@ -20,9 +20,9 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   ok("wide: both sidebars are open and docked", l.vis && r.vis && l.x < 40 && r.x > 1600, JSON.stringify({ l, r }));
   ok("wide: the games sit in the middle between them", c.x > l.x + l.w && c.x + c.w < r.x + 40 && Math.abs((c.x + c.w / 2) - 1000) < 40, JSON.stringify(c));
   ok("wide: no tabs while the panels are open", (await box(A, "#tabParty")).vis === false && (await box(A, "#tabMe")).vis === false);
-  await A.fill("#myName", "Anna");
+  await A.fill("#myName", "Anna"); await A.press("#myName", "Enter");
   await A.click('[data-p="create"]');
-  const code = await until(() => A.$eval(".pcode", (e) => e.textContent.trim()).then((x) => /^[A-Z]{4}$/.test(x) && x));
+  const code = await until(() => A.$eval(".pcode", (e) => e.textContent.trim()).then((x) => /^[A-Z]{6}$/.test(x) && x));
   ok("wide: the party is created in the left sidebar", !!code && (await A.evaluate(() => !!document.querySelector("#sbParty .pcode"))));
   // closing and opening
   await A.click('#sbParty [data-sb-close]');
@@ -34,7 +34,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
 
   // ===== a second person joins, the host starts a game: the frame is in the middle, the sidebars are closed with tabs and a badge
   const B = await mk(420, 860, "phone");
-  await B.goto(`${BASE}/?party=${code}`); await B.fill("#myName", "Ben"); await B.fill("#partyCode", code); await B.press("#partyCode", "Enter");
+  await B.goto(`${BASE}/?party=${code}`); await B.fill("#myName", "Ben"); await B.press("#myName", "Enter"); await B.fill("#partyCode", code); await B.press("#partyCode", "Enter");
   ok("a phone sees party and games as blocks, no tabs, no backdrop", await until(async () => (await B.$(".pcode")) && (await box(B, "#sbParty")).vis && (await box(B, "#tabParty")).vis === false && (await box(B, "#sbBack")).vis === false));
   await B.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await A.click('#sbParty [data-p="ready"]', { timeout: 200 }).catch(() => {});
   await until(() => A.$$eval(".pmembers .tag.ok", (x) => x.length === 2));
@@ -90,7 +90,7 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
 
   // ===== medium screen: the sidebars slide over the page
   const M = await mk(1100, 800, "medium");
-  await M.goto(BASE + "/"); await M.waitForTimeout(1200);
+  await M.goto(BASE + "/"); await M.fill("#myName", "Mia"); await M.press("#myName", "Enter"); await M.waitForTimeout(1200);
   ok("medium: both are closed, their tabs are at the edges", !(await box(M, "#sbParty")).vis && (await box(M, "#tabParty")).vis && (await box(M, "#tabMe")).vis);
   await M.click("#tabMe"); await sleep(500);
   ok("medium: a sidebar slides in over the page with a backdrop", (await box(M, "#sbMe")).vis && (await box(M, "#sbBack")).vis);

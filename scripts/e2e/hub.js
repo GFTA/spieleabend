@@ -24,10 +24,10 @@ async function until(fn, ms = 10000, step = 150) { const t = Date.now(); for (;;
   const frameUrl = (u) => { const f = frameOf(u); return f ? new URL(f.url()).pathname : null; };
 
   // --- party
-  await A.p.goto(BASE + "/"); await A.p.fill("#myName", "Anna"); await A.p.click('[data-p="create"]');
+  await A.p.goto(BASE + "/"); await A.p.fill("#myName", "Anna"); await A.p.press("#myName", "Enter"); await A.p.click('[data-p="create"]');
   const code = await until(() => A.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{6}$/.test(c) && c));
   ok("A creates a party", !!code, code);
-  await B.p.goto(`${BASE}/?party=${code}`); await B.p.fill("#myName", "Ben"); await B.p.fill("#partyCode", code); await B.p.press("#partyCode", "Enter");
+  await B.p.goto(`${BASE}/?party=${code}`); await B.p.fill("#myName", "Ben"); await B.p.press("#myName", "Enter"); await B.p.fill("#partyCode", code); await B.p.press("#partyCode", "Enter");
   ok("B joins by link + name", !!(await until(() => B.p.$$eval(".pmembers li", (l) => l.length === 2))));
   ok("A sees both members", !!(await until(() => A.p.$$eval(".pmembers li", (l) => l.length === 2))));
   await A.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await B.p.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});

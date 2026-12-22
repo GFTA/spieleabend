@@ -18,9 +18,9 @@ const errors = []; let bad = 0;
   const mk = async (n) => { const p = await (await b.newContext({ viewport: { width: 420, height: 900 } })).newPage(); p.on("pageerror", (e) => errors.push(`${n}: ${e.message}`)); return p; };
   const A = await mk("A"), B = await mk("B");
   const frame = (p) => p.frames().find((f) => f !== p.mainFrame() && /\/g\//.test(f.url()));
-  await A.goto(BASE + "/"); await A.fill("#myName", "Anna"); await A.click('[data-p="create"]');
-  const code = await until(() => A.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{4}$/.test(c) && c));
-  await B.goto(`${BASE}/?party=${code}`); await B.fill("#myName", "Ben"); await B.fill("#partyCode", code); await B.press("#partyCode", "Enter");
+  await A.goto(BASE + "/"); await A.fill("#myName", "Anna"); await A.press("#myName", "Enter"); await A.click('[data-p="create"]');
+  const code = await until(() => A.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{6}$/.test(c) && c));
+  await B.goto(`${BASE}/?party=${code}`); await B.fill("#myName", "Ben"); await B.press("#myName", "Enter"); await B.fill("#partyCode", code); await B.press("#partyCode", "Enter");
   await until(() => A.$$eval(".pmembers li", (l) => l.length === 2));
   await A.click('[data-p="ready"]', { timeout: 200 }).catch(() => {}); await B.click('[data-p="ready"]', { timeout: 200 }).catch(() => {});
 

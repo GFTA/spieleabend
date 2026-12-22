@@ -22,13 +22,12 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   const lobbyNames = async (u) => { const f = fr(u); return f ? f.evaluate(() => [...document.querySelectorAll("#members > li")].map((li) => ({ n: li.querySelector(".nm").textContent, on: !li.querySelector(".on.off") }))).catch(() => []) : []; };
   const both = async () => { const l = await lobbyNames(A); return l.length === 2 && l.every((x) => x.on); };
 
-  await A.p.goto(BASE + "/"); await A.p.fill("#myName", "Anna"); await tap(A, '[data-p="create"]');
+  await A.p.goto(BASE + "/"); await A.p.fill("#myName", "Anna"); await A.p.press("#myName", "Enter"); await tap(A, '[data-p="create"]');
   const code = await until(() => A.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{6}$/.test(c) && c));
   ok("a phone creates a party by touch", !!code);
-  await B.p.goto(`${BASE}/?party=${code}`); await B.p.fill("#myName", "Ben"); await B.p.fill("#partyCode", code); await B.p.press("#partyCode", "Enter");
+  await B.p.goto(`${BASE}/?party=${code}`); await B.p.fill("#myName", "Ben"); await B.p.press("#myName", "Enter"); await B.p.fill("#partyCode", code); await B.p.press("#partyCode", "Enter");
   ok("a second phone joins with the invitation link", !!(await until(() => B.p.$(".pcode"))));
-  await tap(A, '[data-p="ready"]'); await tap(B, '[data-p="ready"]');
-  await until(() => A.p.$$eval(".pmembers .tag.ok", (l) => l.length === 2));
+  await until(() => A.p.$$eval(".pmembers li", (l) => l.length === 2));
   await A.p.evaluate(() => document.querySelector('[data-launch="maedn"]').click());
   ok("both phones land in the game's waiting room", !!(await until(async () => fpath(A) === "/g/maedn/" && fpath(B) === "/g/maedn/" && (await both()), 20000)));
 

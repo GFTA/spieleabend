@@ -20,8 +20,8 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   const frameOf = (u) => u.p.frames().find((f) => f !== u.p.mainFrame() && /\/g\//.test(f.url()));
   const inGame = (u) => !!frameOf(u);
   const fq = async (u, sel, fn) => { const f = frameOf(u); return f ? f.evaluate(([s, src]) => { const e = document.querySelector(s); return new Function("e", "return " + src)(e); }, [sel, fn]).catch(() => null) : null; };
-  const create = async (u) => { await u.p.goto(BASE + "/"); await u.p.fill("#myName", u.name); await u.p.click('[data-p="create"]'); return until(() => u.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{4}$/.test(c) && c)); };
-  const join = async (u, code) => { await u.p.goto(`${BASE}/?party=${code}`); await u.p.fill("#myName", u.name); await u.p.fill("#partyCode", code); await u.p.press("#partyCode", "Enter"); return until(() => u.p.$(".pcode")); };
+  const create = async (u) => { await u.p.goto(BASE + "/"); await u.p.fill("#myName", u.name); await u.p.press("#myName", "Enter"); await u.p.click('[data-p="create"]'); return until(() => u.p.$eval(".pcode", (e) => e.textContent.trim()).then((c) => /^[A-Z]{6}$/.test(c) && c)); };
+  const join = async (u, code) => { await u.p.goto(`${BASE}/?party=${code}`); await u.p.fill("#myName", u.name); await u.p.press("#myName", "Enter"); await u.p.fill("#partyCode", code); await u.p.press("#partyCode", "Enter"); return until(() => u.p.$(".pcode")); };
   const launch = (u, id) => u.p.evaluate((i) => document.querySelector(`[data-launch="${i}"]`).click(), id);
   const readyVisible = (u) => fq(u, "#readyBtn", "!!e && !e.hidden && e.offsetParent !== null");
   const startState = (u) => fq(u, "#startOnline", "e && !e.hidden ? (e.disabled ? 'disabled' : 'enabled') : 'hidden'");
@@ -51,7 +51,7 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   // Cem comes back to the hub: rejoins by himself and ends up in the game, a place and Bereit
   const C2 = await mk("Cem");
   await C2.ctx.addInitScript((s) => { try { if (!localStorage.getItem("spieleabend.party")) localStorage.setItem("spieleabend.party", s); } catch (e) { /* */ } }, cSecret);
-  await C2.p.goto(BASE + "/");
+  await C2.p.goto(BASE + "/"); await C2.p.fill("#myName", "Cem"); await C2.p.press("#myName", "Enter"); // a new browser: the profile comes first
   ok("3: reopening the hub goes straight into the game", !!(await until(() => inGame(C2), 25000)), "no frame");
   ok("3: Cem sees the Bereit button", !!(await until(() => readyVisible(C2), 15000)));
   await frameOf(C2).click("#readyBtn");

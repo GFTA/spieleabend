@@ -77,7 +77,7 @@ async function soloRun(b, id) {
   p.on("pageerror", (e) => res.errors.push("solo: " + e.message));
   p.on("console", (m) => { if (m.type() === "error" && !IGNORE.test(m.text())) res.errors.push("console: " + m.text().slice(0, 160)); });
   await p.goto(`${BASE}/g/${id}/?sp=1`, { waitUntil: "domcontentloaded" });
-  await p.fill("#myName", "Tester").catch(() => {});
+  await p.fill("#myName", "Tester", { timeout: 3000 }).catch(() => {}); await p.press("#myName", "Enter", { timeout: 3000 }).catch(() => {});
   await p.click('#modeTabs [data-tab="local"]', { timeout: 4000 }).catch(() => {});
   const start = await p.$("#startLocal");
   if (!start) { res.notes = ["no single-player start button"]; await ctx.close(); return res; }
