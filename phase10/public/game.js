@@ -513,7 +513,15 @@
     };
   }
 
+  // events go to every phone: a card drawn from the deck is only for who drew it (the discard pile is open)
+  function redact(ev, viewer) {
+    if (ev.t !== "draw" || ev.from !== "deck" || ev.pi === viewer) return ev;
+    const { id, ...rest } = ev;
+    return rest;
+  }
+
   return {
+    redact,
     MAX_PLAYERS, HAND, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, COLORS, CNAME, PHASES, RULES,
     normRules, normGoal, normLevel, phaseName, groupName, cardName, points, isWild, isSkip, buildDeck,
     makeGroup, fitOnto, swapSpot, groupOptions, findPhase, missing, OUT_BONUS,

@@ -312,3 +312,9 @@ test("computer players think fast: no single move takes long", () => {
   assert.ok(moves > 100, `${moves} moves`);
   assert.ok(slowest < 300, `slowest move ${slowest.toFixed(0)} ms`);
 });
+
+test("events keep hidden information from the others", () => {
+  const { redact } = require("../public/game.js"), ev = { t: "draw", pi: 0, from: "deck", id: 7 };
+  assert.deepStrictEqual(redact(ev, 0), ev);
+  for (const viewer of [1, -1]) assert.deepStrictEqual(redact(ev, viewer), { t: "draw", pi: 0, from: "deck" });
+});
