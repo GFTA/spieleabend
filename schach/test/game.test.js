@@ -3,7 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert");
 const G = require("../public/game.js");
 
-const two = (bot) => [{ name: "Anna", avatar: "🐙" }, { name: "Ben", avatar: "🦖", bot: !!bot }];
+const two = (bot) => [{ name: "Anna", avatar: "\ue109" }, { name: "Ben", avatar: "\ue10a", bot: !!bot }];
 const sqi = (n) => "abcdefgh".indexOf(n[0]) + (n[1] - 1) * 8;
 // a fresh game where player 0 plays white
 function fresh(rules, bot, level) {

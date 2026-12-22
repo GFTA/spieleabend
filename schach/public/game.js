@@ -16,7 +16,7 @@
   const COLORS = ["Weiß", "Schwarz"];
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
-  const BOT_AVATAR = "🤖";
+  const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const CLOCK_MS = 300000, INC_MS = 3000, GRACE = 600; // 5 minutes per player, plus 3 seconds per move
   const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;
