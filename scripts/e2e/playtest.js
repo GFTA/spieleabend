@@ -145,7 +145,8 @@ async function soloRun(b, id) {
   if (!start) { res.notes.push("no single-player start button"); await ctx.close(); return res; }
   await sleep(1500); // some games load their word list first
   await start.click().catch((e) => res.errors.push("start: " + e.message.split("\n")[0]));
-  const shown = await p.waitForFunction(() => { const g = document.querySelector("#game"); return !!g && !g.hidden; }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+  let shown = false; // (asked in a loop: waitForFunction needs eval, which the page's CSP blocks)
+  for (let i = 0; i < 60 && !shown; i++) { shown = await p.evaluate(() => { const g = document.querySelector("#game"); return !!g && !g.hidden; }).catch(() => false); if (!shown) await sleep(250); }
   if (!shown) res.errors.push("the table did not appear after Neues Spiel starten");
   await sleep(6000); // the computer takes its turns
   res.alive = await p.evaluate(() => !!document.querySelector("#dock, #game")).catch(() => false);
