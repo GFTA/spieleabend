@@ -42,7 +42,7 @@ test("info, create, bot opponent, start, place+meeple, view has no stack", async
 
   const a = client(port);
   await a.open;
-  a.send({ t: "create", name: "Anna", goal: 1, level: 1, avatar: "🐙" });
+  a.send({ t: "create", name: "Anna", goal: 1, level: 1, avatar: "\ue109" });
   const joined = await a.next((m) => m.t === "joined");
   a.send({ t: "bot" });
   const withBot = await a.next((m) => m.t === "room" && m.members.length === 2 && m.members[1].bot);

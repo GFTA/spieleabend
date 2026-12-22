@@ -12,7 +12,7 @@
   const START = 72;
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
-  const BOT_AVATAR = "🤖";
+  const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
   const GOALS = { 1: "Eine Runde", 2: "Bis 2 Siege", 3: "Bis 3 Siege" };
   const COLORS = ["#e0393e", "#3b82f6", "#22c55e", "#eab308", "#a855f7"];
