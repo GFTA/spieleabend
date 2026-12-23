@@ -656,6 +656,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "carcassonne",
+    early: (V) => ({ part: V.board.length / (V.board.length + V.stackLeft + 1), score: V.players.map((p) => p.score), show: (i) => V.players[i].score + " Punkte" }),
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
         const el = $(id); if (!el) continue;
@@ -672,7 +674,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.starter = (L.starter + L.players.length - 1) % L.players.length; G.startRound(L); peek = false; preview = null; camReset(); store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
         );
       },
       player(box) {
