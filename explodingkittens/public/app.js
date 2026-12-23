@@ -1018,6 +1018,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "explodingkittens",
+    early: (V) => ({ part: Math.max(V.players.filter((p) => p.out).length / V.players.length, Math.min(0.5, V.turn / V.players.length / 10)), score: null }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -1034,7 +1036,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.starter = (L.starter + L.players.length - 1) % L.players.length; G.startRound(L); peek = false; sel = null; pick = null; dealPending = true; store.set(K.local, L); render(); schedule(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; stopLocal(); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; stopLocal(); render(); })
         );
       },
       player() {},
