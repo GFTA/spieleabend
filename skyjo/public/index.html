@@ -71,6 +71,10 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .pile.empty{box-shadow:inset 0 0 0 2px var(--line);background:rgba(255,255,255,.05)}
 .pile .card{position:absolute;left:0;top:0}
 .pile .card.under{transform:translate(2px,3px);filter:brightness(.85)}
+.pbox:has(>#disc){margin-right:calc(var(--w) * .5)}
+#disc .fan-1::before,#disc .fan-2::before{left:auto;right:calc(var(--w) * .07);min-width:1.2em;text-align:center}
+#disc .fan-1::after,#disc .fan-2::after{content:none}
+.pbox:has(>#held.empty){visibility:hidden}
 .pile .cnt{position:absolute;right:-6px;bottom:-6px;z-index:3;min-width:1.6em;padding:1px 5px;border-radius:999px;background:var(--surface);color:var(--text);font:800 12px/1.4 var(--body,Figtree,sans-serif);text-align:center;box-shadow:0 0 0 2px var(--bg);font-variant-numeric:tabular-nums;pointer-events:none}
 .pile.can{cursor:pointer;animation:cdpulse 1.15s ease-out infinite}
 .pile.can.empty{animation:none;box-shadow:inset 0 0 0 2.5px var(--accent)}
@@ -299,8 +303,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <div class="arena">
       <div class="opps" id="opps"></div>
       <div class="table" id="table">
-        <div class="pbox"><div class="pile" id="deck" role="button" tabindex="0" aria-label="Nachziehstapel"></div><div class="cap">Ziehen</div></div>
-        <div class="pbox"><div class="pile" id="disc" role="button" tabindex="0" aria-label="Ablagestapel"></div><div class="cap">Ablage</div></div>
+        <div class="pbox"><div class="pile" id="deck" role="button" tabindex="0" aria-label="Nachziehstapel"></div></div>
+        <div class="pbox"><div class="pile" id="disc" role="button" tabindex="0" aria-label="Ablagestapel"></div></div>
         <div class="pbox"><div class="pile" id="held" aria-label="Karte in der Hand"></div><div class="cap" id="heldCap">In der Hand</div></div>
       </div>
       <div class="lastmove" id="lastMove" aria-live="polite"></div>

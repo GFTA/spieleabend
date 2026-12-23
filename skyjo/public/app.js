@@ -241,9 +241,9 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulse && pulse.pi === i ? "pulse" : ""].join(" ");
-    const tag = p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
+    const tag = p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
     return `<div class="${cls}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
-      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${V.ender === i ? "🏁 beendet" : tag || "&nbsp;"}</span></span>` +
+      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${V.ender === i ? "🏁 beendet" : tag || ""}</span></span>` +
       `<span class="pscore">${p.total}<small>/${V.target}</small></span></div>`;
   }
 
@@ -277,7 +277,7 @@
     $("#deck").className = "pile" + (V.deckN ? "" : " empty") + (canDeck ? " can" : "");
     $("#deck").innerHTML = V.deckN ? `${V.deckN > 1 ? backHTML({ cls: "under" }) : ""}${backHTML()}<span class="cnt">${V.deckN}</span>` : "";
     $("#disc").className = "pile" + (V.discN ? "" : " empty") + (canDisc ? " can" : "");
-    $("#disc").innerHTML = V.discN ? `${V.discN > 1 ? cardHTML(V.disc[V.disc.length - 2], { cls: "under" }) : ""}${cardHTML(V.disc[V.disc.length - 1])}` : "";
+    $("#disc").innerHTML = V.discN ? V.disc.slice(-3).map((c, i, l) => cardHTML(c, i === l.length - 1 ? {} : { cls: "fan-" + (l.length - 1 - i) })).join("") : "";
     $("#held").className = "pile" + (V.held ? "" : " empty");
     $("#held").innerHTML = V.held ? cardHTML(V.held.v) : "";
     const holder = V.held && V.cur >= 0 ? (V.cur === me ? "Du hältst" : `${V.players[V.cur].name} hält`) : "In der Hand";
@@ -362,7 +362,7 @@
     grab(e) {
       if (!canPlay() || inflight || (window.Tutorial && Tutorial.held())) return null;
       if (V.step === "pick") {
-        const d = e.target.closest("#deck .card:not(.under)"), s = e.target.closest("#disc .card:not(.under)");
+        const d = e.target.closest("#deck .card:not(.under)"), s = e.target.closest("#disc .card:last-child");
         if (d) return { el: d, kind: "draw" };
         if (s) return { el: s, kind: "take" };
       }
