@@ -403,12 +403,12 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
           <div id="avs"></div>
           </div>
         </section>
-        <section class="card" id="sec-table" aria-label="Designs"></section>
         <section class="card" id="sec-hat" aria-label="Hüte"></section>
         <section class="card" id="sec-frame" aria-label="Rahmen"></section>
         <section class="card" id="sec-shape" aria-label="Formen"></section>
-        <section class="card" id="sec-tex" aria-label="Würfel und Karten"></section>
         <section class="card" id="sec-schild" aria-label="Namensschild"><h2>Namensschild</h2><div id="wear"></div></section>
+        <section class="card" id="sec-tex" aria-label="Würfel und Karten"></section>
+        <section class="card" id="sec-table" aria-label="Designs"></section>
       </div>
     </div>
   </div>
@@ -598,7 +598,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
 
   // ---- shop & look: one section per thing, owned and for sale side by side ----
-  const CATS = [["table", "Designs"], ["hat", "Hüte"], ["frame", "Rahmen"], ["shape", "Formen"], ["tex", "Würfel", "Würfel und Karten"], ["schild", "Schild", "Namensschild"], ["du", "Avatar", "Name und Avatar"]]; // third: the full name for screen readers
+  // from the person outwards: face, hat, frame, shape, name plate, then the things on the table and the table itself
+  const CATS = [["du", "Avatar", "Name und Avatar"], ["hat", "Hüte"], ["frame", "Rahmen"], ["shape", "Formen"], ["schild", "Schild", "Namensschild"], ["tex", "Würfel", "Würfel und Karten"], ["table", "Designs"]]; // third: the full name for screen readers
   const CAT_ICONS = {
     table: '<path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1.1 1.7-2.3-.6-1.5.3-2.7 1.8-2.7H18a3 3 0 0 0 3-3c0-5.6-4-10-9-10z"/><path d="M7.5 11.5h.01M10.5 7.5h.01M15.5 8h.01" stroke-width="3"/>',
     hat: '<path d="M7 16V5h10v11"/><path d="M3 17c5 2.6 13 2.6 18 0"/><path d="M7 12.5h10"/>',
@@ -608,7 +609,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     schild: '<rect x="2.5" y="6.5" width="19" height="11" rx="3"/><path d="M6.5 12h.01" stroke-width="4"/><path d="M11 12h7"/>',
     du: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.500-6s6.700 2 7.500 6"/>'
   };
-  let cat = "table";
+  let cat = CATS[0][0];
   function showCat(id) {
     cat = id;
     for (const [c] of CATS) $("#sec-" + c).hidden = c !== cat;
