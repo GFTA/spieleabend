@@ -172,6 +172,14 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .chips2{display:flex;flex-wrap:wrap;gap:6px}
 .chips2 button{border:0;border-radius:999px;padding:9px 13px;font:800 13px/1 var(--ui);background:var(--bg);color:var(--text);cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line)}
 .chips2 button[aria-pressed="true"]{background:var(--accent);color:#1b1500;box-shadow:none}
+/* the areas of the shop: one bar, always one row */
+.shopcats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:4px;border-radius:18px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.shopcats button{border:0;border-radius:14px;padding:8px 0 7px;min-width:0;background:none;color:var(--muted);font:700 11px/1.1 var(--ui);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
+.shopcats svg{width:23px;height:23px;flex:none}
+.shopcats button[aria-pressed="true"]{background:var(--accent);color:#1b1500}
+@media (hover:hover){.shopcats button:not([aria-pressed="true"]):hover{background:var(--surface);color:var(--text)}}
+@media (max-width:359px){.shopcats button{font-size:9.5px}}
+@media (min-width:900px){.shopcats button{flex-direction:row;justify-content:center;gap:8px;padding:11px 0;font-size:14px}}
 .chips2 button:disabled{opacity:.4;cursor:not-allowed}
 .chips2 .fnbtn{font-size:16px;font-weight:400;padding:8px 13px}
 /* next rewards */
@@ -374,7 +382,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
         </section>
       </div>
       <div class="shopmain">
-        <div class="chips2 shopcats" id="shopCats" role="group" aria-label="Shop-Bereich"></div>
+        <div class="shopcats" id="shopCats" role="group" aria-label="Shop-Bereich"></div>
         <section class="card" id="sec-du" aria-label="Name und Avatar">
           <div class="ducol">
           <h2>Name und Avatar</h2>
@@ -582,12 +590,21 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
 
   // ---- shop & look: one section per thing, owned and for sale side by side ----
-  const CATS = [["table", "Designs"], ["hat", "Hüte"], ["frame", "Rahmen"], ["shape", "Formen"], ["tex", "Würfel und Karten"], ["schild", "Namensschild"], ["du", "Name und Avatar"]];
+  const CATS = [["table", "Designs"], ["hat", "Hüte"], ["frame", "Rahmen"], ["shape", "Formen"], ["tex", "Würfel", "Würfel und Karten"], ["schild", "Schild", "Namensschild"], ["du", "Avatar", "Name und Avatar"]]; // third: the full name for screen readers
+  const CAT_ICONS = {
+    table: '<path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.2-1.1 1.7-2.3-.6-1.5.3-2.7 1.8-2.7H18a3 3 0 0 0 3-3c0-5.6-4-10-9-10z"/><path d="M7.5 11.5h.01M10.5 7.5h.01M15.5 8h.01" stroke-width="3"/>',
+    hat: '<path d="M7 16V5h10v11"/><path d="M3 17c5 2.6 13 2.6 18 0"/><path d="M7 12.5h10"/>',
+    frame: '<rect x="3" y="3" width="18" height="18" rx="3"/><rect x="7.5" y="7.5" width="9" height="9" rx="1"/>',
+    shape: '<circle cx="7.5" cy="16.5" r="4"/><path d="M12 3l4.5 7.5h-9z"/><rect x="14" y="13" width="7" height="7" rx="1"/>',
+    tex: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 8.5h.01M15.5 8.5h.01M12 12h.01M8.5 15.5h.01M15.5 15.5h.01" stroke-width="3"/>',
+    schild: '<rect x="2.5" y="6.5" width="19" height="11" rx="3"/><path d="M6.5 12h.01" stroke-width="4"/><path d="M11 12h7"/>',
+    du: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20c.8-4 3.7-6 7.500-6s6.700 2 7.500 6"/>'
+  };
   let cat = "table";
   function showCat(id) {
     cat = id;
     for (const [c] of CATS) $("#sec-" + c).hidden = c !== cat;
-    $("#shopCats").innerHTML = CATS.map(([c, n]) => `<button type="button" data-cat="${c}" aria-pressed="${c === cat}">${n}</button>`).join("");
+    $("#shopCats").innerHTML = CATS.map(([c, n, full]) => `<button type="button" data-cat="${c}" aria-pressed="${c === cat}"${full ? ` aria-label="${full}" title="${full}"` : ""}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CAT_ICONS[c]}</svg><span>${n}</span></button>`).join("");
   }
   function endTry() { if (!tryName) return; tryOn = {}; tryName = ""; look(); renderPlPreview(); renderDice(); }
   $("#shopCats").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (b) { endTry(); showCat(b.dataset.cat); } });
