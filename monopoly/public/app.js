@@ -442,6 +442,8 @@
     },
     bubble: (pi, text, who) => bubble(pi, text, who),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "monopoly",
+    early: (V) => ({ part: Math.max(Math.min(0.8, Math.max(...V.players.map((p) => p.turns || 0)) / 40), V.players.filter((p) => p.out).length / V.players.length), score: V.players.map((p, i) => (p.out ? 0 : G.worth(V, i))), show: (i) => (V.players[i].out ? 0 : G.worth(V, i)) + " ₥" }),
     renderSettings(host) { fillSettings($("#setOnline"), { goal: R.goal, level: R.level || 2, rules: R.rules }, host); },
     menu: {
       open() {
@@ -453,7 +455,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.starter = (L.starter + L.players.length - 1) % L.players.length; G.startRound(L); FX.skip(); peek = false; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
         );
       },
       player() {},
