@@ -182,20 +182,34 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 @media (min-width:900px) and (min-height:600px){
   :root{--appw:100%}
   #home > *{width:100%;max-width:560px;align-self:center}
-  #game{display:grid;grid-template-columns:minmax(0,1fr) 330px;grid-template-rows:auto minmax(0,1fr);column-gap:20px;padding:0 20px 16px}
-  .topbar{grid-column:1/-1;padding:14px 0 4px;gap:12px}
-  .arena{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;align-content:center;justify-items:center;column-gap:22px}
-  .history{grid-column:1/-1}
-  .wheelbox{grid-column:1;grid-row:2;align-self:center;width:min(20vw,44vh,380px)}
-  .wheelbox.big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(56vw,80vh,680px);z-index:6}
-  .tablewrap{grid-column:2;grid-row:2;align-self:center;justify-self:stretch;width:100%;max-width:min(100%,1150px)}
-  .lastmove{grid-column:1/-1;grid-row:3}
-  .dock{align-self:center;border-radius:22px;padding:18px;gap:14px;box-shadow:inset 0 0 0 1.5px var(--line)}
+  /* one block in the middle of the screen: wheel and table side by side, the chips and buttons in a bar right below. The table is as big as width and
+     height allow (it is about 3 times as wide as high), the wheel a third of it; the hub's tabs at the edges stay free. */
+  #game{--tw:min((100vw - 170px) * .75,(100dvh - 340px) * 2.9,1720px);--ww:calc(var(--tw) * .32);--gw:calc(var(--tw) + var(--ww) + 28px);
+    display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto minmax(0,1fr);justify-items:center;padding:0 20px 14px}
+  .topbar{grid-row:1;width:100%;padding:14px 0 4px;gap:12px}
+  .plates{display:flex;flex-wrap:wrap;justify-content:center}
+  .plates .plate{flex:1 1 172px;max-width:280px}
+  .arena{grid-row:3;overflow:visible;display:grid;grid-template-columns:var(--ww) var(--tw);grid-template-rows:auto auto auto;align-items:center;justify-content:center;gap:10px 28px;padding:0}
+  .history{grid-column:2;grid-row:1;justify-self:start}
+  .wheelbox{grid-column:1;grid-row:2;width:var(--ww)}
+  .wheelbox.big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(56vw,74vh,760px);z-index:6}
+  .bignum{font-size:clamp(30px,calc(var(--ww) * .17),84px)}
+  .tablewrap{grid-column:2;grid-row:2;width:100%;max-width:none}
+  .lastmove{grid-column:2;grid-row:3;min-height:1.4em;max-width:100%}
+  .dock{grid-row:4;width:min(var(--gw),1500px);margin-top:12px;border-radius:22px;padding:14px 18px;box-shadow:inset 0 0 0 1.5px var(--line);
+    display:grid;grid-template-columns:minmax(150px,1fr) auto minmax(150px,1fr);align-items:center;gap:12px 22px}
   .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
-  .quick{grid-template-columns:1fr 1fr}
-  .quick .btn{padding:12px}
-  .denoms{flex-wrap:wrap;gap:12px}
-  .dock .keys{display:block}
+  .clock,.dock .keys{grid-column:1/-1}
+  .who{flex-direction:column;justify-content:center;gap:2px;min-height:60px}.who small{text-align:left}
+  .denoms{gap:12px;padding-top:6px}
+  .quick{grid-column:1/-1;grid-row:3}
+  .quick .btn{padding:11px 14px;white-space:nowrap}
+  .dock .keys{display:block;text-align:center;min-height:18px}
+  .clock[hidden]{display:block!important;visibility:hidden} /* keeps its place, so the table does not move when the wheel starts */
+}
+@media (min-width:1340px) and (min-height:600px){
+  .dock{grid-template-columns:minmax(150px,1fr) auto auto minmax(150px,220px)}
+  .quick{grid-column:auto;grid-row:auto;grid-template-columns:repeat(4,auto)}
 }
 .keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
 .keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
