@@ -894,6 +894,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "phase10",
+    early: (V) => ({ part: Math.max((V.round - (V.phase === "roundEnd" ? 0 : 1)) * 0.05, ...V.players.map((p) => (p.phase - 1) / V.goal)), score: V.players.map((p) => p.phase * 1e5 - p.score), show: (i) => `Phase ${Math.min(V.players[i].phase, V.goal)} · ${V.players[i].score}` }),
     // game length, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
@@ -917,7 +919,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu geben", () => { L.players.forEach((p) => { p.phase = p.phaseAtStart || p.phase; }); L.round--; L.dealer = (L.dealer + L.players.length - 1) % L.players.length; G.startRound(L); peek = false; store.set(K.local, L); render(); dealIn(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(clockT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(clockT); render(); })
         );
       },
       player() {},
