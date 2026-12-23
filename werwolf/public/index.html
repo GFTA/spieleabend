@@ -38,7 +38,6 @@
 /* ---------- home ---------- */
 .screen{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 16px 32px;display:flex;flex-direction:column;gap:22px}
 h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01em;margin:10px 0 0;line-height:1;text-align:center}
-.tagline{margin:0;color:var(--muted);text-align:center;max-width:36ch;text-wrap:balance}
 .row .btn{flex:1}
 .seg button small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .seg button:disabled{cursor:default}
@@ -47,8 +46,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .members .dot.p0{background:var(--red)} .members .dot.p1{background:var(--yellow)}
 /* ---------- werwolf ---------- */
 :root{--sky1:#6cc4f2;--sky2:#c5ecff;--hill1:#7cbf55;--hill2:#5da43f;--wolf:#c8323c;--vill:#2f8a4e;--lone:#8a55c8}
-.hero .logo{font-size:64px;line-height:1;display:flex;gap:6px}
-.hero .logo span:first-child{animation:moon 5s ease-in-out infinite}
 @keyframes moon{50%{transform:translateY(-6px) rotate(-6deg)}}
 #game:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1.25fr) auto minmax(0,1fr);grid-template-areas:"top" "scene" "dock" "talk"}
 .topbar{grid-area:top;display:flex;align-items:center;gap:8px;padding:8px 12px 6px}
@@ -204,7 +201,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 /* avatars */
 .avgrid button{border:0;background:transparent;font-size:26px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0}
 .avgrid button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
-.prow .avbtn:disabled{opacity:1}
 .av-i{font-style:normal;margin-right:.3em}
 /* look: table design and size */
 .look .seg{grid-template-columns:repeat(4,1fr)}
@@ -217,7 +213,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .tile.can:hover{transform:translateY(-3px);filter:brightness(1.12);box-shadow:inset 0 0 0 3px var(--accent),0 8px 18px rgba(0,0,0,.35)}
 }
 @media (min-width:900px) and (min-height:560px){
-  #home > *{width:100%;max-width:560px;align-self:center}
   #app{--appw:min(2000px,100%)}
   #game:not([hidden]){grid-template-columns:minmax(0,1fr) clamp(300px,25vw,440px);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top" "scene talk" "dock talk";column-gap:18px;padding:0 20px 16px}
   .topbar{padding:12px 0 10px;gap:14px}
@@ -258,75 +253,30 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 
   <!-- ===== start ===== -->
   <section id="home" class="screen" aria-label="Start">
-    <div class="homebar"><a class="homelink" href="https://games.cool-kidz.net/" data-start-link>‹ Spieleabend</a></div>
-    <div class="hero">
-      <div class="logo" aria-hidden="true"><span>🌕</span><span>🐺</span></div>
-      <h1>Werwolf</h1>
-      <p class="tagline">Nachts jagen die Wölfe, tagsüber stimmt das Dorf ab. Geheime Rollen, die App ist der Spielleiter.</p>
-    </div>
-
-    <div class="panel" id="whoPanel">
-    <label class="label" for="myName">Dein Name</label>
-    <div class="row">
-    <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
-    <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
-    </div>
-    <div class="avgrid" id="avatarGrid" hidden></div>
-    </div>
-
-    <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
-      <button type="button" data-tab="online" aria-pressed="true">Mehrspieler</button>
-      <button type="button" data-tab="local" aria-pressed="false">Einzelspieler</button>
-    </div>
-
-    <!-- online -->
-    <div class="panel" id="onlinePanel">
-      <p class="hint" id="serverHint" hidden></p>
-      <div class="label">Raum beitreten</div>
-      <div class="row">
-        <input class="field code" id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Raum-Code">
-        <button class="btn btn-primary" id="joinBtn" type="button">Beitreten</button>
-      </div>
-      <div class="or">oder</div>
-      <div class="label">Neuen Raum erstellen</div>
-      <p class="hint">Rollen, Tempo und Computer stellst du gleich danach im Warteraum ein.</p>
-      <button class="btn" id="createBtn" type="button">Raum erstellen</button>
-    </div>
-    <div class="panel" id="onlineOff" hidden>
-      <p class="hint">Für „Mehrspieler“ muss das Spiel auf einem Server laufen, zum Beispiel auf deinem eigenen Server. Öffne dann dessen Adresse. Hier geht nur „Einzelspieler“.</p>
-    </div>
-
-    <!-- local -->
-    <div class="panel" id="localPanel" hidden>
-      <div class="panel" id="resumePanel" hidden>
-        <button class="btn btn-primary btn-block" id="resumeBtn" type="button">Spiel fortsetzen</button>
-        <p class="hint" id="resumeHint"></p>
-      </div>
-      <div class="panel" id="oppBox"></div>
+    <h1>Werwolf</h1>
+    <template data-slot="scene"><svg viewBox="0 0 1200 420" aria-hidden="true"><g fill="#fff" opacity=".7"><circle cx="120" cy="90" r="3.5" fill="#fff"/><circle cx="220" cy="180" r="3.5" fill="#fff"/><circle cx="330" cy="70" r="3.5" fill="#fff"/><circle cx="410" cy="130" r="3.5" fill="#fff"/><circle cx="800" cy="70" r="3.5" fill="#fff"/><circle cx="880" cy="160" r="3.5" fill="#fff"/><circle cx="990" cy="80" r="3.5" fill="#fff"/><circle cx="1100" cy="170" r="3.5" fill="#fff"/></g><circle cx="600" cy="170" r="138" fill="#f6edc9"/><g fill="#e3d6a4"><circle cx="545" cy="110" r="20" fill="#e3d6a4"/><circle cx="668" cy="96" r="13" fill="#e3d6a4"/><circle cx="690" cy="190" r="17" fill="#e3d6a4"/></g><g opacity=".7"><path d="M70 340V260L115 206 160 260V340z" fill="#0f1a2c" stroke="#2c4060" stroke-width="3"/><rect x="106" y="274" width="18" height="20" rx="2" fill="#f2c230"/><path d="M180 340V230L220 182 260 230V340z" fill="#0f1a2c" stroke="#2c4060" stroke-width="3"/><rect x="211" y="244" width="18" height="20" rx="2" fill="#24344e"/><path d="M280 340V264L322 213.6 364 264V340z" fill="#0f1a2c" stroke="#2c4060" stroke-width="3"/><rect x="313" y="278" width="18" height="20" rx="2" fill="#f2c230"/><path d="M850 340V250L895 196 940 250V340z" fill="#0f1a2c" stroke="#2c4060" stroke-width="3"/><rect x="886" y="264" width="18" height="20" rx="2" fill="#24344e"/><path d="M960 340V270L1000 222 1040 270V340z" fill="#0f1a2c" stroke="#2c4060" stroke-width="3"/><rect x="991" y="284" width="18" height="20" rx="2" fill="#f2c230"/><path d="M1060 340V230L1103 178.4 1146 230V340z" fill="#0f1a2c" stroke="#2c4060" stroke-width="3"/><rect x="1094" y="244" width="18" height="20" rx="2" fill="#f2c230"/></g><path d="M40 340Q600 250 1160 340V372H40z" fill="#13243c"/><path d="M520 322C516 262 540 232 562 214L548 176 580 190 604 150C616 142 630 134 648 104L654 128C668 134 672 146 664 158L640 182C634 196 640 214 650 236 664 266 666 296 664 322L640 324 632 280 604 284 598 324H570L566 298C552 306 548 314 546 324z" fill="#1b2536" stroke="#0a1220" stroke-width="4"/><circle cx="632" cy="146" r="4.5" fill="#f2c230"/><path d="M384 340V254L427 202.4 470 254V340z" fill="#0f1a2c" stroke="#2c4060" stroke-width="3"/><rect x="418" y="268" width="18" height="20" rx="2" fill="#f2c230"/><path d="M480 340V284L509 249.2 538 284V340z" fill="#0f1a2c" stroke="#2c4060" stroke-width="3"/><rect x="500" y="298" width="18" height="20" rx="2" fill="#24344e"/><path d="M690 340V280L721 242.8 752 280V340z" fill="#0f1a2c" stroke="#2c4060" stroke-width="3"/><rect x="712" y="294" width="18" height="20" rx="2" fill="#f2c230"/><path d="M760 340V244L802 193.6 844 244V340z" fill="#0f1a2c" stroke="#2c4060" stroke-width="3"/><rect x="793" y="258" width="18" height="20" rx="2" fill="#24344e"/></svg></template>
+    <template data-slot="settings">
       <div class="label">Rollen</div>
       <div class="seg" id="modeLocal" role="group" aria-label="Rollen"></div>
       <div class="label">Tempo</div>
-      <div class="seg" id="tempoLocal" role="group" aria-label="Tempo"></div>
+      <div class="seg" id="tempoLocal" data-sum="-" role="group" aria-label="Tempo"></div>
       <div class="label">Computer</div>
       <div class="seg" id="levelLocal" role="group" aria-label="Computer"></div>
-      <button class="btn btn-primary btn-block" id="startLocal" type="button">Neues Spiel starten</button>
-    </div>
-    <a class="btn btn-ghost" href="https://games.cool-kidz.net/profile.html" data-start-link="profile.html">Profil &amp; Statistik</a>
-    <p class="hint">Jeder bekommt eine geheime Rolle. Nachts schlagen die Werwölfe zu, tagsüber redet das Dorf und stimmt ab. Am meisten Spaß macht es mit vielen echten Leuten.</p>
+    </template>
   </section>
 
   <!-- ===== lobby ===== -->
   <section id="lobby" class="screen" hidden aria-label="Warteraum">
     <template data-slot="settings">
-    <div class="panel">
+      <div class="panel">
       <div class="label">Rollen</div>
       <div class="seg" id="modeOnline" role="group" aria-label="Rollen"></div>
       <div class="label">Tempo</div>
-      <div class="seg" id="tempoOnline" role="group" aria-label="Tempo"></div>
+      <div class="seg" id="tempoOnline" data-sum="-" role="group" aria-label="Tempo"></div>
       <div class="label">Computer</div>
       <div class="seg" id="levelOnline" role="group" aria-label="Computer"></div>
       <p class="hint">5 bis 16 Spieler, Computer zählen mit. Setzt euch so, dass niemand auf fremde Handys schaut.</p>
-    </div>
+      </div>
     </template>
   </section>
 
