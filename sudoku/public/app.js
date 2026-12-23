@@ -413,6 +413,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "sudoku",
+    early: (V) => ({ part: Math.max(...V.players.map((p) => p.progress)) / 100, score: V.players.map((p) => p.progress), show: (i) => V.players[i].progress + " %" }),
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
         const el = $(id), k = cur + ":" + host;
@@ -428,7 +430,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; G.startRound(L); peek = false; sel = -1; saveLocal(); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearInterval(tickT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearInterval(tickT); render(); })
         );
       },
       player(box) {
