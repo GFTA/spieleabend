@@ -437,6 +437,7 @@
     const html = V.phase === "play" ? `<span>📜 Stapel: <b>${V.deck}</b></span>${lr}${la}` : "";
     if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
   }
+  const STOCK = { road: 15, settlement: 5, city: 4 };
   function pieceRow(list) {
     return list.map((k) => {
       if (k === "robber") return `<button type="button" class="piece armed" data-piece="robber" aria-label="Räuber ziehen">${pieceSVG("robber", V.me)}<span>Räuber</span></button>`;
@@ -446,7 +447,7 @@
       }
       const setup = V.step === "settle" || V.step === "sroad", ok = canBuild(k).ok;
       const nm = { road: "Straße", settlement: "Siedlung", city: "Stadt" }[k];
-      return `<button type="button" class="piece${armed === k || setup || freeRoad ? " armed" : ""}${ok ? "" : " off"}" data-piece="${k}" aria-label="${nm} bauen">${pieceSVG(k, V.me)}<span>${nm}</span><small class="left" title="Noch ${left(k)} im Vorrat">noch ${left(k)}</small>${setup || freeRoad ? "" : `<small class="cost">${costHTML(k, true)}</small>`}</button>`;
+      return `<button type="button" class="piece${armed === k || setup || freeRoad ? " armed" : ""}${ok ? "" : " off"}" data-piece="${k}" aria-label="${nm} bauen">${pieceSVG(k, V.me)}<span>${nm}</span><span class="stock k-${k}" style="--mine:${B.pcol(V.me)}" title="Noch ${left(k)} im Vorrat">${Array.from({ length: STOCK[k] }, (_, i) => `<i${i < left(k) ? "" : ' class="gone"'}></i>`).join("")}</span>${setup || freeRoad ? "" : `<small class="cost">${costHTML(k, true)}</small>`}</button>`;
     }).join("");
   }
   $("#dock").addEventListener("click", (e) => {

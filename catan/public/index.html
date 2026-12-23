@@ -148,6 +148,12 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .piece small{font-weight:600;color:var(--muted);font-size:11px}
 .piece .cost{font-size:11px;letter-spacing:-.04em;white-space:nowrap}
 .piece .left{font-size:10.5px}
+/* the pieces I still have, the built ones are only outlines */
+.stock{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;max-width:64px;color:var(--mine,var(--accent))}
+.stock i{width:9px;height:9px;background:currentColor;clip-path:polygon(50% 0,100% 42%,100% 100%,0 100%,0 42%)}
+.stock.k-city i{width:12px;clip-path:polygon(0 100%,0 30%,25% 0,50% 30%,50% 50%,100% 50%,100% 100%)}
+.stock.k-road i{width:3px;height:9px;border-radius:1px;clip-path:none}
+.stock i.gone{opacity:.2;background:var(--text)}
 .cost .miss{font-style:normal;opacity:.35;filter:grayscale(1);text-decoration:line-through}
 .facts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;font-size:12px;color:var(--muted);font-weight:600;max-width:min(96%,520px);text-align:center}
 .facts:empty{display:none}
