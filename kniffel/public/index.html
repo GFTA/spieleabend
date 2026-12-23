@@ -120,6 +120,28 @@
 .sheet-tbl tr:last-child th,.sheet-tbl tr:last-child td{border-bottom:0}
 .sheetwrap.flash{animation:flash .5s 2}
 @keyframes flash{50%{box-shadow:inset 0 0 0 2.5px var(--accent)}}
+/* phones: the rows share the height there is, so nothing scrolls (16 or 17 rows and the head) */
+@media (max-width:699px){
+  .sheetwrap{container-type:size;margin:4px 8px 0}
+  .sheet-tbl{--rh:clamp(17px,calc((100cqh - 48px) / var(--rows,16.4)),36px)}
+  .sheet-tbl th,.sheet-tbl td{height:var(--rh)}
+  .sheet-tbl thead th{height:46px;padding:3px 4px}
+  .sheet-tbl thead th .av{font-size:19px}
+  .sheet-tbl tr.total th,.sheet-tbl tr.total td{height:calc(var(--rh) * 1.2)}
+  .sheet-tbl td.pick b,.sheet-tbl td.just b{margin:1px 2px;line-height:calc(var(--rh) - 5px)}
+  .felt{padding:10px 12px 14px;border-radius:22px}
+  .tray{gap:5px;padding:2px 12px 4px}
+}
+/* low phones (or a browser bar): names without pictures, the bonus only in the sum's line, the dock without its text (who is on stands on top) */
+@media (max-width:699px) and (max-height:719px){
+  .sheet-tbl{--rh:clamp(17px,calc((100cqh - 25px) / (var(--rows,16.4) - 1)),36px);font-size:12.5px}
+  .sheet-tbl thead th{height:23px;padding:2px 4px}
+  .sheet-tbl thead th .av,.sheet-tbl tr.bonus{display:none}
+  .dock .status:not(:has(button:not([hidden]))){display:none}
+  .topbar{padding-top:4px}
+  .dice .die{--dw:44px}
+  .felt{padding:8px 10px 10px}
+}
 @media (min-width:900px) and (min-height:700px){
   .sheet-tbl{font-size:14px}
   #sheetWrap{margin-inline:16px}

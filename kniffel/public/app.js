@@ -233,6 +233,7 @@
       return `<th data-seat="${i}" class="${i === activePi ? "act" : ""}" style="${away ? "opacity:.5" : ""}"><span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span class="nm">${esc(mode === "online" && i === V.me ? `${p.name} (du)` : p.name)}</span></th>`;
     }).join("")}</tr></thead>`;
     const up = G.CATS.filter((c) => c.up), low = G.CATS.filter((c) => !c.up);
+    $("#sheet").style.setProperty("--rows", V.rules.joker ? 17.4 : 16.4);
     $("#sheet").innerHTML = head + "<tbody>" + up.map(row).join("") +
       sub(`Summe oben <small>ab ${G.BONUS_AT}: +${G.BONUS}</small>`, (p) => {
         const b = G.bonusState(p);
@@ -240,7 +241,7 @@
           : b.open < 6 && b.open > 0 ? `<span class="pace ${b.pace >= 0 ? "up" : "dn"}" title="Gegenüber dreimal jede Zahl">${b.pace > 0 ? "+" : b.pace < 0 ? "−" : "±"}${Math.abs(b.pace)}</span>` : "";
         return `${p.tot.up}/${G.BONUS_AT}${chip}`;
       }) +
-      sub("Bonus", (p) => p.tot.bonus ? `<b>+${p.tot.bonus}</b>` : G.bonusState(p).out ? "✗" : "–") +
+      sub("Bonus", (p) => p.tot.bonus ? `<b>+${p.tot.bonus}</b>` : G.bonusState(p).out ? "✗" : "–", "sub bonus") +
       low.map(row).join("") +
       (V.rules.joker ? sub(`Kniffel-Bonus <small>je ${G.EXTRA_KNIFFEL}</small>`, (p) => p.tot.extra || "–") : "") +
       sub("Gesamt", (p) => p.tot.total, "total") + "</tbody>";
