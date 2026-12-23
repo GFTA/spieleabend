@@ -36,7 +36,6 @@
   let boardOn = false, boardN = 0, confettiFor = null, lastRound = null;
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "monopoly.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
-  let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
   const saved = store.get(K.cfg) || {};
   let cfg = { goal: G.normGoal(saved.goal), level: G.normLevel(saved.level), rules: G.normRules(saved.rules) };
 
@@ -121,7 +120,7 @@
   }
 
   // ---------- settings (start screen and waiting room share the markup) ----------
-  const seg = (k, list, cur, on) => `<div class="label">${on}</div><div class="seg" data-k="${k}">` + list.map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${a}</button>`).join("") + `</div>`;
+  const seg = (k, list, cur, on) => `<div class="label">${on}</div><div class="seg" data-k="${k}"${k === "level" ? ' data-sum="level"' : ""}>` + list.map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${a}</button>`).join("") + `</div>`;
   const RULE_TEXT = [
     ["goDouble", "Doppelt auf Los", "Wer genau auf Los landet, bekommt 400 statt 200."],
     ["parking", "Jackpot auf Frei Parken", "Steuern und Strafen wandern in den Topf. Wer auf Frei Parken landet, kassiert ihn."],
@@ -129,7 +128,7 @@
   ];
   function settingsHTML(c, host) {
     const ro = host ? "" : " disabled";
-    return seg("goal", GOALS, c.goal, "Spielziel") + seg("level", entries(G.LEVELS), c.level, "Computer-Stärke") +
+    return seg("goal", GOALS, c.goal, "Gespielt wird") + seg("level", entries(G.LEVELS), c.level, "Computer") +
       seg("cash", entries(G.CASHES).map(([v, n]) => [v, n]), c.rules.cash, "Startgeld") + seg("limit", entries(G.LIMITS), c.rules.limit, "Zeitlimit (Züge pro Spieler, danach gewinnt der Reichste)") +
       `<div class="label">Hausregeln</div>` +
       RULE_TEXT.map(([k, t, d]) => `<label class="toggle"><input type="checkbox" data-r="${k}"${c.rules[k] ? " checked" : ""}${ro}><span>${t}<small>${d}</small></span></label>`).join("");
@@ -435,18 +434,9 @@
 
   function renderHome() {
     LOOK.render();
-    $("#myAvatar").textContent = myAvatar;
-    for (const b of document.querySelectorAll("#modeTabs button")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
-    $("#onlinePanel").hidden = tab !== "online" || !webHost;
-    $("#onlineOff").hidden = tab !== "online" || webHost;
-    const sh = $("#serverHint");
-    sh.hidden = serverState === "ok";
-    sh.textContent = serverState === "checking" ? "Suche den Spiel-Server …" : "Unter dieser Adresse antwortet kein Spiel-Server. Du kannst es trotzdem versuchen, „Einzelspieler“ geht immer.";
-    $("#localPanel").hidden = tab !== "local";
     fillSettings($("#setLocal"), cfg, true);
     const sv = store.get(K.local);
-    $("#resumePanel").hidden = !(sv && sv.players);
-    if (sv && sv.players) $("#resumeHint").textContent = `${sv.players.map((p) => p.name).join(" gegen ")} · Runde ${sv.round}`;
+    HOME.resume(sv && sv.players ? `${sv.players.map((p) => p.name).join(" gegen ")} · Runde ${sv.round}` : "");
     HOME.render();
   }
 
@@ -485,40 +475,16 @@
       skip: (v) => v.phase === "play" && v.actor !== v.me && !v.players[v.actor].bot // the one who has to act: also in auctions and trade offers
     }
   });
-  Spieleabend.avatarPicker();
   Spieleabend.followTurn("#plates", ".plate.active");
 
   // ---------- start screen ----------
-  $("#modeTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; tabTouched = true; renderHome(); } });
-  $("#myName").value = store.get(K.me) || "";
-  $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  $("#joinCode").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
-  const myName = () => {
-    const n = $("#myName").value.trim();
-    if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); }
-    return n;
-  };
-  function join() {
-    const n = myName(); if (!n) return;
-    const code = $("#joinCode").value.trim();
-    if (code.length !== 4) { toast("Der Raum-Code hat 4 Buchstaben."); $("#joinCode").focus(); return; }
-    store.del(K.online);
-    UI.send({ t: "join", code, name: n, avatar: myAvatar });
-  }
-  $("#joinBtn").addEventListener("click", join);
-  $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") join(); });
-  $("#createBtn").addEventListener("click", () => {
-    const n = myName(); if (!n) return;
-    store.del(K.online);
-    UI.send({ t: "create", name: n, goal: cfg.goal, level: cfg.level, rules: cfg.rules, avatar: myAvatar });
-  });
 
   function startLocal(state) {
     L = state; mode = "local"; peek = false; boardOn = false; FX.skip();
     store.set(K.local, L); render(); wake(); scheduleBot();
   }
   $("#startLocal").addEventListener("click", () => {
-    const { names, bots } = HOME.roster($("#myName").value);
+    const { names, bots } = HOME.roster();
     const list = names.map((n, i) => ({ name: n, bot: bots[i], avatar: bots[i] ? G.BOT_AVATAR : myAvatar }));
     startLocal(G.newGame(list, cfg.goal, cfg.rules, cfg.level));
   });
@@ -548,8 +514,7 @@
   if (webHost && (store.get(K.online) && !code)) UI.resume();
   UI.detectServer("monopoly-server", "monopoly").then((info) => {
     if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
-    else if (serverState !== "ok") { serverState = "none"; if (!tabTouched && !code) tab = "local"; }
+    else if (serverState !== "ok") serverState = "none";
     render();
-    if (serverState === "ok" && code && !$("#myName").value) $("#myName").focus();
   });
 })();
