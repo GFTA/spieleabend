@@ -229,7 +229,7 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
 .table.rows .sfan{align-self:flex-start;height:var(--bh)}
 .table.rows .slabel{width:100%;max-width:none;justify-content:flex-start;font-size:13px}
 .table.rows .scount{position:absolute;right:5px;top:10px}
-.table.rows .lastmove .old{display:none}
+#game .center .lastmove{margin-top:12px}
 /* very low screens: smaller piles, and only what is needed */
 @media (max-width:699px) and (max-height:619px){
   .pile .card{--cw:52px}
@@ -378,7 +378,7 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
             <span class="card card-back"></span>
             <span class="card card-back"></span>
           </button>
-          <span class="cap" id="deckCount"></span>
+          <span class="pilecount" id="deckCount" title="Karten im Stapel"></span>
         </div>
         <div class="pile">
           <div class="discard-wrap" id="discard"></div>
@@ -401,7 +401,7 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
       <div class="status">
         <div class="who"><b id="whoName"></b><small id="whoHint"></small></div>
         <button class="btn small" id="hintBtn" type="button" hidden title="Tipp (H)">Tipp</button>
-        <span class="sortbox" id="sortBox"><span class="sortcap" aria-hidden="true">Sortieren nach</span><button id="sortBtn" type="button"></button></span>
+        <span class="sortbox" id="sortBox"><button id="sortBtn" type="button"></button></span>
         <button class="btn" id="keepBtn" type="button" hidden>Behalten</button>
         <button class="btn" id="challengeBtn" type="button" hidden>Anzweifeln</button>
         <button class="btn btn-primary small" id="reShow" type="button" hidden>Ergebnis</button>

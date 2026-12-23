@@ -403,7 +403,7 @@
     $("#colorTag").style.setProperty("--ring", CVAR[V.color]);
     $("#colorTag").hidden = V.top.c !== "w"; // any other card shows its colour itself
     $("#colorName").textContent = `Farbe: ${G.CNAME[V.color]}`;
-    $("#deckCount").textContent = `${V.deckCount} Karten`;
+    $("#deckCount").textContent = V.deckCount;
     $("#dir").classList.toggle("ccw", V.dir < 0);
     $("#dirText").textContent = `Danach: ${pname(V.next)}`;
     $("#drawPile").classList.toggle("can", myTurn() && V.phase === "play");
