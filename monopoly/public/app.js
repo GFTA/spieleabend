@@ -67,15 +67,18 @@
 
   // ---------- animations ----------
   const plateEl = (i) => document.querySelector(`#plates [data-seat="${i}"]`);
+  // where money goes to and comes from: my own notes under the board, the others' name plates
+  const purse = (i) => { const m = i === V.me && $("#money"); return m && m.offsetParent ? m : plateEl(i); };
   function shiftCash(pi, d) {
     shown[pi] = (shown[pi] == null ? V.players[pi].cash : shown[pi]) + d;
+    if (pi === V.me) renderMoney();
     const el = plateEl(pi), c = el && el.querySelector(".pcash");
     if (!c) return;
-    c.textContent = shown[pi];
+    c.textContent = M(shown[pi]);
     c.classList.remove("up", "down"); void c.offsetWidth; c.classList.add(d > 0 ? "up" : "down");
   }
   FX.init({
-    view: () => V, look: (i) => (R && R.members[i] && R.members[i].look) || null, sfx, buzz, toast, plate: plateEl, cash: shiftCash,
+    view: () => V, look: (i) => (R && R.members[i] && R.members[i].look) || null, sfx, buzz, toast, plate: purse, cash: shiftCash,
     board: (v) => B.update(v), tokens: (v) => B.syncTokens(v, false)
   });
   FX.onIdle(() => render());
@@ -214,6 +217,7 @@
       if (lm.dataset.k !== k) { lm.dataset.k = k; lm.innerHTML = lines.map((l, i) => `<div${i < lines.length - 1 ? ' class="old"' : ""}>${esc(l)}</div>`).join(""); }
     } else B.syncTokens(V, false);
     $("#reactBtn").hidden = mode !== "online";
+    renderMoney(); if (!busy) renderHand();
     renderDock(busy);
     SH.refresh();
 
@@ -228,21 +232,37 @@
     }
   }
 
+  // ---------- my notes and my cards under the board ----------
+  function renderMoney() {
+    const el = $("#money"), n = V.me >= 0 ? shown[V.me] : null;
+    el.hidden = n == null; if (n == null || el.dataset.k === String(n)) return;
+    el.dataset.k = n;
+    el.innerHTML = `<b class="sum">${M(n)}</b><div class="notes">` + B.splitNotes(n).map(([v, k]) => `<span class="nst" style="--n:${Math.min(k, 4) - 1}" title="${k} × ${M(v)}">${B.noteHTML(v).repeat(Math.min(k, 4))}${k > 1 ? `<u>${k}×</u>` : ""}</span>`).join("") + `</div>`;
+  }
+  function renderHand() {
+    const el = $("#hand"), h = SH.handHTML(V);
+    if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; }
+    $("#mine").hidden = V.me < 0;
+  }
+
   // ---------- the dock: who is up, what is on the table, what you can do ----------
   let dockFns = [];
   const cardHTML = (idx, extra) => {
     const f = BOARD[idx], color = f.k === "prop" ? Spieleabend.cbColor(GROUPS[f.g].color) : "#94a3b8";
     const sub = f.k === "prop" ? `${GROUPS[f.g].city} · Miete ${M(f.r[0])}` : f.k === "station" ? "Bahnhof · Miete €25 bis €200" : "Versorgungswerk · 4× oder 10× Augenzahl";
-    return `<div class="card" data-info="${idx}" style="--bc:${color}"><i class="sw"></i><div class="ct"><b>${esc(f.n)}</b><br>${sub}${extra ? `<br>${extra}` : ""}</div><div class="big">${M(f.p)}</div></div>`;
+    return `<div class="card" data-info="${idx}" style="--bc:${color}"><i class="sw"></i><div class="ct"><b>${esc(f.n)}</b><br>${extra || sub}</div><div class="big">${M(f.p)}</div></div>`;
   };
   const sideText = (s) => [s.cash ? `${M(s.cash)}` : "", ...s.props.map((i) => BOARD[i].n), s.card ? "Freikarte" : ""].filter(Boolean).join(", ") || "nichts";
 
   let wasMine = false;
+  const canRoll = () => !!V && V.phase === "play" && V.actor === V.me && V.step === "roll" && !V.trade && !V.auction;
+  const roll = () => { if (!FX.busy() && canRoll()) act({ t: "roll" }); };
   function renderDock(busy) {
     dockFns = [];
     const acts = [], sub = [];
     const btn = (label, cls, fn, off) => { dockFns.push(fn); return `<button type="button" class="btn ${cls || ""}${off ? " off" : ""}" data-b="${dockFns.length - 1}">${label}</button>`; };
     let av = "", who = "", hint = "", now = "", mine = false;
+    FX.ready(!busy && canRoll());
     if (V.phase === "roundEnd") {
       const w = V.last.winners[0];
       Spieleabend.mine(false); wasMine = false;
@@ -266,11 +286,11 @@
         else if (T.from === V.me) { who = "Du wartest auf eine Antwort"; acts.push(btn("Zurückziehen", "", () => act({ t: "cancel" }))); }
       } else if (V.auction) {
         const A = V.auction, bid = A.bid ? `${M(A.bid)} von ${esc(V.players[A.who].name)}` : "noch keins";
-        now = cardHTML(A.idx, `<b>Versteigerung</b> · Höchstgebot: ${bid}`);
-        who = mine ? "Du bist beim Bieten dran" : `${P.name} bietet`;
+        now = cardHTML(A.idx, `Höchstgebot: ${bid}`);
+        who = mine ? "Wie viel bietest du?" : `${P.name} bietet`;
         if (mine) {
           const cash = V.players[V.me].cash;
-          for (const d of [10, 50, 100]) if (A.bid + d <= cash) acts.push(btn(`Bieten ${M(A.bid + d)}`, d === 10 ? "btn-primary" : "", () => act({ t: "bid", amount: A.bid + d })));
+          for (const d of [10, 50, 100]) if (A.bid + d <= cash) acts.push(btn(M(A.bid + d), d === 10 ? "btn-primary" : "", () => act({ t: "bid", amount: A.bid + d })));
           acts.push(btn("Passen", "btn-ghost", () => act({ t: "pass" })));
         }
       } else if (V.step === "buy") {
@@ -279,26 +299,24 @@
         if (mine) { who = `${f.n} kaufen?`; acts.push(btn(`Kaufen für ${M(f.p)}`, "btn-primary", () => act({ t: "buy" })), btn(V.rules.auction ? "Versteigern" : "Nein", "", () => act({ t: "decline" }))); }
       } else if (V.step === "debt") {
         const D = V.debt, to = D.to < 0 ? "die Bank" : V.players[D.to].name;
-        now = `<div class="card"><div class="ct"><b>${esc(V.players[D.pi].name)}</b> schuldet ${esc(to)} <b>${M(D.amount)}</b>.</div></div>`;
+        if (!mine) now = `<div class="card"><div class="ct"><b>${esc(V.players[D.pi].name)}</b> schuldet ${esc(to)} <b>${M(D.amount)}</b>.</div></div>`;
         if (mine) {
-          who = `Du musst ${M(D.amount)} zahlen`; hint = `Dir fehlen ${M(Math.max(0, D.amount - V.players[V.me].cash))}. Verkaufe Häuser oder beleihe Grundstücke.`;
-          acts.push(btn("Grundstücke verwalten", "btn-primary", () => SH.open("manage")), btn("Pleite gehen", "btn-danger", () => act({ t: "bankrupt" })));
+          who = `Du schuldest ${to} ${M(D.amount)}`; hint = `Dir fehlen ${M(Math.max(0, D.amount - V.players[V.me].cash))}. Tippe auf deine Karten: Häuser verkaufen oder beleihen.`;
+          acts.push(btn("Pleite gehen", "btn-danger", () => act({ t: "bankrupt" })));
         }
       } else if (mine && V.step === "roll") {
         const jail = P.jail > 0;
         who = jail ? "Du sitzt im Gefängnis" : V.doubles > 0 ? "Pasch! Nochmal würfeln" : "Du bist dran";
-        hint = jail ? `Pasch würfeln, ${M(G.JAIL_FEE)} zahlen oder eine Freikarte nutzen.` : "";
-        acts.push(btn(jail ? "Würfeln (Pasch?)" : "Würfeln", "btn-primary", () => act({ t: "roll" })));
+        hint = jail ? `Würfle einen Pasch, zahle ${M(G.JAIL_FEE)} oder nutze eine Freikarte.` : "Tippe in die Mitte des Bretts.";
         if (jail) {
           acts.push(btn(`${M(G.JAIL_FEE)} zahlen`, "", () => act({ t: "payJail" }), P.cash < G.JAIL_FEE));
           if (P.cards.length) acts.push(btn("Freikarte", "", () => act({ t: "useCard" })));
         }
       } else if (mine && V.step === "after") {
-        who = "Zug beenden?"; hint = "Du kannst noch bauen oder tauschen.";
+        who = "Zug beenden?"; hint = "";
         acts.push(btn("Zug beenden", "btn-primary", () => act({ t: "end" })));
       }
       if (!busy && V.me >= 0 && !V.players[V.me].out) {
-        sub.push(btn("Meine Grundstücke", "", () => SH.open("manage")));
         const can = V.cur === V.me && (V.step === "roll" || V.step === "after") && !V.trade && !V.auction && V.players.filter((p, i) => i !== V.me && !p.out).length;
         if (can) sub.push(btn("Tauschen", "", () => SH.open("trade")));
       }
@@ -315,15 +333,20 @@
     const c = e.target.closest("[data-info]");
     if (c) SH.info(+c.dataset.info, c);
   });
-  $("#board").addEventListener("click", (e) => { const c = e.target.closest(".cell"); if (c) SH.info(+c.dataset.i, c); });
+  $("#hand").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-build]"), c = e.target.closest("[data-info]");
+    if (b) act({ t: "build", idx: +b.dataset.build }); else if (c) { e.stopPropagation(); SH.info(+c.dataset.info, c); }
+  });
+  $("#board").addEventListener("click", (e) => { if (e.target.closest("#rollBtn")) { roll(); return; } const c = e.target.closest(".cell"); if (c) SH.info(+c.dataset.i, c); });
   SH.init({ view: () => V, act, toast, sfx });
 
   document.addEventListener("keydown", (e) => {
-    if (e.target.closest("input, textarea, button") || e.ctrlKey || e.metaKey || e.altKey) return;
+    // a field or card that was just clicked still has the focus: space rolls all the same
+    if (e.target.closest("input, textarea, button:not(.cell, .mdeed, .hbuild, .rollbtn)") || e.ctrlKey || e.metaKey || e.altKey) return;
     const open = ["#menu", "#reactBar"].find((s) => !$(s).hidden);
     if (e.key === "Escape") { if (open) $(open).hidden = true; else SH.close(); return; }
     if (open || SH.isOpen() || $("#game").hidden || !$("#roundEnd").hidden || FX.busy() || !V || V.actor !== V.me) return;
-    if ((e.key === " " || e.key.toLowerCase() === "r") && V.step === "roll" && !V.trade && !V.auction) { e.preventDefault(); act({ t: "roll" }); }
+    if ((e.key === " " || e.key.toLowerCase() === "r") && canRoll()) { e.preventDefault(); roll(); }
   });
 
   // ---------- reactions (online) ----------
@@ -443,7 +466,7 @@
     bubble: (pi, text, who) => bubble(pi, text, who),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     id: "monopoly",
-    early: (V) => ({ part: Math.max(Math.min(0.8, Math.max(...V.players.map((p) => p.turns || 0)) / 40), V.players.filter((p) => p.out).length / V.players.length), score: V.players.map((p, i) => (p.out ? 0 : G.worth(V, i))), show: (i) => (V.players[i].out ? 0 : G.worth(V, i)) + " ₥" }),
+    early: (V) => ({ part: Math.max(Math.min(0.8, Math.max(...V.players.map((p) => p.turns || 0)) / 40), V.players.filter((p) => p.out).length / V.players.length), score: V.players.map((p, i) => (p.out ? 0 : G.worth(V, i))), show: (i) => M(V.players[i].out ? 0 : G.worth(V, i)) }),
     renderSettings(host) { fillSettings($("#setOnline"), { goal: R.goal, level: R.level || 2, rules: R.rules }, host); },
     menu: {
       open() {

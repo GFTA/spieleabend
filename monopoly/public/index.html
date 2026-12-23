@@ -163,7 +163,55 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .fx.coin{font-size:20px;line-height:1}.fx.coin.big{font-size:24px}
 .fx.float{font-weight:800;font-size:18px;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 8px rgba(0,0,0,.5);white-space:nowrap}
 .fx.float.plus{color:#4ade80}.fx.float.minus{color:#f87171}.fx.float.gold{color:#fbbf24;font-size:24px}
-.dock{position:relative;background:var(--bg2);border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--line);padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px;transition:box-shadow .2s,background .2s;max-height:46vh;overflow-y:auto;overscroll-behavior:contain}
+/* the middle of the board is the dice button */
+.rollbtn{position:absolute;inset:0;z-index:4;border:0;background:none;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding:0 0 11cqw;-webkit-tap-highlight-color:transparent}
+.rollbtn[hidden]{display:none}
+.rollbtn span{padding:1.5cqw 5cqw;border-radius:99px;font-weight:800;font-size:max(3cqw,15px);background:var(--accent);color:#231a05;box-shadow:0 .5cqw 0 #b78d12,0 1cqw 3cqw rgba(0,0,0,.3);animation:rollpulse 1.6s ease-in-out infinite}
+.rollbtn:focus-visible{outline:.6cqw solid var(--accent);outline-offset:-1cqw}
+@keyframes rollpulse{50%{transform:scale(1.07)}}
+.mid.ready .die{animation:diewait 1.6s ease-in-out infinite}.mid.ready .die+.die{animation-delay:-.8s}
+@keyframes diewait{0%,100%{transform:none}30%{transform:translateY(-1.2cqw) rotate(-9deg)}60%{transform:translateY(0) rotate(6deg)}}
+/* notes: the colours of the box */
+.note{position:relative;display:grid;place-items:center;width:var(--nw,64px);aspect-ratio:1.9;border-radius:4px;font-style:normal;color:#2a2018;background:radial-gradient(ellipse 34% 52% at 50% 50%,rgba(255,255,255,.75) 0 98%,transparent),var(--nc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.45),inset 0 0 0 3px var(--nc),inset 0 0 0 4px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.4)}
+.note b{font:400 calc(var(--nw,64px) * .24)/1 var(--display);font-variant-numeric:tabular-nums}
+.note::before,.note::after{content:"";position:absolute;width:9%;aspect-ratio:1;border-radius:50%;background:rgba(0,0,0,.28)}
+.note::before{left:9%;top:14%}.note::after{right:9%;bottom:14%}
+.n500{--nc:#f0a04b}.n100{--nc:#e6cf8f}.n50{--nc:#8fb9e6}.n20{--nc:#93cf8d}.n10{--nc:#f0dc62}.n5{--nc:#f0a3bb}.n1{--nc:#f1ede4}
+.fx .note{--nw:54px}
+.money{flex:none;display:flex;flex-direction:column;gap:6px}
+.money[hidden],.mine[hidden]{display:none}
+.money .sum{font:400 24px/1 var(--display);font-variant-numeric:tabular-nums}
+.notes{display:flex;align-items:flex-end;--nw:50px;gap:9px}
+.nst{position:relative;display:grid;padding-top:calc(var(--n) * 4px)}
+.nst .note{grid-area:1/1}
+.nst .note:nth-child(2){translate:0 -4px}.nst .note:nth-child(3){translate:0 -8px}.nst .note:nth-child(4){translate:0 -12px}
+.nst u{position:absolute;z-index:2;right:-5px;bottom:-5px;min-width:22px;padding:2px 5px;border-radius:9px;background:#1a1426;color:#fff;font:800 11px/1.2 var(--ui);text-decoration:none;text-align:center}
+/* my cards: one cascade per colour */
+.mine{display:flex;gap:16px;align-items:flex-start;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:2px 16px 4px}
+.mine::-webkit-scrollbar{display:none}
+.hand{display:flex;gap:9px;align-items:flex-start;--dw:98px;--strip:23px;--dh:66px}
+.hgrp{flex:0 0 auto;display:flex;flex-direction:column;width:var(--dw)}
+.mdeed{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;width:100%;height:var(--dh);margin:0;padding:0;border:0;border-radius:7px;overflow:hidden;font:inherit;text-align:left;cursor:pointer;background:#fffaf0;color:#1a1426;box-shadow:0 0 0 1.2px rgba(0,0,0,.45),0 -2px 6px rgba(0,0,0,.28);transition:transform .15s;-webkit-tap-highlight-color:transparent}
+.mdeed + .mdeed{margin-top:calc(var(--strip) - var(--dh))}
+@media (hover:hover){.mdeed:hover{transform:translateY(-3px)}}
+.mdeed .mh{flex:none;height:var(--strip);display:flex;align-items:center;gap:3px;padding:0 6px;background:var(--bc);color:var(--ink)}
+.mdeed .mh b{flex:1;min-width:0;font-size:11px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdeed .dm{display:flex;gap:1.5px;flex:none}
+.mdeed .dm em{display:block;width:7px;height:7px;border-radius:2px;background:#16a34a;box-shadow:0 0 0 1.2px #fff}
+.mdeed .dm em.hotel{width:15px;background:#dc2626}
+.mdeed .mb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.mdeed .mb small{font-size:10px;color:#57534e}.mdeed .mb b{font-size:15px;font-weight:800}
+.mdeed .mb .mo{font-size:12px;color:#b91c1c;}
+.mdeed.mort .mh{background:#8d877f;color:#fff}.mdeed.mort .mb{background:#d8d2c8} /* no filter: it would lift the card above the next one */
+.hgrp.full .mdeed{box-shadow:0 0 0 1.8px var(--accent),0 -2px 6px rgba(0,0,0,.28)}
+.hbuild{margin-top:6px;border:0;border-radius:9px;padding:7px 4px;font:800 12.5px/1 var(--ui);background:var(--green);color:#fff;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.3)}
+.talk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;align-content:start;min-width:0}
+.talk .now,.talk .acts:not(.sub),.talk .lastmove{grid-column:1/-1}
+.talk .acts.sub{grid-area:1/2}
+.talk:has(.now:not(:empty)) .lastmove{display:none}
+.talk>:empty{display:none}
+.tbtns{display:flex;gap:8px;flex:none}
+.dock{position:relative;background:var(--bg2);border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--line);padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px;transition:box-shadow .2s,background .2s;max-height:52vh;overflow-y:auto;scrollbar-width:none;overscroll-behavior:contain}
 .dock.myturn{box-shadow:0 -2px 0 var(--accent)}
 .who{display:flex;align-items:center;gap:10px}
 .who .wav{font-size:30px;line-height:1;flex:none}
@@ -203,33 +251,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:520px){.twocol{grid-template-columns:1fr}}
 
-/* my properties: deeds cascade per colour group, one group per swipe page on phones */
-.sheet.deckmode{max-width:780px}
-.deck{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:0;scrollbar-width:none;margin:0 -18px;padding:0 18px}
-.deck::-webkit-scrollbar{display:none}
-.grp{flex:0 0 100%;scroll-snap-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:8px}
-.grp .gh{margin:0}
-.stack{display:flex;flex-direction:column;width:158px;padding-top:4px}
-.deed{width:100%;align-items:stretch;--h:206px;--strip:36px;position:relative;height:var(--h);margin:calc(var(--strip) - var(--h)) 0 0;border:0;padding:0;font:inherit;text-align:left;cursor:pointer;display:flex;flex-direction:column;overflow:hidden;
-  border-radius:10px;background:#fffaf0;color:#1a1426;box-shadow:0 0 0 1.5px rgba(0,0,0,.35),0 -3px 8px rgba(0,0,0,.25);transition:margin .25s,transform .2s;-webkit-tap-highlight-color:transparent}
-.deed:first-child{margin-top:0}
-.deed.sel{transform:translateY(-2px);box-shadow:0 0 0 3px var(--accent),0 6px 16px rgba(0,0,0,.45)}
-.deed.sel + .deed{margin-top:8px}
-.deed .dh{flex:none;height:var(--strip);display:flex;align-items:center;justify-content:space-between;gap:4px;padding:0 8px;background:var(--bc);color:var(--ink)}
-.deed .dh b{font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.deed .dm{display:flex;gap:2px;flex:none;font-style:normal}
-.deed .dm em{display:block;width:8px;height:8px;border-radius:2px;background:#16a34a;box-shadow:0 0 0 1.5px #fff}
-.deed .dm em.hotel{width:18px;background:#dc2626}
-.deed .dr{flex:1;display:flex;flex-direction:column;justify-content:center;padding:4px 6px;font-size:10.5px;font-variant-numeric:tabular-nums}
-.deed .dr>span{white-space:nowrap;display:flex;justify-content:space-between;gap:6px;padding:1px 3px;border-radius:4px}
-.deed .dr>span.now{background:#fde68a;font-weight:800}
-.deed .df{flex:none;display:flex;flex-direction:column;gap:1px;padding:5px 8px;font-size:10.5px;color:#57534e;border-top:1px dashed rgba(0,0,0,.25);text-align:center}
-.deed.mort{filter:grayscale(.9) brightness(.85)}
-.deed .stamp{position:absolute;left:50%;top:60%;transform:translate(-50%,-50%) rotate(-14deg);padding:3px 8px;border:2.5px solid #b91c1c;border-radius:6px;color:#b91c1c;font-weight:900;font-size:15px;letter-spacing:.06em;text-transform:uppercase;background:rgba(255,250,240,.7)}
-.dots{display:flex;justify-content:center;gap:8px}
-.dots button{width:12px;height:12px;border-radius:50%;border:0;padding:0;background:var(--bc);opacity:.4;transition:transform .2s,opacity .2s}
-.dots button[aria-current="true"]{opacity:1;transform:scale(1.35);box-shadow:0 0 0 2px var(--bg2),0 0 0 3.5px var(--bc)}
-@media (min-width:700px){.deck{flex-wrap:wrap;overflow:visible;scroll-snap-type:none;gap:18px 26px;justify-content:center;margin:0;padding:0}.grp{flex:0 0 auto}.dots{display:none}}
 /* the title deed card of a tapped field */
 .title{position:relative;width:min(100%,290px);align-self:center;flex:none;padding:10px;border-radius:14px;background:#fffaf0;color:#1a1426;box-shadow:0 10px 26px rgba(0,0,0,.4)}
 .title.fresh{animation:deedin .45s cubic-bezier(.2,.9,.3,1.2)}
@@ -248,7 +269,11 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .title p{margin:8px 0 4px;text-align:center;font-weight:700;text-wrap:balance}
 .title.mort .tin{filter:grayscale(.9) brightness(.9)}
 .title .stamp{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%) rotate(-14deg);padding:4px 12px;border:3px solid #b91c1c;border-radius:8px;color:#b91c1c;font-weight:900;font-size:22px;text-transform:uppercase;background:rgba(255,250,240,.8)}
-.pop{position:fixed;z-index:15;width:248px;max-height:calc(100% - 16px);overflow-y:auto;border-radius:14px}
+.pop{position:fixed;z-index:15;width:248px;max-height:calc(100% - 16px);overflow:hidden auto;scrollbar-width:none;border-radius:14px}
+.pop::-webkit-scrollbar{display:none}
+.pact{display:flex;flex-direction:column;gap:7px;padding:10px;margin-top:6px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.pact .btn{padding:11px 10px;font-size:14px}
+.pact small{font-size:12px;color:var(--muted);text-align:center}
 .pop[hidden]{display:none}
 .pop .title{width:100%;padding:7px}
 .pop .title .th{padding:7px 6px}
@@ -301,27 +326,53 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 }
 @media (min-width:900px) and (min-height:700px){
   #home > *{width:100%;max-width:560px;align-self:center}
-  #game{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr);column-gap:24px;padding:0 24px 20px}
-  .topbar{grid-column:1/-1;padding:14px 0 4px;gap:12px}
   .roundinfo{display:block}
-  .arena{padding:8px 0 0}
-  .dock{align-self:stretch;margin-top:8px;border-radius:22px;padding:18px;gap:14px;max-height:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+  /* under the board: my money, my cards, what is going on */
+  .dock{border-radius:22px;padding:14px 18px;margin:8px 24px 16px;max-height:none;overflow:visible;flex-direction:row-reverse;gap:26px;align-items:stretch;height:186px;box-shadow:inset 0 0 0 1.5px var(--line)}
   .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
-  .who b{font-size:20px}
-  .lastmove{font-size:13px;margin-top:auto}
+  .talk{flex:0 0 clamp(270px,26vw,390px);gap:9px}
+  .talk .acts .btn{flex:1 1 70px;padding:12px 6px}
+  .acts.sub .btn{flex:none!important;padding:9px 14px!important}
+  .who b{font-size:19px}
+  .mine{flex:1;min-width:0;margin:0;padding:4px 4px 6px;gap:26px}
+  .mine[hidden]+*{flex:1}
+  .notes{display:grid;grid-template-columns:repeat(4,auto);justify-content:start;gap:16px 11px;--nw:60px}
+  .money .sum{font-size:27px}
+  .hand{flex:1;min-width:0;gap:12px;--dw:clamp(98px,7.4vw,122px);--strip:23px;--dh:74px}
+  .hgrp{flex:0 1 var(--dw);min-width:84px}
+  .mdeed .mh b{font-size:12px}.mdeed .mb b{font-size:18px}.mdeed .mb small{font-size:11px}
+  .lastmove{font-size:13px}
+  .lastmove .old{display:none}
 }
-/* wide screens: the players stand in a column left of the board */
+/* phones: the board gets the room, so what stands somewhere else already is left out */
+@media (max-width:899.98px),(max-height:699.98px){
+  .roundinfo{display:block;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+  .plate{padding:5px 8px}
+  .plate .pmeta:empty{display:none}
+  .dock{gap:8px;padding:10px 16px 12px}
+  .hand{order:-1}.hand:empty{display:none} /* the cards first, the notes to the right of them; the sum is on the name plate */
+  .talk .lastmove{display:none}
+  .acts .btn{padding:11px 10px}.acts.sub .btn{flex:none;padding:9px 14px}
+  .who .wav{font-size:26px}
+}
+@media (max-height:719.98px) and (max-width:899.98px){
+  .plate .pmeta{display:none}.plate .pav{font-size:20px}
+  .hand{--strip:20px;--dh:50px;--dw:90px}.mdeed .mb small{display:none}.hbuild{padding:6px 4px;margin-top:4px}
+  .dock{padding-block:8px}
+}
+/* wide screens: the board as high as it gets in the middle, the players on its left, the buttons on its right */
 @media (min-width:1280px) and (min-height:700px){
-  #game:not([hidden]){grid-template-columns:230px minmax(0,1fr) 380px;grid-template-areas:"info arena tools" "plates arena dock"}
+  :root{--appw:min(1760px,100%)}
+  #game:not([hidden]){display:grid;grid-template-columns:230px minmax(0,1fr) 230px;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"info arena tools" "plates arena tools" "dock dock dock";column-gap:20px;padding:0 24px 14px}
   .topbar{display:contents}
-  .roundinfo{grid-area:info;align-self:end;padding:20px 0 4px;white-space:normal}
-  #reactBtn,#menuBtn{grid-area:tools;justify-self:end;align-self:start;margin-top:14px}
-  #reactBtn{margin-right:56px}
+  .roundinfo{grid-area:info;align-self:end;padding:16px 0 4px;white-space:normal}
+  .tbtns{grid-area:tools;justify-self:end;align-self:start;margin-top:12px}
   .plates{grid-area:plates;flex-direction:column;align-self:start;max-height:100%;min-height:0;overflow-x:hidden;overflow-y:auto;gap:10px;padding:8px 7px 8px 2px}
+  .money{min-width:284px}
   .plate{flex:none;max-width:none;padding:11px 12px}
   .plate .pav{font-size:30px}.plate .pname{font-size:15px}.plate .pcash{font-size:20px}.plate .pmeta{font-size:12px}
-  .arena{grid-area:arena;padding:14px 0 0}
-  .dock{grid-area:dock}
+  .arena{grid-area:arena;padding:8px 0 0}
+  .dock{grid-area:dock;margin:8px 0 0}
 }
 .keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
 .keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
@@ -400,22 +451,30 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <div class="plates" id="plates"></div>
+      <div class="tbtns">
       <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg>
       </button>
       <button class="iconbtn" id="menuBtn" type="button" aria-label="Menü">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
       </button>
+      </div>
     </div>
 
     <div class="arena" id="arena"><div class="bwrap"><div class="board" id="board"></div></div></div>
 
     <div class="dock" id="dock">
-      <div class="who"><span class="wav" id="whoAv"></span><div><b id="whoName"></b><small id="whoHint"></small></div></div>
-      <div class="now" id="now"></div>
-      <div class="acts" id="acts"></div>
-      <div class="acts sub" id="subActs"></div>
-      <div class="lastmove" id="lastMove" aria-live="polite"></div>
+      <div class="talk">
+        <div class="who"><span class="wav" id="whoAv"></span><div><b id="whoName"></b><small id="whoHint"></small></div></div>
+        <div class="now" id="now"></div>
+        <div class="acts" id="acts"></div>
+        <div class="acts sub" id="subActs"></div>
+        <div class="lastmove" id="lastMove" aria-live="polite"></div>
+      </div>
+      <div class="mine" id="mine">
+        <div class="money" id="money" aria-label="Dein Geld"></div>
+        <div class="hand" id="hand" aria-label="Deine Karten"></div>
+      </div>
     </div>
   </section>
 </div>

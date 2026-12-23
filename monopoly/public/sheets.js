@@ -1,4 +1,4 @@
-// Monopoly: what you open from the table: the title deed pop-up, "my properties" (build, mortgage) and trade offers.
+// Monopoly: my cards under the board, the title deed pop-up (build, sell, mortgage on my own ones) and trade offers.
 (() => {
   "use strict";
   const G = window.MonopolyGame, BOARD = G.BOARD, GROUPS = G.GROUPS;
@@ -22,10 +22,46 @@
       T = { to: O.from, give: { ...O.take, props: [...O.take.props] }, take: { ...O.give, props: [...O.give.props] }, counter: true };
       kind = "trade"; $("#sheet").hidden = false; return draw();
     }
-    kind = k; fresh = true; if (k === "manage") selIdx = null; if (k === "trade") T = { to: a == null ? -1 : a, give: { cash: 0, props: [], card: 0 }, take: { cash: 0, props: [], card: 0 } }; draw(); $("#sheet").hidden = false; }
+    kind = k; if (k === "trade") T = { to: a == null ? -1 : a, give: { cash: 0, props: [], card: 0 }, take: { cash: 0, props: [], card: 0 } }; draw(); $("#sheet").hidden = false; }
   function close() { closeInfo(); kind = null; $("#sheet").hidden = true; }
   const isOpen = () => kind !== null && !$("#sheet").hidden;
   function refresh() { if (isOpen() && kind === "trade" && T.counter && !answering()) close(); else if (isOpen()) draw(); if (popIdx !== null) drawInfo(); }
+
+  // ---------- the own cards under the board: one cascade per colour, houses on the strip, "bauen" right there when it is possible ----------
+  const mayBuild = (V) => canManage(V) && (V.step === "roll" || V.step === "after");
+  const rentNow = (V, i) => {
+    const f = BOARD[i], pr = V.props[i], n = G.ownedBy(V, pr.owner).filter((j) => BOARD[j].k === f.k).length;
+    return pr.mort ? "keine" : f.k === "station" ? M(25 * 2 ** (n - 1)) : f.k === "util" ? (n > 1 ? "10 × Wurf" : "4 × Wurf") : M(pr.houses ? f.r[pr.houses] : f.r[0] * (G.ownsSet(V, pr.owner, f.g) ? 2 : 1));
+  };
+  // where the next house goes when somebody just wants to build in a colour: evenly, the dearest street first
+  const nextHouse = (V, g) => GROUPS[g].m.filter((i) => !G.buildError(V, V.me, i)).pop();
+  function handHTML(V) {
+    if (V.me < 0) return "";
+    const mine = G.ownedBy(V, V.me).sort(order), groups = [];
+    for (const i of mine) { const k = rank(i), last = groups[groups.length - 1]; if (last && last.k === k) last.l.push(i); else groups.push({ k, l: [i] }); }
+    return groups.map(({ k, l }) => {
+      const full = k < 8 ? GROUPS[k].m.length : k === 8 ? 4 : 2, idx = k < 8 && mayBuild(V) ? nextHouse(V, k) : undefined, c = colorOf(l[0]);
+      return `<div class="hgrp${l.length === full ? " full" : ""}" style="--bc:${c};--ink:${ink(c)}">` + l.map((i) => {
+        const f = BOARD[i], pr = V.props[i], marks = pr.houses === 5 ? `<em class="hotel"></em>` : "<em></em>".repeat(pr.houses || 0);
+        return `<button type="button" class="mdeed${pr.mort ? " mort" : ""}" data-info="${i}" aria-label="${esc(f.n)}"><span class="mh"><b>${f.k === "station" ? "🚂 " : f.k === "util" ? (i === 12 ? "💡 " : "🚰 ") : ""}${esc(f.n)}</b><i class="dm">${marks}</i></span>` +
+          `<span class="mb">${pr.mort ? `<b class="mo">Beliehen</b>` : `<small>Miete</small><b>${rentNow(V, i)}</b>`}</span></button>`;
+      }).join("") + (idx !== undefined ? `<button type="button" class="hbuild" data-build="${idx}" title="Auf ${esc(BOARD[idx].n)} bauen">${V.props[idx].houses === 4 ? "🏨" : "🏠"} +${M(BOARD[idx].h)}</button>` : "") + `</div>`;
+    }).join("");
+  }
+  // what I can do with one of my cards, on the card itself
+  function actionsHTML(i) {
+    const V = v(), f = BOARD[i], pr = V.props[i], me = V.me;
+    if (!pr || pr.owner !== me || !canManage(V)) return "";
+    const buildOk = mayBuild(V), sellOk = ["roll", "after", "debt"].includes(V.step), out = [], no = [];
+    const add = (a, label, err, main) => { if (err) no.push(err); else out.push(`<button type="button" class="btn${main ? " btn-primary" : ""}" data-pa="${a}" data-i="${i}">${label}</button>`); };
+    if (f.k === "prop" && !pr.mort) {
+      if (buildOk) add("build", `${pr.houses === 4 ? "🏨 Hotel" : "🏠 Haus"} bauen · ${M(f.h)}`, G.buildError(V, me, i), true);
+      if (pr.houses && sellOk) add("sell", `${pr.houses === 5 ? "Hotel" : "Haus"} verkaufen · +${M(G.sellPlan(V, i).back)}`, G.sellError(V, me, i));
+    }
+    if (pr.mort) { if (buildOk) add("unmortgage", `Auslösen · ${M(G.unmortgageCost(i))}`, G.unmortError(V, me, i), true); }
+    else if (!pr.houses && sellOk) add("mortgage", `Beleihen · +${M(G.mortgageValue(i))}`, G.mortError(V, me, i));
+    return out.length || no.length ? `<div class="pact">${out.join("")}${no.length ? `<small>${esc(no[0])}</small>` : ""}</div>` : "";
+  }
 
   // a small card next to the tapped field, not a dialog: the game goes on and a tap anywhere else puts it away
   function info(idx, anchor) {
@@ -80,65 +116,11 @@
     if (ownable(idx)) {
       h += pr ? `<p class="hint">Gehört <b>${esc(V.players[pr.owner].name)}</b>${pr.mort ? " (beliehen)" : ""}${pr.houses ? `, ${pr.houses === 5 ? "mit Hotel" : pr.houses === 1 ? "1 Haus" : pr.houses + " Häuser"}` : ""}.</p>` : `<p class="hint">Noch frei.</p>`;
     }
-    return h;
+    return h + actionsHTML(idx);
   }
 
-  // ---------- my properties: title deeds, one stack per colour group ----------
-  let selIdx = null;
   const ink = (c) => { const n = parseInt(c.slice(1), 16), l = 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255); return l > 150 ? "#1a1426" : "#fff"; };
   function canManage(V) { return V.me >= 0 && V.phase === "play" && V.cur === V.me && !V.auction && !V.trade; }
-  const groupName = (f) => (f.k === "prop" ? GROUPS[f.g].name : f.k === "station" ? "Bahnhöfe" : "Werke");
-  function deedHTML(i, V, mine) {
-    const f = BOARD[i], pr = V.props[i], c = colorOf(i), me = V.me;
-    let rows = [], hi = -1, foot = "";
-    if (f.k === "prop") {
-      const labels = ["Miete", "Komplett", "1 Haus", "2 Häuser", "3 Häuser", "4 Häuser", "Hotel"];
-      rows = [f.r[0], f.r[0] * 2, f.r[1], f.r[2], f.r[3], f.r[4], f.r[5]].map((r, k) => [labels[k], M(r)]);
-      hi = pr.houses > 0 ? pr.houses + 1 : G.ownsSet(V, me, f.g) ? 1 : 0;
-      foot = `<span>Haus / Hotel ${M(f.h)}</span>`;
-    } else if (f.k === "station") {
-      rows = [["1 Bahnhof", M(25)], ["2 Bahnhöfe", M(50)], ["3 Bahnhöfe", M(100)], ["4 Bahnhöfe", M(200)]];
-      hi = mine.filter((j) => BOARD[j].k === "station").length - 1;
-    } else rows = [["Eins gehört dir", "4 × Zahl"], ["Beide gehören dir", "10 × Zahl"]], hi = mine.filter((j) => BOARD[j].k === "util").length - 1;
-    const marks = f.k === "prop" && pr.houses ? (pr.houses === 5 ? `<em class="hotel"></em>` : "<em></em>".repeat(pr.houses)) : "";
-    const icon = f.k === "station" ? "🚂 " : f.k === "util" ? (i === 12 ? "💡 " : "🚰 ") : "";
-    return `<button type="button" class="deed${i === selIdx ? " sel" : ""}${pr.mort ? " mort" : ""}" data-sel="${i}" style="--bc:${c};--ink:${ink(c)}" aria-pressed="${i === selIdx}">` +
-      `<span class="dh"><b>${icon}${esc(f.n)}</b><i class="dm">${marks}</i></span>` +
-      `<span class="dr">${rows.map((r, k) => `<span class="${k === hi ? "now" : ""}"><span>${r[0]}</span><b>${r[1]}</b></span>`).join("")}</span>` +
-      `<span class="df">${foot}<span>Hypothek ${M(G.mortgageValue(i))}</span></span>${pr.mort ? `<span class="stamp">Beliehen</span>` : ""}</button>`;
-  }
-  function manageHTML() {
-    const V = v(), me = V.me, mine = G.ownedBy(V, me).sort(order), ok = canManage(V);
-    const buildOk = ok && (V.step === "roll" || V.step === "after"), sellOk = ok && ["roll", "after", "debt"].includes(V.step);
-    if (!mine.includes(selIdx)) selIdx = mine.length ? mine[0] : null;
-    let h = `<h2>Meine Grundstücke</h2><div class="label">Kasse ${M(V.players[me].cash)} · Bank: ${V.houses} Häuser, ${V.hotels} Hotels</div>`;
-    if (!ok) h += `<p class="hint">Bauen und beleihen geht nur in deinem Zug.</p>`;
-    if (V.step === "debt" && ok) h += `<p class="hint"><b>Du schuldest ${M(V.debt.amount)}.</b> Verkaufe Häuser oder beleihe Grundstücke, dann wird automatisch bezahlt.</p>`;
-    if (!mine.length) return h + `<p class="hint">Dir gehört noch nichts.</p><button class="btn btn-primary btn-block" data-close>Fertig</button>`;
-    const groups = [];
-    for (const i of mine) { const r = rank(i); (groups[groups.length - 1] && groups[groups.length - 1].r === r ? groups[groups.length - 1] : groups[groups.push({ r, l: [] }) - 1]).l.push(i); }
-    h += `<div class="deck">` + groups.map((g) => `<div class="grp"><div class="gh" style="color:${colorOf(g.l[0])}">${groupName(BOARD[g.l[0]])} · ${g.l.length}/${g.r < 8 ? GROUPS[g.r].m.length : g.r === 8 ? 4 : 2}</div><div class="stack">${g.l.map((i) => deedHTML(i, V, mine)).join("")}</div></div>`).join("") + `</div>`;
-    if (groups.length > 1) h += `<div class="dots">` + groups.map((g, k) => `<button type="button" data-g="${k}" aria-label="${groupName(BOARD[g.l[0]])}" style="--bc:${colorOf(g.l[0])}"></button>`).join("") + `</div>`;
-    const i = selIdx, f = BOARD[i], pr = V.props[i];
-    const st = pr.mort ? `beliehen, auslösen ${M(G.unmortgageCost(i))}` : pr.houses === 5 ? "Hotel" : pr.houses ? `${pr.houses} ${pr.houses === 1 ? "Haus" : "Häuser"}` : "";
-    const btn = (a, label, bad) => `<button class="btn ${bad ? "off" : ""}" data-a="${a}" data-i="${i}">${label}</button>`;
-    let bs = "";
-    if (f.k === "prop" && !pr.mort) {
-      bs += btn("build", `+ Haus ${M(f.h)}`, buildOk ? G.buildError(V, me, i) : "x");
-      if (pr.houses) bs += btn("sell", `− ${pr.houses < 5 ? "Haus" : G.sellPlan(V, i).levels.length > 1 ? "Hotels" : "Hotel"} ${M(G.sellPlan(V, i).back)}`, sellOk ? G.sellError(V, me, i) : "x");
-    }
-    bs += pr.mort ? btn("unmortgage", `Auslösen ${M(G.unmortgageCost(i))}`, buildOk ? G.unmortError(V, me, i) : "x") : btn("mortgage", `Hypothek ${M(G.mortgageValue(i))}`, sellOk ? G.mortError(V, me, i) : "x");
-    h += `<div class="trow" style="--bc:${colorOf(i)}"><div class="nmx">${esc(f.n)}${st ? `<small>${st}</small>` : ""}</div>${bs}</div>`;
-    return h + `<button class="btn btn-primary btn-block" data-close>Fertig</button>`;
-  }
-  function wireDeck(el, page) {
-    const d = el.querySelector(".deck"); if (!d) return;
-    const dots = [...el.querySelectorAll(".dots button")];
-    const mark = () => { const k = Math.round(d.scrollLeft / Math.max(1, d.clientWidth)); dots.forEach((b, j) => b.setAttribute("aria-current", j === k)); };
-    d.style.scrollBehavior = "auto"; d.scrollLeft = page * d.clientWidth; d.style.scrollBehavior = "";
-    d.addEventListener("scroll", mark, { passive: true }); mark();
-  }
-
   // ---------- trade ----------
   const sideOf = (s) => G.cleanSide(s);
   function chips(side, pi, list) {
@@ -165,10 +147,8 @@
   }
 
   function draw() {
-    const el = $("#sheetBody"), scroll = el.scrollTop, d0 = el.querySelector(".deck"), page = d0 ? Math.round(d0.scrollLeft / Math.max(1, d0.clientWidth)) : 0;
-    el.classList.toggle("deckmode", kind === "manage");
-    el.innerHTML = kind === "manage" ? manageHTML() : kind === "trade" ? tradeHTML() : "";
-    el.scrollTop = scroll; wireDeck(el, page); fresh = false;
+    const el = $("#sheetBody"), scroll = el.scrollTop;
+    el.innerHTML = tradeHTML(); el.scrollTop = scroll;
   }
 
   function click(e) {
@@ -176,14 +156,7 @@
     const t = e.target.closest("button"); if (!t || !kind) return;
     if (t.hasAttribute("data-close")) return close();
     const V = v();
-    if (kind === "manage" && t.dataset.sel != null) { selIdx = +t.dataset.sel; ctx.sfx("pop"); return draw(); }
-    if (kind === "manage" && t.dataset.g != null) { const d = $("#sheetBody .deck"); if (d) d.scrollTo({ left: +t.dataset.g * d.clientWidth, behavior: "smooth" }); return; }
-    if (kind === "manage" && t.dataset.a) {
-      const a = { t: t.dataset.a, idx: +t.dataset.i }, fn = { build: G.buildError, sell: G.sellError, mortgage: G.mortError, unmortgage: G.unmortError }[a.t];
-      const err = canManage(V) ? fn(V, V.me, a.idx) : "Das geht nur in deinem Zug.";
-      if (err) { ctx.toast(err); ctx.sfx("bad"); return; }
-      ctx.act(a);
-    } else if (kind === "trade") {
+    if (kind === "trade") {
       if (t.dataset.p != null) { T = { to: +t.dataset.p, give: { cash: 0, props: [], card: 0 }, take: { cash: 0, props: [], card: 0 } }; }
       else if (t.dataset.d && t.dataset.s) T[t.dataset.s].cash = Math.max(0, T[t.dataset.s].cash + +t.dataset.d);
       else if (t.dataset.i && t.dataset.s) { const l = T[t.dataset.s].props, i = +t.dataset.i, k = l.indexOf(i); if (k >= 0) l.splice(k, 1); else l.push(i); }
@@ -201,9 +174,10 @@
   function init(c) {
     ctx = c;
     $("#sheet").addEventListener("click", click);
+    $("#pop").addEventListener("click", (e) => { const b = e.target.closest("[data-pa]"); if (b) ctx.act({ t: b.dataset.pa, idx: +b.dataset.i }); });
     document.addEventListener("pointerdown", (e) => { if (popIdx !== null && !e.target.closest("#pop, .cell, [data-info]")) closeInfo(); }, true);
     document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeInfo(); });
     addEventListener("resize", () => { if (innerWidth !== popW) closeInfo(); }); // (the page also fires resize by itself)
   }
-  window.MonopolySheets = { init, open, info, close, refresh, isOpen };
+  window.MonopolySheets = { init, open, info, close, refresh, isOpen, handHTML };
 })();

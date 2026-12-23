@@ -14,7 +14,7 @@
   const mid = (c) => (c === 1 ? 0.75 : c === 11 ? 11.25 : c);
   const centerPct = (i) => { const [c, r] = gridPos(i); return [(mid(c) / 12) * 100, (mid(r) / 12) * 100]; };
   // soft hyphens before common endings so long German names break at sensible places
-  const soft = (n) => esc(n).split(" ").map((w) => (w.length > 8 ? w.replace(/(gasse|allee|straße|strasse|schaft|steuer|promenade|bahnhof|hof|platz|werke|werk|park|berg|wiese|steig|ring|weg)$/i, "\u00ad$1") : w)).join(" ");
+  const soft = (n) => esc(n).split(" ").map((w) => (w.length > 8 ? w.replace(/(?<=[^-])(gasse|allee|straße|strasse|schaft|steuer|promenade|bahnhof|hof|platz|werke|werk|park|berg|wiese|steig|ring|weg)$/i, "\u00ad$1") : w)).join(" ");
   const iconOf = (f, i) => (f.k === "util" ? (i === 12 ? "💡" : "🚰") : ICON[f.k] || "");
 
   let root, cells = [], toks = [], tokLayer, fxLayer, sig = [], seen = [];
@@ -120,10 +120,15 @@
     e.animate([{ transform: "translate(-50%,0) scale(.6)", opacity: 0 }, { transform: "translate(-50%,-14px) scale(1.15)", opacity: 1, offset: 0.2 },
       { transform: "translate(-50%,-46px) scale(1)", opacity: 1, offset: 0.75 }, { transform: "translate(-50%,-64px) scale(.95)", opacity: 0 }], { duration: 1300, easing: "ease-out" }).onfinish = () => e.remove();
   }
+  // money as the notes of the box; splitNotes(706) = [[500, 1], [100, 2], [5, 1], [1, 1]]
+  const NOTES = [500, 100, 50, 20, 10, 5, 1];
+  const splitNotes = (n) => { let left = Math.max(0, Math.round(n)); return NOTES.map((v) => { const k = Math.floor(left / v); left -= k * v; return [v, k]; }).filter((x) => x[1]); };
+  const noteHTML = (v) => `<i class="note n${v}"><b>${v}</b></i>`;
+  const notes = (from, to, amount) => { const l = splitNotes(amount).flatMap(([v, k]) => Array(k).fill(v)).slice(0, 6); coins(from, to, l.length, l.map(noteHTML)); };
   function coins(from, to, n = 3, glyph = "🪙") {
     const [x0, y0] = pointOf(from), [x1, y1] = pointOf(to);
     for (let k = 0; k < n; k++) {
-      const e = spawn(glyph, "coin", x0, y0), lift = -50 - Math.random() * 40;
+      const e = spawn(Array.isArray(glyph) ? glyph[k] : glyph, "coin", x0, y0), lift = -50 - Math.random() * 40;
       if (reduced()) { setTimeout(() => e.remove(), 500); continue; }
       e.animate([{ transform: "translate(-50%,-50%) scale(.5)", opacity: 0 },
         { transform: `translate(calc(-50% + ${(x1 - x0) * 0.4}px),calc(-50% + ${(y1 - y0) * 0.4 + lift}px)) scale(1.1)`, opacity: 1, offset: 0.4 },
@@ -154,5 +159,5 @@
   }
   function siren(ms = 1400) { root.classList.add("siren"); setTimeout(() => root.classList.remove("siren"), ms); }
 
-  window.MonopolyBoard = { SEATS, build, update, syncTokens, hop, land, fly, posOf, floatText, coins, burst, cage, siren, restart, cells: () => cells };
+  window.MonopolyBoard = { SEATS, build, update, syncTokens, hop, land, fly, posOf, floatText, coins, notes, splitNotes, noteHTML, burst, cage, siren, restart, cells: () => cells };
 })();

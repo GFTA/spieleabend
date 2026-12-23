@@ -21,7 +21,7 @@
   function mountMid() {
     $("#mid").innerHTML = `<div class="dk chest"><span>Gemeinschafts&shy;karte</span></div><div class="dk chance"><span>Ereignis&shy;karte</span></div>` +
       pileHTML("hotels", "pileT") + pileHTML("houses", "pileH") +
-      `<div class="dice" id="dice"></div><div class="info" id="info"></div><div class="stage" id="stage"></div>`;
+      `<div class="dice" id="dice"></div><div class="info" id="info"></div><button type="button" class="rollbtn" id="rollBtn" hidden><span>Würfeln</span></button><div class="stage" id="stage"></div>`;
     drawDice(ctx && ctx.view() ? ctx.view().dice : [0, 0], false);
     if (ctx && ctx.view()) piles(ctx.view());
   }
@@ -41,6 +41,12 @@
     el.dataset.k = d.join();
     rollerSkin(el);
     el.innerHTML = d[0] ? dieHTML(d[0], tumble ? "tumble" : "") + dieHTML(d[1], tumble ? "tumble" : "") : "";
+  }
+  // my turn to roll: the whole middle of the board is the button, the dice wait there
+  function ready(on) {
+    const b = $("#rollBtn"), d = $("#dice"); if (!b || !d) return;
+    b.hidden = !on; $("#mid").classList.toggle("ready", on);
+    if (on) { info(""); if (!d.children.length) { rollerSkin(d); d.innerHTML = dieHTML(3) + dieHTML(4); d.dataset.k = ""; } }
   }
   const info = (t) => { const el = $("#info"); if (el) el.textContent = t || ""; };
 
@@ -93,13 +99,13 @@
           banner(`LOS!<small>${e.bonus ? `Doppelt: +${M(amount)}` : `+${M(amount)}`}</small>`, "", 1300);
           ctx.sfx(e.bonus ? "jackpot" : "coin"); ctx.buzz([20, 40, 20]);
         } else {
-          B.coins(0, plate(e.to), 4); B.floatText(0, `+${M(amount)}`, "plus"); ctx.sfx("coin");
+          B.notes(0, plate(e.to), amount); B.floatText(0, `+${M(amount)}`, "plus"); ctx.sfx("coin");
         }
         return 1500;
       }
       if (e.why === "parking") {
         ctx.cash(e.to, amount);
-        B.restart(cell(20), "glow"); B.burst(20, ["🪙", "💰", "✨"], 18); B.coins(20, plate(e.to), 5);
+        B.restart(cell(20), "glow"); B.burst(20, ["🪙", "💰", "✨"], 18); B.notes(20, plate(e.to), amount);
         banner(`Jackpot!<small>+${M(amount)}</small>`, "", 1200); ctx.sfx("jackpot");
         return 1300;
       }
@@ -107,7 +113,7 @@
       const to = e.to < 0 ? (e.idx != null ? cell(e.idx) : $("#mid")) : plate(e.to);
       if (e.from >= 0) ctx.cash(e.from, -amount);
       if (e.to >= 0) ctx.cash(e.to, amount);
-      B.coins(from, to, amount >= 300 ? 6 : amount >= 100 ? 4 : 2);
+      B.notes(from, to, amount);
       if (e.from >= 0) B.floatText(plate(e.from), `−${M(amount)}`, "minus");
       if (e.to >= 0) B.floatText(plate(e.to), `+${M(amount)}`, "plus");
       if (e.why === "rent" && e.idx != null) B.restart(cell(e.idx), "glow");
@@ -116,7 +122,7 @@
     },
     offer(e) { if (e.idx != null) B.restart(cell(e.idx), "glow"); ctx.sfx("pop"); return 350; },
     buy(e, v) {
-      ctx.board(v); B.coins(plate(e.pi), cell(e.idx), 3);
+      ctx.board(v);
       B.floatText(cell(e.idx), "Gekauft!", "gold"); ctx.sfx("buy");
       return 650;
     },
@@ -193,7 +199,7 @@
 
   window.MonopolyFX = {
     init(c) { ctx = c; },
-    mountMid, piles, drawDice, push, skip,
+    mountMid, ready, piles, drawDice, push, skip,
     busy: () => running,
     onIdle: (f) => idleCbs.push(f)
   };
