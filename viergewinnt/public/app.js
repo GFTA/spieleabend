@@ -563,6 +563,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "viergewinnt",
+    early: (V) => ({ part: V.grid.filter((c) => c >= 0).length / V.grid.length, score: null }),
     memberExtra: (m, i) => `<i class="dot p${i}" title="${G.COLORS[i]}"></i>`,
     // board size, goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
@@ -589,7 +591,7 @@
           box.append(UI.armed(`${V.players[V.cur].name} gibt auf`, () => doAct({ t: "giveup" })));
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.starter = (L.starter + 1) % 2; G.startRound(L); peek = false; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(clockT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(clockT); render(); })
         );
       },
       player(box) {
