@@ -101,7 +101,7 @@
   $("#menuBtn").insertAdjacentHTML("beforebegin", `<button class="iconbtn" id="setBtn" type="button" aria-label="Einstellungen" title="Einstellungen">${ICONS.sliders}</button>`);
   document.body.insertAdjacentHTML("beforeend", `<button class="iconbtn setfab" id="setFab" type="button" aria-label="Einstellungen" title="Einstellungen">${ICONS.sliders}</button>
   <div class="overlay" id="settings" hidden><div class="sheet"><h2>Einstellungen</h2>
-    <div id="lookWon" hidden><div class="label">Freigespieltes Design</div><div class="chips2" id="lookWonList" role="group" aria-label="Freigespieltes Design"></div></div>
+    <div id="lookWon" hidden><div class="label">Freigespieltes Design</div><div id="lookWonList" role="group" aria-label="Freigespieltes Design"></div></div>
     <div class="look" id="lookSettings"></div>
     <div class="setrow"><label class="toggle" for="soundOn"><input type="checkbox" id="soundOn" checked><span>Töne</span></label>
       <div class="volrow">${ICONS.vol}<input class="range" type="range" id="soundVol" min="0" max="100" step="5" value="100" aria-label="Lautstärke"></div></div>

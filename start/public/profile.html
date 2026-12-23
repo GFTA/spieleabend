@@ -106,8 +106,8 @@ h2{margin:0;font-family:var(--display);font-weight:400;font-size:20px}
 .unplayed summary::-webkit-details-marker{display:none}
 .unplayed summary::before{content:"▸ ";display:inline-block;transition:transform .15s}
 .unplayed[open] summary::before{transform:rotate(90deg)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;padding-top:6px}
-.chips a{display:inline-flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;background:var(--bg);text-decoration:none;font-weight:700;font-size:13.5px}
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:8px;padding-top:6px}
+.chips a{display:flex;align-items:center;gap:8px;min-width:0;padding:7px 10px 7px 7px;border-radius:14px;background:var(--bg);text-decoration:none;font-weight:700;font-size:13.5px}
 .chips img{width:26px;height:26px;border-radius:8px;background:var(--surface)}
 .prefs{display:flex;flex-direction:column;gap:14px}
 .prow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -169,9 +169,14 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .fold[open]>summary h2::after{content:" ▴"}
 .fold .card{box-shadow:none;background:var(--bg);margin-top:12px}
 .fold{gap:0}
-.chips2{display:flex;flex-wrap:wrap;gap:6px}
-.chips2 button{border:0;border-radius:999px;padding:9px 13px;font:800 13px/1 var(--ui);background:var(--bg);color:var(--text);cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line)}
-.chips2 button[aria-pressed="true"]{background:var(--accent);color:#1b1500;box-shadow:none}
+/* a choice of two to four: one bar, equal parts. Longer lists of choices: a grid of equal tiles. No loose pills that wrap. */
+.segs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:4px;border-radius:16px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
+.segs button{border:0;border-radius:12px;padding:10px 4px;min-width:0;background:none;color:var(--muted);font:800 13px/1.15 var(--ui);cursor:pointer}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:8px}
+.opts button{border:0;border-radius:14px;padding:11px 12px;min-width:0;min-height:44px;background:var(--bg);color:var(--text);font:700 13.5px/1.2 var(--ui);text-align:left;overflow:hidden;text-overflow:ellipsis;cursor:pointer;box-shadow:inset 0 0 0 1.5px var(--line)}
+.segs button[aria-pressed="true"],.opts button[aria-pressed="true"]{background:var(--accent);color:#1b1500;box-shadow:none}
+.segs button:disabled,.opts button:disabled{opacity:.4;cursor:not-allowed}
+@media (hover:hover){.segs button:not([aria-pressed="true"]):not(:disabled):hover{background:var(--surface);color:var(--text)}}
 /* the areas of the shop: one bar, always one row */
 .shopcats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:4px;border-radius:18px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
 .shopcats button{border:0;border-radius:14px;padding:8px 0 7px;min-width:0;background:none;color:var(--muted);font:700 11px/1.1 var(--ui);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
@@ -180,8 +185,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 @media (hover:hover){.shopcats button:not([aria-pressed="true"]):hover{background:var(--surface);color:var(--text)}}
 @media (max-width:359px){.shopcats button{font-size:9.5px}}
 @media (min-width:900px){.shopcats button{flex-direction:row;justify-content:center;gap:8px;padding:11px 0;font-size:14px}}
-.chips2 button:disabled{opacity:.4;cursor:not-allowed}
-.chips2 .fnbtn{font-size:16px;font-weight:400;padding:8px 13px}
+.opts .fnbtn{font-size:16px;font-weight:400;white-space:nowrap;text-align:center}
 /* next rewards */
 .nextbox{display:flex;gap:12px;flex-wrap:wrap}
 .nextbox>div{flex:1 1 150px;min-width:0;background:var(--bg);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
@@ -266,7 +270,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   .shopwrap{display:grid;grid-template-columns:300px minmax(0,1fr);align-items:start}
   .shopside{position:sticky;top:62px}
 }
-.shopcats{position:sticky;top:50px;z-index:5;background:var(--bg);padding:4px 0}
+.shopcats{position:sticky;top:50px;z-index:5;box-shadow:inset 0 0 0 1.5px var(--line),0 0 0 6px var(--bg)} /* stays below the tabs while scrolling */
 .shopmain>section[hidden]{display:none}
 .card[hidden]{display:none}
 .item .pv{cursor:zoom-in}
@@ -313,7 +317,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     </section>
     <section class="card" aria-label="Das sehen andere">
       <h2>Das sehen andere</h2>
-      <div class="chips2" id="visChips" role="group" aria-label="Was andere von dir sehen"></div>
+      <div class="segs" id="visChips" role="group" aria-label="Was andere von dir sehen"></div>
       <p class="hint" id="visHint"></p>
     </section>
     <section class="card" aria-label="Zuletzt mit dir gespielt" id="metCard" hidden>
@@ -416,13 +420,13 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     <section class="card" aria-label="Level-Pfad">
       <h2>Level-Pfad</h2>
       <p class="hint">Jedes Level schaltet eine Farbe frei und gibt Coins. Dazu kommen Texturen, Schilder, Schriften und Tische.</p>
-      <div class="chips2" id="pathTabs" role="group" aria-label="Level-Bereich"></div>
+      <div class="segs" id="pathTabs" role="group" aria-label="Level-Bereich"></div>
       <div class="path" id="path"></div>
     </section>
     <section class="card" aria-label="Erfolge">
       <h2>Erfolge</h2>
       <p class="hint" id="achSum"></p>
-      <div class="chips2" id="achCats" role="group" aria-label="Kategorie"></div>
+      <div class="segs" id="achCats" role="group" aria-label="Welche Erfolge"></div>
       <ul class="achs" id="achs"></ul>
     </section>
   </div>
@@ -526,7 +530,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
 
   // ---- what others see of me, and who I played with ----
-  const VIS = [["a", "Alles"], ["s", "Nur Schild und Level"], ["h", "Nichts"]], VIS_HINT = { a: "Mitspieler sehen Level, Aussehen, Titel, Medaillen und deine Zahlen (Partien, Siege, Lieblingsspiele).", s: "Mitspieler sehen nur Level, Schild, Hut, Rahmen, Würfel und Karten.", h: "Mitspieler sehen keine Karte von dir, auch deine Würfel und Karten nicht." };
+  const VIS = [["a", "Alles"], ["s", "Schild & Level"], ["h", "Nichts"]], VIS_HINT = { a: "Mitspieler sehen Level, Aussehen, Titel, Medaillen und deine Zahlen (Partien, Siege, Lieblingsspiele).", s: "Mitspieler sehen nur Level, Schild, Hut, Rahmen, Würfel und Karten.", h: "Mitspieler sehen keine Karte von dir, auch deine Würfel und Karten nicht." };
   function renderVis() {
     const v = P.visibility();
     $("#visChips").innerHTML = VIS.map(([k, n]) => `<button type="button" data-vis="${k}" aria-pressed="${v === k}">${n}</button>`).join("");
@@ -558,7 +562,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
 
   // ---- wearing things ----
-  const chipRow = (items, cur, key, extra) => `<div class="chips2">` + items.map(([v, label, ok, cls]) => `<button type="button" class="${cls || ""}" aria-pressed="${v === cur}" data-eq='${attr({ [key]: v })}' ${ok === false ? "disabled" : ""}${extra ? ` style="${extra(v)}"` : ""}>${label}</button>`).join("") + `</div>`;
+  const choice = (items, cur, key, bar) => `<div class="${bar ? "segs" : "opts"}">` + items.map(([v, label, ok, cls]) => `<button type="button" class="${cls || ""}" aria-pressed="${v === cur}" data-eq='${attr({ [key]: v })}' ${ok === false ? "disabled" : ""}>${label}</button>`).join("") + `</div>`;
   function swatches(key, cur, own) {
     return `<div class="sw" role="group"><button type="button" class="none" aria-pressed="${cur === -1}" data-eq='${attr({ [key]: -1 })}' title="Standard" aria-label="Standard">∅</button>` +
       PR.COLORS.slice(0, own.colors).map((c, i) => `<button type="button" style="background:${c.h}" aria-pressed="${cur === i}" data-eq='${attr({ [key]: i })}' title="${c.n}" aria-label="${c.n}"></button>`).join("") +
@@ -575,10 +579,10 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function renderWear() {
     const st = ST(), e = st.eq, own = PR.owned(st), claimed = ACHL.filter((a) => st.claimed.includes(a.id));
     const plates = PR.PLATES.map((pl) => { const ok = pl.lv <= own.level, cls = "pl-" + pl.id + (pl.id === "prism" ? " tx-rainbow" : PR.find(PR.TEXTURES, pl.id) ? " tx-" + pl.id : ""); return `<button type="button" class="tex" aria-pressed="${e.plate === pl.id}" data-eq='${attr({ plate: pl.id })}' ${ok ? "" : "disabled"}><span class="plsample ${cls}" style="background:var(--tx,var(--pl))"></span>${esc(pl.n)}<small>${ok ? "frei" : "🔒 Level " + pl.lv}</small></button>`; }).join("");
-    const fonts = `<div class="chips2">` + PR.FONTS.map((f) => { const ok = f.lv <= own.level; return `<button type="button" class="fnbtn fn-${f.id}" aria-pressed="${e.font === f.id}" data-eq='${attr({ font: f.id })}' ${ok ? "" : "disabled"} title="${ok ? "" : "ab Level " + f.lv}">${esc(p.name || f.n)}${ok ? "" : " 🔒"}</button>`; }).join("") + `</div>`;
-    const fx = chipRow([["", "Kein Effekt"], ["glow", "Glühen"], ["grad", "Verlauf"], ["outline", "Kontur"]], e.nameFx, "nameFx");
-    const titles = chipRow([["", "Kein Titel"]].concat(claimed.map((a) => [a.id, `${a.icon} ${esc(a.name)}`])), e.title, "title");
-    const med = `<div class="chips2">` + claimed.map((a) => { const on = e.medals.includes(a.id), next = on ? e.medals.filter((m) => m !== a.id) : e.medals.concat(a.id).slice(-3); return `<button type="button" aria-pressed="${on}" data-eq='${attr({ medals: next })}'>${a.icon} ${esc(a.name)}</button>`; }).join("") + `</div>`;
+    const fonts = `<div class="opts">` + PR.FONTS.map((f) => { const ok = f.lv <= own.level; return `<button type="button" class="fnbtn" aria-pressed="${e.font === f.id}" data-eq='${attr({ font: f.id })}' ${ok ? "" : "disabled"} title="${ok ? "" : "ab Level " + f.lv}"><span class="fn-${f.id}">${esc(p.name || f.n)}</span>${ok ? "" : " 🔒"}</button>`; }).join("") + `</div>`;
+    const fx = choice([["", "Keiner"], ["glow", "Glühen"], ["grad", "Verlauf"], ["outline", "Kontur"]], e.nameFx, "nameFx", true);
+    const titles = choice([["", "Kein Titel"]].concat(claimed.map((a) => [a.id, `${a.icon} ${esc(a.name)}`])), e.title, "title");
+    const med = `<div class="opts">` + claimed.map((a) => { const on = e.medals.includes(a.id), next = on ? e.medals.filter((m) => m !== a.id) : e.medals.concat(a.id).slice(-3); return `<button type="button" aria-pressed="${on}" data-eq='${attr({ medals: next })}'>${a.icon} ${esc(a.name)}</button>`; }).join("") + `</div>`;
     $("#wear").innerHTML =
       `<div class="sec"><div class="label">Schild</div><div class="texgrid">${plates}</div></div>` +
       `<div class="sec"><div class="label">Schrift</div>${fonts}</div>` +
@@ -681,7 +685,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   let pathPage = 1, pickSel = "";
   function renderLevel() {
     const st = ST(), L = P.level(), own = PR.owned(st), dr = PR.draws(st.seed, 60);
-    $("#pathTabs").innerHTML = [[1, "1–20"], [2, "21–40"], [3, "41–60"]].map(([n, l]) => `<button type="button" data-path="${n}" aria-pressed="${pathPage === n}">${l}</button>`).join("");
+    $("#pathTabs").innerHTML = [[1, "Level 1–20"], [2, "21–40"], [3, "41–60"]].map(([n, l]) => `<button type="button" data-path="${n}" aria-pressed="${pathPage === n}">${l}</button>`).join("");
     const from = (pathPage - 1) * 20 + 1; let h = "";
     for (let l = from; l < from + 20; l++) {
       const rw = PR.rewardsAt(l), rows = [];
@@ -783,13 +787,13 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
       toast(got.length === 1 ? `Erfolg „${fresh[0].name}“: +${fresh[0].xp} XP` : `${got.length} neue Erfolge: +${got.reduce((n, g) => n + g.xp, 0)} XP`);
     }
   }
-  let achCat = "Alle";
+  let achCat = "all";
   function renderAchs() {
-    const all = ACHL, done = all.filter((a) => a.ok).length, cats = ["Alle"].concat([...new Set(all.map((a) => a.cat))]);
-    $("#achCats").innerHTML = cats.map((c) => `<button type="button" data-acat="${esc(c)}" aria-pressed="${achCat === c}">${esc(c)}</button>`).join("");
-    const order = all.filter((a) => achCat === "Alle" || a.cat === achCat).map((a, i) => [a, i]).sort((x, y) => (y[0].ok - x[0].ok) || (x[0].ok ? 0 : y[0].val / y[0].goal - x[0].val / x[0].goal) || x[1] - y[1]).map((e) => e[0]);
+    const all = ACHL, done = all.filter((a) => a.ok).length;
+    $("#achCats").innerHTML = [["all", "Alle"], ["done", `Geschafft ${done}`], ["open", `Offen ${all.length - done}`]].map(([k, n]) => `<button type="button" data-acat="${k}" aria-pressed="${achCat === k}">${n}</button>`).join("");
+    const order = all.filter((a) => achCat === "all" || a.ok === (achCat === "done")).map((a, i) => [a, i]).sort((x, y) => (y[0].ok - x[0].ok) || (x[0].ok ? 0 : y[0].val / y[0].goal - x[0].val / x[0].goal) || x[1] - y[1]).map((e) => e[0]);
     $("#achs").innerHTML = order.map((a) => `<li class="ach tier-${a.tier}${a.ok ? "" : " locked"}"><span class="ico" aria-hidden="true">${a.icon}</span><div class="txt"><b>${esc(a.name)}</b><small>${esc(a.desc)}${a.ok ? "" : ` · ${a.val}/${a.goal}${a.unit ? " " + a.unit : ""}`}</small>${a.ok ? "" : `<div class="bar" aria-hidden="true"><i style="width:${Math.round(a.val / a.goal * 100)}%"></i></div>`}<span class="xpv">${a.tierName} · ${a.ok ? "✓ " : ""}+${a.xp} XP</span></div></li>`).join("");
-    $("#achSum").textContent = `${done} von ${all.length} geschafft. Jeder Erfolg gibt einmal XP, schwerere mehr.`;
+    $("#achSum").textContent = "Jeder Erfolg gibt einmal XP, schwerere mehr.";
     try { localStorage.setItem("spieleabend.achseen", JSON.stringify(all.filter((a) => a.ok).map((a) => a.id))); } catch (e) {}
   }
   $("#achCats").addEventListener("click", (e) => { const b = e.target.closest("[data-acat]"); if (!b) return; achCat = b.dataset.acat; renderAchs(); });
