@@ -43,7 +43,6 @@
   let serverState = "checking"; // "checking" | "ok" | "none"
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "scrabble.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
-  let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
   let goalLocal = G.normGoal(store.get(K.goal) || 1), checkLocal = G.normCheck(store.get(K.check) == null ? 2 : store.get(K.check));
   let levelLocal = G.normLevel(store.get(K.level) || 2);
   let lastTurn = null, confettiFor = null;
@@ -492,25 +491,13 @@
 
   function renderHome() {
     LOOK.render();
-    $("#myAvatar").textContent = myAvatar;
-    for (const b of document.querySelectorAll("#modeTabs button")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
-    // never hide the online form on a web address: a failed check (ad blocker, slow
-    // network) must not lock people out; connecting will tell if there really is no server
-    $("#onlinePanel").hidden = tab !== "online" || !webHost;
-    $("#onlineOff").hidden = tab !== "online" || webHost;
-    const sh = $("#serverHint");
-    sh.hidden = serverState === "ok";
-    sh.textContent = serverState === "checking" ? "Suche den Spiel-Server …"
-      : "Unter dieser Adresse antwortet kein Spiel-Server. Du kannst es trotzdem versuchen, „Einzelspieler“ geht immer.";
-    $("#localPanel").hidden = tab !== "local";
     $("#checkLocal").innerHTML = segHTML(CHECKS, checkLocal);
     $("#checkHint").textContent = CHECK_HINT[checkLocal];
     $("#goalLocal").innerHTML = segHTML(GOALS, goalLocal);
     $("#levelLocal").innerHTML = segHTML(LEVELS, levelLocal);
 
     const saved = store.get(K.local);
-    $("#resumePanel").hidden = !(saved && saved.players);
-    if (saved && saved.players) $("#resumeHint").textContent = `${saved.players.map((p) => p.name).join(" gegen ")} · Runde ${saved.round}`;
+    HOME.resume(saved && saved.players ? `${saved.players.map((p) => p.name).join(" gegen ")} · Runde ${saved.round}` : "");
     HOME.render();
   }
 
@@ -558,47 +545,20 @@
   });
   function wsSend(m) { return UI.send(m); }
 
-  // avatar picker on the start screen
-  Spieleabend.avatarPicker();
-
   // ---------- start screen ----------
   for (const [id, key] of [["check", "check"], ["goal", "goal"], ["level", "level"]]) {
     $(`#${id}Online`).addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", [key]: +b.dataset.v }); });
   }
-  $("#modeTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; tabTouched = true; renderHome(); if (tab === "local") loadWords(); } });
   $("#checkLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { checkLocal = +b.dataset.v; store.set(K.check, checkLocal); renderHome(); } });
   $("#goalLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { goalLocal = +b.dataset.v; store.set(K.goal, goalLocal); renderHome(); } });
   $("#levelLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { levelLocal = +b.dataset.v; store.set(K.level, levelLocal); renderHome(); } });
-
-  $("#myName").value = store.get(K.me) || "";
-  $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  $("#joinCode").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
-  const myName = () => {
-    const n = $("#myName").value.trim();
-    if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); }
-    return n;
-  };
-  function join() {
-    const n = myName(); if (!n) return;
-    const code = $("#joinCode").value.trim();
-    if (code.length !== 4) { toast("Der Raum-Code hat 4 Buchstaben."); $("#joinCode").focus(); return; }
-    store.del(K.online);
-    wsSend({ t: "join", code, name: n, avatar: myAvatar });
-  }
-  $("#joinBtn").addEventListener("click", join);
-  $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") join(); });
-  $("#createBtn").addEventListener("click", () => {
-    const n = myName(); if (!n) return;
-    store.del(K.online);
-    wsSend({ t: "create", name: n, goal: goalLocal, check: checkLocal, level: levelLocal, avatar: myAvatar });
-  });
 
   function startLocal(state) {
     L = state; mode = "local"; peek = false; pend = []; sel = null;
     store.set(K.local, L); render(); wake(); scheduleBot();
   }
   $("#startLocal").addEventListener("click", async () => {
-    const { names, bots } = HOME.roster($("#myName").value);
+    const { names, bots } = HOME.roster();
     const list = names.map((name, i) => ({ name, bot: bots[i], avatar: bots[i] ? G.BOT_AVATAR : myAvatar }));
     const got = await loadWords();
     if (!got) toast("Das Wörterbuch konnte nicht geladen werden: Wörter werden nicht geprüft, der Computer setzt aus.");
@@ -631,12 +591,11 @@
   // ---------- boot ----------
   const code = UI.roomCode();
   render();
-  if (tab === "local" || new URLSearchParams(location.search).has("tutorial")) loadWords();
+  if (!store.get(K.online)) loadWords(); // on the start screen: the word list is ready when "Spielen" is tapped
   if (webHost && (store.get(K.online) && !code)) UI.resume();
   UI.detectServer("scrabble-server", "scrabble").then((info) => {
     if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
-    else if (serverState !== "ok") { serverState = "none"; if (!tabTouched && !code) tab = "local"; }
+    else if (serverState !== "ok") serverState = "none";
     render();
-    if (serverState === "ok" && code && !$("#myName").value) $("#myName").focus();
   });
 })();
