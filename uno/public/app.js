@@ -217,7 +217,7 @@
     const c = V.hand.find((x) => x.id === id);
     if (!c) return false;
     if (!playable(c)) { shake(id); toast(whyNot(c)); return false; }
-    if (c.c === "w") { pendingWild = id; $("#picker").hidden = false; return true; }
+    if (c.c === "w") { pendingWild = id; openPicker(id); return true; }
     if (c.v === "7" && rules().sevenZero && V.hand.length > 1) { openSwap(id); return true; }
     return doAct({ t: "play", id });
   }
@@ -309,7 +309,6 @@
     const k = e.key.toLowerCase();
     if (k === "u" && !$("#unoCall").hidden) { $("#unoBig").click(); e.preventDefault(); }
     else if (k === "d") { tryDraw(); e.preventDefault(); }
-    else if (k === "h") showHint();
     else if (k === "s") toggleSort();
   });
   // keyboard users: Enter/Space on a card or the pile
@@ -433,7 +432,6 @@
     $("#whoHint").textContent = hint;
     $("#keepBtn").hidden = !(mine && V.phase === "drawn");
     $("#challengeBtn").hidden = !(mine && V.canChallenge);
-    $("#hintBtn").hidden = !mine;
     $("#sortBox").hidden = mode === "online" && V.me < 0;
     Spieleabend.sortToggle($("#sortBtn"), sortMode);
     renderClock();
@@ -870,20 +868,22 @@
 
   $("#keepBtn").addEventListener("click", () => doAct({ t: "keep" }));
   $("#challengeBtn").addEventListener("click", () => doAct({ t: "challenge" }));
-  function showHint() {
-    if (!myTurn()) return;
-    const a = G.suggest(V);
-    if (!a || a.t === "uno" || a.t === "challenge") return;
-    if (a.t === "draw") { toast(V.pending ? `Tipp: zieh die ${V.pending} Karten.` : "Tipp: Nichts passt, zieh eine Karte vom Stapel."); return; }
-    if (a.t === "keep") { toast("Tipp: Behalte die Karte."); return; }
-    const c = V.hand.find((x) => x.id === a.id);
-    const el = document.querySelector(`#hand [data-id="${a.id}"]`);
-    if (el) { el.classList.remove("hint"); void el.offsetWidth; el.classList.add("hint"); el.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" }); }
-    toast(`Tipp: ${G.cardName(c)}${a.color ? `, dann ${G.CNAME[a.color]} wünschen` : ""}.`);
-  }
   function toggleSort() { sortMode = sortMode === "value" ? "color" : "value"; store.set("passuno.sort", sortMode); renderGame(); }
-  $("#hintBtn").addEventListener("click", showHint);
   $("#sortBtn").addEventListener("click", toggleSort);
+  // the colour wheel with the cards that stay in the hand, sorted by colour: pointing at a colour lifts its cards
+  function openPicker(id) {
+    const rest = V.hand.filter((c) => c.id !== id);
+    $("#pickHand").innerHTML = ["r", "y", "g", "b", "w"].map((k) => {
+      const cs = sortHand(rest.filter((c) => c.c === k));
+      return cs.length ? `<span class="pg" data-pc="${k}">${cs.map((c) => cardHTML(c)).join("")}</span>` : "";
+    }).join("");
+    delete $("#picker").dataset.aim;
+    $("#picker").hidden = false;
+  }
+  for (const t of ["pointerover", "focusin", "pointerdown"]) $("#picker").addEventListener(t, (e) => {
+    const b = e.target.closest("[data-color]");
+    if (b) $("#picker").dataset.aim = b.dataset.color; else delete $("#picker").dataset.aim;
+  });
   $("#picker").addEventListener("click", (e) => {
     const b = e.target.closest("[data-color]"); if (!b) return;
     $("#picker").hidden = true;
