@@ -39,7 +39,6 @@
   let serverState = "checking"; // "checking" | "ok" | "none"
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "scribble.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
-  let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
   let roundsLocal = G.normRounds(store.get(K.rounds)), timeLocal = G.normTime(store.get(K.time)), wordsLocal = G.normWords(store.get(K.words)), hintsLocal = G.normHints(store.get(K.hints));
   let levelLocal = G.normLevel(store.get(K.level));
   let confettiFor = null;
@@ -495,7 +494,6 @@
   cv.addEventListener("pointercancel", up);
   cv.addEventListener("contextmenu", (e) => e.preventDefault());
 
-
   function buildTools() {
     const t = $("#tools");
     t.innerHTML = `<div class="swgrid">${PAL.map((c, i) => `<button type="button" class="sw${i === PAL.length - 1 ? " erase" : ""}" data-c="${i}" style="background:${c}" aria-label="${i === PAL.length - 1 ? "Radierer" : "Farbe " + (i + 1)}" aria-pressed="${i === pen.c}">${i === PAL.length - 1 ? "⌫" : ""}</button>`).join("")}</div>` +
@@ -578,17 +576,6 @@
 
   function renderHome() {
     LOOK.render();
-    $("#myAvatar").textContent = myAvatar;
-    for (const b of document.querySelectorAll("#modeTabs button")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
-    // never hide the online form on a web address: a failed check (ad blocker, slow
-    // network) must not lock people out; connecting will tell if there really is no server
-    $("#onlinePanel").hidden = tab !== "online" || !webHost;
-    $("#onlineOff").hidden = tab !== "online" || webHost;
-    const sh = $("#serverHint");
-    sh.hidden = serverState === "ok";
-    sh.textContent = serverState === "checking" ? "Suche den Spiel-Server …"
-      : "Unter dieser Adresse antwortet kein Spiel-Server. Du kannst es trotzdem versuchen, „Einzelspieler“ geht immer.";
-    $("#localPanel").hidden = tab !== "local";
     $("#roundsLocal").innerHTML = segHTML(ROUNDS, roundsLocal);
     $("#timeLocal").innerHTML = segHTML(TIMES, timeLocal);
     $("#wordsLocal").innerHTML = segHTML(WORDS, wordsLocal);
@@ -596,8 +583,7 @@
     $("#levelLocal").innerHTML = segHTML(LEVELS, levelLocal);
 
     const saved = store.get(K.local);
-    $("#resumePanel").hidden = !(saved && saved.players);
-    if (saved && saved.players) $("#resumeHint").textContent = `${saved.players.map((p) => p.name).join(", ")} · Zug ${saved.turn} von ${saved.turns}`;
+    HOME.resume(saved && saved.players ? `${saved.players.map((p) => p.name).join(", ")} · Zug ${saved.turn} von ${saved.turns}` : "");
     HOME.render();
   }
 
@@ -646,14 +632,10 @@
   });
   function wsSend(m) { return UI.send(m); }
 
-  // avatar picker on the start screen
-  Spieleabend.avatarPicker();
-
   const hostSet = (key, v) => { if (R && R.you === R.host) wsSend({ t: "settings", [key]: v }); };
   for (const [id, key] of [["rounds", "rounds"], ["time", "time"], ["words", "words"], ["hints", "hints"], ["level", "level"]]) {
     $(`#${id}Online`).addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) hostSet(key, +b.dataset.v); });
   }
-  $("#modeTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; tabTouched = true; renderHome(); } });
   const localPick = (id, key, set) => $(id).addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { set(+b.dataset.v); store.set(K[key], +b.dataset.v); renderHome(); } });
   localPick("#roundsLocal", "rounds", (v) => { roundsLocal = v; });
   localPick("#timeLocal", "time", (v) => { timeLocal = v; });
@@ -661,35 +643,12 @@
   localPick("#hintsLocal", "hints", (v) => { hintsLocal = v; });
   $("#levelLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { levelLocal = +b.dataset.v; store.set(K.level, levelLocal); renderHome(); } });
 
-  $("#myName").value = store.get(K.me) || "";
-  $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  $("#joinCode").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
-  const myName = () => {
-    const n = $("#myName").value.trim();
-    if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); }
-    return n;
-  };
-  function join() {
-    const n = myName(); if (!n) return;
-    const code = $("#joinCode").value.trim();
-    if (code.length !== 4) { toast("Der Raum-Code hat 4 Buchstaben."); $("#joinCode").focus(); return; }
-    store.del(K.online);
-    wsSend({ t: "join", code, name: n, avatar: myAvatar });
-  }
-  $("#joinBtn").addEventListener("click", join);
-  $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") join(); });
-  $("#createBtn").addEventListener("click", () => {
-    const n = myName(); if (!n) return;
-    store.del(K.online);
-    wsSend({ t: "create", name: n, rounds: roundsLocal, time: timeLocal, words: wordsLocal, hints: hintsLocal, level: levelLocal, avatar: myAvatar });
-  });
-
   function startLocal(state) {
     L = state; mode = "local"; peek = false; turnKey = null;
     saveLocal(); render(); wake();
   }
   $("#startLocal").addEventListener("click", () => {
-    const { names, bots } = HOME.roster($("#myName").value);
+    const { names, bots } = HOME.roster();
     const list = names.map((name, i) => ({ name, bot: bots[i], avatar: bots[i] ? G.BOT_AVATAR : myAvatar }));
     startLocal(G.newGame(list, { rounds: roundsLocal, time: timeLocal, words: wordsLocal, hints: hintsLocal, level: levelLocal }));
   });
@@ -722,8 +681,7 @@
   if (webHost && (store.get(K.online) && !code)) UI.resume();
   UI.detectServer("scribble-server", "scribble").then((info) => {
     if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
-    else if (serverState !== "ok") { serverState = "none"; if (!tabTouched && !code) tab = "local"; }
+    else if (serverState !== "ok") serverState = "none";
     render();
-    if (serverState === "ok" && code && !$("#myName").value) $("#myName").focus();
   });
 })();
