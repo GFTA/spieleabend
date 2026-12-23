@@ -188,11 +188,11 @@
     const away = members && members[i] && !members[i].online;
     const mine = V.props.filter((x) => x && x.owner === i).length;
     const cls = ["plate", V.phase === "play" && V.actor === i ? "active" : "", away ? "away" : "", p.out ? "out" : ""].join(" ");
-    const tag = p.out ? "pleite" : p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
+    const tag = p.out ? "pleite" : p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
     const meta = [tag, p.jail > 0 ? "⛓️" : "", mine ? `🏠${mine}` : "", p.cards.length ? "🔓" : ""].filter(Boolean).join(" ");
     return `<div class="${cls}" data-seat="${i}" style="--sc:${B.SEATS[i % B.SEATS.length]}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
-      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pcash">${M(shown[i])}</span><span class="pmeta">${meta || "&nbsp;"}</span></span>` +
-      (V.goal > 1 ? `<span class="pwins" title="Siege">${p.wins}</span>` : "") + `</div>`;
+      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pcash">${M(shown[i])}</span><span class="pmeta">${meta || ""}</span></span>` +
+      (V.goal > 1 && p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : "") + `</div>`;
   };
 
   function renderGame() {
