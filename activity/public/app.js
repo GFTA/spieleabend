@@ -604,6 +604,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "activity",
+    early: (V) => ({ part: (V.turn - 1) / V.turns, score: V.players.map((p) => p.score), show: (i) => V.players[i].score + " Punkte" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, html, cur] of [["#modesOnline", togglesHTML, R.modes], ["#timeOnline", (c) => segHTML(TIMES, c), R.time], ["#goalOnline", (c) => segHTML(GOALS, c), R.goal], ["#levelOnline", (c) => segHTML(LEVELS, c), R.level || 2]]) {
@@ -621,7 +623,7 @@
       local(box) {
         box.append(
           UI.armed("Spiel neu starten", () => { L = G.newGame(L.players.map((p) => ({ name: p.name, bot: p.bot, avatar: p.avatar })), L.goal, L.modes, L.time, L.level); turnKey = null; peek = false; saveLocal(); render(); }),
-          UI.armed("Spiel beenden", () => { stopLocal(); render(); })
+          UI.endGame(() => { stopLocal(); render(); })
         );
       },
       player(box) {
