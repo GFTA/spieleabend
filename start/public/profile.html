@@ -186,6 +186,10 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 @media (max-width:359px){.shopcats button{font-size:9.5px}}
 @media (min-width:900px){.shopcats button{flex-direction:row;justify-content:center;gap:8px;padding:11px 0;font-size:14px}}
 .opts .fnbtn{font-size:16px;font-weight:400;white-space:nowrap;text-align:center}
+.boxbtn{grid-column:1/-1;background:var(--accent);color:#1b1500;box-shadow:none;animation:boxpulse 1.6s ease-in-out infinite}
+@keyframes boxpulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 28%,transparent)}}
+:root[data-motion="off"] .boxbtn{animation:none}
+@media (prefers-reduced-motion:reduce){.boxbtn{animation:none}}
 /* next rewards */
 .nextbox{display:flex;gap:12px;flex-wrap:wrap}
 .nextbox>div{flex:1 1 150px;min-width:0;background:var(--bg);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
@@ -475,7 +479,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   const MOBILE = () => matchMedia("(max-width:480px)").matches;
   const RAR = (r) => `r-${r}`;
   const hex = (i) => (i >= 0 && i < PR.COLORS.length ? PR.COLORS[i].h : "");
-  const need = (i) => Math.max(1, i); // level that unlocks colour i
   let toastT = 0;
   function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("show"), 2600); }
   let ACHL = [];
@@ -523,7 +526,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
         <div class="hid"><div class="hname">${SK.name({ name: p.name || "Dein Name", font: e.font, color: e.nameColor, fx: e.nameFx })}</div>${title ? `<span class="titlechip">${esc(title.name)}</span>` : ""}</div>
         <div class="hxp"><div class="xpbar" role="progressbar" aria-label="Fortschritt zum nächsten Level" aria-valuemin="0" aria-valuemax="${L.need}" aria-valuenow="${L.into}"><i style="width:${L.pct}%"></i></div>
           <div class="xptxt"><span>${L.into} / ${L.need} XP</span><span>noch ${L.toNext} bis Level ${L.level + 1}</span><span class="coin" title="CoolCoinz">🪙 ${L.coins}</span></div></div>
-        <div class="medals">${medals.map((a) => `<div class="medal tier-${a.tier}" title="${esc(a.name)}"><div class="m">${a.icon}</div><span>${esc(a.name)}</span></div>`).join("")}${Array.from({ length: 3 - medals.length }, () => `<button type="button" class="medal empty" data-go="shop" aria-label="Medaille wählen" style="background:none;border:0;padding:0;cursor:pointer"><div class="m">+</div><span>frei</span></button>`).join("")}</div>
+        ${P.boxes() ? `<button type="button" class="btn boxbtn" data-box>🎁 ${P.boxes() === 1 ? "Kiste" : P.boxes() + " Kisten"} öffnen</button>` : ""}<div class="medals">${medals.map((a) => `<div class="medal tier-${a.tier}" title="${esc(a.name)}"><div class="m">${a.icon}</div><span>${esc(a.name)}</span></div>`).join("")}${Array.from({ length: 3 - medals.length }, () => `<button type="button" class="medal empty" data-go="shop" aria-label="Medaille wählen" style="background:none;border:0;padding:0;cursor:pointer"><div class="m">+</div><span>frei</span></button>`).join("")}</div>
       </div>`;
     // the text of title and medals travels with the visiting card (game pages do not know the achievements)
     P.setDisplay({ ti: title ? title.name : "", md: medals.map((a) => ({ i: a.icon, n: a.name, t: a.tier })) });
@@ -548,7 +551,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function renderNext() {
     const L = P.level(), rw = PR.rewardsAt(L.level + 1), nt = PR.nextTexture(L.level);
     const lines = [];
-    if (rw.color) lines.push(`<div class="rw"><i class="dot" style="background:${rw.color.h}"></i>Farbe ${esc(rw.color.n)}</div>`);
+    lines.push(`<div class="rw"><span class="ic">🎁</span>Kiste mit Farbe und Überraschung</div>`);
     lines.push(`<div class="rw"><span class="ic">🪙</span>${rw.coins} Coins</div>`);
     if (rw.randomTexture) lines.push(`<div class="rw"><span class="ic">🎲</span>Zufällige Textur</div>`);
     if (rw.pick) lines.push(`<div class="rw"><span class="ic">⭐</span>Textur zum Aussuchen</div>`);
@@ -565,8 +568,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   const choice = (items, cur, key, bar) => `<div class="${bar ? "segs" : "opts"}">` + items.map(([v, label, ok, cls]) => `<button type="button" class="${cls || ""}" aria-pressed="${v === cur}" data-eq='${attr({ [key]: v })}' ${ok === false ? "disabled" : ""}>${label}</button>`).join("") + `</div>`;
   function swatches(key, cur, own) {
     return `<div class="sw" role="group"><button type="button" class="none" aria-pressed="${cur === -1}" data-eq='${attr({ [key]: -1 })}' title="Standard" aria-label="Standard">∅</button>` +
-      PR.COLORS.slice(0, own.colors).map((c, i) => `<button type="button" style="background:${c.h}" aria-pressed="${cur === i}" data-eq='${attr({ [key]: i })}' title="${c.n}" aria-label="${c.n}"></button>`).join("") +
-      (own.colors < PR.COLORS.length ? `<span class="swnext">nächste mit Level ${need(own.colors)}</span>` : "") + `</div>`;
+      own.colors.map((i) => [PR.COLORS[i], i]).map(([c, i]) => `<button type="button" style="background:${c.h}" aria-pressed="${cur === i}" data-eq='${attr({ [key]: i })}' title="${c.n}" aria-label="${c.n}"></button>`).join("") +
+      (own.colors.length < PR.COLORS.length ? `<span class="swnext">mehr aus Kisten</span>` : "") + `</div>`;
   }
   let tryOn = {}, tryName = ""; // what is being tried on, never saved
   const worn = () => Object.assign({}, ST().eq, tryOn);
@@ -662,9 +665,9 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
       e.dieTex === it.id || e.cardTex === it.id, false, "tex:" + it.id)),
       `<div class="sub"><div class="label">Würfelfarbe</div>${swatches("dieBody", e.dieBody, own)}<div class="label">Augenfarbe</div>${swatches("diePip", e.diePip, own)}` +
       `<div class="label">Kartenrücken</div>${swatches("cardBack", e.cardBack, own)}<div class="label">Muster auf dem Rücken</div>${swatches("cardMark", e.cardMark, own)}` +
-      `<p class="hint">Farben schaltest du mit jedem Level frei. Mit „Farbenblind-Modus“ oder „Hoher Kontrast“ bleiben nur die Farben, ohne Texturen.</p></div>`);
+      `<p class="hint">Neue Farben kommen aus den Kisten, die es bei jedem Level gibt. Mit „Farbenblind-Modus“ oder „Hoher Kontrast“ bleiben nur die Farben, ohne Texturen.</p></div>`);
 
-    $("#coinHow").innerHTML = `<li>Spiele Partien: das gibt XP</li><li>Jedes neue Level: 🪙 ${PR.CONFIG.coins.perLevel}</li><li>Jedes zehnte Level: 🪙 ${PR.CONFIG.coins.everyTenth} extra</li>`;
+    $("#coinHow").innerHTML = `<li>Spiele Partien: das gibt XP</li><li>Jedes neue Level: 🪙 ${PR.CONFIG.coins.perLevel} und eine 🎁 Kiste</li><li>Jedes zehnte Level: 🪙 ${PR.CONFIG.coins.everyTenth} extra</li>`;
     renderDice();
   }
   function renderDice() {
@@ -689,7 +692,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     const from = (pathPage - 1) * 20 + 1; let h = "";
     for (let l = from; l < from + 20; l++) {
       const rw = PR.rewardsAt(l), rows = [];
-      if (rw.color) rows.push(`<div class="rw"><i class="dot" style="background:${rw.color.h}"></i>${esc(rw.color.n)}</div>`);
+      if (rw.box) rows.push(`<div class="rw"><span class="ic">🎁</span>Kiste</div>`);
       rows.push(`<div class="rw"><span class="ic">🪙</span>${PR.coinsAt(l)}</div>`);
       if (rw.randomTexture) { const d = dr.find((x) => x.level === l); rows.push(l <= L.level && d ? `<div class="rw"><span class="ic">🎲</span>${esc(PR.find(PR.TEXTURES, d.id).n)}</div>` : `<div class="rw"><span class="ic">🎲</span>Zufallstextur</div>`); }
       if (rw.pick) rows.push(`<div class="rw"><span class="ic">⭐</span>Textur aussuchen</div>`);
@@ -894,6 +897,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   });
   window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
 
+  document.addEventListener("click", (e) => { if (e.target.closest("[data-box]")) showLevelWindow(true); });
   // equip / go-to buttons everywhere
   document.addEventListener("click", (e) => {
     const q = e.target.closest("[data-eq]"), g = e.target.closest("[data-go]");
@@ -902,8 +906,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   });
 
   // ---- level-up window (shared/skins.js): everything since the last time, summed up; a veteran sees "welcome" once ----
-  function showLevelWindow() {
-    const pend = P.pendingRewards(); if (!pend || !pend.levels.length) return;
+  function showLevelWindow(tapped) { // a chest put off with "Später" waits behind the button in the head
+    const pend = P.pendingRewards(); if (!tapped && (!pend || !pend.levels.length)) return;
     SASkins.levelWindow.show(pend, { see: { label: "Ansehen", fn: () => { renderAll(); showTab(pend.picks ? "level" : "shop", true); window.scrollTo({ top: 0 }); } }, onClose: renderAll });
   }
 

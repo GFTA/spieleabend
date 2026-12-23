@@ -140,7 +140,10 @@
     st.u = Date.now();
     const json = JSON.stringify(st);
     try { localStorage.setItem(LOOK_LS, json); } catch (e) {}
-    try { document.cookie = `${LOOK}=${encodeURIComponent(json)}; Path=/; Max-Age=157680000; SameSite=Lax${DOMAIN}${location.protocol === "https:" ? "; Secure" : ""}`; } catch (e) {}
+    // a cookie holds about 4 KB: a long list of items goes into it in a shorter spelling (clean() reads both)
+    let enc = encodeURIComponent(json);
+    if (enc.length > 3600) enc = encodeURIComponent(JSON.stringify(Object.assign({}, st, { bought: st.bought.join("~").replace(/:/g, ".") })));
+    try { document.cookie = `${LOOK}=${enc}; Path=/; Max-Age=157680000; SameSite=Lax${DOMAIN}${location.protocol === "https:" ? "; Secure" : ""}`; } catch (e) {}
     for (const f of listeners) try { f(load()); } catch (e) {}
   }
   function ensureLook() {
@@ -306,6 +309,9 @@
       }
     },
     // what the level-up window shows: the levels reached since the last ackLevel(), summed up (see progress.js pending)
+    // chests from level-ups that wait to be opened, and opening the next one: { ok, level, color, prize } (saved at once, see progress.js openBox)
+    boxes() { return PR ? PR.boxes(ensureLook()) : 0; },
+    openBox() { if (!PR) return { ok: false }; const r = PR.openBox(ensureLook()); if (r.ok) saveLook(r.st); return r; },
     pendingRewards() { return PR ? PR.pending(ensureLook()) : null; },
     // pay XP for achievements that were reached: items = [{ id, xp }]; returns the ones that were new (each is paid once)
     claimAchievements(items) { if (!PR) return []; const r = PR.claim(ensureLook(), items); if (r.got.length) saveLook(r.st); return r.got; },

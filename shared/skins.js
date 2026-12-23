@@ -417,7 +417,6 @@
     let el = null, onKey = null;
     function lines(pend) {
       const it = [`<li>🪙 <span><b>+${pend.coins | 0}</b> CoolCoinz</span></li>`];
-      if (pend.colors.length) it.push(`<li>🎨 <span>${pend.colors.length === 1 ? "Neue Farbe: " : pend.colors.length + " neue Farben: "}${pend.colors.slice(-6).map((c) => `<i class="lvdot" style="background:${esc(c.h)}"></i>`).join(" ")} ${pend.colors.length === 1 ? esc(pend.colors[0].n) : ""}</span></li>`);
       for (const d of pend.drops) { const t = PR.find(PR.TEXTURES, d.id); if (t) it.push(`<li>🎲 <span>Neue Textur: <b style="color:${RAR_COLOR[t.r]}">${esc(t.n)}</b> <small>(${PR.RARITY[t.r]})</small></span></li>`); }
       if (pend.picks) it.push(`<li>⭐ <span>${pend.picks === 1 ? "Eine Textur zum Aussuchen" : pend.picks + " Texturen zum Aussuchen"}</span></li>`);
       if (pend.plates.length) it.push(`<li>🏷️ <span>Schild: ${pend.plates.map((x) => esc(x.n)).join(", ")}</span></li>`);
@@ -438,25 +437,98 @@
       if (typeof window !== "undefined" && window.SAProfile && window.SAProfile.ackLevel) window.SAProfile.ackLevel();
       if (o && o.onClose) o.onClose();
     }
-    // pend = SAProfile.pendingRewards(); o = { see: { label, href? | fn }, onClose }
+    const CHEST = `<svg viewBox="0 0 120 104" aria-hidden="true"><g class="cbody"><path d="M12 46h96v44a9 9 0 0 1-9 9H21a9 9 0 0 1-9-9z" fill="#8a4b22"/><path d="M12 46h96v10H12z" fill="#5f3115"/><path d="M12 72h96" stroke="#6f3a18" stroke-width="3"/><path d="M24 46h11v53H24zM85 46h11v53H85z" fill="#f2c230"/><path d="M24 46h4v53h-4zM85 46h4v53h-4z" fill="#ffe28a"/></g>` +
+      `<path class="cglow" d="M16 47h88l-8-11H24z" fill="var(--rc,#ffe9a0)"/><g class="clid"><path d="M12 46V36C12 19 25 8 42 8h36c17 0 30 11 30 28v10z" fill="#a65c2c"/><path d="M12 46V39h96v7z" fill="#6f3a18"/><path d="M24 46V17c3-4 7-6 11-8v37zM85 46V9c4 2 8 4 11 8v29z" fill="#f2c230"/><path d="M24 46V17l4-4v33zM85 46V9l4 2v35z" fill="#ffe28a"/><path d="M50 38h20v14a10 10 0 0 1-20 0z" fill="#f2c230"/><circle cx="60" cy="47" r="3.4" fill="#5f3115"/><path d="M60 48v7" stroke="#5f3115" stroke-width="3" stroke-linecap="round"/></g></svg>`;
+    const PF = () => (typeof window !== "undefined" && window.SAProfile) || null;
+    const calm = () => document.documentElement.dataset.motion === "off" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const sfx = (n) => { const K = window.Spieleabend; if (K && K.sounds) try { K.sounds.sfx(n); } catch (e) { /* no sound */ } };
+    // a prize as a picture: things for the avatar on the own avatar, a design as its swatch
+    function prizeHTML(z) {
+      const me = PF() ? PF().get() : {}, eq = (PF() && PF().look() || {}).eq || {}, av = { av: me.av, col: me.col, size: 104 };
+      if (z.slot === "coins") return `<span class="lvcoin">🪙<b>+${z.n | 0}</b></span>`;
+      if (z.slot === "tex") return `<span class="lvtex">${die(5, { size: 78, tex: z.id })}${cardBack({ size: 66, tex: z.id })}</span>`;
+      if (z.slot === "table") return `<span class="lvtable tb-${esc(z.id)}"><b>Aa</b><i></i></span>`;
+      if (z.slot === "avatar") return avatar(Object.assign(av, { av: z.c }));
+      return avatar(Object.assign(av, { shape: eq.shape, [z.slot]: z.id }));
+    }
+    const KIND = { hat: "Hut", frame: "Rahmen", shape: "Form", table: "Design", avatar: "Avatar", tex: "Textur" };
+    function wear(z) {
+      const P = PF();
+      if (z.slot === "table") { if (P.setPrefs) P.setPrefs({ table: z.id }); document.documentElement.dataset.table = z.id; try { localStorage.setItem("spieleabend.table", JSON.stringify(z.id)); } catch (e) { /* storage may be blocked */ } }
+      else if (z.slot === "avatar") P.set({ av: z.c });
+      else P.equip(z.slot === "tex" ? { dieTex: z.id, cardTex: z.id } : { [z.slot]: z.id });
+    }
+    // pend = SAProfile.pendingRewards(); o = { see: { label, href? | fn }, onClose }. First the chests (tap to open), then what the levels gave for sure.
     function show(pend, o) {
       o = o || {};
-      if (el || !pend || !pend.levels || !pend.levels.length || typeof document === "undefined") return false;
-      const welcome = pend.from <= 1 && pend.levels.length > 3;
+      const count = () => (PF() && PF().boxes ? PF().boxes() : 0), levels = !!(pend && pend.levels && pend.levels.length);
+      if (el || (!levels && !count()) || typeof document === "undefined") return false;
+      const welcome = levels && pend.from <= 1 && pend.levels.length > 3;
       el = document.createElement("div"); el.className = "lvwin"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-labelledby", "lvTitle");
+      const win = el;
       const see = o.see ? (o.see.href ? `<a class="lvb" href="${esc(o.see.href)}" data-lvsee>${esc(o.see.label || "Ansehen")}</a>` : `<button type="button" class="lvb" data-lvsee>${esc(o.see.label || "Ansehen")}</button>`) : "";
-      el.innerHTML = `<div class="lvbox"><div class="lvup" id="lvTitle">${welcome ? "WILLKOMMEN" : "LEVEL UP!"}</div><div class="lvbig">${pend.to | 0}</div>` +
-        `<p class="lvhint">${welcome ? "Aus deinen bisherigen Partien hast du schon Level " + (pend.to | 0) + ". Das ist alles, was dir bisher zusteht:" : pend.levels.length > 1 ? "Du bist ein paar Level aufgestiegen:" : "Neues Level erreicht!"}</p><ul>${lines(pend)}</ul>` +
-        `<div class="lvbtns">${see}<button type="button" class="lvb lvok" data-lvok>Weiter</button></div></div>`;
+      const head = levels ? `<div class="lvup" id="lvTitle">${welcome ? "WILLKOMMEN" : "LEVEL UP!"}</div><div class="lvbig">${pend.to | 0}</div>` : `<div class="lvup" id="lvTitle">DEINE KISTE</div>`;
+      const sure = () => (levels ? `<ul>${lines(pend)}</ul>` : "");
+      const focus = (q) => { const b = win.querySelector(q); if (b && b.focus) b.focus(); };
+      let prize = null, busy = false;
+      function chest() {
+        const n = count(); prize = null;
+        win.innerHTML = `<div class="lvbox">${head}<div class="lvstage"><button type="button" class="lvchest" data-lvopen aria-label="Kiste öffnen">${CHEST}</button></div>` +
+          `<p class="lvhint" aria-live="polite">${n > 1 ? `${n} Kisten warten. ` : ""}Tippe auf die Kiste!</p><div class="lvbtns"><button type="button" class="lvb" data-lvok>Später</button></div></div>`;
+        focus("[data-lvopen]");
+      }
+      // The suspense: the chest starts grey and climbs, colour by colour, to the rarity inside; each step shakes harder. A tap on the way skips to the end.
+      let skip = null;
+      function open() {
+        const got = !busy && PF().openBox(); if (!got || !got.ok) return;
+        busy = true; prize = got.prize;
+        const box = win.querySelector(".lvbox"), btn = win.querySelector("[data-lvopen]"), hint = win.querySelector(".lvhint"), RAR = ["c", "r", "e", "l", "m"], top = RAR.indexOf(prize.r);
+        let t = 0;
+        const later = (fn, ms) => { t = setTimeout(() => { if (el === win) fn(); }, ms); };
+        const step = (k) => {
+          const c = RAR[k];
+          box.style.setProperty("--rc", RAR_COLOR[c]); btn.style.setProperty("--k", k);
+          hint.className = "lvhint lvrar"; hint.textContent = PR.RARITY[c] + (k ? "!".repeat(Math.min(3, k)) : "");
+          const ring = document.createElement("span"); ring.className = "lvring"; btn.parentNode.appendChild(ring); setTimeout(() => ring.remove(), 700);
+          btn.classList.remove("shake", "up"); void btn.offsetWidth; btn.classList.add(k ? "up" : "shake");
+          if (k) setTimeout(() => btn.classList.add("shake"), 240);
+          sfx(k ? "turn" : "rattle");
+          if (k < top) later(() => step(k + 1), 800 + k * 170); else later(lift, 950 + k * 110); // the longer it holds, the more it could still climb
+        };
+        const lift = () => { skip = null; btn.classList.remove("shake", "up"); btn.classList.add("open"); sfx(prize.slot === "coins" ? "pop" : "win"); later(() => { busy = false; result(got); }, calm() ? 0 : 520); };
+        win.querySelector(".lvbtns").style.visibility = "hidden"; box.classList.add("climb");
+        if (calm()) { box.style.setProperty("--rc", RAR_COLOR[prize.r]); lift(); return; }
+        skip = () => { clearTimeout(t); box.style.setProperty("--rc", RAR_COLOR[prize.r]); hint.textContent = PR.RARITY[prize.r]; lift(); };
+        step(0);
+      }
+      function result(got) {
+        const z = got.prize, left = count(), item = z.slot !== "coins", c = got.color;
+        win.innerHTML = `<div class="lvbox r-${z.r}" style="--rc:${RAR_COLOR[z.r]}"><div class="lvup" id="lvTitle">LEVEL ${got.level | 0}</div><div class="lvstage"><span class="lvrays" aria-hidden="true"></span><span class="lvprize">${prizeHTML(z)}</span></div>` +
+          `<div class="lvwon" aria-live="polite"><b>${item ? esc(z.n) : z.n + " CoolCoinz"}</b><span>${item ? `${KIND[z.slot]} · ${PR.RARITY[z.r]}` : "extra"}</span></div>` +
+          (c ? `<div class="lvcol"><i style="background:${esc(c.h)}"></i><span>Neue Farbe: <b>${esc(c.n)}</b></span></div>` : "") + (left ? "" : sure()) +
+          `<div class="lvbtns">${item ? `<button type="button" class="lvb" data-lvwear>Anlegen</button>` : left ? "" : see}` +
+          (left ? `<button type="button" class="lvb lvok" data-lvnext>Nächste Kiste (${left})</button>` : `<button type="button" class="lvb lvok" data-lvok>Weiter</button>`) + `</div></div>`;
+        if (z.r === "e" || z.r === "l" || z.r === "m") confetti(win.firstChild);
+        focus(left ? "[data-lvnext]" : "[data-lvok]");
+      }
+      function plain() { // no chest: only what the levels gave
+        win.innerHTML = `<div class="lvbox">${head}<p class="lvhint">${welcome ? "Das steht dir aus deinen bisherigen Partien zu:" : pend.levels.length > 1 ? "Du bist ein paar Level aufgestiegen:" : "Neues Level erreicht!"}</p>${sure()}<div class="lvbtns">${see}<button type="button" class="lvb lvok" data-lvok>Weiter</button></div></div>`;
+        confetti(win.firstChild); focus("[data-lvok]");
+      }
       el.addEventListener("click", (e) => {
-        const t = e.target;
-        if (t.closest && t.closest("[data-lvsee]")) { const f = o.see && o.see.fn; if (o.see && o.see.href) { return; } close(); if (f) f(); return; }
-        if ((t.closest && t.closest("[data-lvok]")) || t === el) close(o);
+        const t = e.target, on = (q) => t.closest && t.closest(q);
+        if (busy) { if (skip) skip(); return; }
+        if (on("[data-lvopen]")) { open(); return; }
+        if (on("[data-lvnext]")) { chest(); return; }
+        if (on("[data-lvwear]")) { const b = on("[data-lvwear]"); wear(prize); b.textContent = "Angelegt ✓"; b.disabled = true; return; }
+        if (on("[data-lvsee]")) { const f = o.see && o.see.fn; if (o.see && o.see.href) { return; } close(); if (f) f(); return; }
+        if (on("[data-lvok]") || t === el) close(o);
       });
-      onKey = (e) => { if (e.key === "Escape") close(o); };
+      onKey = (e) => { if (e.key === "Escape" && !busy) close(o); };
       document.addEventListener("keydown", onKey);
-      document.body.appendChild(el); confetti(el.firstChild);
-      const ok = el.querySelector("[data-lvok]"); if (ok && ok.focus) ok.focus();
+      if (count()) chest(); else plain();
+      document.body.appendChild(el);
+      focus(count() ? "[data-lvopen]" : "[data-lvok]");
       return true;
     }
     return { show, close, isOpen: () => !!el };
@@ -470,7 +542,7 @@
       hide(); o = o || {};
       const up = info.levelUps && info.levelUps.length;
       el = document.createElement("div"); el.className = "rwt"; el.setAttribute("role", "status");
-      el.innerHTML = `<b>+${info.xp | 0} XP</b><span>${info.parts.map((p) => esc(p.why) + " " + (p.xp | 0)).join(" · ")}</span>` + (up ? `<button type="button" data-rwt>⭐ Level ${info.level.level | 0}: Belohnungen ansehen</button>` : "");
+      el.innerHTML = `<b>+${info.xp | 0} XP</b><span>${info.parts.map((p) => esc(p.why) + " " + (p.xp | 0)).join(" · ")}</span>` + (up ? `<button type="button" data-rwt>🎁 Level ${info.level.level | 0}: Kiste öffnen</button>` : "");
       el.addEventListener("click", (e) => { if (e.target.closest && e.target.closest("[data-rwt]")) { hide(); if (o.open) o.open(); } });
       document.body.appendChild(el);
       timer = setTimeout(hide, up ? 14000 : 6000);

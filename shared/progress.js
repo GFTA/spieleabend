@@ -3,7 +3,7 @@
 // a player may wear (Phase 5). Every balance number is in CONFIG, so the game can be tuned in one place.
 //
 // What comes from where:
-//   level      -> colours (one per level), textures (random at 5, 15 ... / free choice at 10, 20 ...), plates, fonts, tables
+//   level      -> a chest (openBox: a random colour plus coins or something from the shop, up to mythic), textures (random at 5, 15 ... / free choice at 10, 20 ...), plates, fonts, tables
 //   coins      -> shop: hats and frames (never unlocked by level) and every texture the levels did not give
 // A texture that is owned counts for dice and for cards.
 // Everything that follows from the level is derived (not stored), so a reset of the statistics cannot take it away.
@@ -25,7 +25,8 @@
       firstOfDay: 30, streakPerDay: 5, streakMaxDays: 7
     },
     coins: { perLevel: 150, everyTenth: 500, duplicateTexture: 150 },
-    weights: { c: 40, r: 28, e: 18, l: 10, m: 4 }, // chance of a rarity in a random texture draw
+    weights: { c: 40, r: 28, e: 18, l: 10, m: 4 }, // chance of a rarity in a random texture draw and in a chest
+    box: { item: 40, coins: [[50, 60, "c"], [100, 30, "r"], [250, 10, "e"]] }, // a chest: percent for a shop item, otherwise coins [amount, weight, rarity]
     prices: { c: 100, r: 250, e: 500, l: 1000, m: 2000 }
   };
 
@@ -33,7 +34,7 @@
   const int = (x) => Math.max(0, Math.floor(+x) || 0);
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
-  // 60 named colours: level n unlocks the (n+1)th, so a new player starts with two. Usable for dice, cards, names.
+  // 60 named colours: a new player starts with the first two, every chest brings a random one. Usable for dice, cards, names.
   const COLORS = [["Elfenbein", "#f3ecd9"], ["Tiefschwarz", "#14141a"], ["Feuerrot", "#e0393e"], ["Schneeweiß", "#fafafa"], ["Königsblau", "#2d6fd6"], ["Sonnengelb", "#f2c230"], ["Waldgrün", "#2fa35b"], ["Orange", "#f28a30"], ["Violett", "#7b5bd6"], ["Türkis", "#1fb5a8"], ["Pink", "#e05a9c"], ["Silber", "#b8bfcc"], ["Bordeaux", "#7a1f35"], ["Limette", "#a6e22e"], ["Marine", "#14305e"], ["Koralle", "#ff7f6e"], ["Mint", "#7fe0c0"], ["Gold", "#d4a017"], ["Lavendel", "#b9a6f0"], ["Petrol", "#0f6670"], ["Pfirsich", "#ffc4a0"], ["Anthrazit", "#3a3d48"], ["Magenta", "#c2189a"], ["Himmel", "#6ec1f2"], ["Oliv", "#7a8a2a"], ["Rosé", "#f4b6c8"], ["Indigo", "#3b2f94"], ["Senf", "#d9a520"], ["Smaragd", "#0f9d6b"], ["Rost", "#b3541e"], ["Eisblau", "#bfe9ff"], ["Beere", "#8e2a6b"], ["Neongrün", "#39ff88"], ["Kupfer", "#b87333"], ["Nachtblau", "#0b1b3f"], ["Zitrone", "#fff176"], ["Purpur", "#5e2a8c"], ["Lachs", "#fa8072"], ["Jade", "#2aa876"], ["Graphit", "#23252c"], ["Kirsche", "#b0122e"], ["Himbeere", "#d8336f"], ["Aqua", "#3de0e0"], ["Karamell", "#c68642"], ["Flieder", "#cdb4ff"], ["Tannengrün", "#14532d"], ["Sand", "#e6d3a3"], ["Neonpink", "#ff2fa0"], ["Stahl", "#5d7388"], ["Mandarine", "#ff9a1f"], ["Ozean", "#0a6ebd"], ["Pistazie", "#b7d98b"], ["Weinrot", "#5b0f1f"], ["Perlmutt", "#f1e9f5"], ["Blutorange", "#f2542d"], ["Tinte", "#1d1b4d"], ["Gletscher", "#8fd3e8"], ["Honig", "#f0b429"], ["Obsidian", "#0d0d12"], ["Prisma", "#ff5fa2"]].map(([n, h]) => ({ n, h }));
 
   // Textures for dice and cards (the pictures themselves come with skins.css in Phase 3). The mythic ones only drop at random.
@@ -134,9 +135,46 @@
 
   // ---- state ----
   // { v, u, seed, xp, coins, rl (rewards were paid up to this level), sl (level the player has been shown up to), day, botDay, botXp,
+  //   cx (chests opened up to this level), cn (random colours drawn from chests), fl (colours 0..fl are owned from before the chests),
   //   vis (what others may see: a = everything, s = skins and level, h = nothing), ds (display text of the shown title and medals), mig (1 = XP was worked out from old statistics once), claimed (achievements already paid), picks: ["die:ice"], bought: ["hat:crown"], eq: {...} }
   const EQ0 = { title: "", medals: [], dieBody: -1, diePip: -1, dieTex: "", cardBack: -1, cardMark: -1, cardTex: "", plate: "plain", font: "bowlby", nameColor: -1, nameFx: "", hat: "", frame: "", shape: "" };
-  function blank(seed) { return { v: 1, cr: 2, u: 0, seed: seed || newSeed(), xp: 0, coins: 0, rl: 1, sl: 1, day: 0, botDay: 0, botXp: 0, mig: 0, vis: "a", ds: { ti: "", md: [] }, picks: [], bought: [], claimed: [], eq: Object.assign({}, EQ0) }; }
+  function blank(seed) { return { v: 1, cr: 2, u: 0, seed: seed || newSeed(), xp: 0, coins: 0, rl: 1, sl: 1, cx: 1, cn: 0, fl: 1, day: 0, botDay: 0, botXp: 0, mig: 0, vis: "a", ds: { ti: "", md: [] }, picks: [], bought: [], claimed: [], eq: Object.assign({}, EQ0) }; }
+
+  // the colours somebody owns, as indices: the fixed ones, then the ones from the chests. Their order follows from the seed, so only their number is stored.
+  function colorOrder(st) {
+    const rest = []; for (let i = st.fl + 1; i < COLORS.length; i++) rest.push(i);
+    const rnd = rng("col:" + st.seed);
+    for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    return rest;
+  }
+  const ownedColors = (st) => Array.from({ length: Math.min(COLORS.length, st.fl + 1) }, (_, i) => i).concat(colorOrder(st).slice(0, st.cn));
+  // ---- chests: one per level, opened by hand, in order ----
+  const boxes = (st) => Math.max(0, levelOf(st.xp).level - st.cx);
+  // Opens the next one. What is inside follows from seed, level and what the player owns, so a reload does not reroll; nothing comes twice.
+  // Returns { ok, st, level, color (or null), prize: { slot: "coins", n, r } | { slot, id, n (name), r, c (avatar) } }
+  function openBox(st0) {
+    if (boxes(st0) < 1) return { ok: false, st: st0, error: "none" };
+    const st = copy(st0), level = st.cx + 1, rnd = rng(`box:${st.seed}:${level}`), B = CONFIG.box;
+    const draw = (list, w) => { let x = rnd() * list.reduce((n, e) => n + w(e), 0); for (const e of list) { x -= w(e); if (x < 0) return e; } return list[list.length - 1]; };
+    const ci = colorOrder(st)[st.cn];
+    st.cx = level; if (ci !== undefined) st.cn++;
+    const out = { ok: true, st, level, color: ci === undefined ? null : Object.assign({ i: ci }, COLORS[ci]) };
+    if (rnd() * 100 < B.item) {
+      const own = owned(st), coming = new Set(draws(st.seed, CONFIG.rewardLevels).map((d) => d.id)); // a texture that a level will give anyway is no prize
+      const pool = [];
+      for (const slot of SLOTS) for (const it of SHOP[slot]) if (!st.bought.includes(slot + ":" + it.id) && !(slot === "tex" && (own.textures.die[it.id] || coming.has(it.id)))) pool.push([slot, it]);
+      const rar = Object.keys(CONFIG.weights).filter((k) => pool.some(([, it]) => it.r === k));
+      if (rar.length) {
+        const k = draw(rar, (x) => CONFIG.weights[x]), [slot, it] = draw(pool.filter(([, x]) => x.r === k), () => 1);
+        st.bought.push(slot + ":" + it.id);
+        out.prize = { slot, id: it.id, n: it.n, r: it.r, c: it.c };
+        return out;
+      }
+    }
+    const c = draw(B.coins, (x) => x[1]);
+    st.coins += c[0]; out.prize = { slot: "coins", n: c[0], r: c[2] };
+    return out;
+  }
 
   function owned(st) {
     const level = levelOf(st.xp).level, tex = {};
@@ -146,7 +184,7 @@
     const boughtOf = (slot) => st.bought.filter((b) => b.startsWith(slot + ":")).map((b) => b.slice(slot.length + 1));
     for (const id of boughtOf("tex")) if (!tex[id]) tex[id] = "buy";
     return {
-      level, colors: Math.min(COLORS.length, level + 1), textures: { die: tex, card: tex }, plates: byLevel(PLATES), fonts: byLevel(FONTS), tables: byLevel(TABLES).concat(boughtOf("table")),
+      level, colors: ownedColors(st), textures: { die: tex, card: tex }, plates: byLevel(PLATES), fonts: byLevel(FONTS), tables: byLevel(TABLES).concat(boughtOf("table")),
       hats: boughtOf("hat"), frames: boughtOf("frame"), shapes: FREE_SHAPES.map((x) => x.id).concat(boughtOf("shape")),
       avatars: AVS.filter((a) => (a.r ? st.bought.includes("avatar:" + a.id) : !a.lv || a.lv <= level)).map((a) => a.c),
       picksLeft: Math.max(0, pickLevels().filter((l) => l <= level).length - st.picks.length)
@@ -176,13 +214,17 @@
     st.rl = Math.min(lv, Math.max(1, int(x.rl) || 1)); st.sl = Math.min(lv, Math.max(1, int(x.sl) || 1));
     // levels paid at the old coin rate (50, tenth 250) get the difference once
     if (x.cr !== 2) st.coins += (st.rl - 1) * 100 + Math.floor(st.rl / 10) * 250;
+    // players from before the chests keep the colours of their levels and get one chest to start with
+    if (x.cx === undefined || x.fl === undefined) { st.fl = Math.min(COLORS.length - 1, lv); st.cx = Math.max(1, lv - 1); }
+    else { st.fl = Math.min(COLORS.length - 1, Math.max(1, int(x.fl))); st.cx = Math.min(lv, Math.max(1, int(x.cx))); st.cn = Math.min(int(x.cn), COLORS.length - 1 - st.fl); }
     const slots = pickLevels().filter((l) => l <= lv).length;
     const seen = new Set();
     for (const p of Array.isArray(x.picks) ? x.picks : []) {
       const [t, id] = String(p).split(":"), tx = find(TEXTURES, id);
       if ((t === "die" || t === "card") && tx && tx.r !== "m" && !seen.has(id) && st.picks.length < slots) { seen.add(id); st.picks.push(t + ":" + id); }
     }
-    for (const b of Array.isArray(x.bought) ? x.bought : []) {
+    // in a full cookie the list is one short string (see profile.js saveLook)
+    for (const b of Array.isArray(x.bought) ? x.bought : typeof x.bought === "string" ? x.bought.replace(/\./g, ":").split("~") : []) {
       const [slot, id] = String(b).split(":");
       if (has(SHOP, slot) && find(SHOP[slot], id) && !st.bought.includes(b)) st.bought.push(b);
     }
@@ -190,7 +232,7 @@
     st.ds = cleanDisplay(x.ds);
     for (const c of Array.isArray(x.claimed) ? x.claimed : []) if (typeof c === "string" && /^[a-z0-9]{2,24}$/.test(c) && !st.claimed.includes(c) && st.claimed.length < 120) st.claimed.push(c);
     const own = owned(st), e = x.eq && typeof x.eq === "object" ? x.eq : {};
-    const col = (v) => (Number.isInteger(v) && v >= 0 && v < own.colors ? v : -1);
+    const col = (v) => (own.colors.includes(v) ? v : -1);
     const tex = (v, type) => (typeof v === "string" && has(own.textures[type], v) ? v : "");
     Object.assign(st.eq, {
       title: typeof e.title === "string" && st.claimed.includes(e.title) ? e.title : "",
@@ -204,7 +246,7 @@
 
   // What a level gives (for the reward overview and the level-up window).
   function rewardsAt(level) {
-    const r = { level, coins: coinsAt(level), color: level + 1 <= COLORS.length ? COLORS[level] : null, randomTexture: randomLevels().includes(level), pick: pickLevels().includes(level) };
+    const r = { level, coins: coinsAt(level), box: level > 1, randomTexture: randomLevels().includes(level), pick: pickLevels().includes(level) };
     r.plate = PLATES.find((p) => p.lv === level) || null; r.font = FONTS.find((f) => f.lv === level) || null; r.table = TABLES.find((t) => t.lv === level) || null;
     r.avatar = AVS.find((a) => a.lv === level) || null;
     return r;
@@ -234,12 +276,12 @@
   }
   // What the player has not been shown yet (levels sl+1 .. level), summed up for the level-up window.
   function pending(st) {
-    const lv = levelOf(st.xp).level, out = { from: st.sl, to: lv, levels: [], coins: 0, colors: [], drops: [], plates: [], fonts: [], tables: [], avatars: [], picks: 0 };
+    const lv = levelOf(st.xp).level, out = { from: st.sl, to: lv, levels: [], coins: 0, drops: [], plates: [], fonts: [], tables: [], avatars: [], picks: 0 };
     if (lv <= st.sl) return out;
     const dr = draws(st.seed, lv);
     for (let l = st.sl + 1; l <= lv; l++) {
       const rw = rewardsFor(st, l, dr); out.levels.push(rw); out.coins += rw.coinsTotal;
-      if (rw.color) out.colors.push(rw.color); if (rw.drop) out.drops.push(rw.drop); if (rw.plate) out.plates.push(rw.plate);
+      if (rw.drop) out.drops.push(rw.drop); if (rw.plate) out.plates.push(rw.plate);
       if (rw.font) out.fonts.push(rw.font); if (rw.table) out.tables.push(rw.table); if (rw.pick) out.picks++; if (rw.avatar) out.avatars.push(rw.avatar);
     }
     return out;
@@ -298,6 +340,7 @@
   }
   function migrate(stats, seed) {
     const st = blank(seed); st.xp = fromStats(stats); st.mig = 1;
+    const lv = levelOf(st.xp).level; st.fl = Math.min(COLORS.length - 1, lv); st.cx = Math.max(1, lv - 1); // one chest, not one per old level
     grant(st); // a veteran gets the coins of the levels already reached; sl stays 1, so the level-up window shows everything once, summed up
     return st;
   }
@@ -381,5 +424,5 @@
     return c;
   }
 
-  return { WON, cleanWon, cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
+  return { boxes, openBox, WON, cleanWon, cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
 });

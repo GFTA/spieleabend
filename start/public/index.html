@@ -741,7 +741,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     const list = games.length ? window.SAAch.list({ stats: p.stats, feats: p.feats, games, activity: P.activity() }) : [], ok = list.filter((a) => a.ok);
     el.hidden = false;
     el.textContent = hi + (name ? ", " + name : "");
-    const note = $("#newAch");
+    const note = $("#newAch"), box = P.boxes ? P.boxes() : 0;
+    if (box) { note.hidden = false; note.textContent = box === 1 ? "🎁 Eine Kiste wartet" : `🎁 ${box} Kisten warten`; return; }
     let seen = null; try { seen = JSON.parse(localStorage.getItem("spieleabend.achseen")); } catch (e) {}
     if (!Array.isArray(seen)) { if (list.length) try { localStorage.setItem("spieleabend.achseen", JSON.stringify(ok.map((a) => a.id))); } catch (e) {} note.hidden = true; return; }
     const fresh = ok.filter((a) => !seen.includes(a.id));

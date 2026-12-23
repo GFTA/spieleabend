@@ -209,6 +209,45 @@ th .sk-ring.sk-sq{margin-top:8px}
 .lvb{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:14px;padding:12px 18px;font:800 15px/1 var(--ui,sans-serif);background:var(--surface,#2b2140);color:var(--text,#f4effb);cursor:pointer;text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--line,#3d3057)}
 .lvb.lvok{background:var(--accent,#f2c230);color:#1b1500;box-shadow:none}
 .lvb:focus-visible{outline:3px solid var(--accent,#f2c230);outline-offset:2px}
+/* the chest of a level-up: shakes, opens in the colour of the rarity, the prize jumps out */
+.lvbox.climb .lvup,.lvbox.climb .lvbig{position:relative;z-index:1}
+.lvstage{position:relative;display:grid;place-items:center;height:190px;isolation:isolate}
+.lvchest{border:0;padding:0;background:none;cursor:pointer;width:170px;position:relative;animation:lvbob 1.8s ease-in-out infinite;filter:drop-shadow(0 12px 14px rgba(0,0,0,.4))}
+.lvchest:focus-visible{outline:none;filter:drop-shadow(0 0 14px var(--accent,#f2c230))}
+.lvchest svg{display:block;width:100%;overflow:visible}
+.lvchest .clid{transform-box:fill-box;transform-origin:50% 100%;transition:transform .34s cubic-bezier(.3,1.5,.5,1)}
+.lvchest .cglow{opacity:0;transition:opacity .2s}
+.lvchest.shake{animation:lvshake calc(.2s - var(--k,0) * .025s) linear infinite}
+.lvchest.up{animation:lvup .24s ease-out}
+.lvchest.up.shake{animation:lvshake calc(.2s - var(--k,0) * .025s) linear infinite}
+.climb .lvchest{filter:drop-shadow(0 0 calc(12px + var(--k,0) * 7px) var(--rc));transition:filter .25s}
+.climb .lvstage::before{content:"";position:absolute;z-index:-1;inset:-30px -20px;background:radial-gradient(closest-side,color-mix(in srgb,var(--rc) 60%,transparent),transparent);transition:background .25s}
+.lvbox.climb{box-shadow:inset 0 0 0 3px var(--rc),0 0 50px -6px var(--rc),0 20px 60px rgba(0,0,0,.5);transition:box-shadow .25s}
+.lvring{position:absolute;z-index:-1;width:120px;height:120px;border-radius:50%;border:7px solid var(--rc);animation:lvring .65s ease-out forwards;pointer-events:none}
+.lvhint.lvrar{font:400 21px/1 var(--display,"Bowlby One",sans-serif);color:var(--rc)}
+.lvchest.open{animation:none}
+.lvchest.open .clid{transform:translateY(-16px) rotate(-9deg)}
+.lvchest.open .cglow{opacity:1;filter:drop-shadow(0 -14px 22px var(--rc)) drop-shadow(0 -30px 40px var(--rc))}
+.lvrays{position:absolute;z-index:-1;width:340px;height:340px;border-radius:50%;background:repeating-conic-gradient(color-mix(in srgb,var(--rc) 42%,transparent) 0 12deg,transparent 12deg 30deg);-webkit-mask:radial-gradient(closest-side,#000 25%,transparent);mask:radial-gradient(closest-side,#000 25%,transparent);animation:lvspin 16s linear infinite}
+.lvprize{display:grid;place-items:center;animation:lvpop .5s cubic-bezier(.2,1.6,.4,1) both}
+.lvtex{display:flex;gap:12px;align-items:center}
+.lvcoin{display:grid;justify-items:center;font-size:74px;line-height:1.1}
+.lvcoin b{font:400 28px/1 var(--display,"Bowlby One",sans-serif)}
+.lvtable{display:flex;align-items:center;justify-content:center;gap:12px;width:210px;height:126px;border-radius:18px;background:var(--backdrop,var(--bg));color:var(--text);box-shadow:0 0 0 3px var(--rc),0 12px 24px rgba(0,0,0,.4)}
+.lvtable b{font:400 30px/1 var(--display,"Bowlby One",sans-serif)}
+.lvtable i{width:38px;height:24px;border-radius:8px;background:var(--accent,#f2c230)}
+.lvwon{display:flex;flex-direction:column;gap:5px}
+.lvwon b{font:400 25px/1.1 var(--display,"Bowlby One",sans-serif)}
+.lvwon span{font-weight:800;font-size:14px;color:var(--rc)}
+.lvcol{display:flex;align-items:center;justify-content:center;gap:9px;font-size:14.5px}
+.lvcol i{width:24px;height:24px;border-radius:8px;box-shadow:inset 0 0 0 1.5px rgba(128,128,128,.5)}
+.lvb:disabled{opacity:.6}
+@keyframes lvbob{50%{transform:translateY(-7px)}}
+@keyframes lvshake{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg) translateX(-3px)}75%{transform:rotate(4deg) translateX(3px)}}
+@keyframes lvup{0%{transform:scale(1)}45%{transform:scale(1.2) translateY(-8px)}100%{transform:scale(1)}}
+@keyframes lvring{from{transform:scale(.6);opacity:1}to{transform:scale(2.7);opacity:0}}
+@keyframes lvspin{to{transform:rotate(1turn)}}
+@keyframes lvpop{from{transform:translateY(60px) scale(.2);opacity:0}}
 .lvconf{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;opacity:0;animation:lvconf 2.4s ease-in forwards;pointer-events:none}
 @keyframes lvconf{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(420px) rotate(520deg)}}
 .rwt{position:fixed;left:50%;top:max(10px,calc(env(safe-area-inset-top,0px) + 8px));transform:translateX(-50%);z-index:2050;display:flex;flex-direction:column;align-items:center;gap:3px;max-width:min(92vw,420px);padding:10px 16px;border-radius:16px;background:var(--surface,#2b2140);color:var(--text,#f4effb);box-shadow:inset 0 0 0 1.5px var(--accent,#f2c230),0 10px 30px rgba(0,0,0,.45);font-family:var(--ui,sans-serif);text-align:center;animation:rwtin .35s ease-out}
@@ -216,8 +255,8 @@ th .sk-ring.sk-sq{margin-top:8px}
 .rwt span{font-size:12px;color:var(--muted,#a99cc2)}
 .rwt button{margin-top:6px;border:0;border-radius:999px;padding:8px 14px;font:800 13px/1 var(--ui,sans-serif);background:var(--accent,#f2c230);color:#1b1500;cursor:pointer}
 @keyframes rwtin{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
-:root[data-motion="off"] .lvconf,:root[data-motion="off"] .rwt{animation:none!important}
-@media (prefers-reduced-motion:reduce){.lvconf,.rwt{animation:none!important}}
+:root[data-motion="off"] :is(.lvchest,.lvrays,.lvprize),:root[data-motion="off"] .lvconf,:root[data-motion="off"] .rwt{animation:none!important}
+@media (prefers-reduced-motion:reduce){.lvchest,.lvrays,.lvprize,.lvconf,.rwt{animation:none!important}}
 
 /* ---------- table designs from the shop (progress.js SHOP.table) ----------
    Everything a design needs is here, for the start page and all games: the colours, the extra colours of single games (boards, water, wood;

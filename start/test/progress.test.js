@@ -88,7 +88,7 @@ test("level up pays coins once and names what was unlocked", () => {
   assert.strictEqual(PR.levelOf(r.st.xp).level, 2);
   assert.strictEqual(r.levelUps.length, 1);
   assert.strictEqual(r.levelUps[0].level, 2);
-  assert.strictEqual(r.levelUps[0].color.n, PR.COLORS[2].n);
+  assert.strictEqual(PR.boxes(r.st), 1, "and a chest");
   assert.strictEqual(r.st.coins, C.coins.perLevel);
   assert.strictEqual(PR.grant(r.st).length, 0, "paying again does nothing");
   assert.strictEqual(r.st.coins, C.coins.perLevel);
@@ -195,7 +195,8 @@ test("migration: old statistics become XP once, with the coins of the levels rea
   const pen = PR.pending(st);
   assert.strictEqual(pen.to, lv);
   assert.strictEqual(pen.levels.length, lv - 1);
-  assert.strictEqual(pen.colors.length, lv - 1);
+  assert.strictEqual(PR.boxes(st), 1, "one chest, not one for every old level");
+  assert.strictEqual(PR.owned(st).colors.length, lv + 1, "the colours of the old levels stay");
   assert.strictEqual(pen.picks, PR.pickLevels().filter((l) => l <= lv).length);
   assert.strictEqual(pen.coins, st.coins, "the window adds up to what was paid");
   assert.strictEqual(st.coins, Array.from({ length: lv - 1 }, (_, i) => PR.coinsAt(i + 2)).reduce((a, b) => a + b, 0));
@@ -231,7 +232,7 @@ test("shop: a purchase needs the coins, takes exactly the price, and only once",
 
 test("equip: only owned things stick, nothing breaks on garbage", () => {
   let st = PR.blank("55555555");
-  st.coins = 5000; st.xp = PR.xpFor(16); st.rl = 16; st.sl = 16;
+  st.coins = 5000; st.xp = PR.xpFor(16); st.rl = 16; st.sl = 16; st.fl = 16;
   st = PR.buy(st, "frame:gold").st;
   const r = PR.equip(st, { frame: "gold", hat: "crown", plate: "ice", font: "caveat", dieBody: 4, diePip: 99, nameFx: "glow", dieTex: "void" });
   assert.strictEqual(r.st.eq.frame, "gold");
@@ -270,7 +271,7 @@ test("rewards preview and next texture", () => {
   assert.deepStrictEqual(PR.nextTexture(0), { level: 5, pick: false });
   assert.deepStrictEqual(PR.nextTexture(27), { level: 30, pick: true });
   assert.strictEqual(PR.nextTexture(60), null);
-  assert.strictEqual(PR.rewardsAt(61).color, null);
+  assert.strictEqual(PR.rewardsAt(61).box, true);
 });
 
 // profile.js in a fake browser -------------------------------------------------------------------------------
@@ -448,7 +449,7 @@ test("title and medals only come from claimed achievements", () => {
 
 test("visiting card: only catalogue ids and small numbers get through, defaults are left out", () => {
   const st = PR.blank("99999999");
-  st.xp = PR.xpFor(30); st.rl = 30; st.sl = 30; st.bought = ["hat:crown", "frame:gold"]; st.claimed = ["first", "win1"]; st.picks = ["die:lava"];
+  st.xp = PR.xpFor(30); st.rl = 30; st.sl = 30; st.fl = 30; st.bought = ["hat:crown", "frame:gold"]; st.claimed = ["first", "win1"]; st.picks = ["die:lava"];
   st.eq = Object.assign(st.eq, { hat: "crown", frame: "gold", plate: "ice", font: "caveat", nameColor: 4, nameFx: "glow", dieTex: "lava", dieBody: 2, title: "win1", medals: ["first", "win1"] });
   const c = PR.card(PR.clean(st));
   assert.strictEqual(c.lv, 30);
@@ -525,4 +526,39 @@ test("XP: a game that was ended early gives its share, the day bonus needs a qua
 test("visiting card: won dice designs only for the games they belong to", () => {
   assert.deepStrictEqual(PR.cleanCard({ lv: 3, eq: { won: ["wuerfelpoker:fuenfling", "uno:fuenfling", "x:y", 7, "wuerfelpoker:fuenfling"] } }).eq.won, ["wuerfelpoker:fuenfling"]);
   assert.strictEqual(PR.cleanCard({ lv: 3, eq: { won: "nope" } }).eq.won, undefined);
+});
+
+test("chests: one per level, random colour, coins or a shop item, nothing twice, a reload does not reroll", () => {
+  const open = (seed, lv) => { let st = Object.assign(PR.blank(seed), { xp: PR.xpFor(lv) }); const got = []; while (PR.boxes(st)) { const r = PR.openBox(st); assert.ok(r.ok); assert.deepStrictEqual(PR.openBox(PR.clean(st)).prize, r.prize, "same again after a reload"); st = PR.clean(r.st); got.push(r); } return { st, got }; };
+  const { st, got } = open("0badcafe", 70);
+  assert.strictEqual(got.length, 69);
+  assert.strictEqual(PR.openBox(st).ok, false, "no more chests");
+  const cols = got.map((g) => g.color).filter(Boolean).map((c) => c.i);
+  assert.strictEqual(new Set(cols).size, 58, "every colour once, then none are left");
+  assert.strictEqual(PR.owned(st).colors.length, PR.COLORS.length);
+  const items = got.filter((g) => g.prize.slot !== "coins").map((g) => g.prize.slot + ":" + g.prize.id);
+  assert.strictEqual(new Set(items).size, items.length); assert.ok(items.every((k) => st.bought.includes(k)));
+  assert.strictEqual(st.coins, got.filter((g) => g.prize.slot === "coins").reduce((n, g) => n + g.prize.n, 0));
+  assert.notDeepStrictEqual(open("11111111", 12).got.map((g) => g.color.i), open("22222222", 12).got.map((g) => g.color.i), "others get other colours");
+});
+
+test("chests: about four in ten hold an item, all rarities turn up", () => {
+  const by = {}; let n = 0, items = 0;
+  for (let i = 0; i < 3000; i++) { const r = PR.openBox(Object.assign(PR.blank(), { xp: PR.xpFor(2) })); n++; if (r.prize.slot !== "coins") { items++; by[r.prize.r] = (by[r.prize.r] || 0) + 1; } }
+  assert.ok(items / n > 0.35 && items / n < 0.45, items / n);
+  for (const k of ["c", "r", "e", "l", "m"]) assert.ok(by[k] > 0, k);
+  assert.ok(by.c > by.e && by.e > by.m);
+});
+
+test("chests: players from before keep their colours, junk in the state is harmless, a full shelf gives coins", () => {
+  const old = PR.clean({ seed: "deadbeef", xp: PR.xpFor(9), rl: 9, sl: 9, cr: 2, eq: { nameColor: 9 } });
+  assert.strictEqual(old.eq.nameColor, 9); assert.strictEqual(PR.boxes(old), 1);
+  const r = PR.openBox(old); assert.ok(r.color.i > 9); assert.strictEqual(PR.boxes(PR.clean(r.st)), 0);
+  assert.strictEqual(PR.equip(r.st, { nameColor: r.color.i }).st.eq.nameColor, r.color.i);
+  const bad = PR.clean({ seed: "deadbeef", xp: 400, cx: -5, cn: 999, fl: "x" }); assert.ok(PR.boxes(bad) <= 1 && PR.owned(bad).colors.length <= 60);
+  const all = []; for (const s of PR.SLOTS) for (const it of PR.SHOP[s]) all.push(s + ":" + it.id);
+  for (let i = 0; i < 40; i++) assert.strictEqual(PR.openBox(Object.assign(PR.blank(), { xp: PR.xpFor(2), bought: all.slice() })).prize.slot, "coins");
+  const st = Object.assign(PR.blank("deadbeef"), { bought: all });
+  assert.deepStrictEqual(PR.clean(Object.assign({}, st, { bought: all.join("~").replace(/:/g, ".") })).bought, all, "the short spelling of the cookie");
+  assert.ok(encodeURIComponent(JSON.stringify(Object.assign({}, st, { bought: all.join("~").replace(/:/g, ".") }))).length < 4000, "everything still fits into the cookie");
 });

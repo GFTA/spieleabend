@@ -222,7 +222,7 @@ test("reward note and level window: text is escaped, a window only opens when th
   const note = made.find((e) => e.className === "rwt").innerHTML;
   assert.match(note, /\+55 XP/); assert.ok(!note.includes("<b>Sieg"), "escaped"); assert.match(note, /Level 4/);
   SK.rewardToast.hide();
-  assert.strictEqual(SK.levelWindow.show({ levels: [], coins: 0, colors: [], drops: [], plates: [], fonts: [], tables: [], picks: 0, from: 1, to: 1 }), false, "no levels, no window");
+  assert.strictEqual(SK.levelWindow.show({ levels: [], coins: 0, drops: [], plates: [], fonts: [], tables: [], picks: 0, from: 1, to: 1 }), false, "no levels, no window");
   const pend = PR.pending(Object.assign(PR.blank("12121212"), { xp: PR.xpFor(8), sl: 1 }));
   assert.strictEqual(SK.levelWindow.show(pend, { see: { label: "<i>Ansehen", href: "javascript:alert(1)" } }), true);
   const w = made.find((e) => e.className === "lvwin").innerHTML;
