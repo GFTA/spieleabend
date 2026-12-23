@@ -8,7 +8,7 @@ Tutorial.define({
     { target: "#hand", place: "top", text: "Das ist deine <b>Hand</b>. Karten, die du jetzt legen darfst, sind hell, die anderen abgedunkelt." },
     { target: "#discard", text: "Die <b>Ablage</b>. Deine Karte muss zur obersten Karte passen: gleiche <b>Farbe</b>, gleiche <b>Zahl</b> oder gleiches <b>Symbol</b>. Farbwahl-Karten passen immer." },
     { target: "#drawPile", text: "Der <b>Stapel</b>. Hast du nichts Passendes, ziehst du hier eine Karte. Die Zahl darunter zeigt, wie viele noch drin sind." },
-    { target: ".tinfo", text: "Hier steht die <b>aktuelle Farbe</b> und die <b>Spielrichtung</b>. Ein Richtungswechsel dreht die Reihenfolge um." },
+    { target: ".tinfo", text: "Der Pfeil zeigt die <b>Spielrichtung</b> und wer als Nächstes dran ist, nach einer Farbwahl steht hier auch die <b>Farbe</b>. Ein Richtungswechsel dreht die Reihenfolge um." },
     { target: "#dock .who", text: "Hier steht, wer gerade dran ist. Bei dir leuchtet die Leiste auf.", place: "top" },
     {
       target: ($) => $("#dock.myturn") ? ($("#hand .card.ok") || $("#drawPile")) : null, wait: "tap", idle: "Der Computer ist noch dran. Gleich bist du dran …",

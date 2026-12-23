@@ -354,7 +354,11 @@
     const n = V.players.length, members = mode === "online" && R ? R.members : null;
     // a spectator has no seat of their own: everybody sits around the table, starting with player 1
     const first = V.me >= 0 ? 1 : 0, from = V.me >= 0 ? V.me : 0;
-    const slots = SEATS[n - first] || [], perSlot = {};
+    // phones held upright: no room beside the piles, so everybody sits in even rows at the top, in the order of play
+    const rows = matchMedia("(max-width: 699px) and (orientation: portrait)").matches, many = n - first;
+    const cols = many <= 4 ? many : many <= 6 ? 3 : many <= 8 ? 4 : 5;
+    $("#table").classList.toggle("rows", rows); $("#table").style.setProperty("--oc", cols);
+    const slots = rows ? Array(many).fill("t") : SEATS[many] || [], perSlot = {};
     slots.forEach((sl) => { perSlot[sl] = (perSlot[sl] || 0) + 1; });
     const tbl = $("#table"), W = tbl.clientWidth || innerWidth, H = tbl.clientHeight || innerHeight / 2;
     const big = matchMedia("(min-width: 900px) and (min-height: 700px)").matches;
@@ -363,7 +367,7 @@
     for (let k = first; k < n; k++) {
       const i = (from + k) % n, p = V.players[i], slot = slots[k - first];
       // room for the fan: cards stay countable, they just overlap more when there are many
-      const room = Math.max(40, slot === "t" ? Math.min(big ? 300 : 230, (W * 0.5) / perSlot.t - 14)
+      const room = rows ? Math.min(170, (W - 16 - (cols - 1) * 6) / cols - 34) : Math.max(40, slot === "t" ? Math.min(big ? 300 : 230, (W * 0.5) / perSlot.t - 14)
         : Math.min(big ? 240 : 160, W * 0.22 - 14));
       const cnt = p.count;
       const step = cnt > 1 ? Math.max(2.5, Math.min(maxStep, (room - cardLen) / (cnt - 1))) : 0;
@@ -380,15 +384,7 @@
     for (const sl of Object.keys(html)) { const el = tbl.querySelector(".s-" + sl); if (el.innerHTML !== html[sl]) el.innerHTML = html[sl]; }
   }
 
-  // the cards played before the top card, newest first
-  function renderRecent() {
-    const box = $("#recent"), list = V.recent || [];
-    box.hidden = !list.length;
-    const k = list.map((c) => c.id).join();
-    if (box.dataset.k === k) return;
-    box.dataset.k = k;
-    box.innerHTML = list.map((c) => `<i class="${c.c === "y" ? "cy" : ""}" style="background:${c.c === "w" ? "#2b2b36" : CVAR[c.c]}" title="${esc(G.cardName(c))}">${G.isNum(c) ? c.v : c.v === "skip" ? "⊘" : c.v === "rev" ? "⇄" : c.v === "d2" ? "+2" : c.v === "d4" ? "+4" : "★"}</i>`).join("");
-  }
+  matchMedia("(max-width: 699px) and (orientation: portrait)").addEventListener("change", () => { if (V && !$("#game").hidden) renderSeats(); });
 
   function renderGame() {
     renderSeats();
@@ -398,17 +394,18 @@
     // table
     const disc = $("#discard");
     if (disc.dataset.top !== String(V.top.id)) {
-      disc.innerHTML = cardHTML(V.top); disc.dataset.top = V.top.id;
+      // the last three cards, fanned: the top one first, the two before it peep out on the right with their corner
+      disc.innerHTML = cardHTML(V.top) + (V.recent || []).slice(0, 2).map((c, i) => cardHTML(c, "under u" + (i + 1))).join(""); disc.dataset.top = V.top.id;
       if (playFrom != null && playFrom !== V.me) flyFromSeat(playFrom, disc.firstElementChild);
     }
     playFrom = null;
     disc.style.setProperty("--ring", CVAR[V.color]);
     $("#colorTag").style.setProperty("--ring", CVAR[V.color]);
+    $("#colorTag").hidden = V.top.c !== "w"; // any other card shows its colour itself
     $("#colorName").textContent = `Farbe: ${G.CNAME[V.color]}`;
     $("#deckCount").textContent = `${V.deckCount} Karten`;
     $("#dir").classList.toggle("ccw", V.dir < 0);
     $("#dirText").textContent = `Danach: ${pname(V.next)}`;
-    renderRecent();
     $("#drawPile").classList.toggle("can", myTurn() && V.phase === "play");
     disc.classList.toggle("cd-pulse", myTurn() && sel != null && !dnd.src);
     const rk = (mode === "online" ? "o" : "l") + ":" + V.round;
