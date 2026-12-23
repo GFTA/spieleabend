@@ -369,6 +369,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .streak{margin:0;font-size:13px;font-weight:700;color:var(--muted)}
 .game{content-visibility:auto;contain-intrinsic-size:auto 400px}
 .hello{margin:0;font-weight:700;font-size:16px}
+/* a chest from a level-up: under the greeting, on wide screens beside the name, opposite the logo */
+#homeBox{margin:2px 0 -4px}
+.hero{position:relative}
+@media (min-width:900px){#homeBox{--bw:110px;position:absolute;left:min(50% + 336px,100% - 126px);top:30px;margin:0}}
+@media (min-width:1100px){#homeBox{--bw:150px;left:calc(50% + 336px);top:18px}}
+@media (min-width:1350px){#homeBox{left:calc(50% + 392px)}}
+@media (min-width:1800px){#homeBox{left:calc(50% + 440px)}}
 .newach{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:6px 14px;border-radius:999px;background:var(--accent);color:#231a05;font-weight:800;font-size:13.5px;text-decoration:none}
 .game .tagfresh{font-size:11px;font-weight:800;padding:1px 8px;border-radius:999px;background:var(--green);color:#fff}
 .grouphead{grid-column:1/-1;margin:6px 0 -2px;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
@@ -406,6 +413,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     <div class="label">cool-kidz.net</div>
     <h1>Spiele<span>abend</span></h1>
     <p class="hello" id="hello" hidden></p>
+    <button class="lvwaitbtn" id="homeBox" type="button" hidden></button>
     <a class="newach" id="newAch" href="profile.html" hidden></a>
   </header>
 
@@ -742,13 +750,15 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     el.hidden = false;
     el.textContent = hi + (name ? ", " + name : "");
     const note = $("#newAch"), box = P.boxes ? P.boxes() : 0;
-    if (box) { note.hidden = false; note.textContent = box === 1 ? "🎁 Eine Kiste wartet" : `🎁 ${box} Kisten warten`; return; }
+    const hb = $("#homeBox"); hb.hidden = !box;
+    if (box && hb.dataset.n !== String(box)) { hb.dataset.n = box; hb.innerHTML = window.SASkins.levelWindow.waiting(box); hb.title = box === 1 ? "Kiste öffnen" : box + " Kisten öffnen"; hb.setAttribute("aria-label", hb.title); }
     let seen = null; try { seen = JSON.parse(localStorage.getItem("spieleabend.achseen")); } catch (e) {}
     if (!Array.isArray(seen)) { if (list.length) try { localStorage.setItem("spieleabend.achseen", JSON.stringify(ok.map((a) => a.id))); } catch (e) {} note.hidden = true; return; }
     const fresh = ok.filter((a) => !seen.includes(a.id));
     note.hidden = !fresh.length;
     if (fresh.length) note.textContent = `🏅 Neuer Erfolg: ${fresh.length === 1 ? fresh[0].name : fresh.length + " Erfolge"}`;
   }
+  $("#homeBox").addEventListener("click", () => window.SASkins.levelWindow.show(P.pendingRewards(), { onClose: () => { renderMe(); renderHello(); } }));
   function renderHabits() {
     renderHello();
     const a = P.activity(), line = $("#streak");

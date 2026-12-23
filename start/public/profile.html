@@ -186,10 +186,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 @media (max-width:359px){.shopcats button{font-size:9.5px}}
 @media (min-width:900px){.shopcats button{flex-direction:row;justify-content:center;gap:8px;padding:11px 0;font-size:14px}}
 .opts .fnbtn{font-size:16px;font-weight:400;white-space:nowrap;text-align:center}
-.boxbtn{grid-column:1/-1;background:var(--accent);color:#1b1500;box-shadow:none;animation:boxpulse 1.6s ease-in-out infinite}
-@keyframes boxpulse{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--accent) 28%,transparent)}}
-:root[data-motion="off"] .boxbtn{animation:none}
-@media (prefers-reduced-motion:reduce){.boxbtn{animation:none}}
+.boxbtn{grid-column:1/-1;justify-self:center;margin:4px 0}
+@media (min-width:1400px){.boxbtn{grid-column:4;grid-row:1/span 2;align-self:center;margin:0 6px}.hero-body{grid-template-columns:auto minmax(0,1fr) auto auto!important}}
 /* next rewards */
 .nextbox{display:flex;gap:12px;flex-wrap:wrap}
 .nextbox>div{flex:1 1 150px;min-width:0;background:var(--bg);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
@@ -526,7 +524,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
         <div class="hid"><div class="hname">${SK.name({ name: p.name || "Dein Name", font: e.font, color: e.nameColor, fx: e.nameFx })}</div>${title ? `<span class="titlechip">${esc(title.name)}</span>` : ""}</div>
         <div class="hxp"><div class="xpbar" role="progressbar" aria-label="Fortschritt zum nächsten Level" aria-valuemin="0" aria-valuemax="${L.need}" aria-valuenow="${L.into}"><i style="width:${L.pct}%"></i></div>
           <div class="xptxt"><span>${L.into} / ${L.need} XP</span><span>noch ${L.toNext} bis Level ${L.level + 1}</span><span class="coin" title="CoolCoinz">🪙 ${L.coins}</span></div></div>
-        ${P.boxes() ? `<button type="button" class="btn boxbtn" data-box>🎁 ${P.boxes() === 1 ? "Kiste" : P.boxes() + " Kisten"} öffnen</button>` : ""}<div class="medals">${medals.map((a) => `<div class="medal tier-${a.tier}" title="${esc(a.name)}"><div class="m">${a.icon}</div><span>${esc(a.name)}</span></div>`).join("")}${Array.from({ length: 3 - medals.length }, () => `<button type="button" class="medal empty" data-go="shop" aria-label="Medaille wählen" style="background:none;border:0;padding:0;cursor:pointer"><div class="m">+</div><span>frei</span></button>`).join("")}</div>
+        ${P.boxes() ? `<button type="button" class="lvwaitbtn boxbtn" data-box aria-label="Kiste öffnen" title="Kiste öffnen">${SK.levelWindow.waiting(P.boxes())}</button>` : ""}<div class="medals">${medals.map((a) => `<div class="medal tier-${a.tier}" title="${esc(a.name)}"><div class="m">${a.icon}</div><span>${esc(a.name)}</span></div>`).join("")}${Array.from({ length: 3 - medals.length }, () => `<button type="button" class="medal empty" data-go="shop" aria-label="Medaille wählen" style="background:none;border:0;padding:0;cursor:pointer"><div class="m">+</div><span>frei</span></button>`).join("")}</div>
       </div>`;
     // the text of title and medals travels with the visiting card (game pages do not know the achievements)
     P.setDisplay({ ti: title ? title.name : "", md: medals.map((a) => ({ i: a.icon, n: a.name, t: a.tier })) });

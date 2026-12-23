@@ -209,6 +209,18 @@ th .sk-ring.sk-sq{margin-top:8px}
 .lvb{display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:14px;padding:12px 18px;font:800 15px/1 var(--ui,sans-serif);background:var(--surface,#2b2140);color:var(--text,#f4effb);cursor:pointer;text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--line,#3d3057)}
 .lvb.lvok{background:var(--accent,#f2c230);color:#1b1500;box-shadow:none}
 .lvb:focus-visible{outline:3px solid var(--accent,#f2c230);outline-offset:2px}
+/* a chest that waits to be opened, on the start page and in the profile: the button around it is bare */
+.lvwaitbtn{border:0;padding:6px;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lvwaitbtn[hidden]{display:none}
+.lvwait{position:relative;display:block;width:var(--bw,124px);animation:lvhop 2.6s ease-in-out infinite;transform-origin:50% 100%;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--accent,#f2c230) 75%,transparent)) drop-shadow(0 8px 10px rgba(0,0,0,.35))}
+.lvwait svg{display:block;width:100%;overflow:visible}
+.lvwait .cglow{opacity:0}
+.lvwait b{position:absolute;right:-10px;top:-8px;min-width:30px;height:30px;padding:0 8px;display:grid;place-items:center;border-radius:15px;background:#e0393e;color:#fff;font:800 16px/1 var(--ui,sans-serif);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.lvwaitbtn:focus-visible{outline:3px solid var(--accent,#f2c230);outline-offset:2px;border-radius:18px}
+@media (hover:hover){.lvwaitbtn:hover .lvwait{animation:lvshake .2s linear infinite}}
+@keyframes lvhop{0%,62%,100%{transform:none}68%{transform:translateY(-9px) rotate(-4deg)}74%{transform:translateY(-9px) rotate(4deg)}80%{transform:translateY(-4px) rotate(-3deg)}86%{transform:scale(1.04,.95)}}
+:root[data-motion="off"] .lvwait{animation:none!important}
+@media (prefers-reduced-motion:reduce){.lvwait{animation:none!important}}
 /* the chest of a level-up: shakes, opens in the colour of the rarity, the prize jumps out */
 .lvbox.climb .lvup,.lvbox.climb .lvbig{position:relative;z-index:1}
 .lvstage{position:relative;display:grid;place-items:center;height:190px;isolation:isolate}

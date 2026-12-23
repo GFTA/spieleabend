@@ -439,6 +439,8 @@
     }
     const CHEST = `<svg viewBox="0 0 120 104" aria-hidden="true"><g class="cbody"><path d="M12 46h96v44a9 9 0 0 1-9 9H21a9 9 0 0 1-9-9z" fill="#8a4b22"/><path d="M12 46h96v10H12z" fill="#5f3115"/><path d="M12 72h96" stroke="#6f3a18" stroke-width="3"/><path d="M24 46h11v53H24zM85 46h11v53H85z" fill="#f2c230"/><path d="M24 46h4v53h-4zM85 46h4v53h-4z" fill="#ffe28a"/></g>` +
       `<path class="cglow" d="M16 47h88l-8-11H24z" fill="var(--rc,#ffe9a0)"/><g class="clid"><path d="M12 46V36C12 19 25 8 42 8h36c17 0 30 11 30 28v10z" fill="#a65c2c"/><path d="M12 46V39h96v7z" fill="#6f3a18"/><path d="M24 46V17c3-4 7-6 11-8v37zM85 46V9c4 2 8 4 11 8v29z" fill="#f2c230"/><path d="M24 46V17l4-4v33zM85 46V9l4 2v35z" fill="#ffe28a"/><path d="M50 38h20v14a10 10 0 0 1-20 0z" fill="#f2c230"/><circle cx="60" cy="47" r="3.4" fill="#5f3115"/><path d="M60 48v7" stroke="#5f3115" stroke-width="3" stroke-linecap="round"/></g></svg>`;
+    // the waiting chest as a button for a page (start page, profile): n = how many
+    const waiting = (n) => `<span class="lvwait">${CHEST}${n > 1 ? `<b>${n | 0}</b>` : ""}</span>`;
     const PF = () => (typeof window !== "undefined" && window.SAProfile) || null;
     const calm = () => document.documentElement.dataset.motion === "off" || (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches);
     const sfx = (n) => { const K = window.Spieleabend; if (K && K.sounds) try { K.sounds.sfx(n); } catch (e) { /* no sound */ } };
@@ -531,7 +533,7 @@
       focus(count() ? "[data-lvopen]" : "[data-lvok]");
       return true;
     }
-    return { show, close, isOpen: () => !!el };
+    return { show, close, waiting, isOpen: () => !!el };
   })();
   const rewardToast = (() => {
     let el = null, timer = 0;
