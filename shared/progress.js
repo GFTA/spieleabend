@@ -43,6 +43,8 @@
   // dr: the rarity a level's random drop still counts with (it must stay as it was, for the same reason); m: the picture moves on dice (--tx-<id>-s is the still one)
   // c: one material, r: a simple pattern, e: a structure, l: rich, m: moves
   const TEXTURES = [
+    { id: "kintsugi", n: "Kintsugi", r: "l", b: "#1a2338", g: "#ffd45f", x: 1 }, { id: "koi", n: "Koi-Teich", r: "l", b: "#1c7f94", x: 1 }, { id: "starry", n: "Sternennacht", r: "l", b: "#17408a", g: "#ffe58a", x: 1 }, { id: "jewels", n: "Kronjuwelen", r: "l", b: "#7a2a44", g: "#ffcf4a", x: 1 },
+    { id: "borealis", n: "Nordlicht", r: "m", b: "#12505a", g: "#4dffb8", x: 1, m: 1 }, { id: "lavalamp", n: "Lavalampe", r: "m", b: "#c2407a", g: "#ff8a5f", x: 1, m: 1 }, { id: "storm", n: "Gewitter", r: "m", b: "#26345a", g: "#fff36b", x: 1, m: 1 }, { id: "tide", n: "Brandung", r: "m", b: "#2a86ae", g: "#8fe9ff", x: 1, m: 1 },
     { id: "paper", n: "Papier", r: "c", b: "#f6f0e2", x: 1 }, { id: "leather", n: "Leder", r: "c", b: "#8a5230", x: 1 }, { id: "chess", n: "Schachbrett", r: "r", b: "#dfc7a8", x: 1 }, { id: "stripes", n: "Streifen", r: "r", b: "#3f94dc", x: 1 },
     { id: "scales", n: "Schuppen", r: "e", b: "#1f9a6a", g: "#5fe0b0", x: 1 }, { id: "stained", n: "Buntglas", r: "l", b: "#7a5a9a", g: "#ffcf4a", x: 1 }, { id: "treasure", n: "Schatz", r: "l", b: "#e0a52e", g: "#ffe48a", x: 1 },
     { id: "nova", n: "Nova", r: "m", b: "#3a1c8a", g: "#b98aff", x: 1, m: 1 }, { id: "ember", n: "Glut", r: "m", b: "#7a1a0f", g: "#ff8a2a", x: 1, m: 1 }, { id: "opal", n: "Opal", r: "m", b: "#d9e6f2", g: "#ffc4f0", x: 1, m: 1 },
@@ -69,6 +71,8 @@
   const SHOP = {
     // c: plain, r: one idea, e: worked out, l: precious, m: precious and it moves (the same scale for frames)
     hat: [
+      { id: "samurai", e: "⚔️", n: "Samuraihelm", r: "l" }, { id: "winged", e: "🪽", n: "Flügelhelm", r: "l" }, { id: "starhat", e: "🌙", n: "Sternenhut", r: "l" }, { id: "goldlaurel", e: "🏛️", n: "Goldlorbeer", r: "l" }, { id: "rosecrown", e: "🌹", n: "Rosenkrone", r: "l" },
+      { id: "spiritcrown", e: "💙", n: "Geisterfeuer", r: "m" }, { id: "stormcrown", e: "⚡", n: "Blitzkrone", r: "m" }, { id: "butterflycrown", e: "🦋", n: "Schmetterlingskrone", r: "m" }, { id: "orbit", e: "🪐", n: "Planetenhut", r: "m" }, { id: "auroracrown", e: "🌌", n: "Nordlichtkrone", r: "m" },
       { id: "beret", e: "🎨", n: "Baskenmütze", r: "c" }, { id: "headband", e: "🎽", n: "Stirnband", r: "c" }, { id: "frog", e: "🐸", n: "Froschmütze", r: "r" }, { id: "papercrown", e: "👑", n: "Papierkrone", r: "r" }, { id: "jester", e: "🃏", n: "Narrenkappe", r: "e" },
       { id: "pharaoh", e: "🏺", n: "Pharaonenkrone", r: "l" }, { id: "dragonhelm", e: "🐲", n: "Drachenhelm", r: "l" }, { id: "icecrown", e: "❄️", n: "Eiskrone", r: "l" }, { id: "flamecrown", e: "🔥", n: "Flammenkrone", r: "m" }, { id: "starcrown", e: "🌟", n: "Sternenkrone", r: "m" },
       { id: "hearts", e: "💕", n: "Herzchen-Reif", r: "r" }, { id: "bunny", e: "🐰", n: "Hasenohren", r: "r" }, { id: "roses", e: "🌹", n: "Rosenkranz", r: "e" }, { id: "butterfly", e: "🦋", n: "Schmetterling", r: "e" }, { id: "unicorn", e: "🦄", n: "Einhorn-Reif", r: "e" },
@@ -82,6 +86,8 @@
       { id: "tiara", e: "💎", n: "Diadem", r: "l" }, { id: "antlers", e: "🦌", n: "Kristallgeweih", r: "m" }
     ],
     frame: [
+      { id: "rosegarden", n: "Rosengarten", r: "l" }, { id: "stainedglass", n: "Buntglas", r: "l" }, { id: "ocean", n: "Ozean", r: "l" }, { id: "sunburst", n: "Sonnenkranz", r: "l" }, { id: "moonphases", n: "Mondphasen", r: "l" },
+      { id: "aurora", n: "Nordlicht", r: "m", anim: 1 }, { id: "spiritfire", n: "Geisterfeuer", r: "m", anim: 1 }, { id: "fairydust", n: "Feenstaub", r: "m", anim: 1 }, { id: "tempest", n: "Sturm", r: "m", anim: 1 },
       { id: "onyx", n: "Onyx", r: "c" }, { id: "rosegold", n: "Roségold", r: "c" }, { id: "chess", n: "Schachbrett", r: "r" }, { id: "notes", n: "Noten", r: "r" }, { id: "honey", n: "Honigwabe", r: "e" }, { id: "pirate", n: "Piratenschatz", r: "l" },
       { id: "phoenix", n: "Phönix", r: "m", anim: 1 }, { id: "cosmos", n: "Kosmos", r: "m", anim: 1 }, { id: "leviathan", n: "Leviathan", r: "m", anim: 1 },
       { id: "pearls", n: "Perlen", r: "r" }, { id: "ribbon", n: "Schleife", r: "e" }, { id: "butterflies", n: "Schmetterlinge", r: "e", anim: 1 }, { id: "unicorn", n: "Einhorn", r: "l", anim: 1 },
@@ -107,6 +113,8 @@
       { id: "reef", n: "Korallenriff", r: "e", c: "#0f5270" }, { id: "candy", n: "Zuckerland", r: "e", c: "#ffa9c8" }, { id: "sakura", n: "Sakura", r: "e", c: "#ffc4da" }, { id: "forest", n: "Zauberwald", r: "e", c: "#1f5a4c" },
       { id: "ice", n: "Eispalast", r: "e", c: "#a9d4ee" }, { id: "lagoon", n: "Perlenlagune", r: "e", c: "#5a4fb8" }, { id: "oasis", n: "Wüstenoase", r: "e", c: "#f0bf74" }, { id: "village", n: "Winterdorf", r: "e", c: "#294179" },
       { id: "royal", n: "Königssaal", r: "l", c: "#8d1730" }, { id: "dragon", n: "Drachenhort", r: "l", c: "#c4461c" }, { id: "fairy", n: "Feengarten", r: "l", c: "#3b2678" }, { id: "unicorn", n: "Einhorntraum", r: "l", c: "#dcc8ff" }, { id: "pirate", n: "Piratenbucht", r: "l", c: "#1f4263" },
+      { id: "crystal", n: "Kristallschloss", r: "l", c: "#c3d8f2" }, { id: "atlantis", n: "Atlantis", r: "l", c: "#1f8f9a" }, { id: "clockwork", n: "Uhrwerkstadt", r: "l", c: "#7a4a1f" }, { id: "pharaoh", n: "Pharaonengrab", r: "l", c: "#a8742c" },
+      { id: "northern", n: "Polarlicht", r: "m", c: "#1c6a78" }, { id: "petalnight", n: "Blütenzauber", r: "m", c: "#8a3f86" }, { id: "deepsea", n: "Tiefseeleuchten", r: "m", c: "#0f4a86" }, { id: "wizard", n: "Zauberturm", r: "m", c: "#3f2a68" },
       { id: "cosmos", n: "Sternenmeer", r: "m", c: "#36206f" }, { id: "phoenix", n: "Phönixfeuer", r: "m", c: "#c4461c" }, { id: "lantern", n: "Laternenfest", r: "m", c: "#6b3a78" }
     ],
     avatar: AVS.filter((a) => a.r).map((a) => ({ id: a.id, n: a.n, r: a.r, c: a.c })),
