@@ -20,8 +20,8 @@ const path = require("path");
 const LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const MAX_PARTIES = 200, MAX_MEMBERS = 24, MAX_STREAMS = 4;
 const PRESENT_MS = 5 * 60 * 1000;      // someone who left the page (into the game) still counts for a launch
-const EXPIRE_MS = 3 * 60 * 60 * 1000;  // a party nobody visited for this long is gone
-const GHOST_MS = 2 * 60 * 60 * 1000;   // a member offline this long is dropped from the list
+const EXPIRE_MS = 60 * 60 * 1000;      // a party nobody visited for this long is gone
+const GHOST_MS = 60 * 60 * 1000;       // a member offline this long is dropped from the list
 const GAME_TTL = 12 * 60 * 60 * 1000;  // the "running game" of a party is forgotten after this
 const STATUS_MS = 4000;                // how often the game servers are asked where the members of a running game are
 const TAKEOVER_MS = 15 * 1000;         // an offline member's seat can be taken back by the same name after this
@@ -158,9 +158,10 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     if (!store) return;
     if (saveT) { clearTimeout(saveT); saveT = null; }
     try {
+      // whoever is connected was here just now; for everybody else the clock goes on over the restart (a deploy must not make an empty party young again)
       const data = [...parties.values()].map((p) => ({
-        code: p.code, ip: p.ip || "", touched: p.touched, host: p.members.indexOf(p.host),
-        members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, secret: m.secret, seen: m.seen, score: m.score || null, counted: m.counted || [] })),
+        code: p.code, ip: p.ip || "", touched: p.members.some(online) ? now() : p.touched, host: p.members.indexOf(p.host),
+        members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, secret: m.secret, seen: online(m) ? now() : m.seen, score: m.score || null, counted: m.counted || [] })),
         game: p.game && { id: p.game.id, room: p.game.room, at: p.game.at }
       }));
       fs.mkdirSync(path.dirname(store), { recursive: true });
@@ -177,10 +178,10 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       try {
         if (!d || !/^[A-Z]{4}([A-Z]{2})?$/.test(d.code) || !Array.isArray(d.members) || !d.members.length || now() - d.touched > EXPIRE_MS) continue;
         const members = d.members.map((m) => ({ id: String(m.id || id8()), name: clean(m.name), avatar: cleanAvatar(m.avatar), color: cleanColor(m.color), look: cleanLook(m.look),
-          secret: String(m.secret), streams: new Set(), seen: now(),
+          secret: String(m.secret), streams: new Set(), seen: Math.min(now(), +m.seen || 0),
           score: m.score ? { g: m.score.g | 0, w: m.score.w | 0 } : null, counted: Array.isArray(m.counted) ? m.counted.slice(-60).map(String) : [] })).filter((m) => m.name && m.secret);
         if (!members.length) continue;
-        const p = { code: d.code, ip: String(d.ip || ""), members, host: members[d.host] || members[0], game: null, launching: false, touched: now() };
+        const p = { code: d.code, ip: String(d.ip || ""), members, host: members[d.host] || members[0], game: null, launching: false, touched: Math.min(now(), +d.touched || 0) };
         if (d.game && d.game.id && d.game.room) p.game = { id: String(d.game.id), room: String(d.game.room), at: +d.game.at || now() };
         parties.set(p.code, p);
       } catch (e) { /* skip a broken entry */ }
@@ -424,7 +425,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     return {
       parties: [...parties.values()].map((p) => {
         const pg = liveGame(p);
-        return { code: p.code, idle: now() - p.touched, game: pg ? { id: pg.id, room: pg.room } : null,
+        return { code: p.code, idle: p.members.some(online) ? 0 : now() - p.touched, here: p.members.some(online), game: pg ? { id: pg.id, room: pg.room } : null,
           members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, online: online(m), loc: whereIs(p, m), host: m === p.host })) };
       }),
       rooms, down: down.sort(), bans: bans.filter((b) => b.until > now()).map(({ id, name, until }) => ({ id, name, until }))

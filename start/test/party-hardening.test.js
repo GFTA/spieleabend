@@ -113,10 +113,10 @@ test("ghosts: members who closed the tab and never left disappear; the last pers
   clock.t += 3 * 60 * MIN; parties.sweep();
   assert.deepStrictEqual(sa.last().members.map((m) => m.name), ["Anna"]);
   const solo = setup(); const x = solo.parties.create("Xaver", "🦊");
-  solo.clock.t += 2.5 * 60 * MIN; solo.parties.sweep();
+  solo.clock.t += 50 * MIN; solo.parties.sweep();
   assert.strictEqual(solo.parties.count(), 1, "the party waits for its only member until it expires");
   solo.clock.t += 1 * 60 * MIN; solo.parties.sweep();
-  assert.strictEqual(solo.parties.count(), 0, "and expires 3 hours after the last visit");
+  assert.strictEqual(solo.parties.count(), 0, "and expires an hour after the last visit");
   assert.ok(x);
 });
 
@@ -302,8 +302,16 @@ test("a party with somebody in it does not expire, not even without any action, 
   off(); one.clock.t += 30 * 1000; one.parties.sweep();
   assert.strictEqual(one.parties.count(), 1, "a short drop is no reason to lose the party");
   one.clock.t += 4 * HOUR; one.parties.sweep();
-  assert.strictEqual(one.parties.count(), 0, "nobody there for more than three hours");
+  assert.strictEqual(one.parties.count(), 0, "nobody there for more than an hour");
   for (const p of [one.parties, two]) p.close();
+});
+
+test("a restart does not make an empty party young again", () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "party-")), "parties.json"), clock = { t: 1e12 };
+  const open = () => createParties({ games: () => GAMES, secret: "x", now: () => clock.t, store: file });
+  let P = open(); const a = P.create("Anna", "🦊"), off = P.attach(a.view.code, a.secret, stream()); P.join(a.view.code, "Ben", "🐼"); off();
+  for (let i = 0; i < 3; i++) { clock.t += 25 * MIN; P.close(); P = open(); P.sweep(); } // a deploy every 25 minutes
+  assert.strictEqual(P.count(), 0); P.close();
 });
 
 test("the host's kick also takes the person out of the running room", async () => {

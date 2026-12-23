@@ -917,7 +917,7 @@ eindeutig sein soll (Sudoku-Lösung), prüft ein Test die Eindeutigkeit wirklich
 ### Party-System (Startseite)
 
 `start/party.js` + `start/server.js`: Gruppen im Speicher des Start-Servers und in der Datei `PARTY_STORE`, damit sie einen Neustart
-überstehen (3 h, nachdem der Letzte die Seite verlassen hat, aufgeräumt; solange jemand da ist, nie). Aktionen per `POST /party/{create,join,act}`, Updates per Server-Sent
+überstehen (1 h, nachdem der Letzte die Seite verlassen hat, aufgeräumt; solange jemand da ist, nie). Aktionen per `POST /party/{create,join,act}`, Updates per Server-Sent
 Events (`GET /party/events`, ohne Abhängigkeiten). Nur der Host startet ein Spiel (`act {t:"launch"}`):
 der Start-Server ruft `<status-origin>/party-room` des Spiels auf und schickt jedem Mitglied nur seine
 eigene Einlass-URL (`?pr=RAUM&pt=TICKET`). Die Startseite folgt

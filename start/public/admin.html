@@ -18,6 +18,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+html{background:var(--bg);scrollbar-gutter:stable}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:15px/1.45 var(--ui);-webkit-tap-highlight-color:transparent}
 main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px 60px;display:flex;flex-direction:column;gap:16px}
 a{color:inherit}
@@ -205,7 +206,7 @@ dialog div{display:flex;gap:8px;justify-content:flex-end}
     let people = 0;
     for (const p of d.parties) {
       people += p.members.length;
-      const card = el("section", "card", null, el("div", "head", null, el("h2", "", "Party " + p.code), el("span", "muted", `${p.members.length} ${p.members.length === 1 ? "Person" : "Personen"} · ${ago(p.idle)}`),
+      const card = el("section", "card", null, el("div", "head", null, el("h2", "", "Party " + p.code), el("span", "muted", `${p.members.length} ${p.members.length === 1 ? "Person" : "Personen"} · ${p.here ? "gerade aktiv" : `niemand da seit ${Math.max(1, Math.round(p.idle / 60e3))} Min., schließt nach einer Stunde`}`),
         btn("Party auflösen", "red", { t: "closeParty", party: p.code }, "Die Party ist aufgelöst.", ["Party auflösen?", `Alle in Party ${p.code} fliegen raus und ihr Spiel endet.`])));
       const seen = new Set();
       for (const r of d.rooms) if (r.party === p.code || (p.game && p.game.id === r.game && p.game.room === r.code)) {
