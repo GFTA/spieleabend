@@ -26,7 +26,6 @@
   let server = null, serverState = "checking";
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "kniffel.opp", max: 8, botNames: G.BOT_NAMES, onChange: () => renderHome() });
-  let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
   let localLevel = G.BOT_LEVELS[store.get(K.level)] ? store.get(K.level) : "normal";
   let localRules = G.normRules(store.get(K.rules) || {});
   const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
@@ -379,17 +378,8 @@
       `${r[x.k] ? " checked" : ""}${editable ? "" : " disabled"}><span>${x.name}<small>${x.desc}</small></span></label>`).join("");
   }
   function renderHome() {
-    for (const b of document.querySelectorAll("#modeTabs button")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
-    $("#onlinePanel").hidden = tab !== "online" || !webHost;
-    $("#onlineOff").hidden = tab !== "online" || webHost;
-    $("#localPanel").hidden = tab !== "local";
-    const sh = $("#serverHint");
-    sh.hidden = serverState === "ok";
-    sh.textContent = serverState === "checking" ? "Suche den Spiel-Server …" : "Unter dieser Adresse antwortet kein Kniffel-Server. „Einzelspieler“ geht immer.";
-    $("#myAvatar").textContent = myAvatar;
     const saved = store.get(K.local);
-    $("#resumePanel").hidden = !(saved && saved.players);
-    if (saved && saved.players) $("#resumeHint").textContent = `${saved.players.map((p) => p.name).join(", ")} · Runde ${saved.round} von ${saved.rounds}`;
+    HOME.resume(saved && saved.players ? `${saved.players.map((p) => p.name).join(", ")} · Runde ${saved.round} von ${saved.rounds}` : "");
     HOME.render();
     $("#levelLocal").innerHTML = levelButtons(localLevel);
     const box = $("#rulesLocal");
@@ -398,7 +388,6 @@
     $("#rulesLocalSum").textContent = on.length ? on.join(", ") : "keine";
     LOOK.render();
     // the hero: five dice, two of them held
-    if (!$("#heroDice").firstChild) $("#heroDice").innerHTML = [5, 5, 5, 2, 5].map((v, i) => dieHTML(v, i !== 3 ? "held" : "")).join("");
   }
 
   // ---------- lobby ----------
@@ -427,7 +416,6 @@
   function wsSend(m) { return UI.send(m); }
 
   // ---------- events ----------
-  $("#modeTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; tabTouched = true; renderHome(); } });
   // ---------- waiting room and menu: shared (room-ui.js), plus this game's own parts ----------
   const UI = window.RoomUI({
     room: () => R, view: () => V, mode: () => mode, server: () => server,
@@ -473,18 +461,13 @@
     }
   });
 
-  $("#myName").value = store.get(K.me) || "";
-  $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  Spieleabend.avatarPicker();
-  const myName = () => { const n = $("#myName").value.trim(); if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); } return n; };
-
   $("#levelLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-level]"); if (!b) return; localLevel = b.dataset.level; store.set(K.level, localLevel); renderHome(); });
   $("#rulesLocal").addEventListener("change", (e) => {
     const k = e.target.dataset.rule; if (!k) return;
     localRules[k] = e.target.checked; store.set(K.rules, localRules); renderHome();
   });
   $("#startLocal").addEventListener("click", () => {
-    const { names, bots } = HOME.roster($("#myName").value);
+    const { names, bots } = HOME.roster();
     L = G.newGame(names, Object.assign({}, localRules, { turnTimer: false }));
     L.players.forEach((p, i) => { p.bot = bots[i]; p.avatar = p.bot ? window.SAAvatars.BOT : myAvatar; });
     mode = "local"; hold = null; lastTurnKey = null;
@@ -545,8 +528,7 @@
   if (webHost && store.get(K.online) && !code) UI.resume();
   UI.detectServer("kniffel-server", "kniffel").then((info) => {
     if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
-    else if (serverState !== "ok") { serverState = "none"; if (!tabTouched && !code) tab = "local"; }
+    else if (serverState !== "ok") serverState = "none";
     render();
-    if (serverState === "ok" && code && !$("#myName").value) $("#myName").focus();
   });
 })();
