@@ -147,9 +147,16 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 /* phones: a low dock and a small wheel, so the table gets the room */
 @media (max-width:899px), (max-height:599px){
   .topbar{padding-top:6px}
-  .wheelbox{width:104px}
-  .wheelbox.big{width:min(94vw,58vh,520px)}
-  .tablewrap{max-width:min(100%,400px)}
+  /* nothing scrolls: a strip with the little wheel and the last numbers, below it the table takes what is left (fit() in app.js) */
+  .arena{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);align-items:center;justify-items:center;overflow:hidden}
+  .wheelbox{grid-column:1;grid-row:1;width:52px}
+  .history{grid-column:2;grid-row:1;justify-self:start}
+  .arena:has(.history:empty) .wheelbox{grid-column:1/-1}
+  .wheelbox.big{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);width:min(94vw,58vh,520px)}
+  .bignum{font-size:23px;min-width:100%;box-shadow:0 0 0 3px var(--accent),0 6px 16px rgba(0,0,0,.5)}
+  .wheelbox.big .bignum{font-size:clamp(30px,9vw,62px);min-width:34%}
+  .tablewrap{grid-column:1/-1;grid-row:2;position:relative;align-self:stretch;height:100%;max-width:min(100%,460px)}
+  .tablewrap svg{position:absolute;inset:0;height:100%}
   .dock{gap:6px;padding:7px 10px calc(8px + env(safe-area-inset-bottom,0px))}
   .who b{font-size:14px}.who small{font-size:12px}
   .denom{width:40px;height:40px;font-size:13px}
@@ -157,6 +164,24 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .acts .btn{padding:9px;font-size:15px}
   .arena{gap:6px;padding-top:4px}
   .lastmove{display:none}
+}
+/* little height: the strip goes, the wheel only comes out to spin and to show the number */
+@media (max-width:899px) and (max-height:759px), (max-height:599px){
+  .arena .history{display:none}
+  .wheelbox:not(.big){display:none}
+  .wheelbox:not(.big):has(.bignum:not([hidden])){display:block;position:absolute;z-index:6;left:50%;top:8px;transform:translateX(-50%);width:64px;pointer-events:none}
+  .arena{grid-template-rows:0 minmax(0,1fr);row-gap:0}
+}
+@media (max-width:899px) and (max-height:619px) and (orientation:portrait){ .who{display:none} }
+/* a phone on its side: the table lies down, the chips go to the right */
+@media (max-height:599px) and (orientation:landscape){
+  #game:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:auto minmax(0,1fr)}
+  .topbar{grid-column:1/-1}
+  .tablewrap{max-width:none}
+  .dock{align-self:center;border-radius:18px;margin:4px 8px;box-shadow:inset 0 0 0 1.5px var(--line)}
+  .who{flex-wrap:wrap;gap:0 8px}.who small{text-align:left}
+  .denoms{gap:5px}
+  .quick{grid-template-columns:1fr 1fr}
 }
 @media (min-width:900px) and (min-height:600px){
   :root{--appw:100%}

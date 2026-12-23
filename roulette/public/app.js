@@ -70,8 +70,10 @@
   let upright = null, svg = null, gChips = null, cells = new Map(), spots = [];
   const wide = matchMedia("(min-width:900px) and (min-height:600px)");
   // logical point -> drawing point (phones stand the table upright, numbers 1-2-3 from left to right)
-  const P = (x, y) => (upright ? [460 - y, x * 0.5] : [x, y]);
-  const size = () => (upright ? [460, 1400 * 0.5] : [1400, 460]);
+  let squeeze = 0.5; // how far the upright table is squeezed in height, so that it fits the phone without scrolling (see fit)
+  const P = (x, y) => (upright ? [460 - y, x * squeeze] : [x, y]);
+  const back = (x, y) => (upright ? [y / squeeze, 460 - x] : [x, y]);
+  const size = () => (upright ? [460, 1400 * squeeze] : [1400, 460]);
   const centre = (n) => { const c = Math.floor((n - 1) / 3), r = 2 - ((n - 1) % 3); return [150 + 100 * c, 50 + 100 * r]; };
 
   function el(tag, attrs, parent) {
@@ -88,17 +90,17 @@
     cells.set(key, { rect: r, x, y, w, h });
   }
   function buildTable() {
-    upright = !wide.matches;
     cells = new Map(); spots = [];
+    const row = upright ? 100 * squeeze : 100; // height of a number
     const [W, H] = size();
     svg = el("svg", { viewBox: `-8 -8 ${W + 16} ${H + 16}`, role: "img", "aria-label": "Roulette-Tisch" });
     el("rect", { x: -8, y: -8, width: W + 16, height: H + 16, rx: 18, class: "felt" }, svg);
-    field("n0", 0, 0, 100, 300, "green", "0", 44);
-    for (let n = 1; n <= 36; n++) { const [cx, cy] = centre(n); field("n" + n, cx - 50, cy - 50, 100, 100, G.colorOf(n), String(n), 36); }
-    for (let r = 0; r < 3; r++) field("col" + (3 - r), 1300, r * 100, 100, 100, "", "2:1", 26);
+    field("n0", 0, 0, 100, 300, "green", "0", Math.min(44, row * 0.85));
+    for (let n = 1; n <= 36; n++) { const [cx, cy] = centre(n); field("n" + n, cx - 50, cy - 50, 100, 100, G.colorOf(n), String(n), Math.min(36, row * 0.78)); }
+    for (let r = 0; r < 3; r++) field("col" + (3 - r), 1300, r * 100, 100, 100, "", "2:1", Math.min(26, row * 0.7));
     ["1. 12", "2. 12", "3. 12"].forEach((t, i) => field("d" + (i + 1), 100 + 400 * i, 300, 400, 80, "", t, 30));
     [["low", "1–18", ""], ["even", "Gerade", ""], ["red", "◆", "red"], ["black", "◆", "black"], ["odd", "Ungerade", ""], ["high", "19–36", ""]]
-      .forEach(([k, t, c], i) => field(k, 100 + 200 * i, 380, 200, 80, c, t, t === "◆" ? 46 : upright ? 20 : 27));
+      .forEach(([k, t, c], i) => field(k, 100 + 200 * i, 380, 200, 80, c, t, t === "◆" ? 46 : upright ? 15.5 : 27));
     // the fields that lie on lines and corners
     const mid = (a, b) => [(centre(a)[0] + centre(b)[0]) / 2, (centre(a)[1] + centre(b)[1]) / 2];
     for (const key of G.BETS.keys()) {
@@ -119,13 +121,25 @@
     svg.addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") highlight(keyAt(e)); });
     svg.addEventListener("pointerleave", () => highlight(null));
   }
-  wide.addEventListener("change", () => { if (V) { buildTable(); renderChips(); } else svg = null; });
+  // phones: the whole table always fits the room between the players and the dock. Upright its rows get lower or higher, in landscape it lies down.
+  function fit() {
+    const box = $("#tableWrap"), w = box.clientWidth, h = box.clientHeight;
+    if (!V || $("#game").hidden || !w || (!wide.matches && !h)) return;
+    const up = !wide.matches && w / h < 1.4, k = up ? Math.max(0.2, Math.min(0.62, ((h / w) * 476 - 16) / 1400)) : squeeze;
+    if (svg && up === upright && Math.abs(k - squeeze) < 0.004) return;
+    upright = up; squeeze = k;
+    buildTable(); renderChips();
+  }
+  wide.addEventListener("change", fit);
+  new ResizeObserver(fit).observe($("#tableWrap"));
 
   function keyAt(e) {
     const m = svg.getScreenCTM(); if (!m) return null;
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    let best = null, bd = 27 * 27; // how close to a line or corner counts as "on it"
-    for (const s of spots) { const [x, y] = P(...s.at), d = (p.x - x) ** 2 + (p.y - y) ** 2; if (d < bd) { bd = d; best = s.key; } }
+    // how close to a line or corner counts as "on it": measured in fields (100 x 100), so the middle of a number always means the number
+    const [lx, ly] = back(p.x, p.y), near = upright ? 23 : 27;
+    let best = null, bd = near * near;
+    for (const s of spots) { const d = (lx - s.at[0]) ** 2 + (ly - s.at[1]) ** 2; if (d < bd) { bd = d; best = s.key; } }
     if (best) return best;
     for (const [key, c] of cells) {
       const [ax, ay] = P(c.x, c.y), [bx, by] = P(c.x + c.w, c.y + c.h);
@@ -158,7 +172,7 @@
 
   const short = (v) => (v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0).replace(".", ",") + "k" : String(v));
   function renderChips() {
-    if (!svg) buildTable();
+    if (!svg) { fit(); if (!svg) { upright = !wide.matches; buildTable(); } }
     gChips.textContent = "";
     const n = V.result, paid = (V.phase === "pay" || V.phase === "roundEnd") && n != null;
     for (const [k, c] of cells) c.rect.classList.toggle("win", paid && G.BETS.get(k).includes(n));
@@ -171,7 +185,7 @@
         const off = (j - (stack.length - 1) / 2) * 17;
         const g = el("g", { transform: `translate(${x + off} ${y - off * 0.35})` }, gChips);
         const inner = el("g", { class: "chip" + (newChips.has(pi + ":" + key) ? " new" : "") + (paid ? (G.BETS.get(key).includes(n) ? " won" : " lost") : "") }, g);
-        const r = (pi === V.me ? 28 : 23) - (upright ? 3 : 0);
+        const r = (pi === V.me ? 28 : 23) - (upright ? 3 + Math.max(0, 0.5 - squeeze) * 22 : 0);
         el("circle", { r, class: "body", fill: pcol(pi) }, inner);
         el("circle", { r: r - 4, class: "ring" }, inner);
         el("text", {}, inner).textContent = short(amt);
