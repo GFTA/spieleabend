@@ -401,6 +401,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, minPlayers: G.MIN_PLAYERS,
+    id: "codenames",
+    early: (V) => ({ part: V.words.length ? V.open.filter((o) => o >= 0).length / 18 : 0, score: V.words.length ? V.players.map((p) => V.remain[p.team]) : null, low: true, show: (i) => `noch ${V.remain[V.players[i].team]}` }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#timeOnline", TIMES, R.time], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -417,7 +419,7 @@
       local(box) {
         box.append(
           UI.armed("Spiel neu starten", () => { startLocal(G.newGame(L.players.map((p) => ({ name: p.name, bot: p.bot, avatar: p.avatar })), { time: L.time, level: L.level, quick: true, role: L.role })); }),
-          UI.armed("Spiel beenden", () => { stopLocal(); render(); })
+          UI.endGame(() => { stopLocal(); render(); })
         );
       },
       player(box) { if (V && V.me >= 0 && (V.phase === "clue" || V.phase === "guess")) box.append(UI.armed("Für das Team aufgeben", () => wsSend({ t: "act", a: { t: "giveup" } }))); },
