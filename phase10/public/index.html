@@ -95,11 +95,16 @@
 @keyframes bump{40%{transform:scale(1.08)}}
 .arena{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:12px 16px}
 .board{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
-/* the stack with some depth, the discard pile as a loose heap */
+/* the stack with some depth, the discard pile as a fan of the last three cards */
 .piles{display:flex;align-items:center;justify-content:center;gap:clamp(28px,9vw,72px);padding:6px 0}
 .pile{--pw:calc(clamp(66px,min(19vw,12vh),96px) * var(--cs));display:flex;flex-direction:column;align-items:center;gap:8px}
 .pile button{position:relative;border:0;padding:0;background:none;border-radius:12px;width:var(--pw);aspect-ratio:2/3;touch-action:none;transition:transform .15s,box-shadow .2s}
+.pile{position:relative}
 .pile .card{--cw:var(--pw);position:absolute;left:0;top:0}
+#discardPile{margin-right:calc(var(--pw) * .5)}
+#discardCap{position:absolute;top:calc(100% + 5px);white-space:nowrap}
+.pile .card.fan-1 .cor,.pile .card.fan-2 .cor{left:auto;right:calc(var(--cw)*.07);min-width:1.2em;text-align:center}
+.pile .card.fan-1 .cor.br,.pile .card.fan-2 .cor.br{display:none}
 #deckBtn .card:nth-child(1){transform:translate(5px,6px)}
 #deckBtn .card:nth-child(2){transform:translate(2.5px,3px)}
 .pile .cap{font-size:12px;color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}
@@ -212,7 +217,7 @@
 /* wide desktop: piles left, laid phases right, bigger cards */
 @media (min-width:1100px) and (min-height:700px){
   :root{--appw:100%}
-  #game{--lw:clamp(190px,15vw,260px);display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--lw);grid-template-rows:auto minmax(0,1fr) auto;column-gap:20px;padding-inline:20px}
+  #game{--lw:clamp(190px,15vw,260px);display:grid;grid-template-columns:var(--lw) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:20px;padding-inline:20px}
   .ladder{display:flex;grid-column:1;grid-row:1/4;align-self:start;margin-top:14px;max-height:calc(100% - 14px);overflow-y:auto;scrollbar-width:none;padding-right:2px}
   .ladder::-webkit-scrollbar{display:none}
   .topbar{grid-column:2;grid-row:1}
@@ -221,9 +226,9 @@
   #ladderBtn{display:none}
   .topbar{max-width:none;padding-inline:0}
   .arena{padding:12px 0;gap:16px}
-  .board{display:grid;grid-template-columns:auto minmax(0,auto);justify-content:center;align-items:center;justify-items:center;column-gap:clamp(32px,6vw,110px);row-gap:6px}
+  .board{display:grid;grid-template-columns:max-content minmax(0,1fr);justify-content:center;align-items:center;justify-items:center;column-gap:clamp(24px,3vw,80px);row-gap:6px}
   .board:has(.melds:empty){grid-template-columns:auto}
-  .piles{grid-column:1;grid-row:1;gap:clamp(28px,3vw,56px)}
+  .piles{grid-column:1;grid-row:1;gap:clamp(28px,3vw,56px);padding-inline:14px 0}
   .pile{--pw:calc(clamp(80px,min(11.5vh,7vw),125px) * var(--cs))}
   .pile .cap{font-size:14px}
   .lastmove{grid-column:1;grid-row:2;font-size:16px;max-width:520px}
@@ -338,8 +343,8 @@
     <div class="arena" id="arena">
       <div class="board">
         <div class="piles">
-          <div class="pile" id="deckPile"><button id="deckBtn" type="button" aria-label="Vom Stapel ziehen"><span class="card back"></span><span class="card back"></span><span class="card back"></span></button><span class="cap" id="deckCap"></span></div>
-          <div class="pile" id="discardPile"><button id="discardBtn" type="button" aria-label="Ablage"></button><span class="cap" id="discardCap">Ablage</span></div>
+          <div class="pile" id="deckPile"><button id="deckBtn" type="button" aria-label="Vom Stapel ziehen"><span class="card back"></span><span class="card back"></span><span class="card back"></span></button><span class="pilecount" id="deckCap" title="Karten im Stapel"></span></div>
+          <div class="pile" id="discardPile"><button id="discardBtn" type="button" aria-label="Ablage"></button><span class="cap" id="discardCap"></span></div>
         </div>
         <div class="lastmove" id="lastMove" aria-live="polite"></div>
         <div class="melds" id="melds"></div>

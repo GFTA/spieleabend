@@ -443,7 +443,7 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : ""].join(" ");
-    const tag = p.bot ? " · 🤖" : away ? " · offline" : "";
+    const tag = away ? " · offline" : "";
     return `<div class="${cls}" data-seat="${i}" style="--pc:${seatColor(i)}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
       `<span class="pmeta">Phase ${phaseOf(i)}${p.laid ? ' <b class="ok">✓</b>' : ""} · ${p.count} 🂠${tag}</span></span>` +
@@ -513,7 +513,6 @@
   window.addEventListener("resize", () => { if (V && !$("#game").hidden) layoutHand(); });
 
   // the discard pile as a loose heap: every card lies a little turned, the same way each time
-  const tilt = (c, i, n) => (i === n - 1 ? ((c.id * 37) % 9) - 4 : ((c.id * 53) % 21) - 10);
   function renderGame() {
     if (V.phase !== "roundEnd") peek = false;
     const turn = myTurn(), P = me();
@@ -532,13 +531,14 @@
     $("#deckPile").classList.toggle("can", drawing);
     $("#deckPile").classList.toggle("tip", !!tp && tp.t === "draw" && tp.from === "deck");
     $("#discardPile").classList.toggle("tip", !!tp && tp.t === "draw" && tp.from === "discard");
-    $("#deckCap").textContent = `${V.deckCount} Karten`;
+    $("#deckCap").textContent = V.deckCount;
     const pile = V.pile || (V.top ? [V.top] : []);
-    $("#discardBtn").innerHTML = pile.length ? pile.map((c, i) => cardHTML(c).replace('class="card', `style="transform:rotate(${tilt(c, i, pile.length)}deg) translate(${i === pile.length - 1 ? 0 : ((c.id * 7) % 9) - 4}px,${i === pile.length - 1 ? 0 : ((c.id * 11) % 7) - 3}px)" class="card`)).join("") : '<span class="empty"></span>';
+    const last3 = pile.slice(-3); // the top card comes last, the two before it peep out on the right
+    $("#discardBtn").innerHTML = last3.length ? last3.map((c, i) => cardHTML(c, i === last3.length - 1 ? "" : "fan-" + (last3.length - 1 - i))).join("") : '<span class="empty"></span>';
     $("#discardPile").classList.toggle("can", drawing && V.top && !G.isSkip(V.top));
     const throwing = turn && V.step === "act" && sel != null;
     $("#discardPile").classList.toggle("target", throwing);
-    $("#discardCap").textContent = throwing ? "hier abwerfen" : "Ablage";
+    $("#discardCap").textContent = throwing ? "hier abwerfen" : "";
 
     // log
     const lmEl = $("#lastMove"), lines = V.log.slice(-2), lmKey = lines.join("\n");
