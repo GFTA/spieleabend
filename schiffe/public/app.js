@@ -1085,6 +1085,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "schiffe",
+    early: (V) => ({ part: Math.max(...V.players.map((p) => 1 - p.left.length / V.fleet.length)), score: V.players.map((p) => p.left.length), low: true, show: (i) => V.players[i].left.length + " Schiffe" }),
     memberExtra: (m, i) => (R.rules.teams && R.members.length === 4 ? `<span class="tag team t${i % 2}">${i % 2 ? "Team Rot" : "Team Blau"}</span>` : ""),
     // board size, goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
@@ -1111,7 +1113,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; G.startRound(L); shown = -1; peek = false; draftKey = null; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
         );
       },
       player(box) {
