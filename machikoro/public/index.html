@@ -61,10 +61,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .plate.fin{opacity:.85}
 .plate.pulse{animation:pulse .5s ease-out}
 @keyframes pulse{40%{transform:scale(1.06)}}
-.plate.coinflash{animation:coinflash .55s ease-out}
-.plate.coinloss{animation:coinloss .55s ease-out}
-@keyframes coinflash{30%{box-shadow:inset 0 0 0 2.5px #e8b923}}
-@keyframes coinloss{30%{box-shadow:inset 0 0 0 2.5px #e0393e}}
 .plate .pav{font-size:26px;line-height:1;flex:none}
 .plate .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .plate .pname{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -75,10 +71,31 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .plate.active .pwins{background:var(--accent);color:#231a05}
 .arena{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:10px 12px}
 .board{display:flex;flex-direction:column;gap:12px;width:100%;max-width:780px;margin:0 auto}
-.ticker{min-height:40px;display:flex;align-items:center;justify-content:center;gap:10px;padding:5px 12px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:13px;font-weight:700;text-align:center;text-wrap:balance}
+/* the last roll: the sum, and every building it woke up (picture, owner, coins) */
+.ticker{min-height:62px;display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:16px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);transition:opacity .4s}
 .ticker.empty{visibility:hidden}
-.ticker .sum{flex:none;min-width:32px;height:32px;padding:0 9px;border-radius:16px;background:var(--accent);color:#231a05;display:grid;place-items:center;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
-.ticker .sum.mine{background:#fffdf7}
+.ticker.old{opacity:.5}
+.ticker .sum{flex:none;min-width:40px;height:40px;padding:0 9px;border-radius:12px;background:var(--accent);color:#231a05;display:grid;place-items:center;font:400 22px/1 var(--display);font-variant-numeric:tabular-nums}
+.ticker .hits{flex:1;min-width:0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:3px 2px}
+.ticker .hits::-webkit-scrollbar{display:none}
+.ticker .none{color:var(--muted);font-weight:700;font-size:14px}
+.hitc{--c:#7eb6e8;--c2:#3f82c4;flex:none;display:flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:13px;background:color-mix(in srgb,var(--c) 38%,var(--bg2));box-shadow:inset 0 0 0 2px var(--c2)}
+.hitc.green{--c:#8fd18b;--c2:#3f9f47}.hitc.red{--c:#f29393;--c2:#cc4a4e}.hitc.purple{--c:#cfa8ec;--c2:#8c58bd}
+.hitc.zero{opacity:.55}
+.hitc .hp{position:relative;width:42px;height:40px;border-radius:9px;display:grid;place-items:center;overflow:hidden}
+.hitc .hp .art{width:88%;height:88%}
+.hitc .hp em{position:absolute;right:0;bottom:0;padding:0 4px;border-radius:7px 0 0 0;background:#1b1325;color:#fff;font:800 11px/1.4 var(--ui)}
+.hitc .ha{font-size:24px;line-height:1}
+.hitc b{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.ticker.new .sum{animation:hitin .35s .42s backwards}
+.ticker.new .hitc,.ticker.new .none{animation:hitin .4s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(.52s + var(--i,0) * .22s)}
+@keyframes hitin{from{transform:scale(.3);opacity:0}}
+.flycoin{position:fixed;z-index:58;pointer-events:none;width:24px;height:24px;opacity:0}
+.flycoin .coin{width:24px;height:24px;display:block;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+.flycard{position:fixed;z-index:57;pointer-events:none}
+.moneyfloat{position:fixed;z-index:59;pointer-events:none;transform:translate(-50%,-50%);font:400 24px/1 var(--display);color:#ffe27a;-webkit-text-stroke:4px #1b1325;paint-order:stroke;animation:mfloat 1.2s ease-out both}
+.moneyfloat.bad{color:#ff8a8f}
+@keyframes mfloat{0%{opacity:0;translate:0 14px;scale:.6}20%{opacity:1;translate:0 0;scale:1.15}75%{opacity:1;translate:0 -14px}100%{opacity:0;translate:0 -30px}}
 .panel-box{background:var(--felt);border-radius:18px;padding:12px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
 .panel-box + .panel-box{margin-top:0}
 .panel-box h3{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:rgba(255,255,255,.75)}
@@ -87,46 +104,63 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:12px 9px}
 .shelf.lm{grid-template-columns:repeat(4,minmax(0,1fr));max-width:420px}
 .shelf.mini{grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:9px 6px}
-/* a card: number badge + type glyph on top, picture, name, price. It scales with its own width. */
-.card{--c:#7eb6e8;--c2:#3f82c4;container-type:inline-size;position:relative;display:flex;flex-direction:column;gap:3px;width:100%;min-width:0;padding:5px;border:0;border-radius:12px;background:var(--c);color:#1b1325;text-align:center;font:inherit;cursor:pointer;
-  box-shadow:inset 0 0 0 2px var(--c2),inset 0 -4px 0 rgba(0,0,0,.13),0 3px 8px rgba(0,0,0,.28);transition:transform .12s,opacity .2s,filter .2s}
+/* a card, built like the printed ones: a coloured band with the dice numbers, the name with its sign, the picture under the open sky, and a
+   band with the roofs of the town that says what it does, with the price as a coin at the bottom left. It scales with its own width. */
+.card{--c:#7eb6e8;--c2:#3f82c4;container-type:inline-size;position:relative;display:flex;flex-direction:column;width:100%;min-width:0;padding:0;border:0;border-radius:12px;background:linear-gradient(#bfe6fb,#eef9ff 62%);color:#1b1325;text-align:center;font:inherit;cursor:pointer;
+  box-shadow:0 0 0 2px #fffdf7,0 3px 9px rgba(0,0,0,.4);transition:transform .12s,opacity .2s,filter .2s}
+.card::before{content:"";position:absolute;inset:0;border-radius:12px;background:radial-gradient(circle at 16% 40%,#fff 0 5%,transparent 6%),radial-gradient(circle at 24% 38%,#fff 0 7%,transparent 8%),radial-gradient(circle at 33% 41%,#fff 0 5%,transparent 6%),radial-gradient(circle at 78% 47%,#fff 0 5%,transparent 6%),radial-gradient(circle at 87% 45%,#fff 0 6.5%,transparent 7.5%);opacity:.85;pointer-events:none}
 .card:disabled{cursor:default}
-.card.blue{--c:#7eb6e8;--c2:#3f82c4}
-.card.green{--c:#8fd18b;--c2:#3f9f47}
-.card.red{--c:#f29393;--c2:#cc4a4e}
-.card.purple{--c:#cfa8ec;--c2:#8c58bd}
-.card.landmark{--c:#f3cf72;--c2:#c59a2a}
+.card.blue{--c:#7eb6e8;--c2:#2f6fb5}
+.card.green{--c:#8fd18b;--c2:#38803a}
+.card.red{--c:#f29393;--c2:#b9363c}
+.card.purple{--c:#cfa8ec;--c2:#7a45ad}
+.card.landmark{--c:#f3cf72;--c2:#a87413}
 /* colour-blind mode: the four card colours stay apart by lightness as well */
 :root[data-cb] .card.blue{--c:#6f95d6;--c2:#17419a}
 :root[data-cb] .card.green{--c:#c6e58a;--c2:#6c9a1f}
 :root[data-cb] .card.red{--c:#e08a7d;--c2:#8e1b17}
 :root[data-cb] .card.purple{--c:#d9b4e8;--c2:#5d2a85}
-.card .top{display:flex;align-items:center;justify-content:space-between;gap:2px;min-height:15cqw}
-.card .roll{display:grid;place-items:center;min-width:15cqw;height:15cqw;padding:0 3cqw;border-radius:99px;background:#fffdf7;font-weight:800;font-size:max(10px,9.4cqw);line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:inset 0 -1.5px 0 rgba(0,0,0,.14)}
-.card .glyph{width:max(13px,11cqw);height:max(13px,11cqw);color:var(--c2);flex:none}
-.card .pic{border-radius:8px;background:rgba(255,255,255,.52);aspect-ratio:1/.9;display:grid;place-items:center;overflow:hidden}
-.card .pic .art{width:94%;height:94%}
-.card .nm{font-size:max(10px,10.6cqw);font-weight:800;line-height:1.08;min-height:2.16em;display:grid;place-items:center;overflow-wrap:anywhere;text-wrap:balance}
-.card .cost{display:flex;align-items:center;justify-content:center;gap:3px;font-size:max(11px,12.5cqw);font-weight:800;line-height:1}
-.card .cost .coin{width:max(13px,14cqw);height:max(13px,14cqw)}
-.card .cost.done{color:#1f6b32}
-.card .qty{position:absolute;top:-7px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#1b1325;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px var(--felt);z-index:2}
-.card.landmark .top{justify-content:center}
-.card.landmark.off .pic .art{filter:grayscale(1) opacity(.5)}
-.card.landmark.off{--c:#c9bfb0;--c2:#9a8f80}
-.card.landmark.built::after{content:"";position:absolute;inset:-2px;border-radius:14px;box-shadow:0 0 0 2.5px #fffdf7,0 0 14px rgba(255,226,122,.9);pointer-events:none}
-.card.canbuy{box-shadow:inset 0 0 0 2px var(--c2),inset 0 -4px 0 rgba(0,0,0,.13),0 0 0 2.5px var(--accent),0 4px 12px rgba(0,0,0,.3)}
-.card.dim{opacity:.55;filter:saturate(.65)}
-.card.sel{transform:translateY(-4px) scale(1.04);z-index:3;box-shadow:inset 0 0 0 2px var(--c2),0 0 0 3.5px #fffdf7,0 0 0 6px var(--accent),0 10px 20px rgba(0,0,0,.4)}
-.card.pickme{box-shadow:inset 0 0 0 2px var(--c2),0 0 0 3px var(--accent),0 0 16px rgba(242,194,48,.6);animation:nudgecard 1.4s ease-in-out infinite}
+.card>.top,.card>.nm,.card>.pic,.card>.foot{align-self:stretch}
+.card .top{position:relative;width:100%;display:flex;align-items:center;justify-content:center;gap:3cqw;min-height:max(17px,20cqw);border-radius:12px 12px 0 0;background:var(--c2)}
+.card .roll{display:grid;place-items:center;min-width:max(14px,15cqw);height:max(14px,15cqw);padding:0 1.5cqw;border-radius:max(3px,3.5cqw);background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 max(1.2px,1.5cqw) #fff;color:#fff;font-weight:800;font-size:max(11px,11cqw);line-height:1;font-variant-numeric:tabular-nums}
+.card .nm{position:relative;display:flex;align-items:center;justify-content:center;gap:2cqw;min-height:2.3em;padding:0 2cqw;font-size:max(9.5px,10cqw);font-weight:800;line-height:1.05;color:color-mix(in srgb,var(--c2) 72%,#1b1325);text-wrap:balance}
+.card .nm i{flex:none;font-style:normal;font-size:1.1em}
+.card .pic{position:relative;z-index:1;aspect-ratio:1/.66;display:grid;place-items:center}
+.card .pic .art{width:66%;height:108%}
+.card .foot{position:relative;flex:1;display:flex;align-items:center;gap:2cqw;min-height:max(24px,34cqw);padding:max(6px,9cqw) 3cqw max(3px,3cqw);border-radius:0 0 12px 12px;background:var(--c2);color:#fff}
+/* the roofs of the town */
+.card .foot::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:max(6px,9cqw);background:var(--c2);clip-path:polygon(0 100%,0 45%,7% 45%,7% 20%,14% 20%,14% 60%,20% 60%,25% 25%,30% 60%,36% 60%,36% 0,42% 0,42% 50%,50% 50%,50% 30%,58% 30%,58% 65%,64% 65%,69% 20%,74% 65%,80% 65%,80% 10%,87% 10%,87% 50%,94% 50%,94% 30%,100% 30%,100% 100%)}
+.card .cost{flex:none;display:grid;place-items:center;width:max(20px,23cqw);height:max(20px,23cqw);border-radius:50%;background:radial-gradient(circle,#ffd95a 55%,#e0a91c 57%);box-shadow:0 0 0 1.5px #8a6208;color:#4a3200;font-weight:800;font-size:max(12px,14cqw);line-height:1}
+.card .cost.done{background:#2fa35b;box-shadow:0 0 0 1.5px #fff;color:#fff}
+.card .eff{flex:1;min-width:0;font-weight:800;line-height:1.1;text-wrap:balance}
+.card .eff b{font-weight:800;font-size:max(10.5px,11.5cqw)}
+.card .eff span{display:none}
+@container (min-width:92px){
+  .card .eff b{display:none}
+  .card .eff span{display:block;font-size:max(10.5px,9.4cqw)}
+}
+.card .qty{position:absolute;top:-7px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:#1b1325;color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;box-shadow:0 0 0 2px #fffdf7;z-index:3}
+.card.landmark .top{min-height:max(6px,7cqw)}
+.card.landmark.off{--c2:#7d756b;background:linear-gradient(#dfe3e6,#f6f5f2 62%)}
+.card.landmark.off .pic .art{filter:grayscale(1) opacity(.55)}
+.card.landmark.built{box-shadow:0 0 0 2.5px #ffe27a,0 0 14px rgba(255,226,122,.9)}
+.card.canbuy{box-shadow:0 0 0 2px #fffdf7,0 0 0 4.5px var(--accent),0 4px 12px rgba(0,0,0,.35)}
+.card.dim>*:not(.qty){opacity:.66}
+.card.dim{filter:saturate(.55)}
+.card.sel{transform:translateY(-4px) scale(1.04);z-index:3;box-shadow:0 0 0 3px #fffdf7,0 0 0 6px var(--accent),0 10px 20px rgba(0,0,0,.4)}
+.card.pickme{box-shadow:0 0 0 2px #fffdf7,0 0 0 5px var(--accent),0 0 16px rgba(242,194,48,.6);animation:nudgecard 1.4s ease-in-out infinite}
 @keyframes nudgecard{50%{transform:translateY(-2px)}}
 .card.pop{animation:cardpop .45s ease-out}
 @keyframes cardpop{0%{transform:scale(.6);opacity:.2}70%{transform:scale(1.1)}100%{transform:none;opacity:1}}
-@container (max-width:64px){
-  .card .nm,.card .cost{display:none}
-  .card .top{justify-content:center}
-  .card .glyph{display:none}
-  .card .roll{font-size:max(10px,17cqw);height:max(15px,24cqw);min-width:max(15px,24cqw)}
+/* woken up by the last roll */
+.card.hit{box-shadow:0 0 0 2px #fffdf7,0 0 0 5px #ffd23a,0 0 20px 6px rgba(255,205,50,.85);z-index:2}
+.card.hitnew{animation:cardhit .7s .55s cubic-bezier(.3,1.5,.5,1)}
+@keyframes cardhit{35%{transform:translateY(-9px) scale(1.12) rotate(-2deg)}65%{transform:translateY(0) scale(.98)}}
+.card .got{position:absolute;left:50%;top:38%;transform:translateX(-50%);z-index:3;padding:1px 8px;border-radius:99px;background:#ffe27a;color:#231a05;font:800 14px/1.4 var(--ui);box-shadow:0 0 0 2px #1b1325}
+@container (max-width:60px){
+  .card .nm,.card .foot{display:none}
+  .card .pic{aspect-ratio:1/.9}
+  .card .pic .art{width:88%;height:88%}
 }
 .city{display:flex;flex-direction:column;gap:10px}
 .city + .city{padding-top:12px;border-top:1.5px dashed rgba(255,255,255,.14)}
@@ -206,6 +240,36 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .plate .pscore{grid-column:1/-1;flex-direction:row;justify-content:space-between;align-items:center;gap:4px;font-size:16px}
   .plate .pips{gap:2px}
   .plate .pips i{width:7px;height:7px}
+}
+/* phones: everybody's coins in one row, five small cards side by side, so roll, market and my own city fit one screen */
+@media (max-width:699px){
+  #game .topbar .plates{overflow:visible;padding-top:4px}
+  #game .topbar .plates>*{min-width:0;max-width:none;flex:1 1 0}
+  .arena{padding:6px 8px;gap:8px}
+  .board{gap:8px}
+  #game .board>.lastmove{display:none}
+  .ticker{min-height:56px;padding:4px 8px}
+  .panel-box{padding:9px 8px}
+  .panel-box h3{display:none}
+  .city:first-child .shelf,#market{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px 5px}
+  .city:first-child .shelf.lm{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none}
+  .plate .pname{font-size:12px}
+  .plate{padding:5px 6px}
+  .plate .pav{font-size:20px}
+  .card .nm{font-size:9.5px;letter-spacing:-.02em;min-height:2.2em}
+  /* the sign moves into the band, beside the numbers */
+  .card .nm i{position:absolute;left:4px;top:-17px;font-size:12px;line-height:14px}
+  .card .pic{aspect-ratio:1/.46}
+  .shelf.lm .card .pic{aspect-ratio:1/.42}
+  .card .top{min-height:19px}
+  .card .foot{min-height:26px;padding:5px 2px 3px;gap:1px}
+  .card .foot::before{height:5px}
+  .card .cost{width:19px;height:19px;font-size:12px}
+  .card .eff b{font-size:10px;letter-spacing:-.03em;white-space:nowrap}
+  .city:first-child{gap:8px}
+  .shelf.lm .card .top{min-height:4px}
+  .shelf.lm .card .nm{min-height:1.5em}
+  .city:first-child .city-head .hint{display:none}
 }
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}

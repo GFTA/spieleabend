@@ -378,3 +378,15 @@ test("giving up is named as the reason, a skip is an event", () => {
   Game.act(S, 0, { t: "giveup" });
   assert.strictEqual(S.last.why, "giveup");
 });
+
+test("the income names every building the roll woke up, with its owner, coins and payer", () => {
+  const S = Game.newGame([{ name: "A" }, { name: "B" }, { name: "C" }], 1, 2);
+  S.cur = 0; S.step = "roll";
+  S.players[0].cards = { bakery: 2, wheat: 1 }; S.players[1].cards = { cafe: 1 }; S.players[2].cards = { cafe: 5 };
+  S.players[0].coins = 3;
+  const real = Math.random; Math.random = () => 0.4; // a 3
+  try { assert.ok(Game.act(S, 0, { t: "roll", dice: 1 }).ok); } finally { Math.random = real; }
+  const hits = Game.view(S, 1).income.hits;
+  assert.deepStrictEqual(hits, [{ pi: 2, id: "cafe", n: 3, from: 0 }, { pi: 1, id: "cafe", n: 0, from: 0 }, { pi: 0, id: "bakery", n: 2 }]);
+  assert.strictEqual(S.players[0].coins, 2);
+});

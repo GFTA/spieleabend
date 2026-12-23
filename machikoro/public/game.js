@@ -207,6 +207,7 @@
     const active = S.cur;
     const n = S.players.length;
     const summary = [];
+    const hits = []; // every building the roll woke up: { pi: owner, id, n: coins, from: who paid (not the bank) }
     // Tag indices for pay/bank events
     S.players.forEach((p, i) => { p._i = i; });
 
@@ -222,6 +223,7 @@
         const each = (id === "cafe" ? 1 : 2) + mallBonus(owner, "cup");
         const want = each * copies;
         const got = pay(S.players[active], owner, want, events, id);
+        hits.push({ pi: oi, id, n: got, from: active });
         if (got) summary.push(`${owner.name}: ${c.name} +${got}`);
       }
     }
@@ -247,6 +249,7 @@
         else if (id === "furniture") each = 3 * countIcon(p, "gear");
         else if (id === "fruit") each = 2 * countIcon(p, "grain");
         const gain = each * copies;
+        hits.push({ pi: i, id, n: gain });
         if (gain) {
           bank(p, gain, events, id);
           summary.push(`${p.name}: ${c.name} +${gain}`);
@@ -263,17 +266,20 @@
         if (i === active) continue;
         got += pay(S.players[i], S.players[active], 2, events, "stadium");
       }
+      hits.push({ pi: active, id: "stadium", n: got });
       if (got) summary.push(`${S.players[active].name}: Stadion +${got}`);
     }
     if (cardCount(S.players[active], "tv") && CARDS.tv.rolls.includes(total)) {
       const others = S.players.filter((_, i) => i !== active && S.players[i].coins > 0);
       if (others.length) S.pendingTv = true;
+      hits.push({ pi: active, id: "tv", n: 0 });
     }
     if (cardCount(S.players[active], "business") && CARDS.business.rolls.includes(total)) {
+      hits.push({ pi: active, id: "business", n: 0 });
       S.pendingTrade = true;
     }
 
-    S.income = { total, lines: summary };
+    S.income = { total, lines: summary, hits };
     if (summary.length) log(S, `Wurf ${total}: ${summary.join(" · ")}`);
     else log(S, `Wurf ${total}: nichts aktiviert.`);
     events.push({ t: "income", total, lines: summary.slice() });
@@ -421,6 +427,8 @@
       if (!Number.isInteger(ti) || ti < 0 || ti >= S.players.length || ti === pi) return fail("Wen willst du anzapfen?");
       S.players.forEach((p, i) => { p._i = i; });
       const got = pay(S.players[ti], P, 5, events, "tv");
+      const hit = S.income && (S.income.hits || []).find((h) => h.id === "tv");
+      if (hit) { hit.n = got; hit.from = ti; }
       S.players.forEach((p) => { delete p._i; });
       log(S, `${P.name} zapft ${S.players[ti].name} mit dem Fernsehsender ab (+${got}).`);
       S.pendingTv = false;
@@ -613,7 +621,8 @@
   function botPlan(S) {
     if (!S || S.phase !== "play" || S.cur < 0 || !S.players[S.cur] || !S.players[S.cur].bot) return null;
     const base = { roll: 1300, reroll: 900, tv: 1100, trade: 1300, build: 1500 };
-    const delay = (base[S.step] || 1100) + Math.floor(Math.random() * 500);
+    const shown = S.step === "build" && S.income ? Math.min(1500, 250 * (S.income.hits || []).length) : 0; // time to see what the roll brought
+    const delay = (base[S.step] || 1100) + shown + Math.floor(Math.random() * 500);
     return { pi: S.cur, delay, key: `bot:${S.round}:${S.turn}:${S.step}:${S.seq}` };
   }
 
@@ -624,7 +633,7 @@
       me, phase: S.phase, cur: S.cur, step: S.step, turn: S.turn, round: S.round, rid: S.uid,
       goal: S.goal, level: S.level || 2, seq: S.seq,
       dice: S.dice.slice(),
-      income: S.income ? { total: S.income.total, lines: S.income.lines.slice() } : null,
+      income: S.income ? { total: S.income.total, lines: S.income.lines.slice(), hits: (S.income.hits || []).map((h) => Object.assign({}, h)) } : null,
       market: Object.assign({}, S.market),
       affordable: aff,
       players: S.players.map((p, i) => ({

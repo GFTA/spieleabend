@@ -34,7 +34,8 @@
   let sel = null;
   let trade = null;
   let pulse = null;
-  let coinFlash = null;
+  let fresh = false;      // the roll of this render is new: its buildings light up one after the other
+  let flights = [];       // what flies once the new table is drawn (coins, a bought card)
   let peek = false;
   let inflight = false;
   let server = null;
@@ -67,16 +68,21 @@
 
   function handleEvents(events, v) {
     if (!v) return;
-    const flashes = {};
-    let coinSfx = false;
+    flights = [];
+    let hit = -1; // payments come in the order of the activated buildings
+    const hits = v.income ? v.income.hits || [] : [];
     for (const ev of events || []) {
       if (ev.t === "roll") { animDice = true; sfx("roll"); }
-      if (ev.t === "income" && ev.lines && ev.lines.length) coinSfx = true;
-      if (ev.t === "bank") { flashes[ev.pi] = flashes[ev.pi] || "in"; coinSfx = true; }
-      if (ev.t === "pay") {
-        flashes[ev.from] = "out";
-        if (flashes[ev.to] !== "out") flashes[ev.to] = "in";
-        coinSfx = true;
+      if (ev.t === "income") { fresh = true; rollKey = null; }
+      if (ev.t === "bank" || ev.t === "pay") {
+        const to = ev.t === "bank" ? ev.pi : ev.to, k = hits.findIndex((h) => h.id === ev.reason && h.pi === to);
+        if (k >= 0) hit = k;
+        flights.push({ kind: "coins", from: ev.t === "pay" ? ev.from : -1, to, n: ev.amount, hit: ev.reason === "tv" ? -1 : hit });
+      }
+      if (ev.t === "buy" || ev.t === "landmark") {
+        const el = ev.t === "buy" ? document.querySelector(`#market [data-id="${ev.id}"]`) : document.querySelector(`#cities [data-k="lm"][data-id="${ev.id}"]`);
+        const c = ev.t === "buy" ? G.CARDS[ev.id] : G.LANDMARKS[ev.id];
+        flights.push({ kind: "card", pi: ev.pi, html: cardHTML(c, { static: true, built: ev.t === "landmark" }), rect: el && ev.pi !== v.me || ev.t === "buy" ? el && el.getBoundingClientRect() : null, cost: ev.cost != null ? ev.cost : c.cost });
       }
       if (ev.t === "buy") { pulse = { pi: ev.pi, id: ev.id }; sfx("buy"); if (ev.pi === v.me) sel = null; }
       if (ev.t === "landmark") { pulse = { pi: ev.pi, id: ev.id }; sfx("landmark"); if (ev.pi === v.me) sel = null; }
@@ -96,9 +102,6 @@
       if (ev.t === "fin") { toast(ev.pi === v.me ? `Du bist fertig: Platz ${ev.place}!` : `${v.players[ev.pi].name} ist fertig: Platz ${ev.place}`); pulse = { pi: ev.pi }; sfx("win"); }
       if (ev.t === "end") setTimeout(() => sfx("win"), 500);
     }
-    if (Object.keys(flashes).length) coinFlash = { map: flashes };
-    else if (coinSfx) coinFlash = { all: true };
-    if (coinSfx) sfx("coin");
   }
 
   function doAct(a) {
@@ -170,21 +173,126 @@
   }
 
   const coinImg = A.coin();
+  // what a building does: a word or two on small cards, a sentence on big ones. The coin at the bottom left is always the price.
+  const EFFECT = {
+    wheat: ["+1", "1 Münze aus der Bank"], ranch: ["+1", "1 Münze aus der Bank"], forest: ["+1", "1 Münze aus der Bank"], mine: ["+5", "5 Münzen aus der Bank"], apple: ["+3", "3 Münzen aus der Bank"],
+    bakery: ["+1", "1 Münze aus der Bank"], convenience: ["+3", "3 Münzen aus der Bank"],
+    cheese: ["+3 je 🐄", "3 Münzen je 🐄"], furniture: ["+3 je ⚙️", "3 Münzen je ⚙️"], fruit: ["+2 je 🌾", "2 Münzen je 🌾"],
+    cafe: ["klaut 1", "1 Münze von dem, der würfelt"], family: ["klaut 2", "2 Münzen von dem, der würfelt"],
+    stadium: ["klaut 2×", "2 Münzen von jedem"], tv: ["klaut 5", "5 Münzen von einem Spieler"], business: ["tauscht", "Tausche ein Gebäude"],
+    station: ["2 Würfel", "Würfle mit 2 Würfeln"], mall: ["+1 🍞☕", "1 Münze mehr bei 🍞 und ☕"], park: ["Pasch: 2×", "Pasch: noch ein Zug"], tower: ["Neuwurf", "Einmal neu würfeln"]
+  };
+  // the sign before the name: what kind of building it is (factories count these)
+  const SIGN = { grain: "🌾", cow: "🐄", gear: "⚙️", bread: "🍞", cup: "☕", factory: "🏭", fruit: "🍎", tower: "📡" };
+
+  // ---------- money: the numbers count up and down while the coins fly ----------
+  let rollKey = null, purseOf = [], purseRid = null;
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function purse(i) {
+    if (purseRid !== V.rid) { purseRid = V.rid; purseOf = V.players.map((p) => p.coins); rollKey = null; }
+    return purseOf[i];
+  }
+  function paintPurse(i) { for (const el of document.querySelectorAll(`[data-cv="${i}"]`)) el.textContent = purseOf[i]; }
+  // every 60 ms one step nearer to the real number, for everybody whose coins are not in the air
+  let hold = 0;
+  setInterval(() => {
+    if (!V || !V.players || Date.now() < hold || purseRid !== V.rid) return;
+    V.players.forEach((p, i) => {
+      const d = p.coins - purseOf[i]; if (!d) return;
+      purseOf[i] += Math.sign(d) * Math.max(1, Math.floor(Math.abs(d) / 6)); paintPurse(i);
+    });
+  }, 60);
+  const plateRect = (i) => { // a plate may be swiped out of sight: then the coins go to the edge
+    const el = document.querySelector(`#plates [data-seat="${i}"] .coins`); if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { x: Math.max(14, Math.min(innerWidth - 14, r.left + r.width / 2)), y: r.top + r.height / 2 };
+  };
+  const mid = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null; };
+  function floatText(at, text, bad, delay) {
+    const s = document.createElement("span");
+    s.className = "moneyfloat" + (bad ? " bad" : ""); s.textContent = text; s.setAttribute("aria-hidden", "true");
+    s.style.left = at.x + "px"; s.style.top = at.y + "px"; s.style.animationDelay = delay + "ms";
+    document.body.append(s); setTimeout(() => s.remove(), delay + 1300);
+  }
+  function flyCoins(a, b, n, delay) {
+    if (!a || !b) return;
+    for (let k = 0; k < Math.min(6, n); k++) {
+      const s = document.createElement("span");
+      s.className = "flycoin"; s.innerHTML = coinImg; s.setAttribute("aria-hidden", "true");
+      s.style.left = a.x + "px"; s.style.top = a.y + "px";
+      document.body.append(s);
+      const dx = b.x - a.x, dy = b.y - a.y, side = (k % 2 ? 1 : -1) * (14 + k * 5);
+      s.animate([{ transform: "translate(-50%,-50%) scale(.3)", opacity: 0 }, { transform: `translate(calc(-50% + ${side}px),calc(-50% - 26px)) scale(1.25)`, opacity: 1, offset: 0.25 },
+        { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.8)`, opacity: 1, offset: 0.95 }, { transform: `translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.4)`, opacity: 0 }],
+      { duration: 720, delay: delay + k * 70, easing: "cubic-bezier(.45,.05,.4,1)", fill: "both" });
+      setTimeout(() => s.remove(), delay + k * 70 + 900);
+    }
+    setTimeout(() => sfx("coin"), delay + 650);
+  }
+  function runFlights() {
+    const list = flights; flights = [];
+    if (!list.length) return;
+    if (calm()) { sfx("coin"); return; }
+    const base = fresh ? 520 : 60; // the dice come to rest first
+    let last = 0, seen = -1, step = -1;
+    for (const f of list) {
+      if (f.kind === "coins") {
+        if (f.hit !== seen || f.hit < 0) { seen = f.hit; step++; }
+        const at = base + Math.max(0, f.hit >= 0 ? f.hit : step) * 220 + 160, to = plateRect(f.to);
+        const from = f.from >= 0 ? plateRect(f.from) : mid(document.querySelector(`#ticker [data-hit="${f.hit}"]`)) || mid($("#dice"));
+        flyCoins(from, to, f.n, at);
+        if (to) floatText(to, "+" + f.n, false, at + 620);
+        if (f.from >= 0 && from) floatText(from, "−" + f.n, true, at);
+        last = Math.max(last, at);
+      } else if (f.kind === "card") {
+        const to = plateRect(f.pi); if (!to) continue;
+        floatText(to, "−" + f.cost, true, 0);
+        const home = document.querySelector(`#cities .card.pop`), r = f.rect && f.rect.width ? f.rect : null;
+        if (!r) { flyCoins(to, mid(home) || mid($("#dock")), f.cost, 0); continue; }
+        flyCoins(to, { x: r.left + r.width / 2, y: r.top + r.height / 2 }, f.cost, 0);
+        const seen2 = home && home.getBoundingClientRect(), end = seen2 && seen2.top < innerHeight - 60 && seen2.bottom > 60 ? { x: seen2.left + seen2.width / 2, y: seen2.top + seen2.height / 2, s: seen2.width / r.width } : { x: to.x, y: to.y, s: 0.25 };
+        const g = document.createElement("div");
+        g.className = "flycard"; g.setAttribute("aria-hidden", "true"); g.innerHTML = f.html;
+        g.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px`;
+        document.body.append(g);
+        g.animate([{ transform: "none" }, { transform: "translateY(-18px) scale(1.18) rotate(-3deg)", offset: 0.3 }, { transform: `translate(${end.x - r.left - r.width / 2}px,${end.y - r.top - r.height / 2}px) scale(${end.s})`, opacity: 0.9 }], { duration: 820, delay: 260, easing: "cubic-bezier(.4,.1,.3,1)", fill: "both" });
+        setTimeout(() => g.remove(), 1100);
+        last = Math.max(last, 100);
+      }
+    }
+    hold = Date.now() + last + 600 - (list.some((f) => f.kind === "coins") ? 0 : 500);
+  }
+
+  // the roll as a picture: the sum, then every building it woke up with its owner and what it brought
+  function renderRoll() {
+    const tk = $("#ticker"), inc = V.income;
+    tk.classList.toggle("old", !V.dice.length);
+    if (!inc) { if (V.dice.length || rollKey === null) { tk.classList.toggle("empty", !V.dice.length); tk.innerHTML = V.dice.length ? `<span class="sum">${V.dice.reduce((a, b) => a + b, 0)}</span>` : ""; } return; }
+    const k = `${V.rid}:${V.turn}:${inc.total}:${inc.hits.map((h) => h.n).join()}`;
+    if (rollKey === k) return;
+    rollKey = k;
+    tk.classList.remove("empty");
+    tk.classList.toggle("new", fresh);
+    tk.innerHTML = `<span class="sum">${inc.total}</span><span class="hits">` + (inc.hits.map((h, i) => {
+      const c = G.CARDS[h.id], q = V.players[h.pi].cards[h.id] || 1;
+      return `<span class="hitc ${c.color}${h.n ? "" : " zero"}" data-hit="${i}" style="--i:${i}" title="${esc(V.players[h.pi].name)}: ${esc(c.name)}"><span class="hp">${A.art(h.id)}${q > 1 ? `<em>×${q}</em>` : ""}</span><span class="ha">${V.players[h.pi].avatar}</span><b>${h.id === "business" ? "⇄" : h.n ? `+${h.n}` : "0"}</b></span>`;
+    }).join("") || '<span class="none">Niemand bekommt etwas</span>') + "</span>";
+  }
+  const gotOf = (i, id) => { const h = V.income && V.income.hits.find((x) => x.pi === i && x.id === id); return h ? h.n : null; };
+
   const KIND = { blue: "Blau · jeder Zug", green: "Grün · dein Zug", red: "Rot · Zug der anderen", purple: "Lila · dein Zug", landmark: "Wahrzeichen" };
 
   const MEDAL = (n) => (n === 1 ? "🥇" : n === 2 ? "🥈" : n === 3 ? "🥉" : `${n}.`);
   function plateHTML(i) {
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
-    const flashKind = coinFlash && (coinFlash.all ? "in" : (coinFlash.map && coinFlash.map[i]));
-    const flashCls = flashKind === "out" ? "coinloss" : flashKind ? "coinflash" : "";
     const pulsed = pulse && (pulse.pi === i || (pulse.trade && pulse.with === i));
-    const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulsed ? "pulse" : "", flashCls, p.fin ? "fin" : ""].join(" ");
+    const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulsed ? "pulse" : "", p.fin ? "fin" : ""].join(" ");
     const tag = p.fin ? `${MEDAL(p.fin)} Platz ${p.fin}` : p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
     const pips = G.LANDMARK_ORDER.map((id) => `<i${p.lm[id] ? ' class="on"' : ""}></i>`).join("");
     return `<div class="${cls}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${tag || ""}</span></span>` +
-      `<span class="pscore"><span class="coins">${p.coins}${coinImg}</span><span class="pips" title="${p.landmarks} von 4 Wahrzeichen">${pips}</span></span>` +
+      `<span class="pscore"><span class="coins"><span class="cv" data-cv="${i}">${purse(i)}</span>${coinImg}</span><span class="pips" title="${p.landmarks} von 4 Wahrzeichen">${pips}</span></span>` +
       `${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
 
@@ -192,14 +300,16 @@
   function cardHTML(c, o) {
     o = o || {};
     const kind = c.color || "landmark", lm = !c.color;
-    const cls = ["card", kind, o.canbuy && "canbuy", o.dim && "dim", o.off && "off", o.built && "built", o.sel && "sel", o.hint && "pickme", o.pop && "pop"].filter(Boolean).join(" ");
+    const cls = ["card", kind, o.hit != null && "hit", o.hit != null && fresh && "hitnew", o.canbuy && "canbuy", o.dim && "dim", o.off && "off", o.built && "built", o.sel && "sel", o.hint && "pickme", o.pop && "pop"].filter(Boolean).join(" ");
     const rolls = (c.rolls || []).join("·");
-    const top = lm ? "" : `<span class="top"><span class="roll">${rolls}</span>${A.glyph(kind)}</span>`;
-    const cost = o.built ? '<span class="cost done">✓</span>' : c.cost != null && !o.nocost ? `<span class="cost">${c.cost}${coinImg}</span>` : "";
+    const top = `<span class="top">${(c.rolls || []).map((n) => `<span class="roll">${n}</span>`).join("")}</span>`;
+    const cost = o.built ? '<span class="cost done">✓</span>' : c.cost != null && !o.nocost ? `<span class="cost">${c.cost}</span>` : "";
     const qty = o.qty ? `<span class="qty">${o.qty}</span>` : "";
     const data = o.data || "";
     const label = `${c.name}${rolls ? ", Würfel " + rolls : ""}${c.cost != null ? ", " + c.cost + " Münzen" : ""}`;
-    const inner = `${qty}${top}<span class="pic">${A.art(c.id)}</span><span class="nm">${nameHTML(c.name)}</span>${cost}`;
+    const got = o.hit != null ? `<span class="got">${o.hit ? "+" + o.hit : "✓"}</span>` : "";
+    const eff = EFFECT[c.id] || ["", ""];
+    const inner = `${qty}${got}${top}<span class="nm">${c.icon ? `<i>${SIGN[c.icon]}</i>` : ""}<span>${nameHTML(c.name)}</span></span><span class="pic">${A.art(c.id)}</span><span class="foot">${cost}<span class="eff"><b>${eff[0]}</b><span>${eff[1]}</span></span></span>`;
     if (o.static) return `<div class="${cls}">${inner}</div>`;
     return `<button type="button" class="${cls}" ${data} aria-label="${esc(label)}" aria-pressed="${!!o.sel}">${inner}</button>`;
   }
@@ -259,11 +369,7 @@
     renderDice();
     if (animDice) { animDice = false; spinDice(); }
 
-    const inc = V.income, total = V.dice.reduce((a, b) => a + b, 0);
-    const tk = $("#ticker");
-    tk.classList.toggle("empty", !V.dice.length);
-    tk.innerHTML = !V.dice.length ? ""
-      : `<span class="sum">${total}</span><span>${inc && inc.lines && inc.lines.length ? esc(inc.lines.slice(0, 4).join(" · ")) + (inc.lines.length > 4 ? " …" : "") : "Kein Gebäude passt"}</span>`;
+    renderRoll();
 
     const canBuild = canPlay() && V.step === "build";
     const trading = canPlay() && V.step === "trade";
@@ -277,7 +383,7 @@
       const c = G.CARDS[id], qty = V.market[id] || 0;
       return qty ? cardHTML(c, {
         qty, data: cardAttr("card", id), sel: isSel("card", id),
-        canbuy: canBuild && affC.has(id), dim: canBuild && !affC.has(id)
+        canbuy: canBuild && affC.has(id), dim: canBuild ? !affC.has(id) : !!V.players[V.me] && V.players[V.me].coins < c.cost
       }) : "";
     }).join("") || '<p class="hint">Markt leer.</p>';
 
@@ -289,16 +395,16 @@
       const big = mine || trading;
       const chips = mine ? `<span class="hint">${p.landmarks}/4 Wahrzeichen</span>` :
         `<span class="lmrow">${G.LANDMARK_ORDER.map((id) => `<span class="lmchip${p.lm[id] ? "" : " off"}" title="${esc(G.LANDMARKS[id].name)}">${A.art(id)}</span>`).join("")}</span>`;
-      const head = `<div class="city-head"><span aria-hidden="true">${p.avatar}</span><span class="nm">${esc(mine ? "Deine Stadt" : p.name)}</span>${chips}<span class="coins">${p.coins}${coinImg}</span></div>`;
+      const head = `<div class="city-head"><span aria-hidden="true">${p.avatar}</span><span class="nm">${esc(mine ? "Deine Stadt" : p.name)}</span>${chips}<span class="coins"><span class="cv" data-cv="${i}">${purse(i)}</span>${coinImg}</span></div>`;
       const est = G.CARD_ORDER.filter((id) => p.cards[id] > 0).map((id) => {
         const c = G.CARDS[id];
         const canPick = trading && c.color !== "purple";
         const chosen = trade && ((mine && trade.from === id) || (!mine && trade.with === i && trade.their === id));
         return cardHTML(c, {
-          qty: p.cards[id] > 1 ? p.cards[id] : null, nocost: !big,
+          qty: p.cards[id] > 1 ? p.cards[id] : null, nocost: true,
           data: canPick ? `data-tr="${mine ? "mine" : "their"}" data-id="${id}" data-seat="${i}"` : cardAttr("card", id, i),
           sel: canPick ? !!chosen : isSel("card", id, i), hint: canPick && !chosen, dim: trading && c.color === "purple",
-          pop: (pulse && pulse.pi === i && pulse.id === id) || tradePop(i, id)
+          pop: (pulse && pulse.pi === i && pulse.id === id) || tradePop(i, id), hit: gotOf(i, id)
         });
       }).join("");
       const lms = mine ? `<div class="shelf lm">${G.LANDMARK_ORDER.map((id) => cardHTML(G.LANDMARKS[id], {
@@ -322,7 +428,9 @@
         `<button class="x" type="button" data-x aria-label="Schließen">×</button>`;
     } else { pk.hidden = true; pk.innerHTML = ""; }
 
-    pulse = null; coinFlash = null;
+    pulse = null;
+    runFlights();
+    fresh = false;
 
     const lmEl = $("#lastMove"), lines = V.log.slice(-1), lmKey = lines.join("\n");
     if (lmEl.dataset.k !== lmKey) {
@@ -595,7 +703,7 @@
   });
 
   function startLocal(state) {
-    L = state; mode = "local"; peek = false;
+    L = state; purseRid = null; mode = "local"; peek = false;
     store.set(K.local, L); render(); wake(); scheduleBot();
   }
   $("#startLocal").addEventListener("click", () => {
