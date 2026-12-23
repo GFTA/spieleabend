@@ -203,11 +203,11 @@
     const away = members && members[i] && !members[i].online;
     const pl = pulse && pulse.pi === i;
     const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pl ? "pulse" : ""].join(" ");
-    const tag = p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
+    const tag = p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
     return `<div class="${cls}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${tag ? tag + " · " : ""}${p.tiles} Plättchen</span></span>` +
       `<span class="pscore">${p.score}</span>` +
-      `<span class="pwins" title="Siege">${p.wins}</span></div>`;
+      `${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
 
   function boardHTML() {
