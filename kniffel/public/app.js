@@ -443,6 +443,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: 8,
+    id: "kniffel",
+    early: (V) => ({ part: (V.round - 1) / V.rounds, score: V.players.map((p) => p.tot.total), show: (i) => V.players[i].tot.total + " Punkte" }),
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       $("#levelLobbyBox").hidden = !R.members.some((m) => m.bot);
@@ -463,7 +465,7 @@
       },
       local(box) {
         box.append(
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; render(); })
         );
       },
       player() {},
