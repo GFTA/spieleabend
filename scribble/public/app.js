@@ -617,6 +617,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "scribble",
+    early: (V) => ({ part: (V.turn - 1) / V.turns, score: V.players.map((p) => p.score), show: (i) => V.players[i].score + " Punkte" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, html, cur] of [["#roundsOnline", (c) => segHTML(ROUNDS, c), R.rounds], ["#timeOnline", (c) => segHTML(TIMES, c), R.time], ["#wordsOnline", (c) => segHTML(WORDS, c), R.words], ["#hintsOnline", (c) => segHTML(HINTS, c), R.hints], ["#levelOnline", (c) => segHTML(LEVELS, c), R.level || 2]]) {
@@ -633,7 +635,7 @@
       local(box) {
         box.append(
           UI.armed("Spiel neu starten", () => { L = G.newGame(L.players.map((p) => ({ name: p.name, bot: p.bot, avatar: p.avatar })), { rounds: L.rounds, time: L.time, words: L.words, hints: L.hintCount, level: L.level }); turnKey = null; peek = false; saveLocal(); render(); }),
-          UI.armed("Spiel beenden", () => { stopLocal(); render(); })
+          UI.endGame(() => { stopLocal(); render(); })
         );
       },
       player(box) {
