@@ -37,12 +37,10 @@
 /* ---------- home ---------- */
 .screen{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 16px 32px;display:flex;flex-direction:column;gap:22px}
 h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01em;margin:10px 0 0;line-height:1;text-align:center}
-.tagline{margin:0;color:var(--muted);text-align:center;max-width:36ch;text-wrap:balance}
 .row .btn{flex:1}
 .seg button small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .seg button:disabled{cursor:default}
 .seg button:disabled:not([aria-pressed="true"]){opacity:.5}
-.heroart{display:block;width:150px;height:auto;margin:0 auto}
 /* ---------- die ---------- */
 .die{--d:84px;width:var(--d);height:var(--d);border-radius:calc(var(--d) * .2);background:var(--die-bg,#fff);box-shadow:inset 0 calc(var(--d) * -.06) 0 rgba(0,0,0,.14),0 6px 14px rgba(0,0,0,.4),0 0 calc(var(--d) * .3) var(--die-glow,transparent);
   display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--d) * .13);flex:none}
@@ -215,7 +213,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 #reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
 .bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
 /* avatars */
-.prow .avbtn:disabled{opacity:1}
 .av-i{font-style:normal;margin-right:.3em}
 /* look: table design and size */
 .look .seg{grid-template-columns:repeat(4,1fr)}
@@ -228,7 +225,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .piece:not(.off):hover{background:var(--bg)}
 }
 @media (min-width:900px) and (min-height:700px){
-  #home > *{width:100%;max-width:560px;align-self:center}
   #game{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr);column-gap:24px;padding:0 24px 20px}
   .topbar{grid-column:1/-1;padding:14px 0 10px;gap:12px}
   .roundinfo{display:block}
@@ -260,80 +256,29 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 
   <!-- ===== start ===== -->
   <section id="home" class="screen" aria-label="Start">
-    <div class="homebar"><a class="homelink" href="https://games.cool-kidz.net/" data-start-link>‹ Spieleabend</a></div>
-    <div class="hero">
-      <svg class="heroart" viewBox="-1.9 -1.9 3.8 3.8" aria-hidden="true">
-        <g stroke="#1b1330" stroke-width=".06" stroke-linejoin="round">
-          <polygon points="0,-.94 .814,-.47 .814,.47 0,.94 -.814,.47 -.814,-.47" fill="#2f7d3a" transform="translate(-.87 -.75)"/>
-          <polygon points="0,-.94 .814,-.47 .814,.47 0,.94 -.814,.47 -.814,-.47" fill="#e7bf3a" transform="translate(.87 -.75)"/>
-          <polygon points="0,-.94 .814,-.47 .814,.47 0,.94 -.814,.47 -.814,-.47" fill="#c0562c" transform="translate(0 .75)"/>
-          <path d="M-.36 .3V-.08L0 -.42L.36 -.08V.3Z" fill="#e0393e" stroke="#7a1216" transform="translate(0 -.25)"/>
-        </g>
-      </svg>
-      <h1>Catan</h1>
-      <p class="tagline">Siedeln, handeln, bauen: Wer zuerst 10 Siegpunkte hat, gewinnt.</p>
-    </div>
-
-    <div class="panel" id="whoPanel">
-    <label class="label" for="myName">Dein Name</label>
-    <div class="row">
-    <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
-    <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
-    </div>
-    </div>
-
-    <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
-      <button type="button" data-tab="online" aria-pressed="true">Mehrspieler</button>
-      <button type="button" data-tab="local" aria-pressed="false">Einzelspieler</button>
-    </div>
-
-    <!-- online -->
-    <div class="panel" id="onlinePanel">
-      <p class="hint" id="serverHint" hidden></p>
-      <div class="label">Raum beitreten</div>
-      <div class="row">
-        <input class="field code" id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Raum-Code">
-        <button class="btn btn-primary" id="joinBtn" type="button">Beitreten</button>
-      </div>
-      <div class="or">oder</div>
-      <div class="label">Neuen Raum erstellen</div>
-      <p class="hint">Punkte, Siege und Computer-Gegner stellst du gleich danach im Warteraum ein. Es spielen 2 bis 4.</p>
-      <button class="btn" id="createBtn" type="button">Raum erstellen</button>
-    </div>
-    <div class="panel" id="onlineOff" hidden>
-      <p class="hint">Für „Mehrspieler“ muss das Spiel auf einem Server laufen, zum Beispiel auf deinem eigenen Server. Öffne dann dessen Adresse. Hier geht nur „Einzelspieler“.</p>
-    </div>
-
-    <!-- local -->
-    <div class="panel" id="localPanel" hidden>
-      <div class="panel" id="resumePanel" hidden>
-        <button class="btn btn-primary btn-block" id="resumeBtn" type="button">Spiel fortsetzen</button>
-        <p class="hint" id="resumeHint"></p>
-      </div>
-      <div class="panel" id="oppBox"></div>
+    <h1>Catan</h1>
+    <template data-slot="scene"><svg viewBox="0 0 1200 420" aria-hidden="true"><g opacity=".5"><path d="M70 120q20-16 40 0t40 0 40 0M130 300q20-16 40 0t40 0 40 0M940 100q20-16 40 0t40 0 40 0M980 310q20-16 40 0t40 0 40 0" fill="none" stroke="#6fb4e8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(541 104)"><path d="M0-68L59-34V34L0 68-59 34V-34z" fill="#2f7d45" stroke="#f1dfae" stroke-width="7" stroke-linejoin="round"/><circle cx="0" cy="0" r="23" fill="#fbf3dc"/><text x="0" y="9" font-size="25" fill="#1b1325" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">4</text></g><g transform="translate(659 104)"><path d="M0-68L59-34V34L0 68-59 34V-34z" fill="#e8b63a" stroke="#f1dfae" stroke-width="7" stroke-linejoin="round"/><circle cx="0" cy="0" r="23" fill="#fbf3dc"/><text x="0" y="9" font-size="25" fill="#1b1325" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">9</text></g><g transform="translate(482 206)"><path d="M0-68L59-34V34L0 68-59 34V-34z" fill="#9ac85a" stroke="#f1dfae" stroke-width="7" stroke-linejoin="round"/><circle cx="0" cy="0" r="23" fill="#fbf3dc"/><text x="0" y="9" font-size="25" fill="#c4262b" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">6</text></g><g transform="translate(600 206)"><path d="M0-68L59-34V34L0 68-59 34V-34z" fill="#c9622f" stroke="#f1dfae" stroke-width="7" stroke-linejoin="round"/><circle cx="0" cy="0" r="23" fill="#fbf3dc"/><text x="0" y="9" font-size="25" fill="#1b1325" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">10</text></g><g transform="translate(718 206)"><path d="M0-68L59-34V34L0 68-59 34V-34z" fill="#8b93a5" stroke="#f1dfae" stroke-width="7" stroke-linejoin="round"/><circle cx="0" cy="0" r="23" fill="#fbf3dc"/><text x="0" y="9" font-size="25" fill="#c4262b" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">8</text></g><g transform="translate(541 308)"><path d="M0-68L59-34V34L0 68-59 34V-34z" fill="#e8b63a" stroke="#f1dfae" stroke-width="7" stroke-linejoin="round"/><circle cx="0" cy="0" r="23" fill="#fbf3dc"/><text x="0" y="9" font-size="25" fill="#1b1325" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">5</text></g><g transform="translate(659 308)"><path d="M0-68L59-34V34L0 68-59 34V-34z" fill="#9ac85a" stroke="#f1dfae" stroke-width="7" stroke-linejoin="round"/><circle cx="0" cy="0" r="23" fill="#fbf3dc"/><text x="0" y="9" font-size="25" fill="#1b1325" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">3</text></g><path d="M600 138V172M541 172L570 155" fill="none" stroke="#e0393e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(600 146)"><rect x="-13" y="-20" width="26" height="20" rx="3" fill="#e0393e"/><path d="M-22 -20L0 -34.3 22 -20z" fill="#a8262b"/></g><path d="M659 274V240" fill="none" stroke="#2d6fd6" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(659 246)"><rect x="-13" y="-20" width="26" height="20" rx="3" fill="#2d6fd6"/><path d="M-22 -20L0 -34.3 22 -20z" fill="#1c4c9a"/></g><g transform="translate(778 178)"><rect x="-13" y="-20" width="26" height="20" rx="3" fill="#f2c230"/><path d="M-22 -20L0 -34.3 22 -20z" fill="#c99a10"/></g></svg></template>
+    <template data-slot="settings">
       <div class="label">Punkte zum Sieg</div>
       <div class="seg" id="targetLocal" role="group" aria-label="Punkte zum Sieg"></div>
-      <div class="label">Spielziel</div>
+      <div class="label">Gespielt wird</div>
       <div class="seg" id="goalLocal" role="group" aria-label="Spielziel"></div>
-      <div class="label">Computer-Gegner</div>
+      <div class="label">Computer</div>
       <div class="seg" id="levelLocal" role="group" aria-label="Stärke des Computer-Gegners"></div>
-      <button class="btn btn-primary btn-block" id="startLocal" type="button">Neues Spiel starten</button>
-    </div>
-    <a class="btn btn-ghost" href="https://games.cool-kidz.net/profile.html" data-start-link="profile.html">Profil &amp; Statistik</a>
-    <p class="hint">Baue Straßen, Siedlungen und Städte, handle mit der Bank und den anderen und sammle Siegpunkte. Die Regeln findest du im Spiel im Menü.</p>
+    </template>
   </section>
 
   <!-- ===== lobby ===== -->
   <section id="lobby" class="screen" hidden aria-label="Warteraum">
     <template data-slot="settings">
-    <div class="panel">
+      <div class="panel">
       <div class="label">Punkte zum Sieg</div>
       <div class="seg" id="targetOnline" role="group" aria-label="Punkte zum Sieg"></div>
-      <div class="label">Spielziel</div>
+      <div class="label">Gespielt wird</div>
       <div class="seg" id="goalOnline" role="group" aria-label="Spielziel"></div>
-      <div class="label">Computer-Gegner</div>
+      <div class="label">Computer</div>
       <div class="seg" id="levelOnline" role="group" aria-label="Stärke des Computer-Gegners"></div>
-    </div>
+      </div>
     </template>
   </section>
 
