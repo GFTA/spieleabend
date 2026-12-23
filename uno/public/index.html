@@ -202,14 +202,13 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
 .wheel .seg:hover{transform:scale(1.13)}
 }
 .wheel .seg:active{transform:scale(1.07)}
-#picker .wheel{width:min(64vw,300px,38vh);margin:4px auto 6px}
-.pickhand{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 12px;min-height:66px}
-.pickhand:empty{display:none}
-.pickhand .pg{display:flex;transition:transform .16s,opacity .16s}
-.pickhand .card{--cw:42px}
-.pickhand .card + .card{margin-left:-20px}
-#picker[data-aim] .pg{opacity:.3}
-#picker[data-aim="r"] .pg[data-pc="r"],#picker[data-aim="y"] .pg[data-pc="y"],#picker[data-aim="g"] .pg[data-pc="g"],#picker[data-aim="b"] .pg[data-pc="b"]{opacity:1;transform:translateY(-5px) scale(1.12)}
+#picker .wheel{width:min(64vw,300px,36vh);margin:4px auto 6px}
+/* the hand below the wheel: all cards bright, a gap between the colours, the colour in question lifted */
+.hand.picking{pointer-events:none}
+.hand.picking .card{transform:none;filter:none;box-shadow:0 2px 6px rgba(0,0,0,.4);transition:transform .16s,filter .16s}
+.hand.picking .card.gap{margin-left:calc(var(--step) - var(--cw) + 16px)}
+.hand.picking[data-aim] .card{filter:brightness(.5) saturate(.6)}
+.hand.picking[data-aim="r"] .card.c-r,.hand.picking[data-aim="y"] .card.c-y,.hand.picking[data-aim="g"] .card.c-g,.hand.picking[data-aim="b"] .card.c-b{filter:none;transform:translateY(-14px)}
 .wheel .seg:focus-visible path{stroke:#fff}
 @keyframes wheelin{from{transform:scale(.6) rotate(-25deg);opacity:0}}
 
@@ -423,7 +422,6 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
         <g class="seg" data-color="g" role="button" tabindex="0" aria-label="Grün"><path d="M94 0A94 94 0 0 1 0 94L0 27A27 27 0 0 0 27 0Z" fill="var(--green)"/><text x="43.8" y="43.8" fill="#fff">Grün</text></g>
         <g class="seg" data-color="b" role="button" tabindex="0" aria-label="Blau"><path d="M0 94A94 94 0 0 1 -94 0L-27 0A27 27 0 0 0 0 27Z" fill="var(--blue)"/><text x="-43.8" y="43.8" fill="#fff">Blau</text></g>
     </svg>
-    <div class="pickhand" id="pickHand" aria-label="Deine übrigen Karten"></div>
     <button class="btn btn-ghost" id="pickCancel" type="button">Abbrechen</button>
   </div>
 </div>

@@ -301,7 +301,7 @@
     if (e.target.closest("input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
     const open = ["#picker", "#swapPicker", "#menu", "#reactBar"].find((s) => !$(s).hidden);
     if (e.key === "Escape") {
-      if (open) { $(open).hidden = true; pendingWild = null; pendingSwap = null; }
+      if (open) { $(open).hidden = true; pendingWild = null; pendingSwap = null; if (open === "#picker") renderGame(); }
       else if (sel != null) { sel = null; renderGame(); }
       return;
     }
@@ -449,7 +449,10 @@
     // hand
     if (sel != null && !V.hand.some((c) => c.id === sel && playable(c))) sel = null;
     const hand = $("#hand");
-    hand.innerHTML = sortHand(V.hand).map((c) => {
+    const pick = picking(), shown = pick ? V.hand.filter((c) => c.id !== pendingWild).sort((a, b) => byColor(a, b) || byValue(a, b) || a.id - b.id) : sortHand(V.hand);
+    hand.classList.toggle("picking", pick);
+    hand.innerHTML = shown.map((c, i) => {
+      if (pick) return cardHTML(c, i && shown[i - 1].c !== c.c ? "gap" : "");
       const ok = playable(c);
       const cls = [mine && !ok ? "no" : "", mine && ok ? "ok" : "", !mine && ok ? "jump" : "", c.id === sel ? "sel" : "", c.id === V.drawnId ? "fresh" : ""].join(" ");
       return cardHTML(c, cls, "button");
@@ -691,7 +694,7 @@
   function layoutHand() {
     const hand = $("#hand"), first = hand.querySelector(".card");
     if (!first) return;
-    const n = V.hand.length, cw = first.offsetWidth, W = hand.clientWidth - 8;
+    const n = hand.querySelectorAll(".card").length, cw = first.offsetWidth, W = hand.clientWidth - 8 - 16 * hand.querySelectorAll(".gap").length;
     let step = cw + 6;
     if (n > 1 && n * cw + (n - 1) * 6 > W) step = Math.max((W - cw) / (n - 1), cw * 0.42);
     hand.style.setProperty("--step", step + "px");
@@ -801,6 +804,8 @@
     },
     bubble: (pi, text) => bubble(pi, text),
     toast, render: () => render(), maxPlayers: 10,
+    id: "uno",
+    early: (V) => ({ part: V.goal ? Math.max(V.round * 0.05, ...V.players.map((p) => p.score / V.goal)) : 1 - Math.min(...V.players.map((p) => p.count)) / 8, score: V.players.map((p) => (V.goal ? p.score : p.count)), low: !V.goal, show: (i) => (V.goal ? V.players[i].score + " Punkte" : V.players[i].count + " Karten") }),
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       $("#levelLobbyBox").hidden = !R.members.some((m) => m.bot);
@@ -828,7 +833,7 @@
         box.append(
           UI.armed(`${L.players[localViewer()].name}: Runde aufgeben`, () => doAct({ t: "surrender" }, localViewer())),
           UI.armed("Runde neu mischen", () => { L.round--; G.startRound(L); store.set(K.local, L); render(); scheduleLocalUno(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; render(); })
         );
       },
       player(box) {
@@ -870,28 +875,28 @@
   $("#challengeBtn").addEventListener("click", () => doAct({ t: "challenge" }));
   function toggleSort() { sortMode = sortMode === "value" ? "color" : "value"; store.set("passuno.sort", sortMode); renderGame(); }
   $("#sortBtn").addEventListener("click", toggleSort);
-  // the colour wheel with the cards that stay in the hand, sorted by colour: pointing at a colour lifts its cards
+  // The colour wheel sits above the hand, and the hand shows (at its usual place and size) what would stay, grouped by colour.
+  // Pointing at a colour lifts its cards.
+  const picking = () => !$("#picker").hidden;
   function openPicker(id) {
-    const rest = V.hand.filter((c) => c.id !== id);
-    $("#pickHand").innerHTML = ["r", "y", "g", "b", "w"].map((k) => {
-      const cs = sortHand(rest.filter((c) => c.c === k));
-      return cs.length ? `<span class="pg" data-pc="${k}">${cs.map((c) => cardHTML(c)).join("")}</span>` : "";
-    }).join("");
-    delete $("#picker").dataset.aim;
+    delete $("#hand").dataset.aim;
+    $("#picker").style.bottom = Math.max(0, innerHeight - $("#hand").getBoundingClientRect().top) + "px";
     $("#picker").hidden = false;
+    renderGame();
   }
+  function closePicker() { $("#picker").hidden = true; renderGame(); }
   for (const t of ["pointerover", "focusin", "pointerdown"]) $("#picker").addEventListener(t, (e) => {
     const b = e.target.closest("[data-color]");
-    if (b) $("#picker").dataset.aim = b.dataset.color; else delete $("#picker").dataset.aim;
+    if (b) $("#hand").dataset.aim = b.dataset.color; else delete $("#hand").dataset.aim;
   });
   $("#picker").addEventListener("click", (e) => {
     const b = e.target.closest("[data-color]"); if (!b) return;
-    $("#picker").hidden = true;
     const id = pendingWild; pendingWild = null;
+    closePicker();
     if (id != null) doAct({ t: "play", id, color: b.dataset.color });
   });
   $("#picker").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.closest("[data-color]")) { e.preventDefault(); e.target.closest("[data-color]").dispatchEvent(new MouseEvent("click", { bubbles: true })); } });
-  $("#pickCancel").addEventListener("click", () => { $("#picker").hidden = true; pendingWild = null; });
+  $("#pickCancel").addEventListener("click", () => { pendingWild = null; closePicker(); });
 
   $("#reBtn").addEventListener("click", () => doAct({ t: "next" }));
   $("#reBack").addEventListener("click", () => {
