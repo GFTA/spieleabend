@@ -573,6 +573,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "roulette",
+    early: (V) => ({ part: (V.round - (V.phase === "bet" ? 1 : 0)) / V.spins, score: V.players.map((p) => p.chips + (V.phase === "bet" ? Object.values(p.bets).reduce((n, x) => n + x, 0) : 0)), show: (i) => V.players[i].chips + (V.phase === "bet" ? Object.values(V.players[i].bets).reduce((n, x) => n + x, 0) : 0) + " Chips" }),
     renderSettings(host) {
       for (const [id, items, cur] of [["#spinsOnline", SPINS, R.spins], ["#bankOnline", BANKS, R.bank], ["#timeOnline", TIMES, R.time]]) {
         const box = $(id), k = cur + ":" + host;
@@ -588,7 +590,7 @@
       local(box) {
         box.append(
           UI.armed("Spiel neu starten", () => { L = G.newGame(L.players, L); peek = false; shownSpin = null; store.set(K.local, L); render(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); botT = null; stopSpin(); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); botT = null; stopSpin(); render(); })
         );
       },
       player(box) {
