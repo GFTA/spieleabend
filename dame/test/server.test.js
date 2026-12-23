@@ -170,15 +170,54 @@ test("a ticket with somebody else's name does not open a seat that is in use", a
   x.ws.close(); b.ws.close();
 });
 
-test("whoever was kicked does not come back under another name with the same party id", async () => {
+test("whoever was banned does not come back under another name with the same party id", async () => {
   const { port, a, b, code, room } = await pair();
   room.members[1].pid = "id-ben";
-  a.send({ t: "kick", i: 1 });
+  a.send({ t: "kick", i: 1, ban: true });
   assert.strictEqual((await b.next((m) => m.t === "left")).reason, "kicked");
   const x = client(port); await x.open;
   x.send({ t: "partyjoin", code, token: ticket({ room: code, id: "id-ben", name: "Benno" }) });
   assert.strictEqual((await x.next((m) => m.t === "left" || m.t === "joined")).reason, "kicked");
   assert.strictEqual(room.members.length, 1);
+  for (const c of [a, b, x]) c.ws.close();
+});
+
+test("the host hands over, nudges, bans and lifts the ban; nobody else can, and odd messages change nothing", async () => {
+  const { port, a, b, code, room } = await pair();
+  const hosts = () => room.members[room.host].name;
+  for (const bad of [{ i: "constructor" }, { i: "1" }, { i: 1.5 }, { i: -1 }, { i: 9 }, { i: null }, {}, { i: 1, name: "Someone else" }, { i: 0 }])
+    for (const t of ["host", "kick", "poke"]) a.send(Object.assign({ t }, bad));
+  for (const t of ["host", "kick"]) b.send({ t, i: 0 });
+  b.send({ t: "defaults" }); b.send({ t: "unban", name: "Anna" }); a.send({ t: "unban", name: { x: 1 } }); a.send({ t: "unban", name: "constructor" });
+  b.send({ t: "poke", i: 0, name: "Anna" });
+  assert.deepStrictEqual(await a.next((m) => m.t === "nudge"), { t: "nudge", name: "Ben", lobby: true });
+  assert.deepStrictEqual([hosts(), room.members.length], ["Anna", 2]);
+  b.send({ t: "poke", i: 0 });
+  assert.match((await b.next((m) => m.t === "error")).msg, /gerade erst angestupst/);
+  // away: seen by the others, over with the next connection or touch
+  b.send({ t: "away", on: true });
+  await a.next((m) => m.t === "room" && m.members[1].away === true);
+  b.send({ t: "away", on: false });
+  await a.next((m) => m.t === "room" && !m.members[1].away);
+  // settings: a fresh room says so until the host picked something, and can go back to how it started
+  assert.strictEqual(room.cfg, undefined);
+  a.send({ t: "settings", goal: 3 });
+  assert.strictEqual((await a.next((m) => m.t === "room" && m.goal === 3)).fresh, undefined);
+  a.send({ t: "defaults" });
+  await a.next((m) => m.t === "room" && m.goal === 1);
+  a.send({ t: "host", i: 1, name: "Ben" });
+  await b.next((m) => m.t === "room" && m.host === 1);
+  assert.strictEqual(hosts(), "Ben");
+  b.send({ t: "kick", i: 0, name: "Anna", ban: true });
+  assert.strictEqual((await a.next((m) => m.t === "left")).reason, "kicked");
+  assert.deepStrictEqual((await b.next((m) => m.t === "room" && m.bans)).bans, ["Anna"]);
+  const x = client(port); await x.open;
+  x.send({ t: "join", code, name: "Anna" });
+  assert.match((await x.next((m) => m.t === "error")).msg, /entfernt/);
+  b.send({ t: "unban", name: "Anna" });
+  await b.next((m) => m.t === "room" && !m.bans);
+  x.send({ t: "join", code, name: "Anna" });
+  await x.next((m) => m.t === "joined");
   for (const c of [a, b, x]) c.ws.close();
 });
 
