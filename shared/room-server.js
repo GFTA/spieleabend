@@ -353,7 +353,7 @@ module.exports = function roomServer(g) {
     const clock = turnTimers.get(room.code);
     const members = room.members.map((m, i) => ({
       name: m.name, online: !!m.bot || on.has(i), bot: !!m.bot, ...(m.standIn ? { standIn: true } : {}), avatar: m.bot && !m.standIn ? BOT_AVATAR : avatarOf(m.avatar), color: m.bot ? "" : colorOf(m.color), ...((!m.bot || m.standIn) && m.look ? { look: m.look } : {}),
-      lobby: !!room.state && !inGame(room, i), ready: !!m.ready, ...(m.rematch ? { rematch: true } : {}), ...(m.playon ? { playon: true } : {}),
+      lobby: !!room.state && !inGame(room, i), ready: !!m.ready, ...(m.away && !m.bot ? { away: true } : {}), ...(m.rematch ? { rematch: true } : {}), ...(m.playon ? { playon: true } : {}),
       // seated by the party but the page is still loading: the host waits a moment for them instead of starting without them
       ...(!m.bot && !m.connected && !on.has(i) && room.partyAt && Date.now() - room.partyAt < LOADING_MS ? { loading: true } : {})
     }));
@@ -363,7 +363,7 @@ module.exports = function roomServer(g) {
     for (const ws of sockets.get(room.code) || []) {
       if (ws.pid == null) continue;
       const viewer = room.state && ws.pid >= 0 && ws.pid < room.state.players.length ? ws.pid : -1;
-      send(ws, Object.assign({ t: "room", code: room.code, you: ws.pid, host: room.host, party: room.party || null }, fields, {
+      send(ws, Object.assign({ t: "room", code: room.code, you: ws.pid, host: room.host, party: room.party || null, ...(room.cfg || room.state ? {} : { fresh: true }), ...(ws.pid === room.host && room.bans && room.bans.length ? { bans: room.bans.map((b) => b.name) } : {}) }, fields, {
         members, loadLeft, watchers: seen, leaveVote: publicLeaveVote(room.leaveVote),
         turnLeft: clock ? Math.max(0, clock.ends - Date.now()) : 0, turnPid: clock && room.state ? room.state.cur : -1, ...(canPlayOn(room.state) ? { playOnVoters: playOnVoters(room) } : {}),
         view: room.state ? Game.view(room.state, viewer) : null, events: Game.redact ? (events || []).map((e) => Game.redact(e, viewer)) : events || [] // hidden cards stay hidden
@@ -383,7 +383,7 @@ module.exports = function roomServer(g) {
     clearTimeout(graceTimers.get(room.code + ":" + pid)); graceTimers.delete(room.code + ":" + pid); // back in time: nothing happened
     if (room.leaveVote && room.leaveVote.seat === pid) clearLeaveVote(room); // back during the vote: cancel it
     if (m.bot && m.standIn) takeSeatBack(room, pid); // back from a break: the computer hands the seat back
-    m.connected = true; delete m.waited;
+    m.connected = true; delete m.waited; delete m.away;
     send(ws, { t: "joined", code: room.code, pid, secret: m.secret });
     send(ws, { t: "chatlog", list: room.chat || [] });
     armGone(room); // others may have dropped out while nobody was here to vote
@@ -467,6 +467,13 @@ module.exports = function roomServer(g) {
     const r = Object.assign({ code: newCode(), host: 0, party: String(body.party || "").replace(/[^A-Z]/g, "").slice(0, 8) || null }, g.newRoom({}), {
       members: seated.map((m) => ({ name: m.name, secret: crypto.randomUUID(), avatar: m.avatar, color: m.color, look: m.look || null, ready: false, pid: m.id })), state: null, touched: Date.now(), partyAt: Date.now(), partyHost: seated[0].id
     });
+    // whom the host banned from this party stays out of its next games
+    for (const b of (Array.isArray(body.bans) ? body.bans : []).slice(0, 40)) {
+      const name = cleanName(b && b.name); if (!name) continue;
+      const id = String(b.id || "").slice(0, 24);
+      (r.bans || (r.bans = [])).push({ id, name }); r.banned = r.banned || {};
+      r.banned[name.toLowerCase()] = Date.now() + ROOM_TTL; if (id) r.banned["#" + id] = Date.now() + ROOM_TTL;
+    }
     rooms.set(r.code, r); saveRooms();
     // the party matches people by id (names may be cleaned differently on the two sides), the names stay for older callers
     const idOf = new Map(list.map((m) => [m.name.toLowerCase(), m.id]));
@@ -543,7 +550,7 @@ module.exports = function roomServer(g) {
     return moved;
   }
   // out of the room for good (ms: how long they cannot come back). Mid-game the seat stays, the computer plays on in it.
-  function throwOut(room, who, ms) {
+  function throwOut(room, who, ms, forGood) {
     const id = String(who.id || "").slice(0, 24), name = cleanName(who.name), low = name.toLowerCase();
     let i = id ? room.members.findIndex((m) => m.pid === id && !m.bot) : -1;
     if (i < 0 && low) i = room.members.findIndex((m) => m.name.toLowerCase() === low && (!m.bot || m.standIn));
@@ -552,6 +559,8 @@ module.exports = function roomServer(g) {
     const ban = room.banned || (room.banned = {});
     if (id) ban["#" + id] = Date.now() + ms;
     if (low) ban[low] = Date.now() + ms;
+    // banned by the host: the party hears about it (partyStatus) and keeps the person out of its next games too
+    if (forGood) room.bans = (room.bans || []).filter((b) => b.name.toLowerCase() !== low).concat({ id: (m && m.pid) || id, name: m ? m.name : name }).slice(-40);
     if (m) {
       if (id && m.name.toLowerCase() !== low) ban[m.name.toLowerCase()] = Date.now() + ms;
       if (m.pid) ban["#" + m.pid] = Date.now() + ms;
@@ -574,6 +583,7 @@ module.exports = function roomServer(g) {
     const on = online(room.code);
     return {
       exists: true, started: !!room.state, free: Math.max(0, MAX_PLAYERS - room.members.length), max: MAX_PLAYERS,
+      host: room.partyHost || "", bans: room.bans || [],
       members: room.members.map((m, i) => ({ pid: m.pid || "", name: m.name, online: on.has(i), state: inGame(room, i) ? "game" : "lobby" })),
       watchers: watchers(room.code)
     };
@@ -590,7 +600,8 @@ module.exports = function roomServer(g) {
     if (!room) return { error: "Diesen Raum gibt es nicht mehr." };
     if (b.t === "close") { settleEarly(room, true); closeRoom(room.code, "closed"); return { ok: true }; }
     if (b.t === "end") { if (room.state) { settleEarly(room); toLobby(room); room.touched = Date.now(); broadcast(room); saveRooms(); } return { ok: true }; }
-    if (b.t === "kick") return throwOut(room, b, b.ban ? ROOM_TTL : KICK_BAN_MS) ? { ok: true } : { error: "Diese Person ist nicht mehr im Raum." };
+    if (b.t === "kick") return throwOut(room, b, b.ban ? ROOM_TTL : b.soft ? 0 : KICK_BAN_MS) ? { ok: true } : { error: "Diese Person ist nicht mehr im Raum." };
+    if (b.t === "host") { const m = room.members.find((x) => x.pid && x.pid === b.id); if (m) { room.partyHost = m.pid; broadcast(room); saveRooms(); } return { ok: !!m }; } // the party has another host now
     if (b.t === "skip") {
       const i = room.members.findIndex((m) => m.name.toLowerCase() === cleanName(b.name).toLowerCase());
       return i >= 0 && skipTurn(room, i) ? { ok: true } : { error: "Diese Person ist gerade nicht am Zug." };
@@ -603,6 +614,9 @@ module.exports = function roomServer(g) {
     const h = (x) => crypto.createHash("sha256").update(String(x || "")).digest();
     return !!PARTY_SECRET && crypto.timingSafeEqual(h(a), h(PARTY_SECRET));
   };
+
+  // the person (no computer) a message is about: by place in the list, and still the one the sender saw there
+  const person = (room, msg) => { const i = msg.i, m = room && Number.isInteger(i) ? room.members[i] : null; return m && !m.bot && (msg.name === undefined || m.name === msg.name) ? i : -1; };
 
   // what a game's hooks may use
   const ctx = { rooms, sockets, online, broadcast, saveRooms, apply, schedule, send, BOT_MS };
@@ -770,10 +784,50 @@ module.exports = function roomServer(g) {
         broadcast(room); saveRooms();
         return;
       }
-      case "kick": { // host removes a person from the waiting room; they cannot come back under that name for a few minutes
-        const i = +msg.i;
-        if (!room || !isHost || !room.members[i] || room.members[i].bot || i === ws.pid || (room.state && inGame(room, i))) return;
-        throwOut(room, { id: room.members[i].pid, name: room.members[i].name }, KICK_BAN_MS);
+      case "kick": { // host removes a person from the waiting room: they may come back, unless it is a ban
+        const i = person(room, msg);
+        if (!isHost || i < 0 || i === ws.pid || inGame(room, i)) return;
+        throwOut(room, { id: room.members[i].pid, name: room.members[i].name }, msg.ban === true ? ROOM_TTL : 0, msg.ban === true);
+        return;
+      }
+      case "unban": { // the host lets somebody back in
+        if (!room || !isHost) return;
+        const low = cleanName(msg.name).toLowerCase(), b = (room.bans || []).find((x) => x.name.toLowerCase() === low);
+        if (!b) return;
+        room.bans = room.bans.filter((x) => x !== b);
+        if (room.banned) { delete room.banned[low]; if (b.id) delete room.banned["#" + b.id]; }
+        broadcast(room); saveRooms();
+        return;
+      }
+      case "host": { // the host hands over to somebody who is here (in a party: of the whole party, it reads partyStatus)
+        const i = person(room, msg);
+        if (!isHost || i < 0 || i === ws.pid || !online(room.code).has(i)) return;
+        if (room.partyHost) { if (!room.members[i].pid) return; room.partyHost = room.members[i].pid; }
+        room.host = i; room.touched = Date.now();
+        broadcast(room); saveRooms();
+        return;
+      }
+      case "poke": { // a nudge in the waiting room, from anybody, one every 10 s per sender
+        const i = person(room, msg);
+        if (i < 0 || ws.pid == null || ws.pid < 0 || i === ws.pid || inGame(room, i) || !online(room.code).has(i)) return;
+        const now = Date.now();
+        if (now - (ws.lastPoke || 0) < 10000) return err("Du hast gerade erst angestupst. Warte einen Moment.");
+        ws.lastPoke = now;
+        for (const s of sockets.get(room.code) || []) if (s.pid === i) send(s, { t: "nudge", name: room.members[ws.pid].name, lobby: true });
+        send(ws, { t: "nudged", name: room.members[i].name });
+        return;
+      }
+      case "away": { // this person has not touched the page for a while (or is back)
+        const m = room && ws.pid >= 0 && room.members[ws.pid];
+        if (!m || m.bot || !!m.away === !!msg.on) return;
+        if (msg.on) m.away = true; else delete m.away;
+        broadcast(room);
+        return;
+      }
+      case "defaults": { // the host puts the settings back to how a new room starts
+        if (!room || !isHost || room.state) return;
+        Object.assign(room, g.newRoom({}), { cfg: true });
+        broadcast(room); saveRooms();
         return;
       }
       case "standIn": { // host lets the computer play for someone who dropped out (manual override when no vote / after "wait")
@@ -787,7 +841,7 @@ module.exports = function roomServer(g) {
       }
       case "settings": { // host changes what was picked when creating the room, in the waiting room
         if (!room || !isHost || room.state || !g.settings) return;
-        g.settings(room, msg);
+        g.settings(room, msg); room.cfg = true;
         broadcast(room); saveRooms();
         return;
       }

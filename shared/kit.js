@@ -209,20 +209,8 @@
     dropParams("name", "av");
     store.set(avatar, a);
     if (name !== p.name || a !== p.av) P.set({ name, av: a });
-    const nameField = $("#myName");
-    if (nameField) nameField.addEventListener("input", () => P.set({ name: nameField.value.trim() }));
     return a;
   }
-  // the avatar next to the name field (#myAvatar) only shows the profile's avatar and colour; they are chosen on the start page
-  function avatarPicker() {
-    const btn = $("#myAvatar");
-    if (!btn) return;
-    const paint = () => { btn.style.background = P.get().col || ""; };
-    btn.tabIndex = -1; btn.style.pointerEvents = "none"; btn.style.cursor = "default";
-    btn.setAttribute("aria-label", "Dein Avatar (auf der Startseite änderbar)");
-    paint(); P.onChange(paint);
-  }
-
   // A row of player plates that scrolls sideways: whenever another player gets the turn, bring them into view.
   // sels: selectors of the highlighted plate, the first one that exists wins
   function followTurn(box, sels) {
@@ -636,5 +624,5 @@
   function feat(cond, id) {
     if (cond && FEATS[id] && P.feat && P.feat(id)) setTimeout(() => { toast(`Meisterstück: ${FEATS[id]}. Neues Design in den Einstellungen.`); }, 2600);
   }
-  window.Spieleabend = { gameLooks, setLook, feat, cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
+  window.Spieleabend = { gameLooks, setLook, feat, cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
 })();

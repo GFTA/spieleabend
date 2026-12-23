@@ -5,7 +5,8 @@
 // render and run them:
 //
 //   <section id="lobby" class="screen" hidden aria-label="Warteraum">
-//     <template data-slot="settings"> goal / computer strength / ... panel </template>
+//     <template data-slot="settings"> goal / computer strength / ... as pairs of .label and .seg (see StartView) </template>
+//     <template data-slot="main"> optional: the one setting that is always in view </template>
 //   </section>
 //   <div class="overlay" id="menu" hidden [data-title="Siege"] [data-scores="ranking"] [data-rules-title="…"]>
 //     <template data-slot="rules"> the game rules (shown in the menu and in the waiting room) </template>
@@ -32,50 +33,122 @@
   const CHAT_FORM = `<form class="chatform" data-chat><input class="field" type="text" maxlength="200" placeholder="Nachricht …" autocomplete="off" enterkeyhint="send" aria-label="Chat-Nachricht"><button class="btn" type="submit">Senden</button></form>`;
 
   // ---------- markup ----------
-  const slot =(root, name) => { const t = root.querySelector(`template[data-slot="${name}"]`); return t ? t.innerHTML : ""; };
-  const lobby = $("#lobby"), menu = $("#menu");
+  const slot = (root, name) => { const t = root.querySelector(`template[data-slot="${name}"]`); return t ? t.innerHTML : ""; };
+  const lobby = $("#lobby"), menu = $("#menu"), homeEl = $("#home");
   const rulesHTML = slot(menu, "rules");
+
+  // ---------- the view the start screen (home-ui.js) and the waiting room share ----------
+  // picture, title, who plays, one big button, and one line that sums the settings up and opens them in a sheet.
+  // Settings stay plain .seg button rows the game fills; two attributes on the row change how it looks and reads:
+  //   data-as="slider" | "stepper"   a slider (times) or "- value +" (small numbers) that presses the row's buttons
+  //   data-sum="{} Runden"           its words in the summary line ({} = the chosen button); "-" keeps it out
+  window.StartView = (function () {
+    const GEAR = SVG('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>');
+    const scene = slot(homeEl, "scene");
+    const titleHTML = homeEl ? homeEl.querySelector("h1").innerHTML : "";
+    const title = `<h1 style="--w:${Math.max(...(homeEl ? homeEl.querySelector("h1").textContent : "").split(/\s+/).map((x) => x.length))}">${titleHTML}</h1>`;
+    const slots = (root) => ({ main: slot(root, "main"), settings: slot(root, "settings") });
+    const step = (id, label, plus) => `<button class="stround" id="${id}" type="button" aria-label="${label}" title="${label}">${SVG(plus ? '<path d="M5 12h14M12 5v14"/>' : '<path d="M5 12h14"/>')}</button>`;
+    const sheet = (id, title, body, reset, done = "Fertig") => `<div class="overlay stsheet" id="${id}" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="${id}Title"><div class="sthead"><h2 id="${id}Title">${title}</h2>${reset ? `<button class="stlink" id="${id}Reset" type="button" hidden>Zurücksetzen</button>` : ""}</div>${body}<button class="btn btn-block" type="button" data-stclose>${done}</button></div></div>`;
+    let from = null;
+    const open = (id) => { from = document.activeElement; const o = $("#" + id); o.hidden = false; const b = o.querySelector("[data-stclose]"); if (b) b.focus({ preventScroll: true }); };
+    const close = (o) => { o.hidden = true; if (from && from.isConnected) from.focus({ preventScroll: true }); from = null; };
+    document.addEventListener("click", (e) => { const o = e.target.closest(".stsheet"); if (o && (e.target === o || e.target.closest("[data-stclose]"))) close(o); });
+    document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; const o = document.querySelector(".stsheet:not([hidden])"); if (o) { e.stopPropagation(); close(o); } }, true);
+
+    // a person or computer as a seat: avatar (with their skins) in the ready ring, name below. Computers go by the last word of their name.
+    const face = (m, extra) => {
+      const SK = window.Spieleabend.skin, word = m.bot && !m.standIn ? String(m.name).split(" ").pop() : "";
+      return `<span class="ring">${SK.avatar(m, { size: 64, crown: m.crown })}</span><span class="nm" title="${esc(m.name)}">${word ? esc(word) : SK.name(m)}</span>${extra || ""}`;
+    };
+    const crowd = (ul, n) => { ul.classList.toggle("many", n > 5); ul.classList.toggle("crowd", n > 10); };
+
+    const chosen = (seg) => seg.querySelector('button[aria-pressed="true"]');
+    const words = (b) => { if (!b) return ""; const t = [...b.childNodes].filter((n) => !(n.nodeType === 1 && n.tagName === "SMALL")).map((n) => n.textContent).join("").trim(); return t; };
+    const set = (el, k, v) => { if (el[k] !== v) el[k] = v; }; // writing the same value again still wakes the observer below, for ever
+    // draw the slider or stepper next to a row of buttons; the row itself stays the truth (hidden, still pressed by the control)
+    function control(seg) {
+      const btns = [...seg.querySelectorAll("button")]; if (!btns.length) return;
+      const at = Math.max(0, btns.indexOf(chosen(seg))), off = btns[at].disabled;
+      const long = (b) => { const sm = b.querySelector("small"); return seg.dataset.unit ? `${words(b)} ${seg.dataset.unit}` : sm ? sm.textContent : words(b); };
+      const label = seg.getAttribute("aria-label") || "";
+      let c = seg.nextElementSibling;
+      if (!c || !c.classList.contains("stctl")) {
+        c = document.createElement("div"); c.className = "stctl " + seg.dataset.as;
+        c.innerHTML = seg.dataset.as === "slider"
+          ? `<span class="stval"></span><input class="range" type="range" min="0" step="1" aria-label="${esc(label)}">`
+          : `<button type="button" class="ststep" data-d="-1" aria-label="${esc(label)}: weniger">−</button><span class="stval" aria-live="polite"></span><button type="button" class="ststep" data-d="1" aria-label="${esc(label)}: mehr">+</button>`;
+        seg.after(c); seg.hidden = true;
+        const press = (i) => { const b = seg.querySelectorAll("button")[i]; if (b && !b.disabled && b !== chosen(seg)) b.click(); };
+        const cur = () => [...seg.querySelectorAll("button")].indexOf(chosen(seg));
+        const r = c.querySelector("input");
+        if (r) {
+          r.addEventListener("input", () => { r.dataset.drag = "1"; const b = seg.querySelectorAll("button")[+r.value]; if (b) { c.querySelector(".stval").textContent = r.ariaValueText = long(b); } });
+          r.addEventListener("change", () => { delete r.dataset.drag; press(+r.value); });
+        } else c.addEventListener("click", (e) => { const b = e.target.closest("[data-d]"); if (b) press(cur() + +b.dataset.d); });
+      }
+      const r = c.querySelector("input"), v = c.querySelector(".stval");
+      if (r) { if (r.dataset.drag) return; r.max = btns.length - 1; if (+r.value !== at) r.value = at; set(r, "disabled", off); r.ariaValueText = long(btns[at]); }
+      else { const [l, m] = c.querySelectorAll("[data-d]"); set(l, "disabled", off || at === 0); set(m, "disabled", off || at === btns.length - 1); }
+      if (v.textContent !== long(btns[at])) v.textContent = long(btns[at]);
+    }
+    // keeps the controls and the summary line in step with whatever the game draws into its rows
+    function settings({ roots, out, button, sheet: box, skipLevel }) {
+      let due = false;
+      const segs = () => [...box.querySelectorAll(".seg")];
+      const shown = (el) => { for (let p = el.parentElement; p && p !== box; p = p.parentElement) if (p.hidden) return false; return true; };
+      function paint() {
+        for (const r of roots) for (const s of r.querySelectorAll(".seg[data-as]")) control(s);
+        const parts = [];
+        for (const s of segs()) {
+          const tpl = s.dataset.sum || "{}", w = words(chosen(s)), level = tpl === "level" || /^(level|lv)/.test(s.id);
+          if (tpl === "-" || !w || !shown(s) || (level && skipLevel && skipLevel())) continue;
+          parts.push(level ? `Computer ${w.toLowerCase()}` : tpl.replace("{}", w));
+        }
+        const on = [...box.querySelectorAll('.rules-list input[type="checkbox"], .setgrid input[type="checkbox"]')].filter((i) => i.checked).length;
+        if (parts.length > 3) parts.length = 3; // the line names the most important ones, the sheet has them all
+        if (on) parts.push(on === 1 ? "1 Hausregel" : `${on} Hausregeln`);
+        const text = parts.join(" · ") || "Regeln";
+        if (out.textContent !== text) out.textContent = text;
+        set(button, "hidden", !box.querySelector(".stset").textContent.trim());
+      }
+      const soon = () => { if (due) return; due = true; queueMicrotask(() => { due = false; paint(); }); };
+      const mo = new MutationObserver(soon);
+      for (const r of roots) for (const el of r.querySelectorAll(".stset,.stmain")) mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["aria-pressed", "hidden", "disabled"] });
+      box.addEventListener("change", soon);
+      return { paint };
+    }
+    return { GEAR, scene, title, slots, step, sheet, open, close, face, crowd, settings };
+  })();
+  const SV = window.StartView, lobbySlots = SV.slots(lobby);
+
+  lobby.classList.add("startview");
   lobby.innerHTML = `
-    <div class="panel nowplaying" id="nowPlaying" hidden></div>
-    <div class="cols"><div class="col">
-    <div class="panel invite" id="partyBar" hidden>
-      <div class="label invite-lab">Party</div><div class="partycode" id="partyCode"></div>
-      <button class="btn" id="inviteBtn" type="button">${ICONS.share}<span>Einladen</span></button>
+    <div class="stbar">
+      <button class="stbtn" id="leaveLobby" type="button">‹ Verlassen</button>
+      <button class="stbtn" id="closeLobby" type="button" hidden>‹ Schließen</button>
+      <span class="stend"><button class="stbtn sq" id="lobbyChatBtn" type="button" aria-label="Chat" title="Chat">${ICONS.chat}<span class="badge" id="lobbyChatBadge" hidden></span></button><button class="stbtn sq" id="lobbyHelp" type="button" aria-label="Spielregeln" title="Spielregeln">?</button></span>
     </div>
-    <div class="panel">
-      <div class="label" id="membersLabel"></div>
-      <ul class="members" id="members"></ul>
-      <button class="btn btn-ghost" id="addBot" type="button">+ Computer-Gegner</button>
-      <button class="btn btn-primary" id="sitBtn" type="button" hidden>Mitspielen</button>
-      <p class="hint" id="lobbyHint"></p>
-      <a class="btn btn-ghost btn-block" id="partyLobby" hidden>Zurück zur Party</a>
-    </div>
-    <div class="panel chatpanel">
-      <div class="label">Chat</div>
-      <ol class="chatlog" id="chatLobbyLog"></ol>
-      ${CHAT_FORM}
-    </div>
-    </div><div class="col">
-    ${slot(lobby, "settings")}
-    <details class="houserules" id="rulesLobbyBox">
-      <summary><span class="label">Hausregeln</span><span class="rules-sum" id="rulesLobbySum"></span></summary>
-      <div class="panel">
-        <p class="hint" id="rulesLobbyHint"></p>
-        <div class="rules-list" id="rulesLobby"></div>
+    <div class="stscene">${SV.scene}</div>
+    <div class="stbody">
+      ${SV.title}
+      <div class="stseats">${SV.step("lessBot", "Ein Computer-Gegner weniger", false)}<ul class="seats members" id="members" aria-label="Mitspieler"></ul>${SV.step("addBot", "Ein Computer-Gegner mehr", true)}</div>
+      <p class="stnote" id="lobbyHint" role="status"></p>
+      ${lobbySlots.main ? `<div class="stmain">${lobbySlots.main}</div>` : ""}
+      <div class="stgo">
+        <button class="btn btn-primary stbig" id="startOnline" type="button">Spielen</button>
+        <button class="btn btn-primary stbig" id="sitBtn" type="button" hidden>Mitspielen</button>
+        <button class="btn btn-primary stbig" id="readyBtn" type="button" hidden>Bereit</button>
+        <button class="btn stbig" id="watchBtn" type="button" hidden>Zuschauen</button>
+        <button class="btn stbig" id="inviteBtn" type="button">Einladen</button>
       </div>
-    </details>
-    <details class="houserules">
-      <summary><span class="label">Spielregeln</span></summary>
-      <div class="panel gamerules" id="rulesHelpLobby">${rulesHTML}</div>
-    </details>
-    </div></div>
-    <div class="lobby-actions">
-      <button class="btn btn-primary" id="readyBtn" type="button" hidden>Bereit</button>
-      <button class="btn" id="watchBtn" type="button" hidden>Zuschauen</button>
-      <button class="btn btn-primary" id="startOnline" type="button">Starten</button>
-      <button class="btn iconact" id="leaveLobby" type="button" aria-label="Raum verlassen" title="Raum verlassen">${ICONS.leave}<small>Verlassen</small></button>
-      <button class="btn iconact" id="closeLobby" type="button" hidden aria-label="Raum für alle schließen" title="Raum für alle schließen">${ICONS.close}<small>Schließen</small></button>
+      <button class="stsum" id="lobbyRulesBtn" type="button">${SV.GEAR}<span id="lobbySum"></span></button>
     </div>`;
+  document.body.insertAdjacentHTML("beforeend",
+    SV.sheet("lobbyRules", "Regeln", `<div class="stset">${lobbySlots.settings}
+      <div class="houserules" id="rulesLobbyBox"><div class="label">Hausregeln</div><span id="rulesLobbySum" hidden></span><p class="hint" id="rulesLobbyHint" hidden></p><div class="rules-list" id="rulesLobby"></div></div></div>`, true) +
+    SV.sheet("lobbyHelpSheet", "Spielregeln", `<div class="gamerules" id="rulesHelpLobby">${rulesHTML}</div>`) +
+    `<div class="overlay stsheet" id="memberSheet" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="memberName"><div class="sthead"><h2 id="memberName"></h2><span class="ststate" id="memberState"></span></div><div class="stacts" id="memberActs"></div><button class="btn btn-block" type="button" data-stclose>Zurück</button></div></div>`);
   menu.innerHTML = `
   <div class="sheet">
     <h2>${menu.dataset.title || "Punktestand"}</h2>
@@ -113,7 +186,7 @@
     <div class="setmore"><button class="btn btn-ghost" id="fsBtn" type="button" hidden>Vollbild</button><button class="btn btn-ghost" id="keysBtn" type="button" hidden>Tastenkürzel</button><button class="btn btn-ghost" id="prefsReset" type="button" data-label="Einstellungen zurücksetzen">Einstellungen zurücksetzen</button></div>
     <button class="btn btn-primary btn-block" id="settingsClose" type="button">Fertig</button></div></div>`);
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay" id="chat" hidden><div class="sheet"><h2>Chat</h2><ol class="chatlog" id="chatLog"></ol>${CHAT_FORM}
-    <button class="btn btn-primary btn-block" id="chatClose" type="button"><span class="onphone">Weiterspielen</span><span class="ondesk">Chat einklappen</span></button></div></div>`);
+    <button class="btn btn-primary btn-block" id="chatClose" type="button"><span class="onphone">Schließen</span><span class="ondesk">Chat einklappen</span></button></div></div>`);
   document.body.insertAdjacentHTML("beforeend", `<div class="overlay" id="leaveVote" hidden><div class="sheet leavevotesheet" role="dialog" aria-modal="true" aria-labelledby="leaveVoteTitle">
     <div class="lvwho"><span class="lvav av avc" id="leaveVoteAv" aria-hidden="true"></span><span class="lvdots" aria-hidden="true"><i></i><i></i><i></i></span></div>
     <h2 id="leaveVoteTitle"></h2>
@@ -246,6 +319,7 @@
       else location.assign(startUrl(""));
     }
     function send(m) {
+      rememberCfg(m);
       if ((m.t === "create" || m.t === "join") && m.color === undefined) m.color = window.Spieleabend.profile.get().col;
       if ((m.t === "create" || m.t === "join") && m.look === undefined && window.Spieleabend.profile.card) m.look = window.Spieleabend.profile.card(); // level and skins, for the others at the table
       if (ws && ws.readyState === 1) { ws.send(JSON.stringify(m)); return true; }
@@ -290,7 +364,7 @@
       if (m.t === "watching" || m.t === "joined") {
         const old = store.get(app.onlineKey);
         store.set(app.onlineKey, m.t === "watching" ? { code: m.code, watch: m.name, ...(old && old.code === m.code && old.token ? { token: old.token } : {}) } : { code: m.code, secret: m.secret });
-        wantOnline = true;
+        wantOnline = true; away = false; // the server starts over with "here" as well
         if (location.search) history.replaceState(null, "", location.pathname);
         app.on.joined(m);
         booting = null;
@@ -299,6 +373,7 @@
         if (m.t === "watching") app.toast("Du schaust zu.");
       } else if (m.t === "room") {
         app.on.room(m);
+        replayCfg(m);
         if (window.Spieleabend.skins) window.Spieleabend.skins.refresh(); // someone joined or changed their look
         rememberPeople(m);
         tellRoom();
@@ -316,8 +391,8 @@
         if (pingAt) { rtt = Date.now() - pingAt; pingAt = 0; paintRoomInfo(); }
       } else if (m.t === "nudge") {
         const K = window.Spieleabend;
-        app.toast(`${m.name} stupst dich an: Du bist dran!`);
-        K.say(`${m.name} stupst dich an. Du bist dran.`);
+        app.toast(`${m.name} stupst dich an: ${m.lobby ? "Bist du bereit?" : "Du bist dran!"}`);
+        K.say(`${m.name} stupst dich an. ${m.lobby ? "Bist du bereit?" : "Du bist dran."}`);
         if (K.sounds) { K.sounds.sfx("turn"); K.sounds.buzz(220); }
         K.notify(`${m.name} wartet auf dich`, baseTitle);
       } else if (m.t === "nudged") {
@@ -440,19 +515,18 @@
     function renderChat() {
       const html = chat.length ? chat.map((l) => `<li data-pcl="${l.id}" class="${mine(l) ? "me" : ""}">${SKIN.avatar(l, { size: 30 })}<div><b>${SKIN.name(l) || "?"}</b> <time>${hhmm(l.at)}</time><p>${esc(l.text)}</p></div></li>`).join("")
         : '<li class="empty">Noch keine Nachrichten.</li>';
-      for (const id of ["#chatLobbyLog", "#chatLog"]) { const el = $(id); el.innerHTML = html; el.scrollTop = el.scrollHeight; }
+      { const el = $("#chatLog"); el.innerHTML = html; el.scrollTop = el.scrollHeight; }
       renderBadge();
       tellHub({ ev: "chat", list: chat.slice(-60).map((l) => ({ id: l.id, name: l.name, avatar: l.avatar || "", color: l.color || "", look: l.look || null, text: l.text, me: mine(l) })) });
     }
     function renderBadge() {
-      const b = $("#chatBadge");
-      b.hidden = !unread; b.textContent = unread > 9 ? "9+" : String(unread);
+      for (const id of ["#chatBadge", "#lobbyChatBadge"]) { const b = $(id); b.hidden = !unread; b.textContent = unread > 9 ? "9+" : String(unread); }
       $("#chatBtn").setAttribute("aria-label", unread ? `Chat, ${unread} neu` : "Chat");
     }
     function addChat(line) {
       if (chat.some((l) => l.id === line.id)) return;
       chat = chat.concat(line).slice(-100);
-      const seen = !$("#chat").hidden || !$("#lobby").hidden;
+      const seen = !$("#chat").hidden;
       if (!mine(line)) {
         const K = window.Spieleabend, who = line.name || "?";
         K.say(`${who}: ${line.text}`);
@@ -460,7 +534,7 @@
       }
       if (!mine(line) && !seen) {
         unread++;
-        if (app.bubble) app.bubble(line.pi, line.text.length > 30 ? line.text.slice(0, 29) + "…" : line.text, line.name);
+        if (app.bubble && $("#lobby").hidden) app.bubble(line.pi, line.text.length > 30 ? line.text.slice(0, 29) + "…" : line.text, line.name);
       }
       renderChat();
     }
@@ -493,6 +567,7 @@
         if (d.cmd === "mode") document.documentElement.classList.toggle("in-sidebars", !!d.sidebars);
         else if (d.cmd === "sync") { renderChat(); tellRoom(); tellLook(); }
         else if (d.cmd === "size") { const l = window.Spieleabend.lookApi; if (l) { l.setSize(d.v); tellLook(); } }
+        else if (d.cmd === "say") app.toast(String(d.text || "").slice(0, 160));
         else if (d.cmd === "keys") { const k = $("#keysBtn"); if (k) k.click(); }
         else if (d.cmd === "chat" && typeof d.text === "string") {
           const text = d.text.trim().slice(0, 200);
@@ -541,71 +616,140 @@
     }
 
     function renderLobby() {
-      const r = R(), max = app.maxPlayers;
-      $("#partyBar").hidden = !r.party; $("#partyCode").textContent = r.party || "";
-      const host = r.you === r.host;
+      const r = R(), max = app.maxPlayers, host = r.you === r.host, watcher = r.you < 0, run = r.view;
+      const over = !!(run && run.phase === "roundEnd" && run.last && run.last.over), running = !!run && !over;
+      const subbed = !watcher && r.members[r.you].standIn && running; // the computer plays on for me
+      const playing = (i) => running && i < run.players.length && !r.members[i].lobby;
       $("#closeLobby").hidden = !host;
       $("#leaveLobby").hidden = host && !!r.party; // the host's way out takes everybody along: one button
-      $("#partyLobby").hidden = !r.party || host; if (r.party) $("#partyLobby").href = partyHref();
-      const watcher = r.you < 0, seen = r.watchers || [];
-      $("#membersLabel").textContent = `Spieler (${r.members.length}/${max})` + (seen.length ? ` · ${seen.length} ${seen.length === 1 ? "schaut" : "schauen"} zu` : "");
-      const run = r.view, over = !!(run && run.phase === "roundEnd" && run.last && run.last.over), subbed = !watcher && r.members[r.you].standIn && !!run && !over; // the computer plays on for me
-      $("#sitBtn").hidden = !subbed && (!watcher || r.members.length >= max);
-      const before = new Set([...document.querySelectorAll("#members > li .nm")].map((e) => e.textContent));
-      $("#members").innerHTML = r.members.map((m, i) =>
-        `<li data-pc="${i}" class="${i === r.you ? "me" : ""} ${SKIN.plate(m)}">${m.bot ? `<span class="botico">${ICONS.bot}</span>` : `<span class="on${m.online ? "" : " off"}"></span>`}` +
-        `${SKIN.avatar(m, { crown: i === r.host })}` +
-        `<span class="nm">${SKIN.name(m)}</span>${SKIN.level(m)}${app.memberExtra ? app.memberExtra(m, i) : ""}` +
-        `${i === r.host ? '<span class="tag">Host</span>' : ""}${i === r.you ? '<span class="tag">du</span>' : ""}${m.bot ? '<span class="tag">Computer</span>' : ""}` +
-        `${m.bot && host ? `<button class="rm" type="button" data-unbot="${i}" aria-label="${esc(m.name)} entfernen">×</button>` : host && !m.bot && i !== r.you ? `<button class="rm" type="button" data-kick="${i}" data-name="${esc(m.name)}" aria-label="${esc(m.name)} aus dem Raum werfen">×</button>` : ""}</li>`).join("");
-      if (before.size) [...document.querySelectorAll("#members > li")].forEach((li) => { const nm = li.querySelector(".nm"); if (nm && !before.has(nm.textContent)) li.classList.add("join"); });
-      $("#addBot").hidden = !host || r.members.length >= max;
+      if (r.party && host) $("#closeLobby").textContent = "‹ Zur Party";
+      // who is here: a green ring is ready, a dashed one not yet, grey is away. The crown is the host.
+      const ul = $("#members"), before = new Set([...ul.querySelectorAll(".nm")].map((e) => e.title));
+      SV.crowd(ul, r.members.length);
+      const seatsHTML = r.members.map((m, i) => {
+        const st = seatState(r, m, i, playing(i));
+        return `<li class="seat ${st.cls}${i === r.you ? " me" : ""}${before.size && !before.has(m.name) ? " join" : ""}">` +
+          `<button type="button" class="seatbtn" data-member="${i}" aria-label="${esc(m.name)}: ${st.text}"${m.bot && !m.standIn ? " disabled" : ""}>${SV.face(Object.assign({}, m, { crown: i === r.host }), app.memberExtra ? `<span class="stextra">${app.memberExtra(m, i)}</span>` : "")}</button></li>`;
+      }).join("");
+      if (ul.seatsHTML !== seatsHTML) {
+        const f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.member : null;
+        ul.innerHTML = ul.seatsHTML = seatsHTML;
+        const b = f != null && ul.querySelector(`[data-member="${f}"]`); if (b) b.focus({ preventScroll: true });
+      }
+      const bots = r.members.some((m) => m.bot && !m.standIn);
+      for (const id of ["#lessBot", "#addBot"]) { $(id).hidden = max <= 2; $(id).style.visibility = host && !run ? "" : "hidden"; }
+      if (max <= 2) { $("#addBot").hidden = !host || !!run || r.members.length >= max; $("#lessBot").hidden = !host || !!run || !bots; }
+      $("#lessBot").disabled = !bots; $("#addBot").disabled = r.members.length >= max;
       app.renderSettings(host);
-      if (watcher) $("#lobbyHint").textContent = r.members.length >= max ? "Du schaust zu. Wird ein Platz frei, kannst du mitspielen." : "Du schaust zu. Tippe auf „Mitspielen“, um einen freien Platz zu nehmen.";
-      renderReady();
+      // a game without house rules leaves the box empty
+      $("#rulesLobbyBox").hidden = !$("#rulesLobby").children.length;
+      if (running) for (const el of document.querySelectorAll("#lobbyRules .seg button, #lobby .stmain .seg button, #lobbyRules .stset input:not(.range)")) el.disabled = true;
+      lobbySum.paint();
+      $("#lobbyRulesReset").hidden = !host || !!run || !store.get(cfgKey);
+      // the buttons: one main thing to do, the rest beside it
+      const me = r.members[r.you], ready = !!(me && me.ready);
+      const go = r.members.filter((m, i) => m.bot || (m.online && (m.ready || i === r.host))), need = app.minPlayers || 2;
+      const loading = r.members.filter((m) => m.loading && !m.bot);
+      const start = $("#startOnline"), btn = $("#readyBtn");
+      start.hidden = !host || running;
+      start.disabled = go.length < need || loading.length > 0;
+      start.innerHTML = `Spielen${start.disabled ? "" : `<span class="cnt"> (${go.length})</span>`}`;
+      btn.hidden = !me || (me.bot && !me.standIn) || (host && !running) || subbed;
+      btn.textContent = ready ? "Bereit ✓" : "Bereit";
+      btn.classList.toggle("isready", ready); btn.classList.toggle("btn-primary", !ready && !running);
+      btn.setAttribute("aria-pressed", String(ready));
+      $("#sitBtn").hidden = !subbed && (!watcher || r.members.length >= max);
+      $("#watchBtn").hidden = !running; $("#watchBtn").classList.toggle("btn-primary", running && !subbed);
+      $("#inviteBtn").hidden = !r.party;
+      const names = (l) => l.map((m) => m.name).join(", "), miss = need - go.length;
+      $("#lobbyHint").textContent = subbed ? "Der Computer spielt gerade für dich weiter."
+        : running ? `Gerade spielen: ${names(r.members.filter((m, i) => playing(i)))}`
+        : loading.length ? `${names(loading)} ${loading.length > 1 ? "laden" : "lädt"} noch …`
+        : watcher ? "Du schaust zu."
+        : host && miss > 0 ? `Es ${miss > 1 ? `fehlen noch ${miss}` : "fehlt noch ein"} Spieler`
+        : !host && !(r.members[r.host] || {}).online ? "Der Host ist gerade nicht da." : "";
+      if (!$("#memberSheet").hidden) paintMember();
+      paintBans();
+    }
+    // the sheets of the waiting room close with it (the host started, the room closed)
+    new MutationObserver(() => { if ($("#lobby").hidden) for (const id of ["#lobbyRules", "#lobbyHelpSheet", "#memberSheet"]) $(id).hidden = true; }).observe($("#lobby"), { attributes: true, attributeFilter: ["hidden"] });
+    // what a seat looks like and what it is called
+    function seatState(r, m, i, plays) {
+      if (m.bot && !m.standIn) return { cls: "ready bot", text: "Computer" };
+      if (m.loading) return { cls: "wait", text: "lädt noch" };
+      if (!m.online && !m.bot) return { cls: "gone", text: "nicht da" };
+      if (plays) return { cls: "plays", text: "spielt gerade" };
+      const ready = m.ready || (i === r.host && !r.view);
+      return { cls: (ready ? "ready" : "wait") + (m.away ? " away" : ""), text: m.away ? "kurz weg" : ready ? "bereit" : "noch nicht bereit" };
     }
 
-    // waiting room: ready up, or watch the game that runs
-    function renderReady() {
-      const r = R(), me = r.members[r.you], host = r.you === r.host, run = r.view;
-      const over = !!(run && run.phase === "roundEnd" && run.last && run.last.over);
-      const n = run ? run.players.length : 0, playing = (i) => !!run && i < n && !r.members[i].lobby;
-      const btn = $("#readyBtn"), start = $("#startOnline"), box = $("#nowPlaying");
-      btn.hidden = !me || (me.bot && !me.standIn);
-      // while a round runs, somebody in the waiting room can still get ready for the next one AND watch the running game
-      btn.dataset.act = "ready";
-      btn.textContent = me && me.ready ? "Bereit ✓" : "Bereit";
-      btn.classList.toggle("btn-primary", !(me && me.ready) && !host); // the host's main button is "Starten"
-      $("#watchBtn").hidden = !(run && !over);
-      box.hidden = !(run && !over);
-      if (run && !over) {
-        const names = r.members.filter((m, i) => playing(i)).map((m) => esc(m.name)).join(", ");
-        box.innerHTML = `<b>Gerade läuft ein Spiel:</b> ${names}. Du kannst zuschauen. Ist es vorbei, geht es für alle zurück in den Warteraum.`;
-      }
-      const go = r.members.filter((m, i) => m.bot || (m.online && (m.ready || i === r.host)));
-      start.hidden = !host || (!!run && !over);
-      const loading = r.members.filter((m) => m.loading && !m.bot), wait = loading.length > 0;
-      const need = app.minPlayers || 2;
-      start.disabled = go.length < need || wait;
-      start.innerHTML = wait ? "Starten" : go.length < need ? "Starten" : `Starten<span class="cnt"> (${go.length})</span>`;
-      start.title = wait ? `Warte auf ${loading.map((m) => m.name).join(", ")} (lädt noch)` : go.length < need ? "Warte, bis jemand bereit ist" : `Spiel mit ${go.length} Spielern starten`;
-      // who is ready, who plays, who waits
-      [...document.querySelectorAll("#members > li")].forEach((li, i) => {
-        const m = r.members[i];
-        if (!m || m.bot) return;
-        const t = m.loading ? ["lädt …", "wait"] : run && !over ? (playing(i) ? ["spielt", ""] : m.ready ? ["dabei", "ok"] : ["wartet", "wait"]) : over && playing(i) ? ["schaut das Ergebnis an", ""] : m.ready ? ["bereit", "ok"] : null;
-        if (t) li.insertAdjacentHTML("beforeend", `<span class="tag ${t[1]}">${t[0]}</span>`);
-      });
-      if (run && !over) for (const el of document.querySelectorAll("#lobby .seg button, #lobby .rules-list input")) el.disabled = true;
-      if (!me) return;
-      const people = r.members.filter((m) => !m.bot && m.online), ready = people.filter((m) => m.ready).length;
-      $("#lobbyHint").textContent = loading.length && !run ? `Einen Moment: ${loading.map((m) => m.name).join(", ")} ${loading.length > 1 ? "laden" : "lädt"} noch. Der Host kann gleich starten.`
-        : me.standIn && run && !over ? "Der Computer spielt gerade für dich weiter. Mit „Mitspielen“ bekommst du deinen Platz zurück."
-        : run && !over
-        ? "Wer im Warteraum ist, spielt die nächste Runde mit, wenn er sich bereit meldet."
-        : host ? go.length < need ? `Es ${need - go.length > 1 ? `fehlen noch ${need - go.length}` : "fehlt noch ein"} Spieler: Füge einen Computer-Gegner hinzu oder warte, bis jemand „Bereit“ tippt.` : `${ready} von ${people.length} bereit. Mit „Starten“ geht es los: Es spielen du und alle, die bereit sind; wer nicht bereit ist, wartet hier.`
-        : (me.ready ? `Du bist bereit (${ready} von ${people.length}). Der Host startet das Spiel, sobald es losgehen soll.` : `Tippe auf „Bereit“, wenn du mitspielen willst (${ready} von ${people.length} bereit). Der Host startet das Spiel.`);
+    // ---------- a tap on a person: profile and a nudge for everybody, the host can also hand over, kick and ban ----------
+    let picked = null, sure = "";
+    const pickedAt = () => { const r = R(); return r && picked ? r.members.findIndex((m) => m.name === picked) : -1; };
+    function paintMember() {
+      const r = R(), i = pickedAt(), m = r && r.members[i];
+      if (!m) { $("#memberSheet").hidden = true; return; }
+      const running = !!r.view && !(r.view.phase === "roundEnd" && r.view.last && r.view.last.over), plays = running && i < r.view.players.length && !m.lobby;
+      const host = r.you === r.host, st = seatState(r, m, i, plays), acts = [];
+      $("#memberName").textContent = m.name; $("#memberState").textContent = st.text;
+      if (r.you >= 0 && m.online && !plays) acts.push(["poke", "Anstupsen"]);
+      acts.push(["card", "Profil ansehen"]);
+      if (host && m.online && !m.bot) acts.push(["host", "Zum Host machen"]);
+      if (host && !plays && !m.bot) acts.push(["kick", "Kicken", 1], ["ban", "Bannen", 1]);
+      const html = acts.map(([a, t, red]) => `<button class="btn btn-block${red ? " red" : ""}${sure === a ? " btn-danger" : ""}" type="button" data-act="${a}">${sure === a ? `Wirklich ${t.toLowerCase()}?` : t}</button>`).join("");
+      if ($("#memberActs").innerHTML !== html) $("#memberActs").innerHTML = html;
     }
+    $("#members").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-member]"), r = R(); if (!b || !r) return;
+      const i = +b.dataset.member, m = r.members[i]; if (!m) return;
+      if (i === r.you) { if (window.SASkins) window.SASkins.profileCard.open(m); return; }
+      picked = m.name; sure = ""; paintMember(); SV.open("memberSheet");
+    });
+    $("#memberActs").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-act]"), i = pickedAt(), m = i >= 0 && R().members[i]; if (!b || !m) return;
+      const a = b.dataset.act, done = () => { sure = ""; $("#memberSheet").hidden = true; };
+      if (a === "card") { done(); if (window.SASkins) window.SASkins.profileCard.open(m); return; }
+      if (a === "poke") { send({ t: "poke", i, name: m.name }); done(); return; }
+      if (sure !== a) { sure = a; paintMember(); setTimeout(() => { if (sure === a) { sure = ""; if (!$("#memberSheet").hidden) paintMember(); } }, 3500); return; }
+      // the name goes along: the list may have changed since it was drawn, the server checks that it is still the same person
+      send(a === "host" ? { t: "host", i, name: m.name } : { t: "kick", i, name: m.name, ban: a === "ban" });
+      done();
+    });
+
+    // ---------- the host's settings of the last party, per game: a fresh room starts with them ----------
+    const cfgKey = app.onlineKey + ".cfg", CFG = ["settings", "rules", "goal", "botLevel"];
+    let cfgRoom = null;
+    function rememberCfg(m) {
+      const r = R();
+      if (!CFG.includes(m.t) || !r || r.you !== r.host || r.view) return;
+      const all = store.get(cfgKey) || {};
+      all[m.t] = Object.assign({}, all[m.t], m);
+      store.set(cfgKey, all);
+    }
+    // only in a room that was just made for me: whoever takes a room over leaves the settings as they are
+    function replayCfg(m) {
+      if (cfgRoom === m.code) return;
+      const known = store.get(cfgKey + ".room") === m.code;
+      cfgRoom = m.code; store.set(cfgKey + ".room", m.code);
+      if (known || m.you < 0 || m.you !== m.host || m.view || !m.fresh) return;
+      const all = store.get(cfgKey) || {};
+      for (const t of CFG) if (all[t]) ws.send(JSON.stringify(Object.assign({}, all[t], { t })));
+    }
+    $("#lobbyRulesReset").addEventListener("click", () => { store.del(cfgKey); send({ t: "defaults" }); $("#lobbyRulesReset").hidden = true; });
+    const lobbySum = SV.settings({ roots: [lobby, $("#lobbyRules")], out: $("#lobbySum"), button: $("#lobbyRulesBtn"), sheet: $("#lobbyRules") });
+    $("#lobbyRulesBtn").addEventListener("click", () => SV.open("lobbyRules"));
+    $("#lobbyHelp").addEventListener("click", () => SV.open("lobbyHelpSheet"));
+    $("#lobbyHelp").hidden = !rulesHTML;
+    $("#lobbyChatBtn").addEventListener("click", () => $("#chatBtn").click());
+
+    // ---------- AFK: nothing touched for two minutes (or the page in the background that long) greys the seat out for the others ----------
+    const AFK_MS = 2 * 60 * 1000;
+    let lastTouch = Date.now(), away = false;
+    function setAway(on) { if (on === away) return; away = on; if (app.mode() === "online" && R() && R().you >= 0) send({ t: "away", on }); }
+    for (const t of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) addEventListener(t, () => { lastTouch = Date.now(); if (away) setAway(false); }, { passive: true, capture: true });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { lastTouch = Date.now(); setAway(false); } });
+    setInterval(() => { if (Date.now() - lastTouch > AFK_MS) setAway(true); }, 5000);
+
     // every game fills its own result list; the sheet around it looks the same everywhere: medals for the places (winners share first place),
     // and a line with your own record in this game below the list
     function dressResult(over) {
@@ -778,7 +922,7 @@
         o = document.createElement("div"); o.className = "overlay"; o.id = "shareSheet"; o.hidden = true;
         o.innerHTML = `<div class="sheet sharesheet" role="dialog" aria-modal="true" aria-labelledby="shareTitle"><h2 id="shareTitle">Zur Party einladen</h2>` +
           `<div class="qr big" id="shareQr" hidden></div><div class="sharecode" id="shareCode" aria-label="Party-Code"></div>` +
-          `<p class="hint">Scannt den QR-Code oder öffnet den Link.</p>` +
+          `<p class="hint">Scannt den QR-Code oder öffnet den Link.</p><div class="stbans" id="shareBans"></div>` +
           `<button class="btn btn-primary btn-block" id="shareGo" type="button"></button><button class="btn btn-ghost btn-block" id="shareClose" type="button">Schließen</button></div>`;
         document.body.appendChild(o);
         const close = () => { o.hidden = true; };
@@ -795,20 +939,21 @@
       $("#shareCode").textContent = r.party;
       $("#shareGo").innerHTML = navigator.share ? `${ICONS.share}<span>Teilen</span>` : "<span>Link kopieren</span>";
       drawQr($("#shareQr"), url);
+      paintBans();
       o.hidden = false;
     }
+    // the host sees who is banned from this party and can let them back in
+    function paintBans() {
+      const box = $("#shareBans"), r = R(); if (!box) return;
+      box.innerHTML = r && r.bans && r.bans.length ? r.bans.map((n) => `<div><span>${esc(n)} ist gebannt</span><button class="stlink" type="button" data-unban="${esc(n)}">Aufheben</button></div>`).join("") : "";
+    }
+    document.addEventListener("click", (e) => { const b = e.target.closest("[data-unban]"); if (b) { send({ t: "unban", name: b.dataset.unban }); b.disabled = true; } });
     $("#inviteBtn").addEventListener("click", shareSheet);
     $("#addBot").addEventListener("click", () => send({ t: "bot" }));
     $("#sitBtn").addEventListener("click", () => send({ t: "sit" }));
-    $("#members").addEventListener("click", (e) => {
-      const b = e.target.closest("[data-unbot]");
-      if (b) return send({ t: "unbot", i: +b.dataset.unbot });
-      const k = e.target.closest("[data-kick]");
-      if (!k) return;
-      if (k.classList.contains("sure")) return send({ t: "kick", i: +k.dataset.kick });
-      for (const o of $("#members").querySelectorAll(".rm.sure")) { o.classList.remove("sure"); o.textContent = "×"; }
-      k.classList.add("sure"); k.textContent = "Raus?";
-      setTimeout(() => { k.classList.remove("sure"); k.textContent = "×"; }, 3000);
+    $("#lessBot").addEventListener("click", () => {
+      const r = R(); if (!r) return;
+      for (let i = r.members.length - 1; i >= 0; i--) if (r.members[i].bot && !r.members[i].standIn) return void send({ t: "unbot", i });
     });
 
     // ---------- settings sheet: design, sound, accessibility ----------
@@ -907,8 +1052,6 @@
       $("#setBtn").addEventListener("click", open);
       $("#setFab").addEventListener("click", open);
       $("#lookWonList").addEventListener("click", (e) => { const b = e.target.closest("[data-won]"); if (b) { window.Spieleabend.setLook(b.dataset.won); paintWon(); } });
-      const home = $("#home");
-      if (home) home.addEventListener("scroll", () => { $("#setFab").style.visibility = home.scrollTop > 40 && innerWidth < 900 ? "hidden" : ""; }, { passive: true });
       $("#settingsClose").addEventListener("click", () => { $("#settings").hidden = true; });
     })();
 
@@ -999,12 +1142,8 @@
         .catch(() => app.toast("Das Tutorial lässt sich gerade nicht laden."));
     }
     $("#menuTour").addEventListener("click", () => { $("#menu").hidden = true; startTutorial(); });
-    if ($("#localPanel")) {
-      const tb = document.createElement("button");
-      tb.type = "button"; tb.className = "btn btn-ghost btn-block tourbtn"; tb.id = "tourBtn"; tb.textContent = "📖 Tutorial: Spiel kennenlernen";
-      tb.addEventListener("click", startTutorial);
-      $("#localPanel").after(tb);
-      Spieleabend.gameId.then((id) => { if (id && store.get("sa.tour.done." + id)) tb.textContent = "📖 Tutorial wiederholen"; });
+    {
+      $("#tourBtn").addEventListener("click", startTutorial);
       const tq = new URLSearchParams(location.search);
       if (tq.get("tutorial")) {
         tq.delete("tutorial"); history.replaceState(null, "", location.pathname + (tq.toString() ? `?${tq}` : ""));

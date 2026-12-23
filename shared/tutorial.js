@@ -113,19 +113,18 @@
   async function startPractice(opts) {
     if ($("#game") && !$("#game").hidden) return true; // already at the table: explain what is there
     if (!$("#home") || $("#home").hidden) return false;
-    const tab = $('[data-tab="local"]'); if (tab) tab.click();
-    const resume = $("#resumePanel");
+    const resume = $("#resumeBtn");
     if (resume && !resume.hidden && !(await confirmBox("Für das Tutorial startet ein neues Einzelspiel. Dein gespeichertes Einzelspiel geht dabei verloren."))) return false;
     // one opponent keeps it clear; the player's own choice is put back afterwards
     const want = opts.opponents == null ? 1 : opts.opponents;
-    const cur = $("#oppBox [data-opp][aria-pressed=\"true\"]"), pick = $(`#oppBox [data-opp="${want}"]`);
-    if (pick && cur !== pick) pick.click();
+    const H = window.HomeUI.now, cur = H ? H.opp() : want;
+    if (H) H.setOpp(want);
     if (opts.setup) await opts.setup();
     const go = $("#startLocal"); if (!go) return false;
     arm(opts, opts.seed != null ? "s" + opts.seed : "g" + (window.Tutorial.gameId || document.title));
     go.click();
     for (let i = 0; i < 40; i++) { if ($("#game") && !$("#game").hidden) break; await sleep(100); }
-    if (cur && pick && cur !== pick) cur.click();
+    if (H) H.setOpp(cur);
     return !!($("#game") && !$("#game").hidden);
   }
   function confirmBox(text) {

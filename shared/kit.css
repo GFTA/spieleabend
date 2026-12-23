@@ -64,8 +64,6 @@ h1 span{color:var(--accent)}
 .label{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .row{display:flex;gap:8px;align-items:stretch}
 .row .field.code{flex:0 0 132px}
-.or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13px;font-weight:600}
-.or::before,.or::after{content:"";flex:1;height:1.5px;background:var(--line)}
 .prow{display:flex;gap:8px;align-items:center}
 .prow .rm{flex:none;width:42px;height:42px;border-radius:12px;border:0;background:transparent;color:var(--muted);font-size:22px}
 .seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg2);padding:5px;border-radius:14px;box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -98,10 +96,8 @@ li>span.on.off{background:var(--muted);opacity:.5}
 #toast.off{opacity:0;transform:translate(-50%,-10px);pointer-events:none}
 @keyframes blink{50%{opacity:.4}}
 #reactBar button{border:0;background:transparent;font-size:28px;width:46px;height:46px;border-radius:12px;line-height:1}
-.avbtn{flex:none;width:50px;height:50px;border-radius:14px;border:0;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);font-size:28px;line-height:1}
 .avc{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--avc,transparent);line-height:1;font-size:21px;flex:none}
 .avc.crown::after{content:"👑";position:absolute;top:-10px;left:50%;font-size:15px;line-height:1;transform:translateX(-50%) rotate(-10deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));pointer-events:none}
-.prow .avbtn{width:42px;height:42px;font-size:22px;border-radius:12px}
 .look{display:flex;flex-direction:column;gap:10px}
 .look .seg.tables{grid-template-columns:repeat(auto-fit,minmax(84px,1fr))}
 .bubble{position:fixed;z-index:60;font-size:40px;line-height:1;pointer-events:none;transform:translate(-50%,-100%);animation:floatup 2.8s ease-out forwards;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
@@ -109,9 +105,6 @@ li>span.on.off{background:var(--muted);opacity:.5}
 @keyframes floatup{0%{transform:translate(-50%,-70%) scale(.4);opacity:0}12%{transform:translate(-50%,-100%) scale(1.15);opacity:1}22%{transform:translate(-50%,-100%) scale(1)}80%{opacity:1}100%{transform:translate(-50%,calc(-100% - 16px));opacity:0}}
 @keyframes floatdown{0%{transform:translate(-50%,-30%) scale(.4);opacity:0}12%{transform:translate(-50%,0) scale(1.15);opacity:1}22%{transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{transform:translate(-50%,16px);opacity:0}}
 #confetti{position:fixed;inset:0;z-index:25;pointer-events:none;width:100%;height:100%}
-.homebar{display:flex}
-.homelink{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:12px;font-weight:800;font-size:14px;color:var(--muted);text-decoration:none;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
-.homelink:hover{color:var(--text)}
 a.btn{display:block;text-align:center;text-decoration:none}
 a.btn:not(.btn-primary){color:var(--text)}
 
@@ -191,11 +184,9 @@ details.fold[open] summary{margin-bottom:8px}
 .seg button small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .seg button:disabled{cursor:default}
 .seg button:disabled:not([aria-pressed="true"]){opacity:.5}
-.prow .avbtn:disabled{opacity:1}
 .av-i{font-style:normal;margin-right:.3em}
 .tagline{margin:0;color:var(--muted);text-align:center;max-width:36ch;text-wrap:balance}
 .topbar{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
-.avrow{display:flex;gap:8px}
 .seg.four{grid-template-columns:repeat(4,1fr)}
 .prow .seat{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--surface);color:var(--muted);font-variant-numeric:tabular-nums}
 .bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
@@ -229,21 +220,9 @@ details.fold[open] summary{margin-bottom:8px}
 
 /* game home: one centred column, same title treatment everywhere */
 h1{font-family:var(--display);font-weight:400;font-size:var(--h1,38px);letter-spacing:.01em;margin:8px 0 0;line-height:1.02;text-align:center;text-wrap:balance;overflow-wrap:break-word}
-#home>*{width:100%;max-width:560px;align-self:center}
 
-/* the game's own colour (--game-tint, the same as on its card on the start page): a soft glow at the top and a tinted banner on its home screen */
+/* the game's own colour (--game-tint, the same as on its card on the start page): a soft glow at the top */
 body{background:radial-gradient(80% 340px at 50% -70px,color-mix(in srgb,var(--game-tint,transparent) 17%,transparent),transparent 72%) no-repeat}
-#home .hero{padding:20px 16px 16px;border-radius:26px;background:radial-gradient(120% 160% at 28% 0%,color-mix(in srgb,var(--game-tint,transparent) 52%,var(--surface)),color-mix(in srgb,var(--game-tint,transparent) 13%,var(--bg2)) 82%);box-shadow:inset 0 0 0 1.5px var(--line),0 14px 30px -22px #000}
-/* wide screens use their width: title and picture stay on the left (and stay in view while the settings scroll), everything to set up is one column on the right */
-@media (min-width:1000px){
-  #home.screen{max-width:1120px}
-  #home:not([hidden]){display:grid;grid-template-columns:minmax(300px,1fr) minmax(400px,560px);column-gap:64px;row-gap:0;align-content:start;justify-content:center}
-  #home>*{max-width:none;align-self:start}
-  #home>.homebar{grid-column:1/-1}
-  #home>.hero{grid-column:1;grid-row:2/span 99;position:sticky;top:24px;align-self:start;margin:4vh 0 0}
-  #home>:not(.homebar):not(.hero){grid-column:2;margin-bottom:18px}
-  #home>.homebar{margin-bottom:6px}
-}
 @media (min-width:900px) and (min-height:700px){h1{font-size:var(--h1d,44px)}}
 
 /* full-height scrolling screens (home, lobby): one centred column */
@@ -381,8 +360,6 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
   #game .topbar:has(.plates) .roundinfo{margin-right:auto}
   #game .topbar .plates{order:9;flex:1 1 100%}
 }
-/* four computer levels in one row */
-#home .seg:has(>button:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
 /* what just happened has to be readable across the table */
 #game .lastmove{font-size:15px}
 #game .lastmove .old{display:none} /* only what just happened, everything else is in the menu */
@@ -395,8 +372,6 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
 @keyframes fantuck{from{transform:none}}
 /* how many cards a pile has: a small mark on its corner */
 .pilecount{position:absolute;right:-7px;bottom:-7px;z-index:4;min-width:1.9em;padding:2px 7px;border-radius:999px;background:var(--surface);color:var(--text);font:800 13px/1.4 var(--ui);text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--bg);pointer-events:none}
-/* the start button of a game stays in reach on long forms */
-#home:not([hidden]) #startLocal{position:sticky;bottom:10px;z-index:5}
 /* yellow title words need more weight on light designs */
 :root:not([data-contrast="high"]):is([data-table="light"],[data-table="blossom"],[data-table="mint"],[data-table="desert"],[data-table="candy"],[data-table="ice"],[data-table="board"]) h1 span{color:color-mix(in srgb,var(--accent) 62%,#4a3200)}
 /* a die that waits to be rolled says so */

@@ -2,13 +2,114 @@
    game's own <style>, so a game can still override single rules. Uses the palette variables
    every game defines (--bg, --bg2, --surface, --line, --text, --muted, --accent, --green). */
 
-/* ---------- waiting room ---------- */
-.invite{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"lab lab" "code btn";align-items:center;gap:8px 16px}
-.invite > *{margin:0}
-.invite-lab{grid-area:lab;text-align:left;min-height:30px;display:flex;align-items:center}
-.invite .partycode{grid-area:code}
-.invite .btn{grid-area:btn;display:flex;align-items:center;gap:8px;padding:10px 16px}
-.invite .btn svg{width:18px;height:18px}
+/* ---------- start screen and waiting room: one view (StartView in room-ui.js) ---------- */
+.screen.startview{position:relative;max-width:none;padding:0;gap:0;justify-content:safe center;align-items:center;container-type:size;overflow-x:hidden;
+  background:radial-gradient(75% 62% at 50% 24%,color-mix(in srgb,var(--game-tint,transparent) 32%,transparent),transparent)}
+#app:has(>:is(#home,#lobby):not([hidden])){max-width:none} /* the colour reaches the edges of a wide window */
+.stbar{position:absolute;z-index:3;inset:0 0 auto;display:flex;justify-content:space-between;gap:10px;padding:14px 16px;pointer-events:none}
+.stbar>*,.stend>*{pointer-events:auto}
+.stend{display:flex;gap:8px;margin-left:auto}
+.stbar{padding-right:66px} /* the round settings button (.setfab) sits at the right end */
+.stbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:42px;height:42px;padding:0 14px;border:0;border-radius:12px;background:var(--bg2);color:var(--text);font:700 14px/1 var(--ui);text-decoration:none;box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.stbtn.sq{position:relative;width:42px;padding:0;font-size:17px;font-weight:800}
+.stbtn svg{width:21px;height:21px}
+.stbtn.btn-danger{background:var(--red);color:#fff;box-shadow:none}
+.stbtn .badge{position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--red);color:#fff;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+/* the picture: as tall as there is room for, the sides fall off a phone */
+.stscene{flex:none;width:100%;height:clamp(150px,min(max(29cqw,40cqh),100cqh - 450px),560px);display:flex;justify-content:center;overflow:hidden;
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent);mask-image:linear-gradient(90deg,transparent,#000 3%,#000 97%,transparent)}
+.stscene svg{display:block;flex:none;height:100%;width:auto;aspect-ratio:1200/420}
+.stbody{flex:none;width:100%;max-width:492px;padding:0 16px 14px;display:flex;flex-direction:column;gap:14px}
+/* one line where it fits; --w is the length of the longest word, so that one never breaks */
+.stbody h1{align-self:center;width:max-content;max-width:calc(100cqw - 32px);margin:0;font-size:min(clamp(34px,min(4.4cqw,8cqh),60px),calc((100cqw - 32px)/(var(--w,8)*.82)));line-height:1.02;overflow-wrap:normal}
+.stseats{display:flex;align-items:center;gap:10px}
+.stround{flex:none;width:46px;height:46px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--bg2);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.stround svg{width:20px;height:20px}
+.stround:disabled{opacity:.35;cursor:default}
+.seats{list-style:none;flex:1 1 0;min-width:0;min-height:136px;margin:0;padding:0;display:flex;align-items:center;align-content:center;justify-content:center;row-gap:8px;--sv:min(60px,100cqw / 8)}
+.seat{flex:0 1 76px;min-width:0;display:flex;flex-direction:column;align-items:center}
+.seat,.seatbtn{gap:8px}
+.seatbtn{display:flex;flex-direction:column;align-items:center;width:100%;min-width:0;padding:4px 0;border:0;border-radius:14px;background:none;color:inherit;font:inherit;cursor:pointer}
+.seatbtn:disabled{cursor:default;color:inherit}
+.seats.many{flex-wrap:wrap;--sv:38px}
+.seats.many .seat{flex:0 0 20%}
+.seats.many .seat,.seats.many .seatbtn{gap:6px;padding-block:1px}
+.seat .ring{display:grid;place-items:center;width:calc(var(--sv) + 6px);height:calc(var(--sv) + 6px);border-radius:34%}
+.seat .sk-av{--sz:var(--sv)!important}
+.seat .avc{width:var(--sv);height:var(--sv);font-size:calc(var(--sv)*.62);border-radius:30%;background:var(--avc,var(--surface));box-shadow:none}
+.seat .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;font-size:13px;line-height:17px;text-align:center;padding-inline:1px}
+.seat .nm :is(.sk-pname,span){font-size:13px;line-height:17px}
+.seats.many .nm{font-size:12px;line-height:15px}
+.seat .stextra{display:flex;gap:4px;justify-content:center;align-items:center;font-size:11px;font-weight:800}
+.seat .stextra:empty{display:none}
+.seat.join{animation:saJoin .4s cubic-bezier(.2,.9,.3,1)}
+/* ready: a strong green ring, not yet: a thin dashed one (told apart without colour), gone or away: grey */
+#members .ready .ring{outline:3px solid #4ade80;outline-offset:1px}
+#members .wait .ring{outline:2px dashed var(--muted);outline-offset:1px}
+#members :is(.gone,.away) .ring{filter:grayscale(1);opacity:.38}
+#members .gone .ring{outline:0}
+#members :is(.gone,.away) .nm{color:var(--muted)}
+.seat.me .nm{font-weight:800}
+.dot{width:12px;height:12px;border-radius:50%;flex:none}
+.stnote{margin:-6px 0 0;min-height:18px;text-align:center;font-size:14px;line-height:18px;color:var(--muted)}
+.stgo{display:flex;flex-wrap:wrap;gap:12px}
+.stbig{flex:1 1 150px;min-height:60px;padding:8px 14px;border-radius:18px;font-size:17px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.stbig.btn-primary{flex:1 1 260px;font-size:21px}
+.stbig small{font-size:12.5px;font-weight:600;line-height:1.3;opacity:.8;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stbig.btn-primary:disabled{opacity:1}
+.stbig .cnt{font-weight:inherit}
+.stgo .stbig{flex-direction:column}
+#startOnline{flex-direction:row;gap:6px}
+#resumeBtn{flex-basis:100%}
+#watchBtn.btn-primary{order:-1} /* a game runs: watching comes first */
+#readyBtn.isready{background:color-mix(in srgb,#4ade80 16%,var(--bg2));color:var(--text);box-shadow:inset 0 0 0 3px #4ade80;flex-basis:260px;font-size:21px}
+.stsum{align-self:center;display:flex;align-items:center;gap:9px;max-width:100%;min-height:40px;padding:4px 14px;border:0;border-radius:12px;background:none;color:var(--muted);font:600 15px/1.3 var(--ui);cursor:pointer}
+.stsum svg{flex:none;width:19px;height:19px}
+.stsum span{min-width:0;text-wrap:balance}
+.stmain>.label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* the choices speak for themselves */
+@media (hover:hover) and (pointer:fine){.stsum:hover{color:var(--text)}.stbtn:hover,.stround:not(:disabled):hover{filter:brightness(1.15)}.seatbtn:not(:disabled):hover{background:color-mix(in srgb,var(--text) 7%,transparent)}}
+@container (max-width:759px){.stscene:has(+.stbody .crowd){height:clamp(110px,100cqh - 640px,300px)}}
+@container (min-width:760px){.stbody:has(.crowd){max-width:860px}.stbody:has(.crowd)>:not(.stseats){width:100%;max-width:460px;margin-inline:auto}.seats.crowd .seat{flex-basis:12.5%}}
+@container (max-height:640px) and (min-width:760px){.stbody{gap:10px}.seats{min-height:112px}}
+/* sheets: settings, friends, a person */
+.stsheet .sheet{max-width:440px}
+.stsheet .sheet>[data-stclose]{position:sticky;bottom:0;z-index:2;flex:none;box-shadow:inset 0 0 0 1.5px var(--line),0 0 0 12px var(--bg2)}
+.stset .toggle input:checked{background:var(--green)}
+.sthead{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:32px}
+.sthead h2{min-width:0;overflow-wrap:anywhere}
+.ststate{flex:none;font-size:14px;font-weight:600;color:var(--muted)}
+.stlink{flex:none;min-height:36px;padding:0 8px;border:0;border-radius:10px;background:none;color:var(--muted);font:600 14px/1 var(--ui);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.stset{display:flex;flex-direction:column;gap:14px}
+.stset .panel{gap:14px}
+.stset .label,.stset .setgrid .label{font-size:15px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--text)}
+.stset .label+*{margin-top:-6px}
+.stset .houserules{display:flex;flex-direction:column;gap:10px}
+.stset .houserules .rules-list{margin-top:0}
+.stset .seg:has(>button:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
+.stset .seg:has(>button:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+.stset .seg button{font-size:14px;padding-inline:4px}
+/* a stepper or slider sits in the line of its label */
+.stset .label:has(+.seg[data-as]){margin-bottom:-58px;min-height:44px;display:flex;align-items:center;padding-right:170px;line-height:1.2}
+.stset .label+.seg[data-as]+.stctl{margin-top:0}
+.stctl{display:flex;align-items:center;gap:6px}
+.stctl.stepper{justify-content:flex-end}
+.stval{min-width:56px;text-align:center;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.ststep{width:44px;height:44px;border:0;border-radius:12px;background:var(--surface);color:var(--text);font:800 20px/1 var(--ui);cursor:pointer}
+.ststep:disabled{opacity:.35;cursor:default}
+.stctl.slider{flex-direction:column;align-items:stretch;gap:0}
+.stctl.slider .stval{align-self:flex-end;text-align:right;height:44px;line-height:44px;margin-bottom:-8px}
+.stctl .range{height:40px;accent-color:var(--accent);cursor:pointer}
+.stjoin{display:flex;gap:8px}
+.stjoin .field{flex:1;min-width:0}
+.stacts{display:flex;flex-direction:column;gap:8px}
+.stacts .btn{text-align:left}
+.stacts .red:not(.btn-danger){color:color-mix(in srgb,var(--red) 62%,var(--text))}
+.stbans{display:flex;flex-direction:column;gap:4px;font-size:14px}
+.stbans:empty{display:none}
+.stbans div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#lobbyHelpSheet .sheet{overflow:hidden}
+#lobbyHelpSheet .gamerules{overflow-y:auto;min-height:0}
+
 .partycode,.sharecode{font-family:var(--display);font-size:clamp(36px,11vw,46px);line-height:1;letter-spacing:.1em;text-align:left;color:var(--accent);margin-right:-.1em}
 .qr{width:116px;height:116px;padding:7px;border-radius:14px;background:#fff;display:grid;place-items:center}
 .qr svg{width:100%;height:100%;display:block}
@@ -18,44 +119,9 @@
 .sharesheet .hint{margin:0}
 .sharesheet .btn{display:flex;align-items:center;justify-content:center;gap:8px}
 .sharesheet .btn svg{width:18px;height:18px}
-#lobby .cols,#lobby .col{display:flex;flex-direction:column;gap:16px}
-.members{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.members li{display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:12px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);min-height:48px}
-.members li.me{box-shadow:inset 0 0 0 1.5px var(--accent)}
-.members .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
-.members .tag{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.members .tag.ok{background:var(--green);color:#fff}
-.members .tag.wait{background:var(--surface);color:var(--muted)}
-.members .dot{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
-.members .rm.sure{width:auto;padding:0 10px;font-size:13px;font-weight:700;background:var(--red,#e0393e);color:#fff}
-.members .rm{flex:none;width:34px;height:34px;margin:-6px -4px -6px 0;border-radius:10px;border:0;background:transparent;color:var(--muted);font-size:20px}
-.members .av{font-size:21px;line-height:1;border:0;padding:0;flex:none}
-.members button.av{cursor:pointer;box-shadow:0 0 0 2px var(--bg2),0 0 0 3.5px var(--accent)}
-.botico{width:18px;height:18px;flex:none;color:var(--muted)}
-.botico svg{width:100%;height:100%;display:block}
-.nowplaying{display:block;padding:12px 14px;border-radius:14px;background:var(--bg2);font-size:14px;line-height:1.45;box-shadow:inset 0 0 0 1.5px var(--accent)}
-/* house rules and game rules, folded */
-.houserules summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;padding:12px 14px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
-.houserules summary::-webkit-details-marker{display:none}
-.houserules summary::after{content:"▾";color:var(--muted);transition:transform .2s}
-.houserules[open] summary::after{transform:rotate(180deg)}
-.houserules[open] summary{margin-bottom:8px}
+/* house rules folded inside a game's menu */
 .rules-sum{flex:1;text-align:right;font-size:13px;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gamerules ul,.gamerules ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.45}
-/* the buttons stay reachable at the bottom on an opaque bar, in one row: main buttons, then small icon buttons */
-.lobby-actions{position:sticky;bottom:-32px;z-index:3;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:stretch;gap:8px;
-  margin:auto -16px -32px;padding:14px 16px 32px;background:var(--bg);box-shadow:0 -1px 0 var(--line),0 -16px 20px -8px var(--bg)}
-.lobby-actions > .btn{margin:0;width:auto;flex:1 1 auto;min-width:0;padding:13px 12px;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lobby-actions > .btn.iconact{flex:none!important;width:64px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.lobby-actions .iconact svg{width:22px;height:22px}
-@media (max-width:360px){.lobby-actions{gap:6px}.lobby-actions > .btn{padding:13px 8px;font-size:14px}.lobby-actions > .btn.iconact{width:44px}.lobby-actions .cnt{display:none}}
-@media (min-width:900px) and (min-height:700px){
-  #lobby{padding-inline:24px;max-width:none}
-  #lobby .col + .col{padding-top:34px}
-  #lobby .cols{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:start}
-  .lobby-actions{margin-inline:-24px;padding-inline:24px}
-}
-
 /* ---------- in-game menu ---------- */
 #menu .rules{font-size:14px;display:flex;flex-direction:column;gap:8px;-webkit-user-select:text;user-select:text}
 #menu .rules ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
@@ -172,15 +238,9 @@ body:has(#game:not([hidden])) .setfab{display:none}
 @keyframes nudge{0%,100%{rotate:0deg}25%{rotate:-18deg}75%{rotate:18deg}}
 @media (max-width:420px){#updateBar{flex-wrap:wrap;justify-content:center;text-align:center}}
 
-/* inside the hub with sidebars: the party sidebar shows the people (and the party code), the right one the chat; the waiting room keeps the computers and the settings */
-.in-sidebars #partyBar,.in-sidebars .chatpanel,.in-sidebars #membersLabel,.in-sidebars #members>li:not(:has(.botico)){display:none!important}
-.in-sidebars #members:empty{display:none}
-.in-sidebars #chat,.in-sidebars #setBtn,.in-sidebars #setFab{display:none!important} /* chat and settings live in the start page's sidebar (its edge tabs open it) */
-/* ... and then the waiting room is one centred column: the settings first, the computers and the way back below them */
-.in-sidebars #lobby .cols{display:flex;flex-direction:column;align-items:stretch;gap:16px;width:100%;max-width:720px;margin-inline:auto}
-.in-sidebars #lobby .col + .col{padding-top:0;order:1}
-.in-sidebars #lobby .col:first-child{order:2}
-.in-sidebars #lobby .lobby-actions{width:100%;max-width:720px;margin-inline:auto;padding-inline:0}
+/* inside the hub with sidebars: chat and settings live in the start page's sidebar (its edge tabs open it) */
+.in-sidebars #chat,.in-sidebars #setBtn,.in-sidebars #setFab,.in-sidebars #lobbyChatBtn{display:none!important}
+.in-sidebars .stbar{padding-right:16px}
 .revotes.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 .revotes .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;font-size:14px;color:var(--muted);transition:background .2s,color .2s}
 .revotes .chip b{font-size:13px}
