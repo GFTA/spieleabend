@@ -78,6 +78,7 @@ for (const id of ids) {
   if (/new WebSocket/.test(app)) bad(id, "app.js opens its own WebSocket; RoomUI owns the connection");
   if (!/\bHomeUI\s*\(/.test(app)) bad(id, "app.js must build the single-player line-up with HomeUI(...)");
   if (!/roundEndFooter/.test(app)) bad(id, "app.js: the round/game end screen must use UI.roundEndFooter(...) (back to the waiting room, back to start, look at result)");
+  if (!/^\s+early: \(V\) =>/m.test(app) || !/UI\.endGame\(/.test(app) || !new RegExp(`^\\s+id: "${id}",`, "m").test(app)) bad(id, "app.js: RoomUI needs `id` and `early(V)`, and the local menu UI.endGame(...): every game can be ended at any time and what was played counts");
   if (/rematchStatus\(/.test(app) && !/roundEndFooter/.test(app)) bad(id, "app.js: use UI.roundEndFooter instead of hand-made round-end buttons");
   if (!/profile\.result|\.profile\.|Profile\./.test(app) && !/profile/.test(app)) bad(id, "app.js never records a result in the profile (profile.result at the end of a round)");
   if (!/Spieleabend\.look|\bK\.look\(|\.look\(/.test(app)) bad(id, "app.js must call Spieleabend.look() (table design + avatar)");

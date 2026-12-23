@@ -256,6 +256,7 @@
 
   // XP for one finished game. ev: { online, won, draw, place, players }, ctx: { day (days since 1970), streak (days in a row) }.
   // Returns { st, xp, parts: [{ why, xp }], levelUps } and does not change the state it was given.
+  // ev.part (0..1): the game was ended early ("Beenden und werten"): that share of the XP. The bonus of the day needs a quarter of a game.
   function award(st0, ev, ctx) {
     const st = JSON.parse(JSON.stringify(st0)), X = CONFIG.xp, parts = [];
     ev = ev || {}; ctx = ctx || {};
@@ -265,14 +266,17 @@
     else if (draw) { extra = online ? X.onlineDraw : X.botDraw; extraWhy = "Unentschieden"; }
     else if (online && ev.players >= 3 && ev.place === 2) { extra = X.place2; extraWhy = "Platz 2"; }
     else if (online && ev.players >= 4 && ev.place === 3) { extra = X.place3; extraWhy = "Platz 3"; }
+    const cut = ev.part == null ? 1 : Math.min(1, Math.max(0, +ev.part || 0));
+    base = Math.round(base * cut); extra = Math.round(extra * cut);
+    if (cut < 1 && extraWhy === "Sieg") extraWhy = "Vorne";
     if (!online) { // against the computer: a daily cap, so grinding bots does not level you up
       if (st.botDay !== ctx.day) { st.botDay = int(ctx.day); st.botXp = 0; }
       const room = Math.max(0, X.botDayCap - st.botXp), got = Math.min(room, base + extra);
       base = Math.min(base, got); extra = got - base; st.botXp += got;
     }
-    parts.push({ why: online ? "Online-Partie" : "Gegen den Computer", xp: base });
+    parts.push({ why: (online ? "Online-Partie" : "Gegen den Computer") + (cut < 1 ? ` (${Math.round(cut * 100)} %)` : ""), xp: base });
     if (extra) parts.push({ why: extraWhy, xp: extra });
-    if (ctx.day && st.day !== ctx.day) {
+    if (ctx.day && st.day !== ctx.day && cut >= 0.25) {
       st.day = int(ctx.day);
       const s = Math.min(Math.max(0, int(ctx.streak)), X.streakMaxDays);
       parts.push({ why: "Erste Partie des Tages", xp: X.firstOfDay });
@@ -331,6 +335,16 @@
   // only checked for form: every id has to exist, numbers are clamped. Defaults are left out, which keeps it short (about 100 to 300 bytes).
   const COL = (v) => Number.isInteger(v) && v >= 0 && v < COLORS.length;
   const AID = (v) => typeof v === "string" && /^[a-z0-9]{2,24}$/.test(v);
+  // dice and card parts of the designs won with a feat: they belong to their owner like any other skin (the table part is in skins.css).
+  // eq.won = ["game:design", ...]: what somebody wears in which game
+  const WON = {
+    kniffel: { games: ["kniffel"], css: "--die-bg:#f6d866;--die-pip:#3a2600;--die-one:#8d1730;" },
+    k300: { games: ["kniffel"], css: "--die-bg:#d8f1ff;--die-pip:#0d2a4a;--die-one:#2f6fdd;" },
+    fuenfling: { games: ["wuerfelpoker"], css: "--die-bg:#17151c;--die-pip:#f6d866;--die-one:#f6d866;--die-ring:#c9961f;" },
+    skyjo0: { games: ["skyjo"], css: "--back-bg:#1f7a99;--back-mark:#e8fbff;--face-frame:#9fdcf0;" },
+    volltisch: { games: ["uno", "poker", "maedn"], css: "--back-bg:#4a0f1c;--back-mark:#f6d866;--face-frame:#c9961f;" }
+  };
+  const cleanWon = (l) => (Array.isArray(l) ? l : []).filter((x, i, a) => { const [g, w, more] = String(x).split(":"); return typeof x === "string" && more === undefined && has(WON, w) && WON[w].games.includes(g) && a.indexOf(x) === i; }).slice(0, 8);
   function cleanEq(e) {
     const o = {}; e = e && typeof e === "object" && !Array.isArray(e) ? e : {};
     if (typeof e.plate === "string" && e.plate !== "plain" && find(PLATES, e.plate)) o.plate = e.plate;
@@ -342,6 +356,7 @@
     if (typeof e.shape === "string" && (find(SHOP.shape, e.shape) || find(FREE_SHAPES, e.shape))) o.shape = e.shape;
     for (const k of ["dieBody", "diePip", "cardBack", "cardMark"]) if (COL(e[k])) o[k] = e[k];
     for (const k of ["dieTex", "cardTex"]) if (typeof e[k] === "string" && find(TEXTURES, e[k])) o[k] = e[k];
+    const won = cleanWon(e.won); if (won.length) o.won = won;
     return o;
   }
   // What others get to see depends on the player's choice: vis "a" everything (title, medals and the numbers in stats), "s" level and skins only, "h" no card at all.
@@ -366,5 +381,5 @@
     return c;
   }
 
-  return { cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
+  return { WON, cleanWon, cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
 });

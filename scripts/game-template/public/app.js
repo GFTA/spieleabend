@@ -330,6 +330,9 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "@@KEY@@",
+    // "Jetzt beenden und werten": how far the game is (0..1) and how it stands
+    early: (V) => ({ part: Math.max(0, ...V.players.map((p) => p.score / V.target)), score: V.players.map((p) => p.score), show: (i) => V.players[i].score + " Punkte" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#targetOnline", TARGETS, R.target], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -346,7 +349,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.starter = (L.starter + L.players.length - 1) % L.players.length; G.startRound(L); peek = false; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
         );
       },
       player(box) {

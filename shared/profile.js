@@ -200,6 +200,24 @@
       if (counted) { const a = readAct(); a.h.push({ game, res: won ? "w" : draw ? "d" : "l", at: Date.now() }); a.d.push(dayNo()); writeAct(a); }
       return counted;
     },
+    // a game that was ended before its end: XP for the part that was played (0..1), nothing in the statistics. rid = the game's own number, the
+    // start of every result key: a game that already counted (or was ended early before) gives nothing. Returns the info or null.
+    early(game, rid, { part, won, draw, online } = {}) {
+      if (!PR || !/^[a-z0-9]{2,20}$/.test(game) || !(part > 0)) return null;
+      const before = ensureLook();
+      let counted = false;
+      update((p) => {
+        const s = p.stats[game] || (p.stats[game] = clean({ stats: { [game]: {} } }).stats[game]);
+        if (String(s.k || "").split(":")[0] === String(rid)) return;
+        s.k = `${rid}:early`; counted = true;
+      });
+      if (!counted) return null;
+      const r = PR.award(before, { won, draw, online, part: Math.min(0.99, part) }, { day: dayNo(), streak: activity().streak });
+      saveLook(r.st);
+      const info = { game, early: true, won: false, draw: false, online: !!online, xp: r.xp, parts: r.parts, level: PR.levelOf(r.st.xp), levelUps: r.levelUps };
+      for (const f of resultListeners) try { f(info); } catch (e) {}
+      return info;
+    },
     // something special done in a game: true only the first time
     feat(id) {
       if (!/^[a-z0-9]{2,16}$/.test(id) || (load().feats || {})[id]) return false;
@@ -254,7 +272,18 @@
     card() {
       if (!PR) return null;
       const st = clean(load()).stats, all = Object.entries(st).filter(([, s]) => s.g > 0);
-      return PR.card(ensureLook(), { g: all.reduce((n, [, s]) => n + s.g, 0), w: all.reduce((n, [, s]) => n + s.w, 0), t: all.sort((a, b) => b[1].g - a[1].g).slice(0, 3).map(([id, s]) => [id, s.g, s.w]) });
+      const look = ensureLook();
+      return PR.card(Object.assign({}, look, { eq: Object.assign({}, look.eq, { won: this.worn() }) }), { g: all.reduce((n, [, s]) => n + s.g, 0), w: all.reduce((n, [, s]) => n + s.w, 0), t: all.sort((a, b) => b[1].g - a[1].g).slice(0, 3).map(([id, s]) => [id, s.g, s.w]) });
+    },
+    // the dice and card designs won with a feat that are switched on (per game, in its settings): ["game:design", ...]
+    worn() {
+      if (!PR) return [];
+      const feats = load().feats || {}, out = [];
+      for (const [id, w] of Object.entries(PR.WON)) for (const g of w.games) {
+        let on = ""; try { on = JSON.parse(localStorage.getItem("sa.gamelook." + g) || "\"\""); } catch (e) { /* storage may be blocked */ }
+        if (feats[id] && on === id) out.push(g + ":" + id);
+      }
+      return PR.cleanWon(out);
     },
     // who may see what: "a" everything, "s" level and skins, "h" nothing (see progress.js card)
     visibility() { return PR ? ensureLook().vis : "a"; },

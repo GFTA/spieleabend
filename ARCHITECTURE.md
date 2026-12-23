@@ -749,8 +749,8 @@ Das **Spielmenü** ist ebenfalls überall gleich: Punktestand mit einer Zeile zu
 Spielziel und Hausregeln, dann die aufklappbaren Bereiche Spielregeln,
 Spielverlauf und Einstellungen (Aussehen, Töne, bei Schiffe die Zielhilfe).
 Danach kommen Aktionen für die eigene Person (`#menuActions`, z. B.
-Aufgeben) und der eingeklappte Bereich „Als Host“ (`#hostActions`:
-Überspringen, Computer übernimmt, Spiel für alle beenden, Raum schließen).
+Aufgeben, beim Host auch „Jetzt beenden und werten“) und der eingeklappte Bereich „Als Host“ (`#hostActions`:
+Überspringen, Computer übernimmt, Raum schließen).
 Dieser Bereich geht von selbst auf, wenn jemand offline ist. Ganz unten steht
 eine Zeile mit „Weiterspielen“ sowie Icons für „Raum verlassen“
 (`#menuLeave`, zweimal tippen) und die Startseite.
@@ -841,7 +841,8 @@ landet auf dem neuen Index.
   in den Warteraum und es spielen nur die Bereiten (`toLobby` behält das „Bereit“ derer, die schon dort sind); ist ein Start nicht
   möglich (zu wenige Bereite), ändert sich für niemanden etwas. Gegen den Computer (lokal) ist „Revanche“
   einfach ein neuer Start (`{t:"next"}`). „Nächste Runde“ mitten in einem Spiel bleibt, und der Host kann über das Menü für alle beenden
-  (`{t:"end"}` → `toLobby`).
+  (`{t:"end"}` → `{t:"early"}` an alle, dann `toLobby`): Jeder rechnet aus seinem letzten Stand XP für den gespielten Anteil aus (`early(V)`).
+  Dasselbe passiert, wenn der Host den Raum mitten im Spiel schließt.
 - **„Nächste Runde“ im Einzelspieler geht an Sitz 0.** Zwischen den Runden ist niemand dran (`S.cur` ist dann -1), der Mensch sitzt lokal immer auf 0:
   `G.act(L, a.t === "next" ? 0 : L.cur, a)`, nie `G.act(L, L.cur, …)` für `next`, sonst tut der Knopf nichts. `check-games` und der Playtest prüfen das.
 

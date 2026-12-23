@@ -258,18 +258,19 @@ th .sk-ring.sk-sq{margin-top:8px}
 :root[data-table="board"] .panel-box h3{color:rgba(27,19,37,.75)}
 :root[data-contrast="high"],:root[data-cb]{--die-bg:initial!important;--die-pip:initial!important;--die-one:initial!important;--die-ring:initial!important;--back-bg:initial!important;--back-mark:initial!important;--face-frame:initial!important}
 
-/* designs won with a feat (kit.js sets data-look); reading modes keep the plain colours */
-:root[data-look="kniffel"]:not([data-contrast="high"]):not([data-cb]){--felt:#5c1420;--die-bg:#f6d866;--die-pip:#3a2600;--die-one:#8d1730}
-:root[data-look="k300"]:not([data-contrast="high"]):not([data-cb]){--felt:#0d2a4a;--die-bg:#d8f1ff;--die-pip:#0d2a4a;--die-one:#2f6fdd}
-:root[data-look="fuenfling"]:not([data-contrast="high"]):not([data-cb]){--felt:#14120c;--die-bg:#17151c;--die-pip:#f6d866;--die-one:#f6d866;--die-ring:#c9961f}
+/* the table part of the designs won with a feat (kit.js sets data-look), only on the owner's screen; dice and cards: WON in progress.js.
+   Reading modes keep the plain colours */
+:root[data-look="kniffel"]:not([data-contrast="high"]):not([data-cb]){--felt:#5c1420}
+:root[data-look="k300"]:not([data-contrast="high"]):not([data-cb]){--felt:#0d2a4a}
+:root[data-look="fuenfling"]:not([data-contrast="high"]):not([data-cb]){--felt:#14120c}
 :root[data-look="blitzmatt"]:not([data-contrast="high"]):not([data-cb]) .board{--light:#eef0f3;--dark:#77828f;--frame:#2f343c}
 :root[data-look="damefix"]:not([data-contrast="high"]):not([data-cb]) .board{--light:#e9d9b8;--dark:#2e211b;--frame:#c9961f}
 :root[data-look="vier6"]:not([data-contrast="high"]):not([data-cb]){--frame:#d0391b;--frame2:#7a1408;--hole:#220502}
-:root[data-look="skyjo0"]:not([data-contrast="high"]):not([data-cb]){--felt:#0f3b52;--back-bg:#1f7a99;--back-mark:#e8fbff;--face-frame:#9fdcf0}
+:root[data-look="skyjo0"]:not([data-contrast="high"]):not([data-cb]){--felt:#0f3b52}
 :root[data-look="wortriese"]:not([data-contrast="high"]):not([data-cb]){--felt:#5a2a17;--tile1:#fff3d0;--tile2:#e0b872}
 :root[data-look="treffer"]:not([data-contrast="high"]):not([data-cb]){--sea:#06283a;--sea2:#093850;--water:#04141f;--hull:#8fe3d4}
 :root[data-look="sudoku5"]:not([data-contrast="high"]):not([data-cb]){--bg2:#f7efd9;--cell:#fffaf0;--given:#2b1a0b;--ink:#1f4fa8;--line:#8a6430;--note:#7a5f3a}
-:root[data-look="volltisch"]:not([data-contrast="high"]):not([data-cb]){--felt:#541422;--back-bg:#4a0f1c;--back-mark:#f6d866;--face-frame:#c9961f;--board:#7a4a2c;--board2:#5c3218}
+:root[data-look="volltisch"]:not([data-contrast="high"]):not([data-cb]){--felt:#541422;--board:#7a4a2c;--board2:#5c3218}
 :root[data-look="strahne5"]:not([data-contrast="high"]):not([data-cb]){--rfelt:#12306e;--rline:#f6d866;--rgold:#f6d866;--rgreen:#168a63}
 :root[data-look="plein"]:not([data-contrast="high"]):not([data-cb]){--rfelt:#0c0c10;--rred:#7a0f18;--rblack:#26252e;--rline:#d8a930;--rwood1:#3a3a44;--rwood2:#0a0a0e}
 :root[data-look="dreifach"]:not([data-contrast="high"]):not([data-cb]){--rfelt:#1a0840;--rred:#d61f86;--rblack:#140a30;--rgreen:#00a58c;--rline:#00ffe6;--rwood1:#4a28a8;--rwood2:#120a38;--rgold:#00ffe6}

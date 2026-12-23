@@ -1091,6 +1091,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || !e.data || e.data.sa !== "game") return;
     const d = e.data;
     if (d.ev === "result") { if (party) act({ t: "score", game: d.game, won: d.won, draw: d.draw, key: d.key }).catch(() => {}); }
+    else if (d.ev === "early") { if (d.xp > 0) setTimeout(() => say(`Spiel beendet. +${d.xp | 0} XP für das, was gespielt wurde.`), 900); } // after the way back to the party
     else if (d.ev === "hi") { postFrame({ cmd: "mode", sidebars: sbWide() }); postFrame({ cmd: "sync" }); }
     else if (d.ev === "chat") onChat(d.list);
     else if (d.ev === "room") onRoom(d.room);

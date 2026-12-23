@@ -63,7 +63,22 @@ const games = JSON.parse(fs.readFileSync(path.join(root, "start", "games.json"),
 
 // games whose pieces are created while playing (the number of ids may grow): only duplicates are checked
 const GROWS = new Set((process.env.GROWS || "").split(",").filter(Boolean));
-const watch = { room: null, base: 0, violation: null, acts: 0, init: null, id: "" };
+// "Jetzt beenden und werten": early(V) of the page (RoomUI option) has to give a sane progress and standing at any moment
+function earlyOf(dir, Game) {
+  const app = fs.readFileSync(path.join(dir, "public", "app.js"), "utf8"), m = app.match(/^    early: (\(V\) => .*),$/m);
+  if (!m) return () => "app.js has no early(V)";
+  const helpers = [/^  const VAL = .*$/m, /^  const gain = .*$/m].map((x) => (app.match(x) || [""])[0].trim());
+  const f = new Function("G", "V", `${helpers.join("\n")}\nconst e = (${m[1]})(V);\nif (e && e.score) e.text = V.players.map((p, i) => (e.show ? e.show(i) : e.score[i]));\nreturn e;`);
+  return (S) => {
+    let e; try { e = f(Game, Game.view(S, 0)); } catch (x) { return "early(V) throws: " + x.message; }
+    if (!Number.isFinite(e.part) || e.part < 0) return "early(V).part is " + e.part;
+    if (e.score && (e.score.length !== S.players.length || !e.score.every(Number.isFinite))) return "early(V).score is " + JSON.stringify(e.score);
+    if (e.text && e.text.some((t) => /undefined|NaN|null/.test(t))) return "early(V).show gives " + e.text.join(" / ");
+    watch.parts.push(+e.part.toFixed(2)); watch.text = (e.text || []).join(" / ");
+    return null;
+  };
+}
+const watch = { parts: [], text: "", room: null, base: 0, violation: null, acts: 0, init: null, id: "" };
 async function playOne(id, port, WebSocket, rooms, Game, runNo) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`), inbox = [];
   ws.on("message", (d) => inbox.push(JSON.parse(d))); ws.on("error", () => {});
@@ -90,7 +105,7 @@ async function playOne(id, port, WebSocket, rooms, Game, runNo) {
   await sleep(50);
   logErrors.length = 0;
   watch.init = RULES[id] ? RULES[id].init(room.state) : null;
-  const base = census(room.state); watch.room = room; watch.base = base.count; watch.violation = base.bad[0] || null; watch.acts = 0;
+  const base = census(room.state); watch.room = room; watch.base = base.count; watch.violation = base.bad[0] || null; watch.acts = 0; watch.parts = []; watch.text = "";
   const start = realNow(); let last = "", lastChange = realNow(), rounds = 0, result = null;
   while (realNow() - start < LIMIT) {
     await sleep(25);
@@ -104,7 +119,7 @@ async function playOne(id, port, WebSocket, rooms, Game, runNo) {
       if (l.over) {
         const w = Array.isArray(l.winners) ? l.winners : Number.isInteger(l.winner) ? [l.winner] : null;
         const valid = w === null ? "no winners field" : w.every((i) => Number.isInteger(i) && i >= 0 && i < S.players.length) ? null : "winners out of range " + JSON.stringify(w);
-        result = valid ? { ok: false, why: valid } : { ok: true, rounds: rounds + 1, gameSeconds: Math.round((Date.now() - t0) / 1000), cards: watch.base, acts: watch.acts };
+        result = valid ? { ok: false, why: valid } : { ok: true, rounds: rounds + 1, gameSeconds: Math.round((Date.now() - t0) / 1000), cards: watch.base, acts: watch.acts, parts: watch.parts, text: watch.text };
         break;
       }
       rounds++;
@@ -130,13 +145,15 @@ async function simGame(id) {
   const { server, wss, rooms } = require(path.join(dir, "server.js"));
   await new Promise((r) => (server.listening ? r() : server.once("listening", r)));
   const port = server.address().port, WebSocket = require(require.resolve("ws", { paths: [dir, root, path.join(root, "maedn")] }));
-  const out = [], realAct = Game.act;
+  const out = [], realAct = Game.act, early = earlyOf(dir, Game);
   Game.act = (S, pi, a) => {
     const r = realAct(S, pi, a);
     if (r && r.ok && watch.room && S === watch.room.state && !watch.violation) {
       watch.acts++;
       const c = census(S), rule = RULES[id] ? RULES[id].check(S, watch.init) : null;
-      if (rule) watch.violation = rule + " after " + JSON.stringify(a).slice(0, 80);
+      const bad = S.phase !== "roundEnd" || (S.last && S.last.over === false) ? early(S) : null;
+      if (bad) watch.violation = bad + " after " + JSON.stringify(a).slice(0, 80);
+      else if (rule) watch.violation = rule + " after " + JSON.stringify(a).slice(0, 80);
       else if (c.bad.length) watch.violation = c.bad[0] + " after " + JSON.stringify(a).slice(0, 80);
       else if (watch.base && c.count !== watch.base && !GROWS.has(id)) watch.violation = `the number of cards changed from ${watch.base} to ${c.count} after ${JSON.stringify(a).slice(0, 80)}`;
     }
@@ -157,7 +174,7 @@ async function simGame(id) {
     try { res = await simGame(id); } catch (e) { res = [{ ok: false, why: "harness: " + e.message }]; }
     const fails = res.filter((r) => !r.ok), oks = res.filter((r) => r.ok);
     if (fails.length) bad++;
-    console.log(`${fails.length ? "FAIL" : "ok  "} ${id.padEnd(16)} ${oks.length}/${res.length} finished` + (oks.length ? `, ${oks.map((r) => r.rounds + "r/" + r.acts + " moves").join(" ")}, ${oks[0].cards} tracked pieces` : "") + (fails.length ? "\n      " + [...new Set(fails.map((f) => f.why))].join("\n      ") : ""));
+    console.log(`${fails.length ? "FAIL" : "ok  "} ${id.padEnd(16)} ${oks.length}/${res.length} finished` + (oks.length ? `, ${oks.map((r) => r.rounds + "r/" + r.acts + " moves").join(" ")}, ${oks[0].cards} tracked pieces, early ${[0.25, 0.5, 0.75, 1].map((q) => oks[0].parts[Math.ceil(oks[0].parts.length * q) - 1]).join(" ")}${process.env.SHOW ? " [" + oks[0].text + "]" : ""}` : "") + (fails.length ? "\n      " + [...new Set(fails.map((f) => f.why))].join("\n      ") : ""));
   }
   process.exit(bad ? 1 : 0);
 })();

@@ -510,3 +510,19 @@ test("profile: a counted game tells the listeners what it earned, a repeat does 
   P.onResult(() => { throw new Error("a broken listener must not break the game"); });
   assert.ok(P.result("kniffel", "x2", { online: true }));
 });
+
+test("XP: a game that was ended early gives its share, the day bonus needs a quarter of a game", () => {
+  const st = PR.blank("00000000");
+  const half = PR.award(st, { online: true, won: true, part: 0.5 }, { day: 5 });
+  assert.strictEqual(half.xp, Math.round(C.xp.onlineGame / 2) + Math.round(C.xp.onlineWin / 2) + C.xp.firstOfDay);
+  assert.match(half.parts[0].why, /50 %/);
+  const bit = PR.award(st, { online: true, part: 0.1 }, { day: 5 });
+  assert.strictEqual(bit.xp, Math.round(C.xp.onlineGame / 10));
+  assert.strictEqual(bit.st.day, 0, "the bonus of the day is still open");
+  assert.strictEqual(PR.award(st, { online: true, part: -3 }, { day: 5 }).xp, 0);
+});
+
+test("visiting card: won dice designs only for the games they belong to", () => {
+  assert.deepStrictEqual(PR.cleanCard({ lv: 3, eq: { won: ["wuerfelpoker:fuenfling", "uno:fuenfling", "x:y", 7, "wuerfelpoker:fuenfling"] } }).eq.won, ["wuerfelpoker:fuenfling"]);
+  assert.strictEqual(PR.cleanCard({ lv: 3, eq: { won: "nope" } }).eq.won, undefined);
+});

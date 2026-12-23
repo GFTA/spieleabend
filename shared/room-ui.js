@@ -137,6 +137,8 @@
   //   memberExtra(m, i) -> html after the name (colour dot, ...)
   //   renderSettings(host) -> fill the settings slot and the house rules
   //   memberInfo(i) -> optional short text for the player list of the hub's sidebar
+  //   early(V) -> { part, score, low, show } how far the running game is (0..1) and how it stands (score per player, higher is better unless low;
+  //       show(i) -> text for it), for "Beenden und werten": XP for the part that was played. Without score there is no ranking. null: nothing to count
   //   menu: { open(), local(box), player(box), skip(V) -> may the host skip the current player }
   // }
   // returns { look(seat), send, resume, update, renderLobby, roundEndFooter, armed, detectServer(path, flag), roomCode() }; update() runs on every render
@@ -173,7 +175,7 @@
     const inFrame = window.top !== window.self;
     const tellHub = (o) => { if (inFrame) try { window.parent.postMessage(Object.assign({ sa: "game" }, o), location.origin); } catch (e) { /* no hub around */ } };
     // the start page keeps the party's ranking of the evening: it is told how each online game ended for us
-    { const P = window.Spieleabend.profile; if (inFrame && P.onResult) P.onResult((r) => { if (r.online) tellHub({ ev: "result", game: r.game, won: r.won, draw: r.draw, key: r.key }); }); }
+    { const P = window.Spieleabend.profile; if (inFrame && P.onResult) P.onResult((r) => { if (r.online && !r.early) tellHub({ ev: "result", game: r.game, won: r.won, draw: r.draw, key: r.key }); }); }
     let booting = null; // "play" | "watch" while the party's seat is still being taken
     (function partyBoot() {
       const q = new URLSearchParams(location.search), code = (q.get("pr") || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4);
@@ -295,6 +297,8 @@
         tellRoom();
         presence(m); timerWarn(m);
         trackRoom(R() && R().code);
+      } else if (m.t === "early") { // the host ended the game before its end: the room (or "gone") follows
+        endEarly(V(), true, m.closing);
       } else if (m.t === "react") {
         app.on.react(m);
       } else if (m.t === "chatlog") {
@@ -817,7 +821,7 @@
         $("#lookWonList").innerHTML = [["", "Standard"]].concat(l.list).map(([v, n]) => `<button type="button" data-won="${v}" aria-pressed="${v === l.cur}">${n}</button>`).join("");
       }
       const open = () => {
-        if (inFrame && document.documentElement.classList.contains("in-sidebars")) { tellHub({ ev: "settings" }); return; }
+        if (inFrame && document.documentElement.classList.contains("in-sidebars") && !(K.gameLooks && K.gameLooks().list.length)) { tellHub({ ev: "settings" }); return; } // the sidebar does not know the designs won in this game
         syncPrefs(); paintWon(); $("#settings").hidden = false;
       };
       $("#calmOn").addEventListener("change", (e) => P.setPrefs({ motion: e.target.checked ? false : null }));
@@ -914,6 +918,31 @@
       });
       return b;
     }
+    // alone at the table: the button that ends the game, whatever was played counts
+    const endGame = (run) => armed("Jetzt beenden und werten", () => { const v = V(); run(); endEarly(v, false); });
+    // the game ends before its end: XP for the part that was played, and how it stood
+    function endEarly(v, online, closing) {
+      if (!v || !app.early || !v.players) return;
+      let e = null;
+      try { e = app.early(v); } catch (x) { console.error(x); }
+      if (!e) return;
+      const me = online ? v.me : v.players.findIndex((p) => !p.bot), sc = (e.score || []).map((n) => (e.low ? -n : +n) || 0);
+      const best = Math.max(...sc), lead = sc.filter((n) => n === best).length, ahead = me >= 0 && sc.length > 1 && lead < sc.length && sc[me] === best;
+      const P = window.Spieleabend.profile;
+      const info = me >= 0 ? P.early(app.id, v.rid, { part: e.part, won: ahead && lead === 1, draw: ahead && lead > 1, online }) : null;
+      if (closing) { if (info) tellHub({ ev: "early", xp: info.xp }); return; } // the page goes away: the hub says it
+      if (!sc.length || !(e.part > 0) || (me >= 0 && !info)) return; // nothing played yet, or it already had its result
+      const order = sc.map((n, i) => i).sort((a, b) => sc[b] - sc[a]);
+      let o = $("#earlyEnd");
+      if (!o) {
+        document.body.insertAdjacentHTML("beforeend", `<div class="overlay" id="earlyEnd" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="earlyTitle"><h2 id="earlyTitle">Endstand</h2><ol class="ranking" id="earlyList"></ol><button class="btn btn-primary btn-block" id="earlyOk" type="button">Fertig</button></div></div>`);
+        o = $("#earlyEnd");
+        $("#earlyOk").addEventListener("click", () => { o.hidden = true; });
+      }
+      $("#earlyList").innerHTML = order.map((i) => { const p = v.players[i];
+        return `<li class="${sc[i] === best && lead < sc.length ? "win" : ""}"><span class="av">${esc(p.avatar || "")}</span><span class="nm">${esc(p.name)}</span><span class="w">${esc(e.show ? e.show(i) : e.score[i])}</span><span class="res">Platz ${1 + sc.filter((n) => n > sc[i]).length}</span></li>`; }).join("");
+      o.hidden = false; $("#earlyOk").focus({ preventScroll: true });
+    }
     function openMenu() {
       const v = V(), r = R(), mode = app.mode();
       $("#menuLog").innerHTML = v ? (v.log || []).slice().reverse().map((l) => `<li>${esc(l)}</li>`).join("") : "";
@@ -930,12 +959,12 @@
           box.append(b);
         } else {
           if (host && v && app.menu.skip(v)) hb.append(armed(`${v.players[turnOf(v)].name} überspringen`, () => send({ t: "act", a: { t: "skip" } })));
-          app.menu.player(box);
+          if (app.menu.player) app.menu.player(box);
           if (host && v) r.members.forEach((m, i) => {
             if (!m.bot && !m.online && !m.lobby && i < v.players.length && !(r.leaveVote && r.leaveVote.seat === i))
               hb.append(armed(`🤖 Computer spielt für ${m.name}`, () => send({ t: "standIn", seat: i })));
           });
-          if (host) hb.append(armed("Spiel für alle beenden", () => send({ t: "end" })));
+          if (host && v) box.append(armed("Jetzt beenden und werten", () => send({ t: "end" })));
         }
         if (host && !r.party) hb.append(armed("Raum für alle schließen", () => send({ t: "close" }))); // in a party "Verlassen" does that
       }
@@ -1066,6 +1095,6 @@
       return code;
     }
 
-    return { look: (seat) => { const r = R(); return r && r.members[seat] && r.members[seat].look || null; }, send, resume, update, renderLobby, roundEndFooter, armed, detectServer, roomCode };
+    return { look: (seat) => { const r = R(); return r && r.members[seat] && r.members[seat].look || null; }, send, resume, update, renderLobby, roundEndFooter, armed, endGame, detectServer, roomCode };
   };
 })();

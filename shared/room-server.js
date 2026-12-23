@@ -588,8 +588,8 @@ module.exports = function roomServer(g) {
     }
     const room = rooms.get(String(b.code || "").toUpperCase());
     if (!room) return { error: "Diesen Raum gibt es nicht mehr." };
-    if (b.t === "close") { closeRoom(room.code, "closed"); return { ok: true }; }
-    if (b.t === "end") { if (room.state) { toLobby(room); room.touched = Date.now(); broadcast(room); saveRooms(); } return { ok: true }; }
+    if (b.t === "close") { settleEarly(room, true); closeRoom(room.code, "closed"); return { ok: true }; }
+    if (b.t === "end") { if (room.state) { settleEarly(room); toLobby(room); room.touched = Date.now(); broadcast(room); saveRooms(); } return { ok: true }; }
     if (b.t === "kick") return throwOut(room, b, b.ban ? ROOM_TTL : KICK_BAN_MS) ? { ok: true } : { error: "Diese Person ist nicht mehr im Raum." };
     if (b.t === "skip") {
       const i = room.members.findIndex((m) => m.name.toLowerCase() === cleanName(b.name).toLowerCase());
@@ -719,6 +719,7 @@ module.exports = function roomServer(g) {
       }
       case "close": { // host closes the room for everyone
         if (!room || !isHost) return;
+        settleEarly(room, true);
         closeRoom(room.code, "closed");
         return;
       }
@@ -726,7 +727,7 @@ module.exports = function roomServer(g) {
         if (!room) return;
         const pid = ws.pid;
         if (pid === -1) { send(ws, { t: "left" }); detach(ws); return; }
-        if (isHost && room.party) { closeRoom(room.code, "closed"); return; } // in a party everybody goes back together with the host
+        if (isHost && room.party) { settleEarly(room, true); closeRoom(room.code, "closed"); return; } // in a party everybody goes back together with the host
         if (inGame(room, pid)) { // at the table: keep the member + secret and (mid-game) start a leave vote (bot vs wait)
           startLeaveVote(room, pid);
           letGo(room, pid, { t: "left" });
@@ -862,6 +863,7 @@ module.exports = function roomServer(g) {
       }
       case "end": { // host ends the game and returns everyone to the waiting room
         if (!room || !isHost) return;
+        settleEarly(room);
         toLobby(room);
         broadcast(room); saveRooms();
         return;
@@ -912,6 +914,12 @@ module.exports = function roomServer(g) {
   }
   // A game never starts by itself because everybody is ready: only the host starts it ("start"), with the ready players.
   // everyone back to the waiting room (somebody who is back there already keeps being ready)
+  // The game stops before its end: every client counts what was played so far from its last view (RoomUI, option "early").
+  // closing: the room goes with it.
+  function settleEarly(room, closing) {
+    if (!room.state || gameOver(room.state)) return;
+    for (const ws of sockets.get(room.code) || []) send(ws, { t: "early", closing: !!closing });
+  }
   function toLobby(room) {
     const on = online(room.code);
     room.members.forEach((m, i) => { if (m.standIn && on.has(i)) endStandIn(room, i); }); // the person is here: no computer any more

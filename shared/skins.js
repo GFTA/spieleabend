@@ -181,8 +181,17 @@
   const halo = (hex) => (ratio(hex, "#fafafa") < 3 ? "rgba(0,0,0,.75)" : ratio(hex, "#14141a") < 3 ? "rgba(255,255,255,.75)" : "");
   const GAME_DIE = "#f3ecd9"; // about the body of the games' own dice: a pip colour is checked against it when only the pip was chosen
   // eq: the equipped part of a player's look (progress.js eq); o.flat = no textures (colour-blind mode, high contrast)
+  // the design won with a feat goes first: it was switched on for exactly this game
+  let game = "";
+  const setGame = (id) => { game = String(id || ""); };
+  function wonCSS(eq, o, part) {
+    if (!game || o.flat || !Array.isArray(eq.won)) return "";
+    const x = PR.cleanWon(eq.won).find((w) => w.startsWith(game + ":")), css = x ? PR.WON[x.split(":")[1]].css : "";
+    return css.includes("--" + part + "-bg") ? css : "";
+  }
   function dieAttrs(eq, o) {
     eq = eq || {}; o = o || {};
+    const won = wonCSS(eq, o, "die"); if (won) return { cls: "", style: won };
     const body = colorHex(eq.dieBody), pip0 = colorHex(eq.diePip), t = !o.flat && eq.dieTex && PR.find(PR.TEXTURES, eq.dieTex);
     if (!body && !pip0 && !t) return { cls: "", style: "" };
     const base = t ? t.b : body || GAME_DIE;
@@ -196,6 +205,7 @@
   }
   function cardAttrs(eq, o) {
     eq = eq || {}; o = o || {};
+    const won = wonCSS(eq, o, "back"); if (won) return { cls: "", style: won };
     const back = colorHex(eq.cardBack), mark = colorHex(eq.cardMark), t = !o.flat && eq.cardTex && PR.find(PR.TEXTURES, eq.cardTex);
     if (!back && !mark && !t) return { cls: "", style: "" };
     const base = t ? t.b : back || "#2d6fd6", st = [];
@@ -218,6 +228,8 @@
   // the same as a style string: every property back to "nothing set"
   const resetStyle = () => KEYS.map((k) => k + ":initial").join(";") + ";";
   function reset(el) { if (!el) return; apply(el, null); for (const k of KEYS) el.style.setProperty(k, "initial"); }
+  // somebody's skin on their own area: whatever they did not choose is the game's own look, never the skin of the person at the screen
+  const applyOwn = (el, a) => { if (!el) return; const st = resetStyle() + ((a && a.style) || ""); apply(el, { cls: a && a.cls, style: st }); };
   // ---- a player as others see them (m = { name, avatar, color, look }; look = the visiting card, see progress.js cleanCard) ----
   // Without a card everything is as it was: the plain round avatar, the plain name. Only catalogue ids and a level number are ever used.
   const eqOf = (m) => (m && m.look && typeof m.look === "object" && m.look.eq && typeof m.look.eq === "object" ? m.look.eq : null);
@@ -302,7 +314,7 @@
       for (const d of ["--av-bg", "--av-bgd"]) el.style.removeProperty(d);
       for (const d of tintCSS(col).split(/;(?=--|$)/)) { const k = d.indexOf(":"); if (k > 0) el.style.setProperty(d.slice(0, k), d.slice(k + 1)); } // the avatars of this seat stand on its owner's colour
       if (rule.plate) paintPlate(el, eq);
-      if (rule.skin) { if (eq) apply(el, { cls: "", style: dieAttrs(eq, { flat }).style + cardAttrs(eq, { flat }).style }); else reset(el); }
+      if (rule.skin) { if (eq) applyOwn(el, { cls: "", style: dieAttrs(eq, { flat }).style + cardAttrs(eq, { flat }).style }); else reset(el); }
       if (rule.name) el.querySelectorAll(rule.name).forEach((n) => paintName(n, eq));
       if (rule.avatar) el.querySelectorAll(rule.avatar).forEach((a) => paintAvatar(a, eq));
     }
@@ -466,5 +478,5 @@
     return { show, hide };
   })();
 
-  return { SHAPES, ring, levelWindow, rewardToast, profileCard, GAME_NAMES, layer, resetStyle, member, dieAttrs, cardAttrs, apply, reset, ratio, hatSVG, die, cardBack, cardFace, plateClass, avatar, sample, name, plate, esc };
+  return { SHAPES, ring, levelWindow, rewardToast, profileCard, GAME_NAMES, layer, resetStyle, member, dieAttrs, cardAttrs, setGame, apply, applyOwn, reset, ratio, hatSVG, die, cardBack, cardFace, plateClass, avatar, sample, name, plate, esc };
 });

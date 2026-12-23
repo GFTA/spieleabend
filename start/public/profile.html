@@ -832,9 +832,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function buyItem(key) {
     const r = P.buy(key);
     if (!r.ok) { toast(r.error === "coins" ? "Dafür reichen die Coins noch nicht." : "Das klappt gerade nicht."); return; }
-    const [slot, id] = key.split(":");
-    if (slot === "table") setTable(id); else if (slot === "avatar") p = P.set({ av: r.item.c }); else P.equip(slot === "tex" ? { dieTex: id, cardTex: id } : { [slot]: id });
-    toast(`${r.item.n} gehört dir und ist angelegt.`);
+    toast(`${r.item.n} gehört dir.`); // bought, not worn: that is a tap of its own
   }
   // ---- tabs ----
   const TABS = ["uebersicht", "shop", "level"], OLD = { anpassen: "shop", statistik: "uebersicht" }; // OLD: links from before the tabs were merged

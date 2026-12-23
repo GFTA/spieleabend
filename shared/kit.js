@@ -108,7 +108,7 @@
   // Someone else's skin goes on that player's own tray or hand: Spieleabend.skin.apply(el, "die", theirEq).
   const SK = window.SASkins;
   const flat = () => document.documentElement.dataset.cb === "on" || document.documentElement.dataset.contrast === "high";
-  const myEq = () => { const l = P.look && P.look(); return l ? l.eq : null; };
+  const myEq = () => { const l = P.look && P.look(); return l ? Object.assign({}, l.eq, { won: P.worn ? P.worn() : [] }) : null; };
   const skin = {
     mine: myEq,
     attrs(kind, eq) { return SK ? (kind === "card" ? SK.cardAttrs(eq, { flat: flat() }) : SK.dieAttrs(eq, { flat: flat() })) : { cls: "", style: "" }; },
@@ -124,14 +124,14 @@
     style(kind, who) {
       if (!SK) return "";
       if (who && who.me) return "";
-      if (who && who.eq) return this.attrs(kind, who.eq).style;
+      if (who && who.eq) return SK.resetStyle() + this.attrs(kind, who.eq).style;
       return SK.resetStyle();
     },
     // the skin of whoever owns this tray / hand: who = { me: true } (the body's skin flows in), { eq } (their equipment) or null (the game's own look)
     set(el, kind, who) {
       if (!SK || !el) return;
       if (who && who.me) SK.apply(el, null);
-      else if (who && who.eq) SK.apply(el, this.attrs(kind, who.eq));
+      else if (who && who.eq) SK.applyOwn(el, this.attrs(kind, who.eq));
       else SK.reset(el);
     }
   };
@@ -618,22 +618,23 @@
     plein: { games: ["roulette"], n: "Schwarzes Gold" },
     dreifach: { games: ["roulette"], n: "Neon Vegas" },
   };
-  // every feat brings a design for its game: the newest one won is worn unless the player picks another (or none) in the settings
+  // every feat brings a design for its game; it is worn once the player picks it in the settings, never by itself
   let lookGame = "";
   const gameLooks = () => {
     const won = (P.get().feats) || {};
     const list = Object.keys(won).filter((f) => LOOKS[f] && LOOKS[f].games.includes(lookGame));
     const pick = store.get("sa.gamelook." + lookGame);
-    return { list: list.map((f) => [f, LOOKS[f].n]), cur: pick === "" ? "" : list.includes(pick) ? pick : list[list.length - 1] || "" };
+    return { list: list.map((f) => [f, LOOKS[f].n]), cur: list.includes(pick) ? pick : "" };
   };
   function wearLook() {
     const cur = gameLooks().cur;
     if (cur) document.documentElement.dataset.look = cur; else delete document.documentElement.dataset.look;
+    if (SK) { SK.setGame(lookGame); applySkin(); if (SK.layer) SK.layer.refresh(); }
   }
   const setLook = (f) => { store.set("sa.gamelook." + lookGame, f); wearLook(); };
   gameId.then((id) => { lookGame = id || ""; wearLook(); });
   function feat(cond, id) {
-    if (cond && FEATS[id] && P.feat && P.feat(id)) setTimeout(() => { toast(`Meisterstück: ${FEATS[id]}. Neues Design!`); wearLook(); }, 2600);
+    if (cond && FEATS[id] && P.feat && P.feat(id)) setTimeout(() => { toast(`Meisterstück: ${FEATS[id]}. Neues Design in den Einstellungen.`); }, 2600);
   }
   window.Spieleabend = { gameLooks, setLook, feat, cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, avatarPicker, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
 })();
