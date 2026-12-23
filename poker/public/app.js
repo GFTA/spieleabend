@@ -30,7 +30,6 @@
   let chipsLocal = G.normChips(store.get(K.chips));
   let localLevel = G.normBotLevel(store.get(K.level));
   let localRules = G.normRules(store.get(K.rules) || {});
-  let oddsHelp = store.get(K.help) !== false, oddsKey = "", oddsEq = 0;
   let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
 
   // ---------- helpers ----------
@@ -65,7 +64,8 @@
 
   // ---------- animation helpers ----------
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const seatEl = (i) => document.querySelector(`#players .pcard[data-seat="${i}"]`);
+  // my own seat is the dock: cards, chips and stake are shown there, once
+  const seatEl = (i) => document.querySelector(`#players .pcard[data-seat="${i}"]`) || (V && i === V.me ? $("#dock .mine") : null);
   const center = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const coins = (amount) => Math.max(1, Math.min(9, Math.round(amount / (V ? V.blinds.bb : 20))));
   // chips flying from one element to another
@@ -361,8 +361,7 @@
     if (showEnd) renderFinal();
   }
 
-  const ACT = { fold: "Passt", check: "Check", call: "Mitgegangen", bet: "Setzt", raise: "Erhöht auf", allin: "All-in", sb: "Blind", bb: "Blind" };
-  let eqKey = "", eqVal = [];
+  const ACT = { fold: "Passt", check: "Check", call: "Mitgegangen", bet: "Setzt", raise: "Erhöht auf", allin: "All-in", sb: "", bb: "" };
   function renderPlayers() {
     const members = mode === "online" && R ? R.members : null;
     const wait = V.phase === "roundEnd" && !!V.last && waiting();
@@ -371,18 +370,9 @@
     const hands = V.phase === "roundEnd" && V.last && V.last.hands ? V.last.hands : [];
     const won = {};
     for (const h of hands) won[h.i] = h;
-    // all-in with the cards open: everybody's chance to win, updated with every card
-    let eq = {};
-    if (V.phase === "runout" && revealing.size === 0) {
-      const inHand = V.players.map((p, i) => i).filter((i) => !V.players[i].folded && !V.players[i].out && V.players[i].hole[0] != null);
-      if (inHand.length >= 2) {
-        const key = inHand.join() + "|" + V.board.join() + "|" + inHand.map((i) => V.players[i].hole.join()).join(";");
-        if (key !== eqKey) { eqKey = key; eqVal = G.equities(inHand.map((i) => V.players[i].hole), V.board, 500); }
-        inHand.forEach((i, k) => { eq[i] = eqVal[k]; });
-      }
-    }
     const showTag = (p) => V.last && V.last.kind === "fold" && p.shown && p.hole[0] != null && !p.out ? G.handName(G.handInfo(p.hole, V.board).key) : "";
     $("#players").innerHTML = V.players.map((p, i) => {
+      if (i === V.me) return "";
       const active = V.phase === "play" && i === V.cur;
       const away = members && members[i] && !members[i].online && !p.bot;
       let act = "", cls = "";
@@ -391,17 +381,15 @@
       else if (ended && winners.includes(i)) { act = `+${money(V.last.pot)}${showTag(p) ? ` · ${showTag(p)}` : ""}`; cls = " good"; }
       else if (ended && showTag(p)) act = `zeigt: ${showTag(p)}`;
       else if (wait && won[i] && !revealing.has(i)) act = G.HANDS[won[i].cat];
-      else if (eq[i] != null) { act = `${Math.round(eq[i] * 100)} % Chance`; cls = ` eq ${eq[i] >= 0.5 ? "hi" : "lo"}`; }
-      else if (active) act = "ist dran";
       else if (p.act) act = ACT[p.act] + (p.act === "bet" || p.act === "raise" ? ` ${money(p.actTo)}` : "");
-      const tags = (i === V.dealer ? '<span class="tag" title="Dealer">D</span>' : "") + (i === V.sbSeat && !p.out ? '<span class="tag blind">SB</span>' : "") + (i === V.bbSeat && !p.out ? '<span class="tag blind">BB</span>' : "");
+      const tags = (i === V.dealer ? '<span class="tag" title="Dealer">D</span>' : "") ;
       const faces = revealing.has(i) ? [null, null] : p.hole;
       const cards = faces.map((c) => cardHTML(c, "mini" + (p.folded ? " dim" : ""))).join("");
       const shown = stackShown[i] == null ? p.chips : stackShown[i];
       return `<div class="pcard${active ? " active" : ""}${ended && winners.includes(i) ? " win" : ""}${p.folded && !p.out ? " fold" : ""}${p.out ? " out" : ""}" data-seat="${i}" style="${away ? "opacity:.5" : ""}">` +
-        `<div class="who"><span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span class="nm">${esc(i === V.me && mode === "online" ? `${p.name} (du)` : p.name)}</span><span class="tags">${tags}</span></div>` +
+        `<div class="who"><span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span class="nm">${esc(p.name)}</span><span class="tags">${tags}</span></div>` +
         `<div class="stack"><span class="coin"></span><span class="sv" data-seat="${i}">${money(shown)}</span></div>` +
-        `<div class="cards">${cards}<span class="chips" aria-hidden="true">${chipStacks(p.chips, 3)}</span></div><div class="act${cls}">${esc(act)}</div>` +
+        `<div class="cards">${cards}</div><div class="act${cls}">${esc(act)}</div>` +
         (p.bet ? `<span class="bet">${money(p.bet)}</span>` : "") + `</div>`;
     }).join("");
     syncStacks();
@@ -420,7 +408,6 @@
     return cols.slice(0, max).map(([d, n]) => `<span class="chipcol">${Array.from({ length: Math.min(8, n) }, () => `<i class="ch d${d}"></i>`).join("")}</span>`).join("");
   }
 
-  const STREET = { pre: "Vor dem Flop", flop: "Flop", turn: "Turn", river: "River" };
   function renderBoard() {
     const box = $("#board");
     if (box.children.length !== 5) box.innerHTML = Array.from({ length: 5 }, () => `<span class="card slot" data-w="slot"></span>`).join("");
@@ -449,10 +436,10 @@
     if (pl.dataset.v !== String(potNow) + V.hand) {
       const grew = potNow > (+pl.dataset.n || 0) && pl.dataset.h === String(V.hand);
       pl.dataset.v = String(potNow) + V.hand; pl.dataset.n = potNow; pl.dataset.h = V.hand;
-      pl.innerHTML = potNow ? `<span class="chips">${chipStacks(potNow)}</span><span class="cap">Pot ${money(potNow)}</span>` : V.phase === "roundEnd" ? `<small>Hand ${V.hand} beendet</small>` : "";
+      pl.innerHTML = potNow ? `<span class="chips">${chipStacks(potNow)}</span><span class="cap">Pot ${money(potNow)}</span>` : "";
       if (grew && !calm()) pl.firstElementChild.animate([{ transform: "scale(1.14)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.9,.3,1.3)" });
     }
-    $("#streetLine").textContent = V.phase === "runout" ? "Alle All-in: Karten werden aufgedeckt …" : V.phase === "roundEnd" ? (waiting() ? "Showdown" : "") : STREET[V.street];
+    $("#streetLine").textContent = V.phase === "runout" ? "Alle All-in: Karten werden aufgedeckt …" : V.phase === "roundEnd" ? (waiting() ? "Showdown" : "") : "";
   }
   // the five cards of the best hand, for highlighting
   function bestFive(ids) {
@@ -474,22 +461,15 @@
     $("#hole").innerHTML = spectator ? "" : V.hole.map((c) => cardHTML(c, p && p.folded ? "dim" : "")).join("");
     $("#hole").hidden = spectator;
     $("#myStack").hidden = spectator || !p;
-    if (p) $("#myStack").innerHTML = `<span class="coin"></span><span class="sv" data-seat="${V.me}">${money(stackShown[V.me] == null ? p.chips : stackShown[V.me])}</span>`;
+    if (p) $("#myStack").innerHTML = `<span class="coin"></span><span class="sv" data-seat="${V.me}">${money(stackShown[V.me] == null ? p.chips : stackShown[V.me])}</span>${V.dealer === V.me ? '<span class="tag" title="Dealer">D</span>' : ""}${p.bet ? `<span class="mybet" title="Dein Einsatz">${money(p.bet)}</span>` : ""}`;
     const hi = V.handNow, live = !spectator && hi && !(p && (p.folded || p.out)) && (V.phase === "play" || V.phase === "runout");
     $("#handNow").textContent = live ? G.label(hi.key) + (hi.tableOnly ? " · liegt am Tisch" : "") : "";
-    const meter = $("#meter");
-    meter.hidden = !live;
-    if (live) {
-      meter.style.setProperty("--mc", hi.power >= 4 ? "var(--green)" : hi.power === 3 ? "var(--accent)" : "var(--red)");
-      [...meter.children].forEach((d, k) => { d.style.transitionDelay = `${k * 70}ms`; d.classList.toggle("on", k < hi.power); });
-      meter.title = `Handstärke ${hi.power} von 5`;
-    }
     let who_, hint;
     const wait = V.phase === "roundEnd" && !!V.last && waiting();
     const ended = V.phase === "roundEnd" && !!V.last && !wait;
     if (wait) { who_ = "Showdown"; hint = "Die Karten werden aufgedeckt …"; }
     else if (ended) {
-      const w = V.last.winners, nm = (i) => (mode === "online" && i === V.me ? "Du" : V.players[i].name);
+      const w = V.last.winners, nm = (i) => (i === V.me ? "Du" : V.players[i].name);
       const total = V.last.pots.reduce((s, x) => s + x.amount, 0);
       const first = V.last.pots[0];
       who_ = V.last.over ? `${V.players[V.last.champ].name} hat alle Chips` : w.length === 1 ? `${nm(w[0])} ${nm(w[0]) === "Du" ? "gewinnst" : "gewinnt"} ${money(total)}` : `${w.map(nm).join(" und ")} teilen sich ${money(total)}`;
@@ -498,9 +478,8 @@
     else if (spectator) { who_ = `${V.players[V.cur].name} ist dran`; hint = "Du schaust zu."; }
     else if (p && (p.folded || p.out)) { who_ = p.out ? "Du bist ausgeschieden" : "Du hast gepasst"; hint = `${V.players[V.cur].name} ist dran.`; }
     else if (mine) {
-      who_ = mode === "local" ? `${p.name}, du bist dran` : "Du bist dran";
-      hint = V.opts.canCheck ? "Checken oder setzen." : `${money(V.opts.call)} mitgehen, erhöhen oder passen.`;
-    } else if (V.phase === "play") { who_ = `${V.players[V.cur].name} überlegt`; hint = p && p.allin ? "Du bist All-in." : "Warte, bis du dran bist."; }
+      who_ = "Du bist dran"; // what can be done stands on the buttons
+    } else if (V.phase === "play") { who_ = `${V.players[V.cur].name} überlegt`; hint = p && p.allin ? "Du bist All-in." : ""; }
     $("#whoName").textContent = who_ || "";
     $("#whoHint").textContent = hint || "";
 
@@ -517,7 +496,6 @@
     const sh = $("#showBtn");
     sh.hidden = !(ended && !V.last.over && V.last.kind === "fold" && p && !p.out && !p.shown && p.hole[0] != null && (mode === "online" || V.players.filter((q) => !q.bot).length === 1));
     $("#actsNext").classList.toggle("two", !sh.hidden);
-    renderOdds(mine);
     // raise panel
     const box = $("#raiseBox");
     box.hidden = !(mine && raiseOpen);
@@ -542,25 +520,6 @@
       } else nb.textContent = "Nächste Hand";
     }
     renderClock();
-  }
-
-  // what my cards are worth against what the call costs (pot odds), only when there is something to call
-  function renderOdds(mine) {
-    const row = $("#oddsRow");
-    let html = "";
-    if (oddsHelp && mine && V.opts.call > 0 && V.hole.length === 2 && V.hole[0] != null) {
-      const key = `${V.hand}:${V.turn}:${V.board.length}`;
-      if (oddsKey !== key) {
-        oddsKey = key;
-        const opp = V.players.filter((q, i) => i !== V.me && !q.folded && !q.out).length;
-        oddsEq = G.equity(V.hole, V.board, Math.max(1, opp), 600);
-      }
-      const need = G.potOdds(V.opts.call, V.pot);
-      const pc = (x) => Math.round(x * 100) + " %";
-      html = `<span class="${oddsEq >= need ? "good" : "bad"}" title="Geschätzt gegen zufällige Hände der Gegner">Gewinnchance ≈<b>${pc(oddsEq)}</b></span><span>Mitgehen lohnt ab<b>${pc(need)}</b></span>`;
-    }
-    row.hidden = !html;
-    if (row.dataset.k !== html) { row.dataset.k = html; row.innerHTML = html; }
   }
 
   // online house rule: 30 s per turn, shown as a shrinking bar
@@ -690,7 +649,6 @@
     menu: {
       open() {
         $("#menuScores").innerHTML = rankingHTML(false);
-        $("#oddsHelp").checked = oddsHelp;
         const on = activeNames(V.rules);
         $("#menuRules").textContent = `Start mit ${money(V.startChips)} Chips.${on.length ? ` Hausregeln: ${on.join(", ")}.` : " Keine Hausregeln."}`;
         LOOK.render();
@@ -724,7 +682,7 @@
   });
   $("#startLocal").addEventListener("click", () => {
     const { names, bots } = HOME.roster($("#myName").value);
-    const list = names.map((n, i) => ({ name: n, bot: bots[i], avatar: bots[i] ? "🤖" : myAvatar }));
+    const list = names.map((n, i) => ({ name: n, bot: bots[i], avatar: bots[i] ? window.SAAvatars.BOT : myAvatar }));
     L = G.newGame(list, chipsLocal, Object.assign({}, localRules, { turnTimer: false }), false);
     mode = "local"; lastTurnKey = null; lastHand = null;
     store.set(K.local, L); render(); wake();
@@ -743,7 +701,6 @@
   $("#nextBtn").addEventListener("click", () => doAct({ t: "next" }));
   $("#hintBtn").addEventListener("click", showHint);
   $("#showBtn").addEventListener("click", () => doAct({ t: "show" }, V.me));
-  $("#oddsHelp").addEventListener("change", (e) => { oddsHelp = e.target.checked; store.set(K.help, oddsHelp); if (V) renderDock(); });
   $("#reBtn").addEventListener("click", () => doAct({ t: "next" }));
   $("#reBack").addEventListener("click", () => {
     if (mode === "local") { store.del(K.local); L = null; mode = null; render(); }
