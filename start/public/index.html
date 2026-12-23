@@ -46,7 +46,7 @@
 :root[data-contrast="high"][data-table="light"],:root[data-contrast="high"][data-table="blossom"],:root[data-contrast="high"][data-table="mint"]{--text:#000;--muted:#262b3a;--line:#4a5470}
 :root[data-motion="off"] *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 *{box-sizing:border-box}
-html{background:var(--bg)}
+html{background:var(--bg);scrollbar-gutter:stable}html:has(body.ingame){scrollbar-gutter:auto} /* the page does not move sideways between a short and a long one */
 body{margin:0;min-height:100vh;background:radial-gradient(90% 420px at 50% -80px,color-mix(in srgb,var(--accent) 9%,transparent),transparent 70%) no-repeat,var(--bg);color:var(--text);font:15px/1.45 var(--ui);-webkit-tap-highlight-color:transparent;
   padding:calc(env(safe-area-inset-top,0px) + 22px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 32px) max(16px,env(safe-area-inset-left,0px))}
 button,input{font:inherit;color:inherit}

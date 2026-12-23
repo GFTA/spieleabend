@@ -219,16 +219,16 @@ th .sk-ring.sk-sq{margin-top:8px}
 
 /* ---------- dice and cards (the pieces of the games use the same variables: --body, --pip, --mark, --tx) ---------- */
 .sk-die{--s:56px;width:var(--s);height:var(--s);border-radius:22%;flex:none;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);gap:calc(var(--s) * .05);padding:calc(var(--s) * .15);background:var(--die-bg,var(--body,#f3ecd9));box-shadow:inset 0 -4px 0 rgba(0,0,0,.25),inset 0 2px 0 rgba(255,255,255,.35),0 6px 12px rgba(0,0,0,.4),0 0 calc(var(--s) * .3) var(--die-glow,transparent)}
-.sk-die.tx{background:var(--tx)}
+.sk-die.tx{background:linear-gradient(var(--sk-tint,transparent),var(--sk-tint,transparent)),var(--tx)}
 .sk-die i{border-radius:50%;background:var(--die-pip,var(--pip,#14141a));box-shadow:inset 0 2px 2px rgba(0,0,0,.45),0 0 0 1.5px var(--die-ring,transparent)}
 .sk-die i.off{visibility:hidden}
 .sk-die.tx i{outline:2px solid rgba(0,0,0,.4)}
 .sk-card{--cw:72px;width:var(--cw);aspect-ratio:5/7;border-radius:9%;position:relative;flex:none;overflow:hidden;background:var(--body,#2d6fd6);box-shadow:0 5px 12px rgba(0,0,0,.45),0 0 calc(var(--cw) * .22) var(--back-glow,transparent)}
-.sk-card.tx{background:var(--tx)}
+.sk-card.tx{background:linear-gradient(var(--sk-tint,transparent),var(--sk-tint,transparent)),var(--tx)}
 .sk-card.back::before{content:"";position:absolute;inset:9%;border:2px solid var(--back-mark,var(--mark,#f2c230));border-radius:6%;background:repeating-linear-gradient(45deg,transparent 0 7px,color-mix(in srgb,var(--back-mark,var(--mark,#f2c230)) 45%,transparent) 7px 8px)}
 .sk-card.back::after{content:"";position:absolute;left:50%;top:50%;width:34%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);background:var(--back-mark,var(--mark,#f2c230));border:3px solid rgba(0,0,0,.28);border-radius:14%}
 .sk-card.face{background:var(--body,#2d6fd6)}
-.sk-card.face.tx{background:var(--tx)}
+.sk-card.face.tx{background:linear-gradient(var(--sk-tint,transparent),var(--sk-tint,transparent)),var(--tx)}
 .sk-card.face .in{position:absolute;inset:7%;background:#fbf7ec;border-radius:6%;color:#1d1a24;display:grid;grid-template-rows:auto 1fr;padding:6%}
 .sk-card.face .rk{font:800 calc(var(--cw) * .22)/1 var(--ui,sans-serif)}
 .sk-card.face .st{display:grid;place-items:center;font-size:calc(var(--cw) * .44)}

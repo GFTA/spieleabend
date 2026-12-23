@@ -79,6 +79,15 @@ test("profile.html: three tabs, loads the scripts in order, no inline handlers",
   for (const id of ["hero", "syncCard", "wear", "name", "avs", "sec-table", "sec-hat", "sec-frame", "sec-tex", "path", "near", "achs", "feats", "toast"]) assert.ok(h.includes(`id="${id}"`), id);
 });
 
+test("a colour lies over materials and patterns, a picture keeps its own; the pips stay readable on the mix", () => {
+  for (const id of PR.TINTS) assert.ok(PR.find(PR.TEXTURES, id), id);
+  assert.match(SK.dieAttrs({ dieBody: 4, dieTex: "wood" }).style, /--die-bg:linear-gradient\((#[0-9a-f]{8}),\1\),var\(--tx-wood\);/);
+  assert.match(SK.dieAttrs({ dieBody: 4, dieTex: "koi" }).style, /--die-bg:var\(--tx-koi\)/);
+  assert.match(SK.cardAttrs({ cardBack: 2, cardTex: "paper" }).style, /--back-bg:linear-gradient.*--face-frame:linear-gradient/);
+  assert.match(SK.dieAttrs({ dieBody: 1, dieTex: "paper" }).style, /--die-pip:#fafafa/); // black over white paper
+  assert.match(SK.die(5, { tex: "wood", body: "#2d6fd6" }), /--sk-tint:#2d6fd6[0-9a-f]{2};/);
+});
+
 test("dieAttrs: nothing chosen changes nothing; textures bring a readable pip colour and a ring", () => {
   assert.deepStrictEqual(SK.dieAttrs({}), { cls: "", style: "" });
   assert.deepStrictEqual(SK.dieAttrs(null), { cls: "", style: "" });

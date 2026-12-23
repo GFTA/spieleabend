@@ -210,9 +210,13 @@
   }
   // dice and cards. o: { body (hex), pip / mark (hex), tex (texture id) }. Without values the standard look.
   const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-  const vars = (o, extra) => { const t = o.tex && PR.find(PR.TEXTURES, o.tex) ? o.tex : ""; return { cls: t ? " tx tx-" + t : "", style: (o.body ? `--body:${esc(o.body)};` : "") + (o.pip ? `--pip:${esc(o.pip)};` : "") + (o.mark ? `--mark:${esc(o.mark)};` : "") + (extra || "") }; };
+  // A chosen colour lies over a texture like stained glass, where that makes sense (PR.TINTS: materials and patterns, not scenes). TINT = how strong.
+  const TINT = 0.6, tintOf = (t, hex) => (t && /^#[0-9a-f]{6}$/i.test(hex || "") && PR.TINTS.includes(t.id) ? hex + Math.round(TINT * 255).toString(16) : "");
+  const mixed = (a, b) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - TINT) + parseInt(b.slice(i, i + 2), 16) * TINT).toString(16).padStart(2, "0")).join("");
+  const under = (t, hex) => (tintOf(t, hex) ? mixed(t.b, hex) : t.b); // about the colour the pips and marks stand on
+  const vars = (o, extra) => { const tx = o.tex && PR.find(PR.TEXTURES, o.tex), t = tx ? o.tex : "", ti = tintOf(tx, o.body); return { cls: t ? " tx tx-" + t : "", style: (o.body ? `--body:${esc(o.body)};` : "") + (ti ? `--sk-tint:${ti};` : "") + (o.pip ? `--pip:${esc(o.pip)};` : "") + (o.mark ? `--mark:${esc(o.mark)};` : "") + (extra || "") }; };
   // a texture or body colour without a pip / mark colour gets black or white, whichever reads better (the same rule as dieAttrs)
-  const baseOf = (o) => { const t = o.tex && PR.find(PR.TEXTURES, o.tex); return t ? t.b : /^#[0-9a-f]{6}$/i.test(o.body || "") ? o.body : ""; };
+  const baseOf = (o) => { const t = o.tex && PR.find(PR.TEXTURES, o.tex); return t ? under(t, o.body) : /^#[0-9a-f]{6}$/i.test(o.body || "") ? o.body : ""; };
   function die(n, o) {
     o = Object.assign({}, o); if (!o.pip && baseOf(o)) o.pip = readable(baseOf(o));
     const v = vars(o, o.size ? `--s:${+o.size | 0}px;` : ""), k = has(PIPS, n) ? n : 1;
@@ -239,15 +243,16 @@
     const x = PR.cleanWon(eq.won).find((w) => w.startsWith(game + ":")), css = x ? PR.WON[x.split(":")[1]].css : "";
     return css.includes("--" + part + "-bg") ? css : "";
   }
+  const glass = (t, hex) => { const c = tintOf(t, hex); return c ? `linear-gradient(${c},${c}),` : ""; };
   function dieAttrs(eq, o) {
     eq = eq || {}; o = o || {};
     const won = wonCSS(eq, o, "die"); if (won) return { cls: "", style: won };
     const body = colorHex(eq.dieBody), pip0 = colorHex(eq.diePip), t = !o.flat && eq.dieTex && PR.find(PR.TEXTURES, eq.dieTex);
     if (!body && !pip0 && !t) return { cls: "", style: "" };
-    const base = t ? t.b : body || GAME_DIE;
+    const base = t ? under(t, body) : body || GAME_DIE;
     const pip = pip0 && ratio(base, pip0) >= 2.2 ? pip0 : pip0 || t || body ? readable(base) : "";
     const st = [];
-    if (t) st.push("--die-bg:var(--tx-" + t.id + ")"); else if (body) st.push("--die-bg:" + body);
+    if (t) st.push("--die-bg:" + glass(t, body) + "var(--tx-" + t.id + ")"); else if (body) st.push("--die-bg:" + body);
     if (pip) st.push("--die-pip:" + pip, "--die-one:" + pip);
     if (t) st.push("--die-ring:rgba(0,0,0,.4)");
     if (t && t.g) st.push("--die-glow:" + t.g);
@@ -260,9 +265,9 @@
     const won = wonCSS(eq, o, "back"); if (won) return { cls: "", style: won };
     const back = colorHex(eq.cardBack), mark = colorHex(eq.cardMark), t = !o.flat && eq.cardTex && PR.find(PR.TEXTURES, eq.cardTex);
     if (!back && !mark && !t) return { cls: "", style: "" };
-    const base = t ? t.b : back || "#2d6fd6", st = [];
+    const base = t ? under(t, back) : back || "#2d6fd6", st = [];
     if (t && t.g) st.push("--back-glow:" + t.g);
-    if (t) st.push("--back-bg:" + cardTexVar(t), "--face-frame:" + cardTexVar(t)); else if (back) st.push("--back-bg:" + back, "--face-frame:" + back);
+    if (t) st.push("--back-bg:" + glass(t, back) + cardTexVar(t), "--face-frame:" + glass(t, back) + cardTexVar(t)); else if (back) st.push("--back-bg:" + back, "--face-frame:" + back);
     const m = mark || (t || back ? readable(base) : "");
     if (m) st.push("--back-mark:" + m);
     return { cls: "", style: st.join(";") + ";" };

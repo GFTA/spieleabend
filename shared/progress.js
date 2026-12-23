@@ -55,6 +55,8 @@
     { id: "lava", n: "Lava", r: "l", b: "#3a0d05", g: "#ff6a00" }, { id: "inferno", n: "Inferno", r: "l", b: "#7a1a0a", g: "#ff7a1c" }, { id: "gold", n: "Gold", r: "e", dr: "l", b: "#c9961f", g: "#ffd84d" },
     { id: "void", n: "Leere", r: "m", b: "#12041f", g: "#9a4dff", m: 1 }, { id: "cloud", n: "Wolken", r: "c", b: "#7cc4f5" }, { id: "camo", n: "Tarnmuster", r: "r", dr: "c", b: "#5b6b2e" }, { id: "tiger", n: "Tiger", r: "r", b: "#e8821e", g: "#ffa64d" }, { id: "toxic", n: "Gift", r: "r", b: "#2a7a12", g: "#9dff3a" }, { id: "aurora", n: "Polarlicht", r: "e", b: "#0a2a3a", g: "#4dffb8" }, { id: "circuit", n: "Platine", r: "e", b: "#06352c", g: "#18f0b0" }, { id: "steampunk", n: "Zahnrad", r: "e", b: "#a8742a", g: "#ffc15a" }, { id: "diamond", n: "Diamant", r: "l", b: "#a8dcff", g: "#bfeaff" }, { id: "disco", n: "Disco", r: "l", b: "#b8bcc8", g: "#ff7ad9" }, { id: "rainbow", n: "Regenbogen", r: "l", dr: "m", b: "#a47bff", g: "#ff8ad8" }
   ];
+  // textures a chosen colour shines over (materials and patterns); the others are pictures with colours of their own
+  const TINTS = ["paper", "leather", "chess", "stripes", "scales", "hearts", "glitter", "wood", "grass", "water", "candy", "marble", "carbon", "ice", "sakura", "crystal", "gold", "cloud", "camo", "tiger", "toxic", "circuit", "steampunk", "diamond", "disco"];
   const PLATES = [ // name plates behind the player name; lv = level that unlocks it, r = from the shop and the chests
     { id: "plain", n: "Schlicht", lv: 1 }, { id: "velvet", n: "Samt", lv: 3 }, { id: "wood", n: "Holz", lv: 9 }, { id: "ice", n: "Eis", lv: 15 }, { id: "marble", n: "Marmor", lv: 21 },
     { id: "carbon", n: "Carbon", lv: 27 }, { id: "lava", n: "Lava", lv: 33 }, { id: "galaxy", n: "Galaxis", lv: 39 }, { id: "neon", n: "Neon", lv: 45 }, { id: "gold", n: "Gold", lv: 51 }, { id: "prism", n: "Prisma", lv: 57 },
@@ -488,5 +490,5 @@
     return c;
   }
 
-  return { mergeLook, choose, boxes, openBox, packBought, WON, cleanWon, cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
+  return { mergeLook, choose, boxes, openBox, packBought, WON, cleanWon, cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, TINTS, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
 });
