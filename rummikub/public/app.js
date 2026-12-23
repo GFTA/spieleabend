@@ -461,12 +461,12 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulse && pulse.pi === i ? "pulse" : "", p.fin ? "fin" : ""].join(" ");
-    const tag = p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
+    const tag = p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
     const meta = p.fin ? `${MEDAL(p.fin)} Platz ${p.fin}` : [tag, V.meld > 0 && p.melded ? "ausgelegt" : ""].filter(Boolean).join(" · ");
     return `<div class="${cls}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
-      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${meta || "&nbsp;"}</span></span>` +
+      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${meta || ""}</span></span>` +
       `<span class="pscore">${p.count}<small> Stk.</small></span>` +
-      `<span class="pwins" title="Siege">${p.wins}</span></div>`;
+      `${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
 
   function renderPrep() {
