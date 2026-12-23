@@ -704,6 +704,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "schach",
+    early: (V) => ({ part: Math.min(0.9, V.moves.length / 70), score: V.players.map((p, i) => gain(i)), show: (i) => (gain(i) ? "+" : "") + gain(i) }),
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
@@ -728,7 +730,7 @@
           box.append(UI.armed(`${V.players[V.cur].name} gibt auf`, () => doAct({ t: "giveup" })));
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.starter = (L.starter + 1) % 2; G.startRound(L); G.resetClock(L); peek = false; sel = null; animQ.length = 0; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(scheduleClock.t); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(scheduleClock.t); render(); })
         );
       },
       player(box) {
