@@ -83,7 +83,8 @@
         const can = o.can && o.can(i, s) ? " can" : "";
         col += s === "x" ? goneHTML({ attrs }) : s === "u" ? cardHTML(p.cards[i], { cls: can.trim(), attrs }) : backHTML({ cls: can.trim(), attrs });
       }
-      out += `<div class="col">${col}</div>`;
+      const out3 = [...p.st.slice(c * G.ROWS, c * G.ROWS + G.ROWS)].every((x) => x === "x"); // cleared: the other columns move together
+      out += `<div class="col${out3 ? " out" + (o.fresh && o.fresh(c) ? " now" : "") : ""}">${col}</div>`;
     }
     return out;
   }
@@ -237,6 +238,11 @@
     UI.update();
   }
 
+  // a column that was just cleared closes once, later renders show it closed
+  let shut = new Set();
+  const closing = (i) => (c) => { const k = `${V.rid}:${V.round}:${i}:${c}`; if (shut.has(k)) return false; shut.add(k); return true; };
+  const anyTotal = () => V.players.some((p) => p.total);
+
   function plateHTML(i) {
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
@@ -251,8 +257,8 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const cls = ["opp", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulse && pulse.pi === i ? "pulse" : ""].join(" ");
-    return `<div class="${cls}" data-seat="${i}"><div class="oname"><i class="av-i" aria-hidden="true">${p.avatar}</i><span>${esc(p.name)}</span></div>` +
-      `<div class="grid mgrid mini">${gridHTML(p)}</div><div class="osum">offen <b>${p.open}</b></div></div>`;
+    return `<div class="${cls}" data-seat="${i}"><div class="oname"><i class="av-i" aria-hidden="true">${p.avatar}</i><span>${V.ender === i ? "🏁 " : ""}${esc(p.name)}</span></div>` +
+      `<div class="grid mgrid mini">${gridHTML(p, { fresh: closing(i) })}</div><div class="osum">offen <b>${p.open}</b>${anyTotal() ? ` · gesamt <b>${p.total}</b>` : ""}</div></div>`;
   }
 
   function renderGame() {
@@ -269,7 +275,7 @@
     $("#opps").innerHTML = V.players.map((_, i) => (i === me ? "" : oppHTML(i))).join("");
     const myCan = (i, s) => play && ((step === "place" && s !== "x") || ((step === "flip" || step === "setup") && s === "d"));
     $("#myGrid").hidden = !myP;
-    if (myP) $("#myGrid").innerHTML = gridHTML(myP, { can: myCan });
+    if (myP) $("#myGrid").innerHTML = gridHTML(myP, { can: myCan, fresh: closing(me) });
 
     // the table: draw pile, discard pile, the card in hand
     const canDeck = play && step === "pick" && V.deckN + Math.max(0, V.discN - 1) > 0;
@@ -280,9 +286,6 @@
     $("#disc").innerHTML = V.discN ? V.disc.slice(-3).map((c, i, l) => cardHTML(c, i === l.length - 1 ? {} : { cls: "fan-" + (l.length - 1 - i) })).join("") : "";
     $("#held").className = "pile" + (V.held ? "" : " empty");
     $("#held").innerHTML = V.held ? cardHTML(V.held.v) : "";
-    const holder = V.held && V.cur >= 0 ? (V.cur === me ? "Du hältst" : `${V.players[V.cur].name} hält`) : "In der Hand";
-    $("#heldCap").textContent = holder;
-    $("#heldCap").classList.toggle("on", !!V.held);
     pulse = null;
 
     // log
@@ -307,8 +310,8 @@
       if (play) {
         who = "Du bist dran";
         hint = step === "setup" ? `Decke eine verdeckte Karte auf (noch ${2 - myP.flips}).`
-          : step === "pick" ? "Nimm die oberste Karte vom Ziehstapel oder vom Ablagestapel." + last
-          : step === "place" ? (V.held.from === "deck" ? "Tausche sie gegen eine Karte im Raster oder lege sie auf die Ablage." : "Tausche sie gegen eine Karte in deinem Raster.")
+          : step === "pick" ? "Nimm eine Karte vom Stapel oder von der Ablage." + last
+          : step === "place" ? (V.held.from === "deck" ? "Tausche sie, oder leg sie auf die Ablage." : "Tausche sie gegen eine deiner Karten.")
           : "Decke eine verdeckte Karte auf.";
       } else {
         who = `${P.name} ist dran`;
@@ -318,6 +321,7 @@
     $("#whoAv").textContent = av;
     $("#whoName").textContent = who;
     $("#whoHint").textContent = hint;
+    $("#myTotal").innerHTML = myP ? `<b>${myP.total}</b><small>/${V.target}</small>` : "";
     $("#dock").classList.toggle("myturn", play);
     $("#discardBtn").hidden = !(play && step === "place" && V.held && V.held.from === "deck");
     $("#resultBtn").hidden = !(V.phase === "roundEnd" && peek);
@@ -413,7 +417,8 @@
 
   // ---------- reactions (online) ----------
   function bubble(pi, e, who) {
-    const host = pi >= 0 ? document.querySelector(`#plates [data-seat="${pi}"]`) : $("#dock");
+    // phones have no player bar: the others are at their grids, I am in the dock
+    const host = (pi >= 0 && $$(`#plates [data-seat="${pi}"], #opps [data-seat="${pi}"]`).find((x) => x.offsetParent)) || $("#dock");
     if (!host) return;
     const b = document.createElement("span");
     const text = e.length > 3;
@@ -505,6 +510,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "skyjo",
+    early: (V) => ({ part: Math.max((V.round - (V.phase === "roundEnd" ? 0 : 1)) * 0.1, ...V.players.map((p) => p.total / V.target)) + (V.phase === "play" ? Math.min(0.08, V.turn / V.players.length / 100) : 0), score: V.players.map((p) => p.total + (V.phase === "play" ? p.open : 0)), low: true, show: (i) => V.players[i].total + (V.phase === "play" ? V.players[i].open : 0) + " Punkte" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#targetOnline", TARGETS, R.target], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -521,7 +528,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; G.startRound(L); peek = false; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
         );
       },
       player(box) {

@@ -101,6 +101,7 @@ test("rooms, ready-up, a full game against the computer, a spectator over WebSoc
   // back to the waiting room, Ben leaves, the computer joins and plays on its own
   a.send({ t: "end" });
   await a.next((m) => m.t === "room" && !m.view);
+  if (!va.last.over) await b.next((m) => m.t === "early"); // everybody is told to count what was played
   b.send({ t: "leave" });
   await b.next((m) => m.t === "left");
   await a.next((m) => m.t === "room" && m.members.length === 1);

@@ -75,6 +75,19 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 #disc .fan-1::before,#disc .fan-2::before{left:auto;right:calc(var(--w) * .07);min-width:1.2em;text-align:center}
 #disc .fan-1::after,#disc .fan-2::after{content:none}
 .pbox:has(>#held.empty){visibility:hidden}
+/* the two piles stand in the middle, the card somebody holds appears beside them */
+.table{position:relative;width:min(100%,calc(var(--cw) * 6.4))}
+.pbox:has(>#held){position:absolute;right:18px;top:50%;transform:translateY(-50%)}
+/* a cleared column closes, the others stay in the middle */
+.grid{--gg:calc(var(--w) * .1)}.mgrid{--gg:calc(var(--w) * .08)}
+.col.out{width:0;margin-right:calc(var(--gg) * -1);overflow:visible}
+.col.out.now{animation:colout .45s .95s ease-in-out backwards}
+@keyframes colout{from{width:var(--w);margin-right:0}}
+.opp{min-width:calc(var(--mw) * 4.3 + 18px)}
+@media (min-width:900px){#myGrid{min-width:calc(var(--w) * 4.3)}} /* the panel keeps its width when a column closes */
+.mytotal{display:none;margin-left:auto;flex:none;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.mytotal b,.mytotal small{display:inline!important;font-size:inherit;margin:0}
+.mytotal{white-space:nowrap}.mytotal small{font-size:12px;color:var(--muted)}
 .pile .cnt{position:absolute;right:-6px;bottom:-6px;z-index:3;min-width:1.6em;padding:1px 5px;border-radius:999px;background:var(--surface);color:var(--text);font:800 12px/1.4 var(--body,Figtree,sans-serif);text-align:center;box-shadow:0 0 0 2px var(--bg);font-variant-numeric:tabular-nums;pointer-events:none}
 .pile.can{cursor:pointer;animation:cdpulse 1.15s ease-out infinite}
 .pile.can.empty{animation:none;box-shadow:inset 0 0 0 2.5px var(--accent)}
@@ -170,6 +183,24 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 @media (hover:hover) and (pointer:fine){
   .btn:not(:disabled):hover{filter:brightness(1.08)}
 }
+/* phones: name, cards and points of the others stand at their grids, mine in the dock, so the row of players would say everything twice */
+@media (max-width:699px){
+  :root{--cw:min(calc(clamp(44px,15vw,70px) * var(--cs)),calc((100vw - 64px) / 4.4),7.6vh)}
+  #game .topbar .plates{display:none}
+  .roundinfo{display:block;flex:1}
+  .mytotal{display:block}
+  .arena{gap:8px;padding:8px 12px;justify-content:space-evenly}
+  .table{padding-block:12px}
+  .who small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who>div{min-width:0;flex:1}
+  #discardBtn{display:none} /* the glowing pile itself is the button */
+  #game .lastmove{flex:none}
+  .opps:has(>:nth-child(6)){--mw:15px;gap:6px}
+  .opps:has(>:nth-child(6)) .opp{padding:5px 5px 6px;min-width:0}
+  .opps:has(>:nth-child(7)) .opp{width:calc(25% - 5px)}
+  .opps:has(>:nth-child(7)) .osum{font-size:10px;line-height:1.25;text-align:center;overflow-wrap:normal;white-space:normal;padding:0 4px}
+}
+@media (max-width:699px) and (max-height:699px){ #game .lastmove{display:none} .arena{gap:6px;padding-block:4px} .topbar{padding-top:4px} }
 @media (min-width:900px) and (min-height:700px){
   #home > *{width:100%;max-width:560px;align-self:center}
   #game{display:grid;grid-template-columns:minmax(0,1fr) 460px;grid-template-rows:auto minmax(0,1fr);column-gap:24px;padding:0 24px 20px}
@@ -305,13 +336,13 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
       <div class="table" id="table">
         <div class="pbox"><div class="pile" id="deck" role="button" tabindex="0" aria-label="Nachziehstapel"></div></div>
         <div class="pbox"><div class="pile" id="disc" role="button" tabindex="0" aria-label="Ablagestapel"></div></div>
-        <div class="pbox"><div class="pile" id="held" aria-label="Karte in der Hand"></div><div class="cap" id="heldCap">In der Hand</div></div>
+        <div class="pbox"><div class="pile" id="held" aria-label="Karte in der Hand"></div></div>
       </div>
       <div class="lastmove" id="lastMove" aria-live="polite"></div>
     </div>
 
     <div class="dock" id="dock">
-      <div class="who"><span class="wav" id="whoAv"></span><div><b id="whoName"></b><small id="whoHint"></small></div></div>
+      <div class="who"><span class="wav" id="whoAv"></span><div><b id="whoName"></b><small id="whoHint"></small></div><span class="mytotal" id="myTotal" title="Deine Punkte"></span></div>
       <div class="grid" id="myGrid" aria-label="Dein Raster"></div>
       <div class="acts">
         <button class="btn" id="discardBtn" type="button" hidden>Ablegen und eine Karte aufdecken</button>
