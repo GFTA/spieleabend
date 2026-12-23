@@ -783,8 +783,8 @@
     setHTML($("#stackZone"), stackHTML());
     const discFace = V.discN ? (V.phase === "stack" ? '<div class="card pile" style="--i:0;--f:0"><b>🗑️</b></div>' : (V.discLast || [V.discTop]).map((c, i, l) => cardHTML(c, { style: "--i:0;--f:0", cls: i === l.length - 1 ? "" : "fan-" + (l.length - 1 - i) })).join("")) : "";
     setHTML($("#disc"), pileCard(discFace, { empty: !V.discN }));
-    $("#danger").innerHTML = V.phase === "roundEnd" ? "" : `💣 Gefahr <b>${pct} %</b>`;
-    $("#danger").classList.toggle("hot", pct >= 34);
+    $("#deck").style.setProperty("--heat", V.phase === "roundEnd" ? 0 : Math.min(1, pct / 60).toFixed(2)); // from 60 % on it cannot get any redder
+    $("#deck").title = `${dn} Karten, Gefahr ${pct} %`;
     $("#stackInfo").innerHTML = V.phase === "stack" ? stackLine() : "";
     renderStackBar();
 
