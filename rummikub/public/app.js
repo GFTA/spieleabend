@@ -720,6 +720,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "rummikub",
+    early: (V) => ({ part: V.turn < V.players.length ? 0 : 1 - Math.min(14, ...V.players.map((p) => p.count)) / 15, score: V.players.map((p) => p.count), low: true, show: (i) => V.players[i].count + " Steine" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#meldOnline", MELDS, R.meld], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -736,7 +738,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.starter = (L.starter + L.players.length - 1) % L.players.length; G.startRound(L); peek = false; W = null; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
         );
       },
       player(box) {
