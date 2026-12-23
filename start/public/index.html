@@ -650,6 +650,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   });
   // back from the profile page: the party gets the new name, avatar and look (a name taken there is reported, the old one stays)
   let told = false;
+  addEventListener("storage", (e) => { if (e.key === "spieleabend.look" || e.key === "spieleabend.profile") { told = false; loadMe(); renderMe(); tellParty(); } }); // changed in another tab
   function tellParty() {
     if (told || !party || !saved) return;
     told = true;

@@ -839,6 +839,14 @@ module.exports = function roomServer(g) {
         saveRooms();
         return;
       }
+      case "look": { // changed skins in the middle of a game (the profile in another tab): the others see it at once
+        const me = room && ws.pid >= 0 && room.members[ws.pid];
+        if (!me || Date.now() - (ws.lastLook || 0) < 700) return;
+        ws.lastLook = Date.now();
+        me.look = lookOf(msg.look);
+        broadcast(room); saveRooms();
+        return;
+      }
       case "react": { // emoji for everyone at the table, at most one per second
         if (!room || !g.reactions.includes(msg.e)) return;
         if (g.chatBlock && room.state && g.chatBlock(room, ws.pid, "react")) return;

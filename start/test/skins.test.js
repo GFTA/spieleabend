@@ -115,7 +115,8 @@ test("games: dice and card backs read the skin variables and fall back to their 
   const repo = path.join(__dirname, "..", "..");
   const html = (g) => fs.readFileSync(path.join(repo, g, "public", "index.html"), "utf8");
   for (const g of ["kniffel", "wuerfelpoker", "catan", "monopoly"]) assert.match(html(g), /\.die\{[^}]*var\(--die-bg,/, g);
-  for (const g of ["uno", "skipbo", "skyjo", "poker", "explodingkittens", "rummikub"]) assert.match(html(g), /var\(--back-bg,/, g);
+  assert.match(html("uno"), /\.sfan i\{[^}]*var\(--back-bg,/, "the small cards of the others in Uno");
+  for (const g of ["uno", "phase10", "skipbo", "skyjo", "poker", "explodingkittens", "rummikub"]) assert.match(html(g), /var\(--back-bg,/, g);
   assert.match(fs.readFileSync(path.join(shared, "kit.css"), "utf8"), /\.d6\{[^}]*var\(--die-bg,/, "the shared .d6 die (Mensch ärgere dich nicht, Machi Koro)");
   for (const g of fs.readdirSync(repo).filter((d) => fs.existsSync(path.join(repo, d, "public", "index.html")) && d !== "start")) {
     const h = html(g);

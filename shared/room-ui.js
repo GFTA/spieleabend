@@ -175,6 +175,12 @@
     const inFrame = window.top !== window.self;
     const tellHub = (o) => { if (inFrame) try { window.parent.postMessage(Object.assign({ sa: "game" }, o), location.origin); } catch (e) { /* no hub around */ } };
     // the start page keeps the party's ranking of the evening: it is told how each online game ended for us
+    // my own skins changed (here or in another tab) while I sit in a room: tell the table
+    const lookNow = () => { const r = R(), me = r && app.mode() === "online" && r.you >= 0 && r.members[r.you], c = window.Spieleabend.profile.card && window.Spieleabend.profile.card(); if (me && JSON.stringify(me.look || null) !== JSON.stringify(c || null)) send({ t: "look", look: c }); };
+    let lookT = null;
+    const lookSoon = () => { clearTimeout(lookT); lookT = setTimeout(lookNow, 900); };
+    window.Spieleabend.profile.onChange(lookSoon);
+    addEventListener("storage", (e) => { if (e.key === "spieleabend.look" || (e.key || "").startsWith("sa.gamelook.")) { if (window.Spieleabend.skins) window.Spieleabend.skins.refresh(); lookSoon(); } });
     { const P = window.Spieleabend.profile; if (inFrame && P.onResult) P.onResult((r) => { if (r.online && !r.early) tellHub({ ev: "result", game: r.game, won: r.won, draw: r.draw, key: r.key }); }); }
     let booting = null; // "play" | "watch" while the party's seat is still being taken
     (function partyBoot() {
@@ -288,6 +294,7 @@
         if (location.search) history.replaceState(null, "", location.pathname);
         app.on.joined(m);
         booting = null;
+        lookSoon();
         tellHub({ ev: "in", role: m.t === "watching" ? "watch" : "play", code: m.code });
         if (m.t === "watching") app.toast("Du schaust zu.");
       } else if (m.t === "room") {

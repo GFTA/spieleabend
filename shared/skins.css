@@ -213,6 +213,7 @@ th .sk-ring.sk-sq{margin-top:8px}
 .sk-pbg{background:var(--pl,var(--tx))!important;background-size:100px 100px;background-position:left center;color:var(--pn,inherit)}
 .sk-pbg.sk-pbg{color:var(--pn,inherit)}
 .sk-pbg.sk-pbg :is(small,.hand,.act,.pmeta){color:inherit}
+.sk-pbg .sk-nm:not([class*="nfx-"]){text-shadow:0 0 3px rgba(0,0,0,.8),0 1px 2px rgba(0,0,0,.7)} /* a coloured name on a coloured plate */
 .sk-pbg.sk-pbg .pgoal i:not(.on){background:color-mix(in srgb,currentColor 35%,transparent)}
 .pl-sun,.pl-plain{--pn:#fff}.pl-wood,.pl-carbon,.pl-lava,.pl-galaxy,.pl-neon{--pn:#fff}
 .pl-wood,.pl-ice,.pl-marble,.pl-carbon,.pl-lava,.pl-galaxy,.pl-neon,.pl-gold,.pl-prism{--pl:var(--tx)}
