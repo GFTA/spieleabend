@@ -44,7 +44,6 @@
   let serverState = "checking"; // "checking" | "ok" | "none"
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "vier.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
-  let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
   let sizeLocal = G.normSize(store.get(K.size) || 7), goalLocal = G.normGoal(store.get(K.goal) || 1);
   let localRules = G.normRules(store.get(K.rules));
   let levelLocal = G.normLevel(store.get(K.level));
@@ -525,28 +524,14 @@
   function renderHome() {
     renderLocalRules();
     LOOK.render();
-    $("#myAvatar").textContent = myAvatar;
-    for (const b of document.querySelectorAll("#modeTabs button")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
-    // never hide the online form on a web address: a failed check (ad blocker, slow
-    // network) must not lock people out; connecting will tell if there really is no server
-    $("#onlinePanel").hidden = tab !== "online" || !webHost;
-    $("#onlineOff").hidden = tab !== "online" || webHost;
-    const sh = $("#serverHint");
-    sh.hidden = serverState === "ok";
-    sh.textContent = serverState === "checking" ? "Suche den Spiel-Server …"
-      : "Unter dieser Adresse antwortet kein Spiel-Server. Du kannst es trotzdem versuchen, „Einzelspieler“ geht immer.";
-    $("#localPanel").hidden = tab !== "local";
     $("#sizeLocal").innerHTML = segHTML(SIZES, sizeLocal);
     $("#goalLocal").innerHTML = segHTML(GOALS, goalLocal);
     $("#levelLocal").innerHTML = segHTML(LEVELS, levelLocal);
 
     const saved = store.get(K.local);
-    $("#resumePanel").hidden = !(saved && saved.players);
-    if (saved && saved.players) $("#resumeHint").textContent = `${saved.players.map((p) => p.name).join(" gegen ")} · Runde ${saved.round}`;
+    HOME.resume(saved && saved.players ? `${saved.players.map((p) => p.name).join(" gegen ")} · Runde ${saved.round}` : "");
     HOME.render();
   }
-
-
 
   // ---------- waiting room and menu: shared (room-ui.js), plus this game's own parts ----------
   const UI = window.RoomUI({
@@ -602,14 +587,10 @@
     }
   });
 
-  // avatar picker in the online form
-  Spieleabend.avatarPicker();
-
   // look settings on the start screen and in the menu
   $("#sizeOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", size: +b.dataset.v }); });
   $("#goalOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", goal: +b.dataset.v }); });
   $("#levelOnline").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", level: +b.dataset.v }); });
-
 
   // connection pill: only after a short grace period, phones drop sockets all the time
 
@@ -617,24 +598,9 @@
   function wsSend(m) { return UI.send(m); }
 
   // ---------- events ----------
-  // a small board on the start screen, red is about to win
-  (() => {
-    const cols = 7, rows = 6, grid = new Array(cols * rows).fill(-1);
-    [[3, 0, 0], [3, 1, 1], [4, 0, 1], [2, 0, 0], [4, 1, 0], [4, 2, 1], [5, 0, 1], [5, 1, 0], [5, 2, 1], [5, 3, 0], [1, 0, 0], [2, 1, 1]].forEach(([c, r, p]) => { grid[c + r * cols] = p; });
-    $("#heroBoard").innerHTML = boardHTML({ cols, rows, grid }, {});
-  })();
-  $("#modeTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; tabTouched = true; renderHome(); } });
   $("#sizeLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { sizeLocal = +b.dataset.v; store.set(K.size, sizeLocal); renderHome(); } });
   $("#goalLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { goalLocal = +b.dataset.v; store.set(K.goal, goalLocal); renderHome(); } });
   $("#levelLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { levelLocal = +b.dataset.v; store.set(K.level, levelLocal); renderHome(); } });
-
-  $("#myName").value = store.get(K.me) || "";
-  $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  const myName = () => {
-    const n = $("#myName").value.trim();
-    if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); }
-    return n;
-  };
 
   function startLocal(state) {
     L = state; mode = "local"; peek = false; popMode = false; keyCol = null;
@@ -642,7 +608,7 @@
     store.set(K.local, L); render(); wake(); scheduleBot();
   }
   $("#startLocal").addEventListener("click", () => {
-    const { names, bots } = HOME.roster($("#myName").value);
+    const { names, bots } = HOME.roster();
     const list = names.map((name, i) => ({ name, bot: bots[i], avatar: bots[i] ? G.BOT_AVATAR : myAvatar }));
     startLocal(G.newGame(list, goalLocal, sizeLocal, localRules, levelLocal));
   });
@@ -666,7 +632,6 @@
 
   // leave the room from the menu's bottom row: first tap turns it red, the second leaves
 
-
   // keep the screen on while playing (needs HTTPS; silently skipped otherwise)
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") return;
@@ -681,8 +646,7 @@
   if (webHost && (store.get(K.online) && !code)) UI.resume();
   UI.detectServer("vier-server", "vier").then((info) => {
     if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
-    else if (serverState !== "ok") { serverState = "none"; if (!tabTouched && !code) tab = "local"; }
+    else if (serverState !== "ok") serverState = "none";
     render();
-    if (serverState === "ok" && code && !$("#myName").value) $("#myName").focus();
   });
 })();
