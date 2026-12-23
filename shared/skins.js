@@ -503,9 +503,10 @@
       if (z.slot === "tex") return `<span class="lvtex">${die(5, { size: 78, tex: z.id })}${cardBack({ size: 66, tex: z.id })}</span>`;
       if (z.slot === "table") return `<span class="lvtable tb-${esc(z.id)}"><b>Aa</b><i></i></span>`;
       if (z.slot === "avatar") return avatar(Object.assign(av, { av: z.c }));
+      if (z.slot === "plate") return `<span class="lvplate">${plate({ name: me.name || "Dein Name", av: me.av, col: me.col, plate: z.id, font: eq.font, color: eq.nameColor, fx: eq.nameFx, shape: eq.shape, hat: eq.hat, frame: eq.frame })}</span>`;
       return avatar(Object.assign(av, { shape: eq.shape, [z.slot]: z.id }));
     }
-    const KIND = { hat: "Hut", frame: "Rahmen", shape: "Form", table: "Design", avatar: "Avatar", tex: "Textur" };
+    const KIND = { hat: "Hut", frame: "Rahmen", shape: "Form", table: "Design", avatar: "Avatar", tex: "Textur", plate: "Namensschild" };
     function wear(z) {
       const P = PF();
       if (z.slot === "table") { if (P.setPrefs) P.setPrefs({ table: z.id }); document.documentElement.dataset.table = z.id; try { localStorage.setItem("spieleabend.table", JSON.stringify(z.id)); } catch (e) { /* storage may be blocked */ } }

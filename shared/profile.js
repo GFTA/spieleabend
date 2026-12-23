@@ -142,7 +142,7 @@
     try { localStorage.setItem(LOOK_LS, json); } catch (e) {}
     // a cookie holds about 4 KB: a long list of items goes into it in a shorter spelling (clean() reads both)
     let enc = encodeURIComponent(json);
-    if (enc.length > 3600) enc = encodeURIComponent(JSON.stringify(Object.assign({}, st, { bought: st.bought.join("~").replace(/:/g, ".") })));
+    if (enc.length > 3600) enc = encodeURIComponent(JSON.stringify(Object.assign({}, st, { bought: PR.packBought(st.bought) })));
     try { document.cookie = `${LOOK}=${enc}; Path=/; Max-Age=157680000; SameSite=Lax${DOMAIN}${location.protocol === "https:" ? "; Secure" : ""}`; } catch (e) {}
     for (const f of listeners) try { f(load()); } catch (e) {}
   }

@@ -55,9 +55,14 @@
     { id: "lava", n: "Lava", r: "l", b: "#3a0d05", g: "#ff6a00" }, { id: "inferno", n: "Inferno", r: "l", b: "#7a1a0a", g: "#ff7a1c" }, { id: "gold", n: "Gold", r: "e", dr: "l", b: "#c9961f", g: "#ffd84d" },
     { id: "void", n: "Leere", r: "m", b: "#12041f", g: "#9a4dff", m: 1 }, { id: "cloud", n: "Wolken", r: "c", b: "#7cc4f5" }, { id: "camo", n: "Tarnmuster", r: "r", dr: "c", b: "#5b6b2e" }, { id: "tiger", n: "Tiger", r: "r", b: "#e8821e", g: "#ffa64d" }, { id: "toxic", n: "Gift", r: "r", b: "#2a7a12", g: "#9dff3a" }, { id: "aurora", n: "Polarlicht", r: "e", b: "#0a2a3a", g: "#4dffb8" }, { id: "circuit", n: "Platine", r: "e", b: "#06352c", g: "#18f0b0" }, { id: "steampunk", n: "Zahnrad", r: "e", b: "#a8742a", g: "#ffc15a" }, { id: "diamond", n: "Diamant", r: "l", b: "#a8dcff", g: "#bfeaff" }, { id: "disco", n: "Disco", r: "l", b: "#b8bcc8", g: "#ff7ad9" }, { id: "rainbow", n: "Regenbogen", r: "l", dr: "m", b: "#a47bff", g: "#ff8ad8" }
   ];
-  const PLATES = [ // name plates behind the player name; lv = level that unlocks it
-    { id: "plain", n: "Schlicht", lv: 1 }, { id: "sun", n: "Abendrot", lv: 3 }, { id: "wood", n: "Holz", lv: 9 }, { id: "ice", n: "Eis", lv: 15 }, { id: "marble", n: "Marmor", lv: 21 },
-    { id: "carbon", n: "Carbon", lv: 27 }, { id: "lava", n: "Lava", lv: 33 }, { id: "galaxy", n: "Galaxis", lv: 39 }, { id: "neon", n: "Neon", lv: 45 }, { id: "gold", n: "Gold", lv: 51 }, { id: "prism", n: "Prisma", lv: 57 }
+  const PLATES = [ // name plates behind the player name; lv = level that unlocks it, r = from the shop and the chests
+    { id: "plain", n: "Schlicht", lv: 1 }, { id: "velvet", n: "Samt", lv: 3 }, { id: "wood", n: "Holz", lv: 9 }, { id: "ice", n: "Eis", lv: 15 }, { id: "marble", n: "Marmor", lv: 21 },
+    { id: "carbon", n: "Carbon", lv: 27 }, { id: "lava", n: "Lava", lv: 33 }, { id: "galaxy", n: "Galaxis", lv: 39 }, { id: "neon", n: "Neon", lv: 45 }, { id: "gold", n: "Gold", lv: 51 }, { id: "prism", n: "Prisma", lv: 57 },
+    { id: "slate", n: "Schiefer", r: "c" }, { id: "denim", n: "Jeans", r: "c" }, { id: "pine", n: "Tannengrün", r: "c" }, { id: "berry", n: "Beere", r: "c" },
+    { id: "argyle", n: "Rauten", r: "r" }, { id: "seigaiha", n: "Wellen", r: "r" }, { id: "honeycomb", n: "Honigwabe", r: "r" }, { id: "lovely", n: "Herzen", r: "r" }, { id: "paws", n: "Pfoten", r: "r" }, { id: "suits", n: "Kartenspiel", r: "r" },
+    { id: "mountains", n: "Bergnacht", r: "e" }, { id: "skyline", n: "Skyline", r: "e" }, { id: "jungle", n: "Dschungel", r: "e" }, { id: "coral", n: "Korallenriff", r: "e" }, { id: "meadow", n: "Blumenwiese", r: "e" }, { id: "castle", n: "Burg", r: "e" },
+    { id: "dragonscale", n: "Drachenauge", r: "l" }, { id: "royal", n: "Königlich", r: "l" }, { id: "greatwave", n: "Große Welle", r: "l" }, { id: "zodiac", n: "Sternbilder", r: "l" }, { id: "rosevine", n: "Rosenranke", r: "l" }, { id: "hoard", n: "Schatzkammer", r: "l" },
+    { id: "northsky", n: "Polarlicht", r: "m" }, { id: "fireflies", n: "Glühwürmchen", r: "m" }, { id: "thunder", n: "Gewitter", r: "m" }, { id: "petalrain", n: "Blütenregen", r: "m" }, { id: "warp", n: "Lichtgeschwindigkeit", r: "m" }, { id: "lavaflow", n: "Lavastrom", r: "m" }
   ];
   const FONTS = [ // name fonts; "bowlby" is the standard
     { id: "bowlby", n: "Bowlby One", lv: 1 }, { id: "fredoka", n: "Fredoka", lv: 2 }, { id: "righteous", n: "Righteous", lv: 8 }, { id: "caveat", n: "Caveat", lv: 14 }, { id: "bungee", n: "Bungee", lv: 20 },
@@ -120,6 +125,7 @@
     avatar: AVS.filter((a) => a.r).map((a) => ({ id: a.id, n: a.n, r: a.r, c: a.c })),
     tex: TEXTURES.map((t) => ({ id: t.id, n: t.n, r: t.r }))
   };
+  SHOP.plate = PLATES.filter((x) => x.r);
   for (const k of Object.keys(SHOP)) for (const it of SHOP[k]) it.price = it.r ? CONFIG.prices[it.r] : CONFIG.shapePrice;
   const SLOTS = Object.keys(SHOP);
   const FREE_SHAPES = [{ id: "square", n: "Eckig" }];
@@ -210,7 +216,7 @@
     const boughtOf = (slot) => st.bought.filter((b) => b.startsWith(slot + ":")).map((b) => b.slice(slot.length + 1));
     for (const id of boughtOf("tex")) if (!tex[id]) tex[id] = "buy";
     return {
-      level, colors: ownedColors(st), textures: { die: tex, card: tex }, plates: byLevel(PLATES), fonts: byLevel(FONTS), tables: byLevel(TABLES).concat(boughtOf("table")),
+      level, colors: ownedColors(st), textures: { die: tex, card: tex }, plates: byLevel(PLATES).concat(boughtOf("plate")), fonts: byLevel(FONTS), tables: byLevel(TABLES).concat(boughtOf("table")),
       hats: boughtOf("hat"), frames: boughtOf("frame"), shapes: FREE_SHAPES.map((x) => x.id).concat(boughtOf("shape")),
       avatars: AVS.filter((a) => (a.r ? st.bought.includes("avatar:" + a.id) : !a.lv || a.lv <= level)).map((a) => a.c),
       picksLeft: Math.max(0, pickLevels().filter((l) => l <= level).length - st.picks.length)
@@ -231,6 +237,14 @@
     return { g: Math.min(int(s.g), 999999), w: Math.min(int(s.w), 999999), t };
   }
 
+  // the bought things as one short string, by slot: "hat.crown.top~tex.ice" (also reads the older "hat.crown~hat.top")
+  function packBought(list) {
+    const by = {};
+    for (const b of list) { const [slot, id] = b.split(":"); (by[slot] = by[slot] || []).push(id); }
+    return Object.keys(by).map((s) => s + "." + by[s].join(".")).join("~");
+  }
+  const unpackBought = (str) => str.split("~").flatMap((part) => { const [slot, ...ids] = part.split("."); return ids.map((id) => slot + ":" + id); });
+
   // Validation of anything that came from a cookie, a backup code or a message. Equipped things the player does not own fall back to the default.
   function clean(x) {
     const st = blank(typeof (x && x.seed) === "string" && /^[0-9a-f]{8}$/.test(x.seed) ? x.seed : newSeed());
@@ -250,7 +264,7 @@
       if ((t === "die" || t === "card") && tx && (tx.dr || tx.r) !== "m" && !seen.has(id) && st.picks.length < slots) { seen.add(id); st.picks.push(t + ":" + id); }
     }
     // in a full cookie the list is one short string (see profile.js saveLook)
-    for (const b of Array.isArray(x.bought) ? x.bought : typeof x.bought === "string" ? x.bought.replace(/\./g, ":").split("~") : []) {
+    for (const b of Array.isArray(x.bought) ? x.bought : typeof x.bought === "string" ? unpackBought(x.bought) : []) {
       const [slot, id] = String(b).split(":");
       if (has(SHOP, slot) && find(SHOP[slot], id) && !st.bought.includes(b)) st.bought.push(b);
     }
@@ -450,5 +464,5 @@
     return c;
   }
 
-  return { boxes, openBox, WON, cleanWon, cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
+  return { boxes, openBox, packBought, WON, cleanWon, cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
 });

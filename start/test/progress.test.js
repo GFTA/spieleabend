@@ -33,7 +33,8 @@ test("catalogue: unique ids, rarities known, prices set, schedule matches the pl
   assert.deepStrictEqual(PR.randomLevels(), [5, 15, 25, 35, 45, 55]);
   assert.deepStrictEqual(PR.pickLevels(), [10, 20, 30, 40, 50, 60]);
   assert.strictEqual(PR.FONTS.length, 11);
-  assert.strictEqual(PR.PLATES.length, 11);
+  assert.strictEqual(PR.PLATES.filter((x) => x.lv).length, 11);
+  assert.ok(PR.PLATES.every((x) => !x.lv !== !x.r), "a plate comes from a level or from the shop");
   assert.strictEqual(PR.TABLES.length, 6);
 });
 
@@ -559,6 +560,7 @@ test("chests: players from before keep their colours, junk in the state is harml
   const all = []; for (const s of PR.SLOTS) for (const it of PR.SHOP[s]) all.push(s + ":" + it.id);
   for (let i = 0; i < 40; i++) assert.strictEqual(PR.openBox(Object.assign(PR.blank(), { xp: PR.xpFor(2), bought: all.slice() })).prize.slot, "coins");
   const st = Object.assign(PR.blank("deadbeef"), { bought: all });
-  assert.deepStrictEqual(PR.clean(Object.assign({}, st, { bought: all.join("~").replace(/:/g, ".") })).bought, all, "the short spelling of the cookie");
-  assert.ok(encodeURIComponent(JSON.stringify(Object.assign({}, st, { bought: all.join("~").replace(/:/g, ".") }))).length < 4000, "everything still fits into the cookie");
+  assert.deepStrictEqual(PR.clean(Object.assign({}, st, { bought: PR.packBought(all) })).bought, all, "the short spelling of the cookie");
+  assert.deepStrictEqual(PR.clean(Object.assign({}, st, { bought: all.join("~").replace(/:/g, ".") })).bought, all, "the older short spelling");
+  assert.ok(encodeURIComponent(JSON.stringify(Object.assign({}, st, { bought: PR.packBought(all) }))).length < 3700, "everything still fits into the cookie");
 });
