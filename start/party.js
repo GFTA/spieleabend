@@ -339,6 +339,13 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         if (pg) askGame(pg.id, { t: "kick", code: pg.room, id: who.id, name: who.name }).catch(() => {});
         break;
       }
+      case "closeGame": { // the host left the game: the room closes, so everybody is back in the party
+        const pg = liveGame(p);
+        if (p.host !== me || !pg || pg.room !== body.room) break;
+        await askGame(pg.id, { t: "close", code: pg.room }).catch(() => {}); // it may be closed already
+        if (p.game === pg) { pg.status = { exists: false }; pg.statusKey = JSON.stringify(pg.status); push(p); }
+        break;
+      }
       case "ping": break;
       case "reseat": break; // old pages: the ticket always works, there is nothing to fetch any more
       default: throw new PartyError("Unbekannte Aktion.");

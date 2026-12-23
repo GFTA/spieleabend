@@ -326,6 +326,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .pmembers .rm{flex:none;border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
 .tag.loc-game{background:var(--accent);color:#231a05}
 .tag.loc-lobby{background:var(--green);color:#fff}
+#backHint{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:5;width:max-content;max-width:calc(100% - 32px);padding:12px 16px;border-radius:14px;background:#fff;color:#1a1426;font-weight:700;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .tag.loc-shop{background:#8a4fd0;color:#fff}
 .tag.loc-watch{background:var(--surface);color:var(--text)}
 .tag.loc-away{opacity:.6}
@@ -967,7 +968,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     });
     $("#stage").appendChild(failBox);
   }
+  // the host of the party, in the room everybody is in
+  const hostsRoom = () => !!(frame && !isSolo(frameKey) && party && party.you === party.host && party.game && party.game.alive !== false && frameKey === party.game.id + ":" + party.game.room);
   function closeGame() {
+    if (hostsRoom()) act({ t: "closeGame", room: party.game.room }).catch(() => {}); // the host leaves: everybody comes back along
     clearFail();
     if (frameKey && !isSolo(frameKey)) write(WK, frameKey); // left on purpose: not dragged back in by the next update
     try { sessionStorage.removeItem(FK); } catch (e) { /* fine */ }
@@ -983,7 +987,19 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   // closing is direct: history.back() would walk the frame's own history (games navigate inside it), not ours
   const leaveGame = closeGame;
   // the phone's back button: once the frame has no history left, the marker entry goes and the frame closes with it
-  addEventListener("popstate", () => { if (frame && !(history.state && history.state.g)) closeGame(); });
+  // (it is pressed by accident easily: a host, who would end the game for everybody, has to press it twice)
+  let backAt = 0;
+  addEventListener("popstate", () => {
+    if (!frame || (history.state && history.state.g)) return;
+    if (hostsRoom() && Date.now() - backAt > 3500) {
+      backAt = Date.now();
+      try { history.pushState({ g: 1 }, ""); } catch (e) { /* no history */ }
+      const d = document.createElement("div"); d.id = "backHint"; d.setAttribute("role", "status"); d.textContent = "Nochmal zurück, dann geht es für alle zurück zur Party.";
+      $("#stage").append(d); setTimeout(() => d.remove(), 3500);
+      return;
+    }
+    closeGame();
+  });
   addEventListener("message", (e) => {
     if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin) return;
     const d = e.data;

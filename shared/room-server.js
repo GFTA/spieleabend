@@ -726,6 +726,7 @@ module.exports = function roomServer(g) {
         if (!room) return;
         const pid = ws.pid;
         if (pid === -1) { send(ws, { t: "left" }); detach(ws); return; }
+        if (isHost && room.party) { closeRoom(room.code, "closed"); return; } // in a party everybody goes back together with the host
         if (inGame(room, pid)) { // at the table: keep the member + secret and (mid-game) start a leave vote (bot vs wait)
           startLeaveVote(room, pid);
           letGo(room, pid, { t: "left" });

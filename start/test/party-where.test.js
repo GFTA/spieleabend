@@ -81,3 +81,21 @@ test("somebody on the shop or profile page is shown there, not away; the page op
   parties.attach(code, b.secret, mk(), undefined, "constructor"); prof(); assert.strictEqual(loc(), "menu", "only known pages");
   parties.close && parties.close();
 });
+
+test("the host leaves the game: the room is closed for everybody, nobody else can do that", async () => {
+  const { createParties } = require("../party.js");
+  const calls = [];
+  const fetchImpl = async (url, o) => { const body = JSON.parse(o.body); calls.push([url.replace(/.*\//, ""), body.t, body.code]); return { ok: true, json: async () => (/party-room$/.test(url) ? { code: "ABCD", max: 4, seats: [], watch: [], out: [] } : { ok: true }) }; };
+  const parties = createParties({ games: () => [{ id: "uno", name: "Uno", status: "http://uno:8080/info" }], secret: "x", fetchImpl });
+  const a = parties.create("Anna", "x"), code = a.view.code, b = parties.join(code, "Ben", "x"), sb = stream();
+  parties.attach(code, b.secret, sb);
+  await parties.act(code, a.secret, { t: "launch", game: "uno" });
+  const closed = () => calls.filter((c) => c[1] === "close");
+  await parties.act(code, b.secret, { t: "closeGame", room: "ABCD" });
+  await parties.act(code, a.secret, { t: "closeGame", room: "XXXX" });
+  assert.strictEqual(closed().length, 0);
+  await parties.act(code, a.secret, { t: "closeGame", room: "ABCD" });
+  assert.deepStrictEqual(closed(), [["party-admin", "close", "ABCD"]]);
+  assert.strictEqual(sb.last().game.alive, false);
+  parties.close && parties.close();
+});

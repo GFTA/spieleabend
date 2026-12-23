@@ -522,7 +522,8 @@
       $("#partyBar").hidden = !r.party; $("#partyCode").textContent = r.party || "";
       const host = r.you === r.host;
       $("#closeLobby").hidden = !host;
-      $("#partyLobby").hidden = !r.party; if (r.party) $("#partyLobby").href = partyHref();
+      $("#leaveLobby").hidden = host && !!r.party; // the host's way out takes everybody along: one button
+      $("#partyLobby").hidden = !r.party || host; if (r.party) $("#partyLobby").href = partyHref();
       const watcher = r.you < 0, seen = r.watchers || [];
       $("#membersLabel").textContent = `Spieler (${r.members.length}/${max})` + (seen.length ? ` · ${seen.length} ${seen.length === 1 ? "schaut" : "schauen"} zu` : "");
       const run = r.view, over = !!(run && run.phase === "roundEnd" && run.last && run.last.over), subbed = !watcher && r.members[r.you].standIn && !!run && !over; // the computer plays on for me
@@ -742,7 +743,7 @@
     $("#closeLobby").addEventListener("click", (e) => {
       const b = e.currentTarget, reset = () => { closeArm = null; b.classList.remove("btn-danger"); };
       if (closeArm) { clearTimeout(closeArm); reset(); send({ t: "close" }); return; }
-      b.classList.add("btn-danger"); app.toast("Nochmal tippen, dann ist der Raum für alle geschlossen.");
+      b.classList.add("btn-danger"); app.toast("Nochmal tippen, dann geht es für alle zurück zur Party.");
       closeArm = setTimeout(reset, 3500);
     });
     // invite sheet: QR code of the party link, below it the button for the system share menu
@@ -924,9 +925,9 @@
           });
           if (host) hb.append(armed("Spiel für alle beenden", () => send({ t: "end" })));
         }
-        if (host) hb.append(armed("Raum für alle schließen", () => send({ t: "close" })));
+        if (host && !r.party) hb.append(armed("Raum für alle schließen", () => send({ t: "close" }))); // in a party "Verlassen" does that
       }
-      if (mode === "online" && r && r.party) {
+      if (mode === "online" && r && r.party && r.you !== r.host) {
         const a = document.createElement("a");
         a.className = "btn btn-block"; a.textContent = "Zurück zur Party"; a.href = partyHref();
         box.append(a);
@@ -980,7 +981,7 @@
       const b = $("#menuLeave");
       clearTimeout(leaveArm);
       if (b.classList.contains("btn-danger")) { b.classList.remove("btn-danger"); $("#menu").hidden = true; leaveRoom(); return; }
-      b.classList.add("btn-danger"); app.toast("Nochmal tippen, dann verlässt du den Raum.");
+      b.classList.add("btn-danger"); app.toast(R() && R().party && R().you === R().host ? "Nochmal tippen, dann geht es für alle zurück zur Party." : "Nochmal tippen, dann verlässt du den Raum.");
       leaveArm = setTimeout(() => b.classList.remove("btn-danger"), 3500);
     });
     $("#menuClose").addEventListener("click", () => { $("#menu").hidden = true; });
