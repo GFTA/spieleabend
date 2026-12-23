@@ -22,7 +22,7 @@ const goHome = async (p) => { const f = p.frames().find((x) => x.parentFrame() &
   const fr = (u) => u.p.frames().find((f) => f !== u.p.mainFrame() && /\/g\//.test(f.url()));
   const fpath = (u) => { const f = fr(u); return f ? new URL(f.url()).pathname : null; };
   const tap = (u, sel) => u.p.tap(sel);
-  const lobbyNames = async (u) => { const f = fr(u); return f ? f.evaluate(() => [...document.querySelectorAll("#members > li")].map((li) => ({ n: li.querySelector(".nm").textContent, on: !li.querySelector(".on.off") }))).catch(() => []) : []; };
+  const lobbyNames = async (u) => { const f = fr(u); return f ? f.evaluate(() => [...document.querySelectorAll("#members > li")].map((li) => ({ n: li.querySelector(".nm").textContent, on: !li.classList.contains("gone") }))).catch(() => []) : []; };
   const both = async () => { const l = await lobbyNames(A); return l.length === 2 && l.every((x) => x.on); };
 
   await A.p.goto(BASE + "/"); await A.p.fill("#myName", "Anna"); await A.p.press("#myName", "Enter"); await tap(A, '[data-p="create"]');

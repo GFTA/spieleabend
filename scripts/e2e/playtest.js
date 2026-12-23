@@ -140,7 +140,6 @@ async function soloRun(b, id) {
   });
   await p.goto(`${BASE}/g/${id}/?sp=1`, { waitUntil: "domcontentloaded" });
   await p.fill("#myName", "Tester", { timeout: 3000 }).catch(() => {}); await p.press("#myName", "Enter", { timeout: 3000 }).catch(() => {});
-  await p.click('#modeTabs [data-tab="local"]', { timeout: 4000 }).catch(() => {});
   const start = await p.$("#startLocal");
   if (!start) { res.notes.push("no single-player start button"); await ctx.close(); return res; }
   await sleep(1500); // some games load their word list first

@@ -38,15 +38,15 @@ async function until(fn, ms = 15000, step = 200) { const t = Date.now(); for (;;
   await launch(A, GAME);
   ok("2: everybody who is here comes along into the game (host and Ben in the frame)", !!(await until(() => inGame(A) && inGame(B), 20000)));
   ok("2: Ben has a Bereit button without any menu step", !!(await until(() => readyVisible(B), 15000)));
-  ok("2: Anna (host) has one too", !!(await until(() => readyVisible(A), 5000)));
+  ok("2: Anna (host) has Spielen instead", !(await readyVisible(A)) && (await startState(A)) !== "hidden");
   const st = await until(() => startState(A), 5000);
   const hold = await fq(A, "#startOnline", "e.disabled");
   ok("2: Start waits while Cem's page is still loading", hold === true, String(hold) + " " + st);
-  const members = await fq(A, "#members", "e.innerText.replace(/\\s+/g,' ')");
-  ok("2: and says so in the list", /Cem[^|]*lädt/i.test(members || ""), members);
+  const members = await fq(A, "#lobbyHint", "e.textContent");
+  ok("2: and says so", /Cem[^|]*lädt/i.test(members || ""), members);
   await A.p.waitForTimeout(300);
-  await frameOf(A).click("#readyBtn"); await frameOf(B).click("#readyBtn");
-  ok("2: both can press Bereit", !!(await until(async () => /Bereit ✓/.test((await fq(B, "#readyBtn", "e.textContent")) || ""), 8000)));
+  await frameOf(B).click("#readyBtn");
+  ok("2: Ben can press Bereit", !!(await until(async () => /Bereit ✓/.test((await fq(B, "#readyBtn", "e.textContent")) || ""), 8000)));
 
   // Cem comes back to the hub: rejoins by himself and ends up in the game, a place and Bereit
   const C2 = await mk("Cem");

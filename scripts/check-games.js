@@ -94,7 +94,11 @@ for (const id of ids) {
     if (!/HUB_URL/.test(read(id, "docker-compose.yml") || "")) bad(id, "docker-compose.yml: environment HUB_URL is missing (old subdomain redirect)"); }
   // after a game everybody goes back to the waiting room (no rematch vote): the "back" button must send {t:"lobby"} when the game is over
   if (!/(wsSend|send)\(\{ t: "lobby" \}\)/.test(app)) bad(id, 'app.js: the round-end "Zurück in den Warteraum" button must send { t: "lobby" } after the game is over (see viergewinnt/public/app.js)');
-  // every game has its colour (the one of its card on the start page): a glow at the top and the tinted banner of its home screen
+  // start screen and waiting room are one shared view: the game brings its picture and its settings, nothing else
+  const home = (/<section id="home"[\s\S]*?<\/section>/.exec(page) || [""])[0];
+  if (!/<template data-slot="scene"><svg viewBox="0 0 1200 420"[\s\S]{200,}?<\/svg><\/template>/.test(home)) bad(id, 'public/index.html: #home needs its own picture: <template data-slot="scene"><svg viewBox="0 0 1200 420">…</svg></template>');
+  if (!/<template data-slot="settings">/.test(home) || /class="(hero|tagline|homebar)"|id="(myName|modeTabs|oppBox)"/.test(home)) bad(id, "public/index.html: #home only holds h1 and the scene/main/settings templates, home-ui.js builds the rest (see ARCHITECTURE.md)");
+  // every game has its colour (the one of its card on the start page): a glow at the top and behind the picture of its start screen
   const own = (/--game-tint\s*:\s*(#[0-9a-fA-F]{6})/.exec(page) || [])[1];
   if (!own) bad(id, "public/index.html: :root needs --game-tint:#rrggbb (the colour of the game, see start/public/index.html TINT)");
   if (!tint[id]) bad(id, "start/public/index.html: TINT has no colour for this game");

@@ -66,8 +66,8 @@ const goHome = async (p) => { const f = p.frames().find((x) => x.parentFrame() &
 
   // --- a direct game URL (bookmark, old link) works on its own and knows the way back
   const solo = await mk("S");
-  await solo.p.goto(`${BASE}/g/uno/?sp=1&name=Solo`); await solo.p.waitForSelector("#modeTabs", { timeout: 10000 }).catch(() => {});
-  ok("direct /g/uno/ loads", !!(await solo.p.$("#modeTabs")));
+  await solo.p.goto(`${BASE}/g/uno/?sp=1&name=Solo`); await solo.p.waitForSelector("#startLocal", { timeout: 10000 }).catch(() => {});
+  ok("direct /g/uno/ loads", !!(await solo.p.$("#startLocal")));
   ok("direct game: start link points at the hub", (await solo.p.$$eval("[data-start-link]", (l) => l.map((a) => a.getAttribute("href")))).every((h) => /^(\/|https?:\/\/[^/]+\/)/.test(h)) );
   const redir = await solo.p.evaluate(async () => (await fetch("/g/uno")).redirected);
   ok("/g/uno redirects to /g/uno/", redir);

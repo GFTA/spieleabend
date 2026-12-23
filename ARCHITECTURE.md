@@ -70,7 +70,7 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   Ein Spiel-Server mit Leuten im Raum (`/info` → `active`) wird erst neu gestartet, wenn die Räume leer sind (`WAIT`, Standard 600 s;
   `WAIT=0` sofort), damit niemand mitten in einer Runde rausfliegt. Einzelne Spiele: `scripts/deploy-all uno maedn`. Schlägt eines fehl, laufen die anderen
   weiter; am Ende stehen die Fehlschläge in einer Zeile `FAILED: …` und der Exit-Code ist 1.
-- **Weitere Browser-Tests:** `scripts/e2e/run rounds.js` (Rundenende in 8 Spielen, bei denen Aufgeben das Spiel beendet),
+- **Weitere Browser-Tests:** `scripts/e2e/run start.js` (Startbildschirm und Warteraum: „Mit Freunden“, Bereit, abwesend, Anstupsen, Host-Wechsel, gemerkte Einstellungen, Kicken, Bannen), `scripts/e2e/run rounds.js` (Rundenende in 8 Spielen, bei denen Aufgeben das Spiel beendet),
   `scripts/e2e/run mobile.js` (Handy-Emulation: Verbindungsabbruch, eingefrorener Tab, Zurück-Taste, Querformat). Hangman, Sudoku,
   Schiffe, Activity und die Spiele ohne Aufgeben-Funktion sind dort nicht dabei; für alle gilt die statische Prüfung in `check-games`
   (Weg zurück in den Warteraum). Alle laufen gegen den lokalen Teststack, nie gegen eine Instanz, auf der Leute spielen (`AGENTS.md`).
@@ -99,7 +99,7 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   wie ein ausgestiegener Spieler durch einen Computer ersetzt. Gefunden damit: Verlässt jemand in **Schiffe** die Aufstellung, platzierte
   der Stellvertreter nie seine Flotte und alle warteten ewig (`botPlan` in `schiffe/server.js`; ein `botPlan` darf `"default"`
   zurückgeben und überlässt den Normalfall dem Server). Läuft auch in der CI (`simulate`).
-- **Breite Bildschirme:** Die Startbildschirme der Spiele (`#home`) sind ab 1000 px zweispaltig (Titel/Bild links und beim Scrollen stehend, Einstellungen rechts, `shared/kit.css`); die Startseite bekommt mit der Breite mehr Spalten (4 ab 1350 px, 5 ab 1800 px, 6 ab 2300 px, die letzte Reihe bleibt mittig). Schiffe wächst mit dem Fenster (`--appw`/`--dockw`, Boards bis 780 px, bei Gleichstand nebeneinander statt untereinander).
+- **Breite Bildschirme:** Startbildschirm und Warteraum der Spiele sind eine zentrierte Ansicht, das Bild wächst mit dem Fenster; die Startseite bekommt mit der Breite mehr Spalten (4 ab 1350 px, 5 ab 1800 px, 6 ab 2300 px, die letzte Reihe bleibt mittig). Schiffe wächst mit dem Fenster (`--appw`/`--dockw`, Boards bis 780 px, bei Gleichstand nebeneinander statt untereinander).
 - **Seitenleisten (`start/public/sidebar.js`, `window.Sidebars`):** Ein wiederverwendbarer Baustein für Seitenleisten, die wie der Chat ein- und
   ausklappen. `Sidebars.add(aside, { key, tab, home, game })` legt eine Leiste an (`.open()/.close()/.toggle()/.badge(text)`). Handy
   (< 900 px): nichts passiert, die Leisten sind normale Blöcke in der Seite. Ab 900 px sind sie ein- und ausklappbar, mit Randreiter
@@ -117,8 +117,8 @@ Es gibt **eine** öffentliche Adresse: `games.cool-kidz.net`. Die Startseite (`s
   Computer-Gegnern und „Zurück zur Party“. „Bereit“ der Lobby erscheint als Haken in der Party-Liste (aus `room`), und die Party-Leiste bietet
   kein „Zurück ins Spiel“ an, solange man in diesem Spiel ist. Auf dem Handy bleibt alles im Spiel selbst.
 - **Farbe pro Spiel (`--game-tint`):** Jedes Spiel setzt in seinem `:root` `--game-tint:#rrggbb` (dieselbe Farbe wie die Bannerfarbe seiner Karte,
-  `TINT` in `start/public/index.html`; der Checker vergleicht beide, `scripts/new-game` trägt sie ein). `shared/kit.css` macht daraus ein weiches Leuchten oben im Spiel und den getönten Banner auf dem Startbildschirm
-  (`#home .hero`). `check-games` verlangt die Variable. Große Fenster: Spiele mit kleiner Spielfläche (Sudoku, Skip-Bo, Rummikub, Exploding Kittens,
+  `TINT` in `start/public/index.html`; der Checker vergleicht beide, `scripts/new-game` trägt sie ein). `shared/kit.css` macht daraus ein weiches Leuchten oben im Spiel und die Farbe hinter dem Bild von
+  Startbildschirm und Warteraum. `check-games` verlangt die Variable. Große Fenster: Spiele mit kleiner Spielfläche (Sudoku, Skip-Bo, Rummikub, Exploding Kittens,
   Galgenmännchen) skalieren ihre Größen ab 1300 × 820 px mit der Fensterhöhe (`vh`).
 - Offen/bewusst nicht gemacht: alle Spielserver in einen Prozess zusammenlegen (großer Umbau, kein akuter Nutzen); die Tunnel-Einträge
   und DNS-Records der alten Subdomains bleiben vorerst, solange alte Links in Umlauf sind (sie leiten nur noch um).
@@ -150,7 +150,7 @@ betrifft, auch das Bot-Timing (`Game.botPlan`, s. „Bots & Zug-Timer“);
 | Datei | Inhalt |
 |---|---|
 | `kit.css` | Basis-Palette, die acht Tisch-Designs (Nacht, Schwarz, Filz, Ozean, Hell, Blüte, Vulkan, Minze) (nur Basisfarben) und alle Bausteine, die überall gleich aussehen (Knöpfe-Grundlagen, Felder, Panels, Segmente, Toggles, Toast, Avatar-Raster, Reaktionsblasen, Konfetti, Startseiten-Link …) |
-| `kit.js` | `window.Spieleabend`: `store`, `look()` (Design + Größe inkl. `?table=`-Übernahme, `LOOK.render()`/`.apply()`/`.get()`), `identity()` (Profil + `?name=`/`?av=`), `avatarPicker()`/`pickerHTML()`, `profile`, `toast`, `confetti`, `showBubble`, `sortToggle()`/`sortToggleHTML()` (Sortier-Schalter 123 / Regenbogen für Kartenhände), Startseiten-Link im WLAN |
+| `kit.js` | `window.Spieleabend`: `store`, `look()` (Design + Größe inkl. `?table=`-Übernahme, `LOOK.render()`/`.apply()`/`.get()`), `identity()` (Profil + `?name=`/`?av=`), `pickerHTML()`, `profile`, `toast`, `confetti`, `showBubble`, `sortToggle()`/`sortToggleHTML()` (Sortier-Schalter 123 / Regenbogen für Kartenhände), Startseiten-Link im WLAN |
 | `avatars.js` / `progress.js` / `profile.js` | Avatare (gezeichnet) und Farben; Level, XP, Coins und Katalog der Kosmetik; Profil mit Statistik (s. „Profil, Avatar & Statistik“ und „Level, XP, Coins & Kosmetik“) |
 | `room-ui.css` / `room-ui.js` | Warteraum und Spielmenü (s. u.) |
 | `cards.css` / `cards.js` | Kartentisch-Mechanik für alle Kartenspiele (s. „Karten: `shared/cards.js`“) |
@@ -184,18 +184,24 @@ Fliegen steckt im Modul (`<link href="cards.css">` nach `room-ui.css`, `<script 
 - `Cards.cascade(n, { fmax, room })` für Stapel, deren Karten nach unten überlappen (`.cd-pile` mit `--i/--f/--H`).
 - Muster: `skipbo/public/app.js`. Antippen als Alternative zum Ziehen bleibt Sache des Spiels (`tap`).
 
-**Einheitliche Startbildschirme (`#home`):** Titel (`h1`), Hero, Breite (`#home>*`, max. 560 px)
-und Abstände kommen aus `kit.css`; ein Spiel setzt nur Hero-Größe (`.hero .board{--cell:…}`)
-und bei langen Titeln `:root{--h1:…px;--h1d:…px}` (mobil/Desktop). Der Hero wird nicht per
-JS-Inline-Style skaliert (überschreibt sonst das CSS). Hinweistexte kurz halten.
+**Startbildschirm und Warteraum** sind **eine** Ansicht (`StartView` in `room-ui.js`, Aussehen in `room-ui.css` unter „start screen and waiting room“):
+Bild, Titel, Mitspieler, ein großer Knopf, darunter eine Zeile mit den Einstellungen. Alles andere liegt einen Tipp dahinter.
 
-**Warteraum:** Es gibt keine eigenen Raum-Codes in der UI, alles läuft über die Party. Die Party-Leiste
-(`.invite`-Grid in `room-ui.css`: Party-Code plus „Einladen“) ist kompakt, damit die Spielerliste ohne
-Scrollen sichtbar bleibt. „Einladen“ öffnet das Sheet `#shareSheet` (QR, Code, Teilen-Knopf; Link
-`?party=CODE` über `Spieleabend.startUrl`). Der QR kommt aus `/vendor/qrcode.js` (Game-Server: npm
-`qrcode-generator`; Startseite: mitgelieferte Kopie in `start/public/vendor/`). Ohne Party (alte `?r=`-Links)
-landet man nur auf der Spiel-Startseite; die Einstellungen-Schaltfläche (`.setfab`) belegt
-oben rechts die erste Grid-Zeile (Label-Zeile).
+- **Pro Spiel** steht in `#home` nur `h1` und `<template data-slot="scene">` (ein `<svg viewBox="0 0 1200 420">` ohne Text-Erklärungen; das Wichtige zwischen x = 370 und 830, der Rand
+  fällt am Handy weg), `data-slot="settings"` und selten `data-slot="main"` (die **eine** Einstellung, die immer sichtbar ist, z. B. die Schwierigkeit bei Sudoku). In `#lobby` genauso `settings`/`main`.
+- **Einstellungen** bleiben einfache Paare aus `.label` und `.seg`. Attribute an der `.seg`: `data-as="slider"` für Zeiten, `data-as="stepper"` für kleine Zahlen (beide drücken die versteckten Knöpfe,
+  `app.js` merkt davon nichts), `data-unit="s"`, `data-sum="{} Runden"` für die Zusammenfassung (`-` = nicht nennen). Die Zeile nennt höchstens drei Einstellungen und die Zahl der Hausregeln.
+- **Plätze** (`#members`, `#homeSeats`): grüner Ring = bereit, gestrichelt = noch nicht, grau = weg oder abwesend, Krone = Host. Computer heißen mit dem letzten Wort ihres Namens. Ab sechs Leuten zwei Reihen
+  im selben Platz, damit nichts springt.
+- **Abwesend:** Nach 2 Minuten ohne Eingabe oder im Hintergrund schickt der Client `{t:"away", on}`, die nächste Berührung nimmt es zurück (`member.away`). Es ändert nur das Aussehen: Wer bereit ist, spielt mit.
+- **Tipp auf eine Person** (`#memberSheet`): alle dürfen anstupsen (`{t:"poke", i, name}`, alle 10 s) und das Profil ansehen, der Host auch übergeben (`{t:"host", i, name}`), kicken und bannen
+  (`{t:"kick", i, name, ban}`, zweimal tippen). `name` geht mit, damit eine inzwischen verschobene Liste nie den Falschen trifft.
+- **Die Party folgt dem Raum:** `/party-status` meldet `host` und `bans`, `followRoom` in `start/party.js` übernimmt beides (alle 4 s). Umgekehrt sagt die Party dem Raum mit `{t:"host"}` Bescheid, wenn sie den Host
+  wechselt. Ein Bann gilt für die ganze Party (Name und Mitglieds-ID, keine IP: Leute im selben WLAN teilen sich eine); der Host hebt ihn unter „Einladen“ auf (`{t:"unban", name}`).
+- **Gemerkte Einstellungen:** `RoomUI` merkt sich die letzten `settings`/`rules`/`goal`/`botLevel`-Nachrichten des Hosts pro Spiel (`<onlineKey>.cfg`) und schickt sie in einem frischen Raum (`fresh` im
+  Raum-Update) wieder. „Zurücksetzen“ löscht sie und schickt `{t:"defaults"}`. Allein merkt sich jedes Spiel seine Werte selbst, `HomeUI` weiß, welche Schlüssel das waren.
+- **„Mit Freunden“** schickt der Startseite `{sa:"game", ev:"party", make|join}`: Sie legt die Party an und öffnet gleich den Warteraum dieses Spiels. Ohne Rahmen (Handy) geht es über `/?mit=<spiel>`.
+- „Einladen“ öffnet `#shareSheet` (QR, Code, Teilen-Knopf; Link `?party=CODE`). Der QR kommt aus `/vendor/qrcode.js` (Game-Server: npm `qrcode-generator`; Startseite: Kopie in `start/public/vendor/`).
 
 **Startseite (`start/public/index.html`):** eigenes Layout und CSS (kein `kit.css`/`kit.js`); aus `shared/` kommen `avatars.js`, `progress.js`, `profile.js`,
 `skins.js`, `skins.css` und `fonts.css`. Alles liegt auf einer Mittelachse: Titel, darunter „Du“
@@ -325,7 +331,7 @@ ersten `applyLook()`-Aufruf, damit kein falsches Design kurz aufblitzt.
 - **Speicherort:** Cookie `sa_profile` mit `Domain=.cool-kidz.net` (gilt für alle Spiel-Subdomains und die Startseite)
   plus Spiegel in localStorage `spieleabend.profile`; der neuere Zeitstempel `u` gewinnt. Auf anderen Hosts (IP im WLAN) ist es host-bezogen.
 - `kit.js`: `identity()` nimmt `?name=`/`?av=` (Vorrang), sonst das Profil; das `#myName`-Feld schreibt ins Profil.
-  `pickerHTML()` zeigt Farbwahl (`.avcols`) und Avatar-Raster (`.avgrid`) – nur auf Startseite und Profil; `avatarPicker()` zeigt in den Spielen nur noch Avatar und Farbe an.
+  `pickerHTML()` zeigt Farbwahl (`.avcols`) und Avatar-Raster (`.avgrid`) – nur auf Startseite und Profil.
 - **Farbe** geht als validierter Hex-Wert mit `create`/`join` und dem Party-Ticket zum Server (`colorOf()` in `room-server.js`) und
   steht in `members`, Chat, Zuschauer- und Party-Daten. Sie erscheint in Warteraum, Chat, Party-Liste und Profil, nicht auf den Spielplaketten.
 - **Krönchen** 👑 (`.avc.crown::after`) trägt der Host in Warteraum und Party-Liste.
@@ -440,7 +446,7 @@ Der Kern ohne Oberfläche; Profilseite, Shop und Skins stehen in den Phasen daru
   (Spielseiten kennen die Erfolge nicht). `s` sind die Zahlen: `{ g, w, t: [[spiel, partien, siege] ×3] }`, aus der Statistik in `SAProfile.card()`. Alles wird beim Empfang bereinigt (`cleanCard`: Länge, Zeichen, Zahlenbereich, Spiel-ID-Form).
 - **Sichtbarkeit** (`SAProfile.setVisibility`, Profil, „Das sehen andere“): `a` alles, `s` nur Level und Skins, `h` gar keine Karte (`card()` gibt `null`, dann sieht jeder das Spiel wie es ist).
 - **Profilkarte** (`SASkins.profileCard.open(member)`, in `skins.js`, Aussehen in `skins.css` `.pc*`): Schild als Banner, Avatar mit Hut/Rahmen, Name in der Schrift, Level, Titel, Medaillen, Ausrüstung (Würfel und Karten), Zahlen und Lieblingsspiele; ohne Karte der Hinweis „teilt kein Profil“.
-  Öffnen: **Warteraum und Chat** mit einem Tipp (`data-pc` / `data-pcl`), **Party-Liste und Chat der Startseite** (`data-pc` / `data-pch`), **im Spiel langes Drücken** (ca. 0,5 s, bei Bewegung abgebrochen) oder Rechtsklick auf eine Spielerleiste aus den Regeln der Skin-Schicht
+  Öffnen: **Chat** mit einem Tipp (`data-pcl`), **Warteraum** über „Profil ansehen“ (Tipp auf die Person), **Party-Liste und Chat der Startseite** (`data-pc` / `data-pch`), **im Spiel langes Drücken** (ca. 0,5 s, bei Bewegung abgebrochen) oder Rechtsklick auf eine Spielerleiste aus den Regeln der Skin-Schicht
   (`layer.bind({ member(seat) })`, von `RoomUI` gesetzt, auch im Einzelspieler-Spiel). Das Drücken schluckt den folgenden Klick, ein normaler Tipp bleibt Sache des Spiels.
 - **„Zuletzt mit dir gespielt“:** `SAProfile.seen` (localStorage `spieleabend.seen`, 30 Einträge, neueste zuerst) wird von `RoomUI` (bei Raum-Nachrichten, nur wenn sich die Runde ändert) und von der Startseite (Party) gefüllt, ohne mich und ohne Computer. Die Profilseite zeigt die Liste, ein Tipp öffnet die Karte.
 
@@ -501,8 +507,8 @@ Der Kern ohne Oberfläche; Profilseite, Shop und Skins stehen in den Phasen daru
 ### Verbesserungsrunde 3 (Raum, Verlauf, Startseite)
 
 - **Rauswerfen:** `{t:"kick", i}` (nur Host, nur Menschen, nicht sich selbst, nicht im laufenden Spiel) schickt `{t:"left", reason:"kicked"}`,
-  entfernt den Sitz und sperrt den Namen 5 Minuten (`room.banned`, `KICK_BAN_MS`; `join`/`sit` lehnen ab). Im Warteraum zeigt die Mitgliederliste dafür ein `×`
-  (zweimal tippen, erst „Raus?“).
+  entfernt den Sitz; wer gekickt wurde, darf sofort wiederkommen. Mit `ban:true` bleibt die Person draußen (`room.bans`, `room.banned`), siehe „Startbildschirm und Warteraum“.
+  Das Admin-Panel sperrt beim Rauswerfen weiter 5 Minuten (`KICK_BAN_MS`).
 - **Antworten komprimiert:** `reply()` in `room-server.js` und `sendBody()` in `start/server.js` liefern Brotli/gzip (`vary: accept-encoding`), gecacht pro Kodierung.
 - **Aktivität** (`sa_act`-Cookie, `SAProfile.activity()` / `addPlay`): Verlauf der letzten Ergebnisse (`game.w|l|d.minute36`), Spielminuten pro Spiel
   (`kit.js` `playtime()`: nur sichtbare Zeit), Spieltage und Serie. `result()` pflegt Verlauf und Tage; `reset()` / `resetAll()` löschen sie.
@@ -518,9 +524,9 @@ Der Kern ohne Oberfläche; Profilseite, Shop und Skins stehen in den Phasen daru
 ### Interaktives Tutorial (`shared/tutorial.js`, `public/tour.js` je Spiel)
 
 - Jedes Spiel hat `public/tour.js`: `Tutorial.define({ opponents: 1, setup?, steps: [...] })`. `shared/tutorial.js` (+ `tutorial.css`) und `tour.js` werden erst beim Start
-  nachgeladen (`startTutorial()` in `room-ui.js`, Version aus `meta[name$="-version"]`). Starten: Knopf „📖 Tutorial“ unter dem Einzelspieler-Panel, im Spielmenü
+  nachgeladen (`startTutorial()` in `room-ui.js`, Version aus `meta[name$="-version"]`). Starten: Knopf „?“ (`#tourBtn`) oben rechts auf dem Startbildschirm, im Spielmenü
   (`#menuTour`) oder `?tutorial=1` (Startseite: Link „Tutorial“ je Karte). `room-server.js` liefert beide Dateien aus und hasht sie in die Version, `tour.js` ist daher Pflicht.
-- Vom Startbildschirm aus startet das Tutorial ein Übungsspiel (Einzelspieler-Tab, `opponents` Computer-Gegner, `#startLocal`), fragt vorher nach, wenn ein Einzelspiel gespeichert ist,
+- Vom Startbildschirm aus startet das Tutorial ein Übungsspiel (`opponents` Computer-Gegner über `HomeUI.now.setOpp`, `#startLocal`), fragt vorher nach, wenn ein Einzelspiel gespeichert ist,
   und stellt danach die Gegnerzahl des Spielers zurück. Läuft schon ein Spiel (Menü), erklärt es direkt am Tisch.
 - Schritt: `title`, `text` (HTML), `target` (Selektor, Liste, oder `($) => element|null`; ohne `target` ist es eine Karte über abgedunkeltem Spiel), `place` (`top`|`bottom`),
   `wait` (`"tap"`: weiter, wenn das Ziel angetippt oder gezogen wurde; `{tap: sel}`; `{until: ($) => bool}`), `idle` (Text, solange das Ziel fehlt, z. B. der Computer dran ist), `pre($)`.
@@ -534,7 +540,7 @@ Der Kern ohne Oberfläche; Profilseite, Shop und Skins stehen in den Phasen daru
 ### Einstellungen-Sheet & Zugleiste (`shared/room-ui.js`, `shared/kit.js`)
 
 - `room-ui.js` baut in **jedem** Spiel oben rechts ein Einstellungen-Sheet
-  (`#settings`): Tisch-Design, Größe, Ton, Lautstärke und die Barrierefreiheits-Schalter. **Avatar und Farbe werden nur auf der Startseite bzw. im Profil gewählt**, nie im Spiel oder Warteraum (`#myAvatar` zeigt sie nur an). Geöffnet wird es über `#setBtn` in der Topbar im Spiel bzw.
+  (`#settings`): Tisch-Design, Größe, Ton, Lautstärke und die Barrierefreiheits-Schalter. **Avatar und Farbe werden nur auf der Startseite bzw. im Profil gewählt**, nie im Spiel oder Warteraum. Geöffnet wird es über `#setBtn` in der Topbar im Spiel bzw.
   `#setFab` (fest oben rechts) auf Startbildschirm/Warteraum; im Spiel ist
   der Fab per `:has(#game:not([hidden]))` ausgeblendet. Pro Spiel ist dafür
   kein HTML nötig; spielspezifische Optionen gehören in ein
@@ -567,14 +573,13 @@ Der Kern ohne Oberfläche; Profilseite, Shop und Skins stehen in den Phasen daru
   sitzt (`top < 110px`), darunter (`.bubble.down`, Animation `floatdown`) —
   und klemmt sie horizontal in den Bildschirm. Nur kleine Bewegung (16px),
   2,8s sichtbar.
-- Zurück zur Startseite: oben auf dem Startbildschirm
-  `<div class="homebar"><a class="homelink" data-start-link>‹ Spieleabend</a></div>`
+- Zurück zur Startseite: oben links auf dem Startbildschirm (baut `home-ui.js`)
   und im Spielmenü unter „Weiterspielen“ ein Link „Zur Spieleabend-Startseite“.
   `href` ist `https://games.cool-kidz.net/`; wird das Spiel im WLAN über
   IP:Port geöffnet, biegt `app.js` alle `[data-start-link]` auf Port 8090
   desselben Rechners um.
 - Spielregeln stehen im Spielmenü (`<details>` mit „Spielregeln“ im
-  `summary`) und zusätzlich aufklappbar im Warteraum unter den Hausregeln
+  `summary`) und zusätzlich im Warteraum hinter dem „?“ oben rechts
   (`#rulesHelpLobby`). Der Warteraum-Block wird beim Laden aus dem Menü
   kopiert, der Regeltext wird also nur an einer Stelle gepflegt.
 - Die Hauptaktion (Würfel, Karte ziehen, …) sitzt an **einem festen Ort** in
@@ -591,10 +596,9 @@ Der Kern ohne Oberfläche; Profilseite, Shop und Skins stehen in den Phasen daru
 
 ### Startbildschirm, Rundenende und Bots im Client (`shared/home-ui.js`, `shared/room-ui.js`)
 
-- `HomeUI({ key, max, botNames, min = 1, onChange })` baut die Einzelspieler-Auswahl „Anzahl der
-  Gegner“ in `#oppBox`, liest `?sp=1` der Startseite und liefert `{ single(), opp(), roster(name), render() }`.
-  `roster` gibt `{ names, bots }` für `Game.newGame` zurück (Index 0 ist der Mensch). `min: 0` erlaubt Solo
-  ohne Computer. Eigene Gegner-Knöpfe gehören nicht in `app.js`.
+- `HomeUI({ key, max, botNames, min = 1, onChange })` baut den Startbildschirm und liefert `{ opp(), setOpp(n), roster(), resume(text), render() }`.
+  `roster()` gibt `{ names, bots }` für `Game.newGame` zurück (Index 0 ist der Mensch, Name aus dem Profil). `resume(text)` macht bei einem gespeicherten Spiel „Weiterspielen“ zum
+  Hauptknopf. `min: 0` erlaubt Solo ohne Computer. Eigene Gegner-Knöpfe gehören nicht in `app.js`.
 - Das Rundenende-Blatt baut sich **immer** über `UI.roundEndFooter({ over, next: "Nächste Runde" })`. Es setzt
   „Nächste Runde“ mitten im Spiel, nach dem Spiel online nur „Zurück in den Warteraum“ (lokal „Revanche“ und
   „Zurück zum Start“) und blendet Buttons je nach Modus und Rolle aus. Im HTML liegen dafür `#reBtn`,
@@ -738,17 +742,7 @@ Beide wollen zweimal getippt werden, wie alle zerstörerischen Menü-Aktionen;
 im Warteraum färbt sich der Knopf beim ersten Tipp rot und ein Toast sagt
 „Nochmal tippen“.
 
-Die Knöpfe des Warteraums (`.lobby-actions`) stehen in **einer Zeile**:
-„Bereit“ und „Starten“ als Text, „Raum verlassen“ (`#leaveLobby`) und „Raum
-für alle schließen“ als Icon-Knöpfe (`.iconact`, Name in `aria-label` und
-`title`). Die Spielerzahl im Start-Knopf (`.cnt`) fällt unter 360px Breite
-weg, damit nichts abgeschnitten wird.
-
-Der Warteraum ist in allen Spielen gleich aufgebaut: Party-Leiste, dann
-Spieler, dann Einstellungen, Hausregeln und Spielregeln. Auf breiten
-Bildschirmen stehen Code und Spieler links und der Rest rechts
-(`.cols` > `.col`; in Vier gewinnt heißen die Brett-Spalten auch `.col`,
-daher dort `#lobby .col`).
+Der Warteraum ist in allen Spielen gleich aufgebaut, siehe „Startbildschirm und Warteraum“.
 
 Das **Spielmenü** ist ebenfalls überall gleich: Punktestand mit einer Zeile zu
 Spielziel und Hausregeln, dann die aufklappbaren Bereiche Spielregeln,
@@ -800,8 +794,8 @@ eine Zeile pro Sekunde, der Browser puffert schnellere), der schickt
 `{t:"chat", line:{id, at, pi, name, avatar, text}}` an alle im Raum inklusive
 Zuschauer und hält die letzten 100 Zeilen in `room.chat`, solange der Raum lebt;
 nach `joined`/`watching` kommt der Verlauf als `{t:"chatlog", list}`. Im
-Warteraum steht der Chat unter den Spielern, im Spiel hinter dem Sprechblasen-Knopf
-`#chatBtn` neben dem Menü, mit Zähler für Ungelesenes; neue Zeilen erscheinen dort
+Warteraum steht der Chat hinter dem Sprechblasen-Knopf `#lobbyChatBtn`, im Spiel hinter
+`#chatBtn` neben dem Menü (am PC in der Seitenleiste der Startseite), mit Zähler für Ungelesenes; neue Zeilen erscheinen dort
 kurz als Blase über dem Spieler (`bubble`-Haken des Spiels). Getestet in
 `maedn/test/chat.test.js`.
 
@@ -865,9 +859,8 @@ können**, solange das Spiel nicht läuft (`room.state` ist leer) — die andere
 sehen die Auswahl live, aber ausgegraut. Nach „Spiel beenden, zurück in den
 Warteraum“ geht das wieder. Neuere Spiele bündeln das in einer
 `{t:"settings", goal, rules, level, …}`-Nachricht; Uno und Würfelpoker haben
-dafür `{t:"rules"}`, `{t:"botLevel"}` und `{t:"goal"}`. Der Hinweis auf dem
-Startbildschirm lautet entsprechend „… kannst du danach im Warteraum noch
-ändern“.
+dafür `{t:"rules"}`, `{t:"botLevel"}` und `{t:"goal"}`. Die letzten Einstellungen des Hosts
+kommen in der nächsten Party von selbst wieder (siehe „Startbildschirm und Warteraum“).
 
 ### Bots & Zug-Timer
 
@@ -924,7 +917,7 @@ eigene Einlass-URL (`?pr=RAUM&pt=TICKET`). Die Startseite folgt
 einmal pro Raum automatisch (`spieleabend.went` in localStorage). `shared/room-ui.js` legt diese
 Parameter beim Laden wie einen gespeicherten Raum ab, das normale `UI.resume()` des Spiels
 übernimmt den Rest (keine Änderung an den `app.js` nötig). Ist der Raum von einer Party, gibt es
-„Zurück zur Party“ im Warteraum und im Menü (`Spieleabend.startUrl("?party=CODE")`).
+„Zurück zur Party“ im Menü (`Spieleabend.startUrl("?party=CODE")`).
 `games.json`: `max` (Plätze), optional `hint:false` (kein Hinweis bei zu
 großer Party, nutzt gerade kein Spiel).
 `PARTY_SECRET` steht in der `.env` jedes Spiels und der Startseite (gleicher Wert, nicht im Repo).
@@ -1044,7 +1037,7 @@ die README-Tabelle ein (Punkte 1, 2, 4 und 5 unten sind damit erledigt). Danach 
 Die einzelnen Schritte, falls man ohne Generator arbeitet:
 
 1. Ordner mit `server.js` (Adapter für `shared/room-server.js`, s. o.), `public/{index.html,app.js,game.js,tour.js,sw.js,manifest.webmanifest}`, `Dockerfile`, `docker-compose(.tunnel).yml`, `test/` — bestehendes Spiel als Vorlage kopieren, nicht bei null anfangen
-2. `kit.css`/`room-ui.css` und `kit.js`/`room-ui.js` einbinden (Reihenfolge s. o.), `Spieleabend.look()`/`identity()`/`avatarPicker()` aufrufen; aus dem Design-System dazu: `data-table`-Regeln mit den Spielfarben für jedes Tisch-Design (Wahl und Übernahme von `?table=`/`?name=`/`?av=` stecken in `kit.js`), `shared/avatars.js` + `shared/profile.js` einbinden (Profil, Statistik-Hook `profile.result`, „Profil & Statistik“-Link), responsives `.avgrid`, `.avbtn`/`.look`/`.seg.tables`-Markup, `showBubble()`-Overlay für Reaktionen, Hauptaktion fest in der Dock-Leiste
+2. `kit.css`/`room-ui.css` und `kit.js`/`room-ui.js` einbinden (Reihenfolge s. o.), `Spieleabend.look()`/`identity()` aufrufen; aus dem Design-System dazu: `data-table`-Regeln mit den Spielfarben für jedes Tisch-Design (Wahl und Übernahme von `?table=`/`?name=`/`?av=` stecken in `kit.js`), `shared/avatars.js` + `shared/profile.js` einbinden (Profil, Statistik-Hook `profile.result`, „Profil & Statistik“-Link), responsives `.avgrid`, `.avbtn`/`.look`/`.seg.tables`-Markup, `showBubble()`-Overlay für Reaktionen, Hauptaktion fest in der Dock-Leiste
 3. Server: kommt aus `shared/room-server.js` (`IDLE_TTL`/`ROOM_TTL`, `closeRoom()` für Idle-Cleanup (`reason:"idle"`) und den Host-Befehl `{t:"close"}` (`reason:"closed"`), alle Erstell-Einstellungen im Warteraum änderbar, `/info`-Endpunkt im Standard-Shape) — das Spiel liefert nur Engine + Haken
    Client: „Raum für alle schließen“ (Host, Warteraum + Spielmenü), `gone`-Meldung je nach `reason`
 4. `start/games.json` + `start/public/<id>.svg` + `TINT` + `GAME_NAMES` + Root-`README.md` ergänzen

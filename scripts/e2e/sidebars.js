@@ -57,19 +57,18 @@ const goHome = async (p) => { const f = p.frames().find((x) => x.parentFrame() &
   ok("the party sidebar does not offer 'Zurück ins Spiel' while you are in that game", !/Zurück ins Spiel/.test(partyText) && /Du bist in diesem Spiel/.test(partyText), partyText.slice(0, 200));
   const af = A.frames().find((f) => /\/g\/viergewinnt\//.test(f.url())), bf = B.frames().find((f) => /\/g\/viergewinnt\//.test(f.url()));
   const shown = (f, q) => f.evaluate((sel) => [...document.querySelectorAll(sel)].filter((e) => e.offsetParent !== null).length, q);
-  ok("the waiting room in the hub frame has no second list of people, no party code box, no own chat", (await shown(af, "#members > li")) === 0 && (await shown(af, "#partyBar")) === 0 && (await shown(af, ".chatpanel")) === 0, JSON.stringify([await shown(af, "#members > li"), await shown(af, "#partyBar"), await shown(af, ".chatpanel")]));
-  ok("(the phone keeps them: its sidebars are not there)", (await shown(bf, "#members > li")) >= 2 && (await shown(bf, ".chatpanel")) === 1);
+  ok("the waiting room shows the people, its chat button only where there is no sidebar for it", (await shown(af, "#members > li")) >= 2 && (await shown(af, "#lobbyChatBtn")) === 0 && (await shown(bf, "#lobbyChatBtn")) === 1);
   ok("the right edge tab turned into the chat", (await A.$eval("#tabMe .lbl", (e) => e.textContent)) === "Chat");
   await A.click('#sbParty [data-sb-close]'); await sleep(300);
   await A.click("#tabMe"); await sleep(400);
   ok("the right sidebar shows Chat and Du, the chat first", (await box(A, "#meTabs")).vis && (await box(A, "#chatBox")).vis && !(await box(A, "#meBox")).vis);
   await A.fill("#hubChatInput", "Hallo vom Hub"); await A.press("#hubChatInput", "Enter");
-  ok("a message typed in the sidebar reaches the other player's game chat", !!(await until(async () => /Hallo vom Hub/.test(await bf.evaluate(() => document.querySelector("#chatLobbyLog").innerText).catch(() => "")), 8000)));
+  ok("a message typed in the sidebar reaches the other player's game chat", !!(await until(async () => /Hallo vom Hub/.test(await bf.evaluate(() => document.querySelector("#chatLog").textContent).catch(() => "")), 8000)));
   ok("and shows up in the sidebar itself", !!(await until(async () => /Hallo vom Hub/.test(await A.innerText("#hubChat")), 8000)));
-  await bf.evaluate(() => { const f = document.querySelector("#lobby form[data-chat]"); f.querySelector("input").value = "Antwort vom Handy"; f.dispatchEvent(new Event("submit", { cancelable: true })); });
+  await bf.evaluate(() => { const f = document.querySelector("#chat form[data-chat]"); f.querySelector("input").value = "Antwort vom Handy"; f.dispatchEvent(new Event("submit", { cancelable: true })); });
   ok("a message from the other player arrives in the sidebar chat", !!(await until(async () => /Antwort vom Handy/.test(await A.innerText("#hubChat")), 8000)));
   await A.click('#sbMe [data-sb-close]'); await sleep(1300); // the chat takes one message a second
-  await bf.evaluate(() => { const f = document.querySelector("#lobby form[data-chat]"); f.querySelector("input").value = "Noch eine"; f.dispatchEvent(new Event("submit", { cancelable: true })); });
+  await bf.evaluate(() => { const f = document.querySelector("#chat form[data-chat]"); f.querySelector("input").value = "Noch eine"; f.dispatchEvent(new Event("submit", { cancelable: true })); });
   ok("with the sidebar closed the tab counts the new message", !!(await until(async () => (await A.$eval("#tabMe .bdg", (e) => (e.hidden ? "" : e.textContent))) === "1", 8000)));
   await A.click("#tabMe"); await sleep(300);
   ok("opening it reads the message (the count goes)", await A.$eval("#tabMe", (e) => e.hidden) && (await A.$eval("#tabMe .bdg", (e) => e.hidden)));
