@@ -634,7 +634,6 @@
       if (V.phase === "place") tag = p.ready ? "bereit ✓" : "stellt auf …";
       else if (p.out) tag = '<span class="otag dead">versenkt</span>';
       else if (isMate(i)) tag = '<span class="otag mate">Partner</span>';
-      else if (p.bot) tag = "Computer";
       else if (away) tag = "offline";
       if (tag && tag[0] !== "<") tag = `<span class="otag">${tag}</span>`;
       opps += `<button type="button" class="${cls}" data-seat="${i}" aria-label="${esc(p.name)}: noch ${p.left.length} Schiffe">` +
