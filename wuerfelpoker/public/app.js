@@ -435,6 +435,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: 8,
+    id: "wuerfelpoker",
+    early: (V) => ({ part: V.goal ? Math.max((V.round - (V.phase === "roundEnd" ? 0 : 1)) / (V.goal * V.players.length), ...V.players.map((p) => p.score / V.goal)) : V.done / V.players.length, score: V.players.map((p) => p.score), show: (i) => V.players[i].score + (V.players[i].score === 1 ? " Punkt" : " Punkte") }),
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       $("#levelLobbyBox").hidden = !R.members.some((m) => m.bot);
@@ -463,7 +465,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; G.startRound(L); hold = null; store.set(K.local, L); render(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; render(); })
         );
       },
       player() {},
