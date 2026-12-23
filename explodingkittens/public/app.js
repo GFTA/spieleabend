@@ -95,7 +95,7 @@
 
   // ---------- cards ----------
   function cardHTML(c, o = {}) {
-    return `<div class="card k-${c}" data-c="${c}" data-i="${G.CARDS[c].icon}" title="${esc(G.cardName(c))}"${o.attrs ? " " + o.attrs : ""}${o.style ? ` style="${o.style}"` : ""}>` +
+    return `<div class="card k-${c}${o.cls ? " " + o.cls : ""}" data-c="${c}" data-i="${G.CARDS[c].icon}" title="${esc(G.cardName(c))}"${o.attrs ? " " + o.attrs : ""}${o.style ? ` style="${o.style}"` : ""}>` +
       `<b>${G.CARDS[c].icon}</b><small class="cd">${esc(G.CARDS[c].desc)}</small><span class="cn">${SHORT[c]}</span></div>`;
   }
   const backHTML = () => '<div class="card back"><b>🐱</b></div>';
@@ -207,7 +207,7 @@
     setTimeout(() => l.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, fill: "forwards" }).onfinish = () => l.remove(), 2900);
   }
   let skipAttackCard = false, badgeKey = "", badgeFresh = false;
-  const discRect = () => { const e = $("#disc .card"); return e ? rectOf(e) : null; };
+  const discRect = () => { const e = $("#disc .card:not(.fan-1):not(.fan-2)"); return e ? rectOf(e) : null; };
 
   function handleEvents(events, v) {
     if (!v || !events || !events.length) return;
@@ -341,7 +341,7 @@
   function resolve(d) {
     if (d.k === "stack") { const e = $$("#stackCards .card")[d.i]; return e ? { rect: rectOf(e), hide: e } : null; }
     if (d.k === "nopes") { const e = $("#nopePile .card"); return e ? { rect: rectOf(e), hide: e } : null; }
-    if (d.k === "disc") { const e = $("#disc .card"); return e ? { rect: rectOf(e), hide: e } : null; }
+    if (d.k === "disc") { const e = $("#disc .card:not(.fan-1):not(.fan-2)"); return e ? { rect: rectOf(e), hide: e } : null; }
     if (d.k === "deck") { const e = $("#deck .card"); return e ? { rect: rectOf(e), hide: null } : null; }
     if (d.k === "hand") {
       const cards = $$("#hand .card").filter((e) => e.dataset.c === d.c), el = cards[cards.length - 1 - d.nth];
@@ -675,7 +675,7 @@
     const fan = p.out ? "" : Array.from({ length: Math.min(p.handN, 7) }, () => '<div class="card back"></div>').join("");
     const tag = p.out ? "raus" : act && V.phase === "play" && V.owed > 1 ? `<b class="turnsbadge${badgeFresh ? " fresh" : ""}">${V.owed} Züge</b>` : away ? "offline" : "";
     return `<div class="${cls}" data-seat="${i}"><div class="ohead"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
-      `<span class="pname">${esc(p.name)}${p.bot ? " 🤖" : ""}</span><span class="owins" title="Siege">${p.wins}</span></div>` +
+      `<span class="pname">${esc(p.name)}</span>${p.wins ? `<span class="owins" title="Siege">${p.wins}</span>` : ""}</div>` +
       `<div class="orow"><span class="ofan">${fan}</span><span class="ocnt">${p.out ? "" : p.handN}</span><span class="otag">${tag}</span></div>${p.out ? '<span class="boom">💥</span>' : ""}</div>`;
   }
 
@@ -685,7 +685,7 @@
     let cards = [];
     if (st) cards = Array.from({ length: st.n }, () => st.c);
     else if (V.phase === "place") cards = ["kitten"];
-    if (!cards.length) return '<div class="slot-empty">Hier landen<br>gespielte Karten</div>';
+    if (!cards.length) return '<div class="slot-empty"></div>';
     const nopes = st && st.nopes ? `<div class="nopepile" id="nopePile">${cardHTML("nope")}<span class="cnt">×${st.nopes}</span></div>` : "";
     return `<div class="stackcards" id="stackCards">${cards.map((c) => cardHTML(c)).join("")}</div>${nopes}`;
   }
@@ -781,9 +781,9 @@
     $("#deck").style.setProperty("--beat", (1.7 - Math.min(0.9, pct / 100)).toFixed(2) + "s");
     if (deckShake) { deckShake = false; $("#deck").animate([{ transform: "rotate(-6deg)" }, { transform: "rotate(6deg)" }, { transform: "rotate(-4deg)" }, { transform: "none" }], { duration: 420 }); }
     setHTML($("#stackZone"), stackHTML());
-    const discFace = V.discN ? (V.phase === "stack" ? '<div class="card pile" style="--i:0;--f:0"><b>🗑️</b></div>' : cardHTML(V.discTop, { style: "--i:0;--f:0" })) : "";
-    setHTML($("#disc"), pileCard(discFace, { count: V.discN || "", empty: !V.discN }));
-    $("#danger").innerHTML = V.phase === "roundEnd" ? "" : `💣 <b>${V.kn}</b> im Stapel · Gefahr <b>${pct} %</b>`;
+    const discFace = V.discN ? (V.phase === "stack" ? '<div class="card pile" style="--i:0;--f:0"><b>🗑️</b></div>' : (V.discLast || [V.discTop]).map((c, i, l) => cardHTML(c, { style: "--i:0;--f:0", cls: i === l.length - 1 ? "" : "fan-" + (l.length - 1 - i) })).join("")) : "";
+    setHTML($("#disc"), pileCard(discFace, { empty: !V.discN }));
+    $("#danger").innerHTML = V.phase === "roundEnd" ? "" : `💣 Gefahr <b>${pct} %</b>`;
     $("#danger").classList.toggle("hot", pct >= 34);
     $("#stackInfo").innerHTML = V.phase === "stack" ? stackLine() : "";
     renderStackBar();

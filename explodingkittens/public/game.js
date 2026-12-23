@@ -522,7 +522,7 @@
     const st = S.stack;
     return {
       me, phase: S.phase, cur: S.cur, owed: S.owed, turn: S.tn, mv: S.mv, round: S.round, rid: S.uid, actor: waitingFor(S), goal: S.goal, level: S.level,
-      deckN: S.deck.length, kn: kittensIn(S.deck), discN: S.disc.length, discTop: S.disc.length ? S.disc[S.disc.length - 1] : null,
+      deckN: S.deck.length, kn: kittensIn(S.deck), discN: S.disc.length, discTop: S.disc.length ? S.disc[S.disc.length - 1] : null, discLast: S.disc.slice(-3),
       hand: me >= 0 ? S.players[me].hand.slice() : null,
       peek: me >= 0 && S.peeks[me] ? S.peeks[me].slice() : null,
       stack: st ? { pi: st.pi, c: st.c, n: st.n, target: st.target, name: st.name, nopes: st.nopes, last: st.last, passed: me >= 0 && st.passed.includes(me), short: !!st.short, left: Math.max(0, st.until - Date.now()) } : null,
