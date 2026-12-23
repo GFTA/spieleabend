@@ -63,10 +63,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .plate .flyup.neg{color:var(--red)}
 @keyframes flyup{0%{opacity:0;transform:translateY(12px)}15%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
 .arena{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 10px}
-.history{display:flex;gap:5px;min-height:26px;max-width:100%;overflow:hidden;flex:none}
-.history b{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;color:#fff}
-.history b:first-child{box-shadow:0 0 0 2px var(--accent);animation:pop .4s ease-out}
-.history .red{background:#b8202c}.history .black{background:#17151c}.history .green{background:#1e8a4c}
 .wheelbox{flex:none;position:relative;width:min(46vw,190px);aspect-ratio:1;transition:width .5s cubic-bezier(.2,.8,.2,1)}
 .wheelbox svg{width:100%;height:100%;display:block;filter:drop-shadow(0 12px 22px rgba(0,0,0,.5))}
 .wheelbox.big{width:min(94vw,58vh,520px)}
@@ -147,10 +143,9 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 /* phones: a low dock and a small wheel, so the table gets the room */
 @media (max-width:899px), (max-height:599px){
   .topbar{padding-top:6px}
-  /* nothing scrolls: the table takes the whole room (fit() in app.js), no list of the last numbers.
+  /* nothing scrolls: the table takes the whole room (fit() in app.js).
      The wheel only comes out to spin and to show the number. */
   .arena{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:center;justify-items:center;overflow:hidden}
-  .arena .history{display:none}
   .wheelbox:not(.big){display:none}
   .wheelbox:not(.big):has(.bignum:not([hidden])){display:block;position:absolute;z-index:6;left:50%;top:8px;transform:translateX(-50%);width:64px;pointer-events:none}
   /* upright the green corner beside the zero is free */
@@ -189,13 +184,12 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .topbar{grid-row:1;width:100%;padding:14px 0 4px;gap:12px}
   .plates{display:flex;flex-wrap:wrap;justify-content:center}
   .plates .plate{flex:1 1 172px;max-width:280px}
-  .arena{grid-row:3;overflow:visible;display:grid;grid-template-columns:var(--ww) var(--tw);grid-template-rows:auto auto auto;align-items:center;justify-content:center;gap:10px 28px;padding:0}
-  .history{grid-column:2;grid-row:1;justify-self:start}
-  .wheelbox{grid-column:1;grid-row:2;width:var(--ww)}
-  .wheelbox.big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(56vw,74vh,760px);z-index:6}
+  .arena{grid-row:3;overflow:visible;display:grid;grid-template-columns:var(--ww) var(--tw);align-items:center;justify-content:center;gap:10px 28px;padding:0}
+  .wheelbox{grid-column:1;grid-row:1;width:var(--ww)}
+  .wheelbox.big{width:var(--ww)} /* there is room: it turns where it stands */
   .bignum{font-size:clamp(30px,calc(var(--ww) * .17),84px)}
-  .tablewrap{grid-column:2;grid-row:2;width:100%;max-width:none}
-  .lastmove{grid-column:2;grid-row:3;min-height:1.4em;max-width:100%}
+  .tablewrap{grid-column:2;grid-row:1;width:100%;max-width:none}
+  .lastmove{grid-column:2;grid-row:2;min-height:1.4em;max-width:100%}
   .dock{grid-row:4;width:min(var(--gw),1500px);margin-top:12px;border-radius:22px;padding:14px 18px;box-shadow:inset 0 0 0 1.5px var(--line);
     display:grid;grid-template-columns:minmax(150px,1fr) auto minmax(150px,1fr);align-items:center;gap:12px 22px}
   .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -308,7 +302,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     </div>
 
     <div class="arena" id="arena">
-      <div class="history" id="history" aria-label="Letzte Zahlen"></div>
       <div class="wheelbox" id="wheelBox"><div id="wheel"></div><div class="bignum" id="bigNum" hidden></div></div>
       <div class="tablewrap" id="tableWrap"></div>
       <div class="lastmove" id="lastMove" aria-live="polite"></div>

@@ -438,9 +438,6 @@
       if (V.phase === "bet") { stopSpin(); $("#bigNum").hidden = true; flyups = {}; }
       else if (V.result != null && !spinAnim) { if (shownSpin !== spinKey) { shownSpin = spinKey; rest(V.result); } showNumber(V.result); }
     }
-    // the number is only listed once the chips are paid
-    const hist = V.history.map((n) => `<b class="${G.colorOf(n)}">${n}</b>`).join("");
-    if ($("#history").dataset.k !== hist) { $("#history").dataset.k = hist; $("#history").innerHTML = hist; }
 
     const lmEl = $("#lastMove"), lines = V.phase === "spin" ? ["Nichts geht mehr."] : V.log.slice(-1), lmKey = lines.join("\n");
     if (lmEl.dataset.k !== lmKey) { lmEl.dataset.k = lmKey; lmEl.innerHTML = lines.map((l) => `<div>${esc(l)}</div>`).join(""); }
