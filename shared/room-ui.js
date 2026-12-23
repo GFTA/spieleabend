@@ -149,6 +149,7 @@
     // A game only has to say more than the defaults when its markup is unusual: RoomUI({ skins: [{ root, name, avatar, plate, skin }] })
     if (window.Spieleabend.skins) {
       window.Spieleabend.skins.bind({
+        color: colorOfSeat,
         look: (seat) => { const r = R(); return r && r.members && r.members[seat] ? r.members[seat].look || null : null; },
         me: () => { const r = R(); if (r && r.you >= 0) return r.you; const v = V(); return v && Number.isInteger(v.me) && v.me >= 0 ? v.me : null; },
         // the person at a seat for the profile card: a room member, else a player of a local game (no card, so the card says so)
@@ -183,6 +184,16 @@
       for (const n of ["pr", "pw", "pt", "r"]) q.delete(n);
       history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : ""));
     })();
+    // the colour somebody picked for their avatar: from the room, alone at the table from the own profile
+    function colorOfSeat(seat) {
+      const r = R(), v = V();
+      if (app.mode() === "online" && r) { const m = r.members[seat]; return m && !(m.bot && !m.standIn) ? m.color || "" : ""; }
+      return v && v.players && v.players[seat] && !v.players[seat].bot ? window.Spieleabend.profile.get().col || "" : "";
+    }
+    function tintAvatars() {
+      const r = R(), v = V(), list = app.mode() === "online" && r ? r.members : v && v.players ? v.players : [];
+      window.SAAvatars.tint(list.map((m, i) => ({ avatar: m.avatar, color: colorOfSeat(i) })));
+    }
     // "back to the party" links in the waiting room and the menu, only in rooms a party made
     const partyHref = () => startUrl(`?party=${R().party}`);
 
@@ -350,6 +361,7 @@
     // runs on every render: the connection pill (only after a short grace period, phones drop
     // sockets all the time) and the chat button
     function update() {
+      tintAvatars();
       const online = app.mode() === "online", down = online && wantOnline && !(ws && ws.readyState === 1);
       if (!down) { clearTimeout(netT); netT = null; $("#net").hidden = true; }
       else if (!netT && $("#net").hidden) netT = setTimeout(() => { netT = null; if (app.mode() === "online" && !(ws && ws.readyState === 1)) $("#net").hidden = false; }, 2000);
@@ -705,7 +717,7 @@
       const key = `${r.code}:${lv.seat}:${lv.started}`;
       if (key !== lvKey) { lvKey = key; lvEnds = Date.now() + (lv.left == null ? 45000 : lv.left); if (window.Spieleabend.sounds) window.Spieleabend.sounds.sfx("turn"); }
       const av = $("#leaveVoteAv");
-      av.textContent = who.avatar || "🙂"; av.style.setProperty("--avc", who.color || "transparent");
+      av.textContent = who.avatar || "🙂"; av.style.cssText = `--avc:${/^#[0-9a-f]{6}$/i.test(who.color) ? who.color : "transparent"};${window.SAAvatars.tintCSS(who.color)}`;
       $("#leaveVoteTitle").textContent = `${lv.name} ist weg`;
       $("#leaveVoteHint").innerHTML = `Die Verbindung ist abgebrochen, vielleicht schläft das Handy oder das WLAN wackelt. Kommt ${name} zurück, geht es ganz normal weiter.`;
       $("#leaveVoteBotSub").textContent = `Das Spiel geht sofort weiter. ${lv.name} bekommt den Platz zurück, sobald ${lv.name} wieder da ist.`;
@@ -716,7 +728,7 @@
         if (i === lv.seat || m.bot || m.lobby || i >= (V() && V().players ? V().players.length : r.members.length)) return "";
         if (!m.online && votes[i] == null) return "";
         const c = votes[i];
-        return `<span class="lvchip ${c || "pending"}"><i class="av avc" style="--avc:${esc(m.color || "transparent")}" aria-hidden="true">${esc(m.avatar || "")}</i><b>${SKIN.name(m)}${i === r.you ? " (du)" : ""}</b><em>${c === "bot" ? "Computer" : c === "wait" ? "Warten" : "überlegt …"}</em></span>`;
+        return `<span class="lvchip ${c || "pending"}"><i class="av avc" style="--avc:${esc(m.color || "transparent")};${window.SAAvatars.tintCSS(m.color)}" aria-hidden="true">${esc(m.avatar || "")}</i><b>${SKIN.name(m)}${i === r.you ? " (du)" : ""}</b><em>${c === "bot" ? "Computer" : c === "wait" ? "Warten" : "überlegt …"}</em></span>`;
       }).filter(Boolean);
       $("#leaveVoteTally").innerHTML = chips.join("");
       const mine = votes[r.you];

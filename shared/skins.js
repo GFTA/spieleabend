@@ -130,11 +130,12 @@
 
   // the avatar: picture in its shape, the frame (or the player's colour) along the outline, hat, and the crown of a host
   // o: { av, col, size (px), shape, hat, frame, crown }
+  const tintCSS = (c) => { const A = typeof window !== "undefined" ? window.SAAvatars : null; return A && A.tintCSS ? A.tintCSS(c) : ""; };
   function avatar(o) {
     o = o || {};
     const fr = hasItem(PR.SHOP.frame, o.frame) ? o.frame : "", col = /^#[0-9a-f]{6}$/i.test(o.col || "") ? o.col : "";
     const cls = ["sk-av", fr ? "fr-" + fr : ""].filter(Boolean).join(" ");
-    const sv = shapeVars(o.shape), style = `--sz:${Math.max(16, Math.min(160, +o.size || 40))}px;` + Object.keys(sv).map((k) => `${k}:${sv[k]};`).join("");
+    const sv = shapeVars(o.shape), style = `--sz:${Math.max(16, Math.min(160, +o.size || 40))}px;${tintCSS(col)}` + Object.keys(sv).map((k) => `${k}:${sv[k]};`).join("");
     return `<span class="${cls}" style="${style}"><span class="sk-face">${esc(o.av || "")}</span>${ringHTML(o.shape, fr, col)}${hasItem(PR.SHOP.hat, o.hat) ? hatSVG(o.hat) : o.crown ? '<i class="sk-crown">👑</i>' : ""}</span>`;
   }
   const sample = (id) => (PR.find(PR.TEXTURES, id) ? `<span class="tx-sample tx-${id}"></span>` : "");
@@ -224,7 +225,7 @@
     avatar(m, o) {
       o = o || {}; const e = eqOf(m);
       if (!m) return "";
-      if (!e || (!hasItem(PR.SHOP.hat, e.hat) && !hasItem(PR.SHOP.frame, e.frame) && !has(SHAPES, e.shape))) return `<span class="av avc${o.crown ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "transparent")}" aria-hidden="true">${esc(m.avatar || "")}</span>`;
+      if (!e || (!hasItem(PR.SHOP.hat, e.hat) && !hasItem(PR.SHOP.frame, e.frame) && !has(SHAPES, e.shape))) return `<span class="av avc${o.crown ? " crown" : ""}" style="--avc:${esc(/^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "transparent")};${tintCSS(m.color)}" aria-hidden="true">${esc(m.avatar || "")}</span>`;
       return avatar({ av: m.avatar, col: /^#[0-9a-f]{6}$/i.test(m.color) ? m.color : "", size: o.size || 34, shape: e.shape, hat: e.hat, frame: e.frame, crown: o.crown });
     },
     name(m) { const e = eqOf(m); return e && (e.font || e.nameColor != null || e.nameFx) ? name({ name: m.name, font: e.font, color: e.nameColor, fx: e.nameFx }) : esc((m && m.name) || ""); },
@@ -243,7 +244,7 @@
   // Nothing is replaced: the game's markup stays, classes and one child (the hat) are added and taken off again.
   // ===================================================================================================================
   const layer = (() => {
-    const RULES = []; let S = { look: () => null, me: () => null, mine: () => null, flat: () => false, member: () => null }, queued = 0, obs = null, done = new WeakMap(), mineCard, mineOk = false;
+    const RULES = []; let S = { look: () => null, me: () => null, mine: () => null, flat: () => false, member: () => null, color: () => "" }, queued = 0, obs = null, done = new WeakMap(), mineCard, mineOk = false;
     const DEFAULT = [
       { root: ".plate[data-seat], .plate[data-i]", name: ".pname", avatar: ".pav", plate: true, skin: true },
       { root: ".pcard[data-seat]", name: ".nm", avatar: ".av", plate: true, skin: true },
@@ -293,11 +294,13 @@
     }
     function paintOne(el, rule) {
       const seat = seatOf(el, rule); if (seat == null) return;
-      const card = cardOf(seat), flat = !!S.flat(), sig = JSON.stringify([seat, card, flat, el.isConnected]);
+      const card = cardOf(seat), flat = !!S.flat(), col = S.color(seat === "me" ? S.me() : seat) || "", sig = JSON.stringify([seat, card, flat, col, el.isConnected]);
       let m = done.get(el); if (!m) done.set(el, (m = new Map()));
       if (m.get(rule) === sig) return;
       m.set(rule, sig);
       const eq = card && card.eq && typeof card.eq === "object" ? card.eq : null;
+      for (const d of ["--av-bg", "--av-bgd"]) el.style.removeProperty(d);
+      for (const d of tintCSS(col).split(/;(?=--|$)/)) { const k = d.indexOf(":"); if (k > 0) el.style.setProperty(d.slice(0, k), d.slice(k + 1)); } // the avatars of this seat stand on its owner's colour
       if (rule.plate) paintPlate(el, eq);
       if (rule.skin) { if (eq) apply(el, { cls: "", style: dieAttrs(eq, { flat }).style + cardAttrs(eq, { flat }).style }); else reset(el); }
       if (rule.name) el.querySelectorAll(rule.name).forEach((n) => paintName(n, eq));

@@ -120,7 +120,22 @@
     return FREE[a.codePointAt(0) % FREE.length];
   }
 
-  const layers = (a) => { const [bg, fg] = a.art.split("<!--fg-->"); return `url("data:image/svg+xml,${encodeURIComponent(svg(fg))}"),url("data:image/svg+xml,${encodeURIComponent(svg(bg))}")`; };
+  // two layers: the figure, and behind it the player's colour (--av-bg, set by whoever knows the player) or the picture's own background
+  const uri = (art) => `url("data:image/svg+xml,${encodeURIComponent(svg(art))}")`;
+  const layers = (a) => { const [bg, fg] = a.art.split("<!--fg-->"); return `${uri(fg)},var(${a.group === "Neon" ? "--av-bgd" : "--av-bg"},${uri(bg)})`; };
+  // the declarations for a colour: a little lighter behind the head, so that a green frog still stands out on green; neon signs need it dark
+  const tintCSS = (c) => (/^#[0-9a-f]{6}$/i.test(c || "") ? `--av-bg:radial-gradient(circle at 50% 42%,color-mix(in srgb,${c} 55%,#fff),${c} 72%);--av-bgd:radial-gradient(circle at 50% 42%,color-mix(in srgb,${c} 45%,#07060f),color-mix(in srgb,${c} 18%,#07060f) 75%);` : "");
+  // everybody at the table: [{ avatar, color }]. Colours the avatar wherever a game writes it; two people with the same picture and different
+  // colours are told apart by their seat only (skins.js)
+  let tintEl = null;
+  function tint(list) {
+    if (typeof document === "undefined") return;
+    const by = new Map();
+    for (const m of list || []) { const a = m && find(m.avatar); if (a) by.set(a.id, by.has(a.id) && by.get(a.id) !== (m.color || "") ? null : m.color || ""); }
+    const css = [...by].map(([id, c]) => (c && tintCSS(c) ? `sa-av[data-a="${id}"]{${tintCSS(c)}}` : "")).join("");
+    if (!tintEl) { if (!css) return; tintEl = document.head.appendChild(document.createElement("style")); }
+    if (tintEl.textContent !== css) tintEl.textContent = css;
+  }
   const svg = (art) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">${art}</svg>`;
 
   // ---------- painting ----------
@@ -130,6 +145,7 @@
     const style = doc.createElement("style");
     style.textContent =
       "sa-av{display:inline-block;width:1.4em;height:1.4em;line-height:1.4em;margin:-.2em 0;vertical-align:-.3em;border-radius:28%;overflow:hidden;background-repeat:no-repeat;background-size:var(--fg-s,100%) var(--fg-s,100%),100% 100%;background-position:50% var(--fg-y,100%),center;color:transparent;text-shadow:none;white-space:nowrap;font-style:normal;flex:none;-webkit-user-select:none;user-select:none}" +
+      ".avc>sa-av,.cav>sa-av{width:100%;height:100%;margin:0;border-radius:50%}" +
       ".sk-face sa-av,.sk-ring sa-av{display:block;width:var(--sz,40px);height:var(--sz,40px);margin:0;border-radius:0;-webkit-mask:var(--sk-mask) center/100% 100% no-repeat;mask:var(--sk-mask) center/100% 100% no-repeat}" +
       LIST.map((a) => `sa-av[data-a="${a.id}"]{background-image:${layers(a)}${a.group === "Neon" ? ";--fg-y:50%" : ""}}`).join("");
     doc.head.appendChild(style);
@@ -164,5 +180,5 @@
 
   // avatar backgrounds: soft enough for light and dark tables, the same names/values everywhere
   const COLORS = ["#e0393e", "#f28a30", "#f2c230", "#8bc34a", "#2fa35b", "#1fb5a8", "#2d9fd6", "#2d6fd6", "#7b5bd6", "#b04fd0", "#e05a9c", "#8a94a6"];
-  return { AVATARS, LIST, FREE, BOT, COLORS, find, upgrade, svg, isColor: (c) => COLORS.includes(c) };
+  return { AVATARS, LIST, FREE, BOT, COLORS, find, upgrade, svg, tint, tintCSS, isColor: (c) => COLORS.includes(c) };
 });

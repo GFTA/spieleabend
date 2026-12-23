@@ -57,7 +57,9 @@ main{max-width:980px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
 .hero{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
 h1{font-family:var(--display);font-weight:400;font-size:clamp(34px,10vw,56px);line-height:1;margin:0;letter-spacing:.01em}
 h1 span{color:var(--accent)}
-.hero h1{position:relative;font-size:clamp(32px,9vw,56px)}
+.hero h1{position:relative;font-size:clamp(30px,9vw,56px)}
+/* phones: sign and name are centred together (on wide screens only the name is, there is room for the sign beside it) */
+@media (max-width:899.98px){.hero h1{display:flex;align-items:center;justify-content:center}.hero h1::before{position:static!important;flex:none;margin:0 .12em 0 0!important}}
 .hero h1::before{content:"";position:absolute;right:100%;top:50%;width:1.15em;height:1.1em;margin:-.55em .1em 0 0;transform:rotate(-14deg);background:url(logo-mark.svg) center/contain no-repeat;filter:drop-shadow(0 4px 8px rgba(0,0,0,.35))}
 .label{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 
@@ -598,8 +600,9 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   const welcome = $("#welcome");
   let draft = null;
   function renderDraft() {
-    $("#myAvatar").innerHTML = `<span class="avc" style="--avc:${draft.color || "var(--surface)"}">${esc(draft.avatar)}</span>`;
+    $("#myAvatar").innerHTML = `<span class="avc" style="--avc:${draft.color || "var(--surface)"};${window.SAAvatars.tintCSS(draft.color)}">${esc(draft.avatar)}</span>`;
     const g = $("#avatarGrid"), top = g.scrollTop;
+    g.style.cssText = window.SAAvatars.tintCSS(draft.color); // all of them on the chosen colour
     g.innerHTML = `<div class="avcols" role="group" aria-label="Farbe"><button type="button" data-col="" aria-pressed="${!draft.color}" aria-label="Keine Farbe">∅</button>` +
       COLORS.map((c) => `<button type="button" data-col="${c}" aria-pressed="${c === draft.color}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("") + `</div>` +
       FREE.map((a) => `<button type="button" data-pick="${a}" aria-pressed="${a === draft.avatar}" aria-label="Avatar ${a}">${a}</button>`).join("");
@@ -1057,7 +1060,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   function setRight(v) { rightView = v; paintRight(); if (v === "chat") { renderChatList(); chatSeenNow(); } }
   function renderChatList() {
     const box = $("#hubChat");
-    box.innerHTML = chatList.length ? chatList.map((l, k) => `<li data-pch="${k}" class="${l.me ? "me" : ""}"><span class="cav" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(l.color) ? l.color : "transparent")}" aria-hidden="true">${esc(l.avatar || "")}</span><div class="bub"><b>${SASkins.member.name(l) || "?"}</b><span>${esc(l.text)}</span></div></li>`).join("") : '<li class="empty">Noch keine Nachrichten.</li>';
+    box.innerHTML = chatList.length ? chatList.map((l, k) => `<li data-pch="${k}" class="${l.me ? "me" : ""}"><span class="cav" style="--avc:${esc(/^#[0-9a-f]{6}$/.test(l.color) ? l.color : "transparent")};${window.SAAvatars.tintCSS(l.color)}" aria-hidden="true">${esc(l.avatar || "")}</span><div class="bub"><b>${SASkins.member.name(l) || "?"}</b><span>${esc(l.text)}</span></div></li>`).join("") : '<li class="empty">Noch keine Nachrichten.</li>';
     box.scrollTop = box.scrollHeight;
   }
   function onChat(list) {

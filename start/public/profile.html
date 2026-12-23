@@ -485,6 +485,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
       else { const price = PR.CONFIG.prices[a.r]; h += `<button type="button" class="locked" data-buy="avatar:${a.id}" data-confirm="Kaufen" ${coins >= price ? "" : "disabled"} title="${a.n}">${a.c}<small>🪙 ${price}</small></button>`; }
     }
     $("#avs").innerHTML = h + "</div>";
+    $("#avs").style.cssText = A.tintCSS(p.col); // all of them on the chosen colour
   }
   $("#name").value = p.name;
   let savedT = 0;
