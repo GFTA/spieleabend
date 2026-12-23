@@ -162,7 +162,8 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       const data = [...parties.values()].map((p) => ({
         code: p.code, ip: p.ip || "", touched: p.members.some(online) ? now() : p.touched, host: p.members.indexOf(p.host),
         members: p.members.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || null, secret: m.secret, seen: online(m) ? now() : m.seen, score: m.score || null, counted: m.counted || [] })),
-        game: p.game && { id: p.game.id, room: p.game.room, at: p.game.at }
+        bans: p.bans && p.bans.length ? p.bans : undefined,
+        game: p.game && { id: p.game.id, room: p.game.room, at: p.game.at, roomHost: p.game.roomHost, roomBans: p.game.roomBans }
       }));
       fs.mkdirSync(path.dirname(store), { recursive: true });
       fs.writeFileSync(store + ".tmp", JSON.stringify(data));
@@ -182,7 +183,8 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
           score: m.score ? { g: m.score.g | 0, w: m.score.w | 0 } : null, counted: Array.isArray(m.counted) ? m.counted.slice(-60).map(String) : [] })).filter((m) => m.name && m.secret);
         if (!members.length) continue;
         const p = { code: d.code, ip: String(d.ip || ""), members, host: members[d.host] || members[0], game: null, launching: false, touched: Math.min(now(), +d.touched || 0) };
-        if (d.game && d.game.id && d.game.room) p.game = { id: String(d.game.id), room: String(d.game.room), at: +d.game.at || now() };
+        if (d.game && d.game.id && d.game.room) p.game = { id: String(d.game.id), room: String(d.game.room), at: +d.game.at || now(), roomHost: d.game.roomHost ? String(d.game.roomHost) : undefined, roomBans: Array.isArray(d.game.roomBans) ? d.game.roomBans.map(String) : [] };
+        if (Array.isArray(d.bans)) p.bans = d.bans.filter((b) => b && b.name).slice(-40).map((b) => ({ id: String(b.id || ""), name: clean(b.name) }));
         parties.set(p.code, p);
       } catch (e) { /* skip a broken entry */ }
     }
@@ -211,6 +213,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     if (!p) { note(ip, "wrong"); throw new PartyError("Diese Party gibt es nicht. Prüf den Code.", 404); }
     name = clean(name);
     if (!name) throw new PartyError("Bitte gib deinen Namen ein.");
+    if ((p.bans || []).some((b) => sameName(b.name, name))) throw new PartyError("Der Host hat dich aus dieser Party ausgeschlossen.", 403);
     const same = p.members.find((m) => sameName(m.name, name));
     if (same) {
       // the same person back after clearing their storage or on a new device: the seat is theirs again once the old one is gone
@@ -253,7 +256,25 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   function reassignHost(p) {
     if (present(p.host)) return;
     const next = p.members.find(online);
-    if (next) p.host = next;
+    if (next) { p.host = next; tellHost(p); }
+  }
+  // the running room follows when the party gets another host
+  function tellHost(p) { const pg = liveGame(p); if (pg) askGame(pg.id, { t: "host", code: pg.room, id: p.host.id }).catch(() => {}); }
+  // ... and the party follows what the host did in the waiting room: handed over, banned somebody, or let them back in
+  function followRoom(p, pg, st) {
+    const was = pg.roomHost, bans = Array.isArray(st.bans) ? st.bans.filter((b) => b && b.name) : [];
+    if (st.host) pg.roomHost = st.host;
+    if (st.host && was && st.host !== was) { const m = p.members.find((x) => x.id === st.host); if (m && m !== p.host) { p.host = m; push(p); } }
+    const names = bans.map((b) => String(b.name)), before = pg.roomBans || [];
+    if (names.join("\n") === before.join("\n")) return;
+    pg.roomBans = names;
+    p.bans = (p.bans || []).filter((b) => !before.includes(b.name) || names.includes(b.name)); // lifted in the room
+    for (const b of bans) {
+      if (!p.bans.some((x) => sameName(x.name, b.name))) p.bans.push({ id: String(b.id || ""), name: String(b.name) });
+      const m = p.members.find((x) => (b.id && x.id === b.id) || sameName(x.name, b.name));
+      if (m && m !== p.host) remove(p, m, "kicked");
+    }
+    save();
   }
   function remove(p, me, reason) {
     p.members = p.members.filter((m) => m !== me);
@@ -262,7 +283,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     }
     me.streams.clear();
     if (!p.members.length) { parties.delete(p.code); save(); return; }
-    if (p.host === me) p.host = p.members.find(online) || p.members[0];
+    if (p.host === me) { p.host = p.members.find(online) || p.members[0]; tellHost(p); }
     push(p);
   }
 
@@ -283,7 +304,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         const r = await fetchImpl(base + "/party-room", {
           method: "POST", signal: ctl.signal,
           headers: { "content-type": "application/json", "x-party-secret": secret },
-          body: JSON.stringify({ party: p.code, members: people.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || undefined })) })
+          body: JSON.stringify({ party: p.code, bans: p.bans && p.bans.length ? p.bans : undefined, members: people.map((m) => ({ id: m.id, name: m.name, avatar: m.avatar, color: m.color, look: m.look || undefined })) })
         });
         out = await r.json().catch(() => ({}));
         if (!r.ok) throw new PartyError(String((out && out.error) || `${g.name} kann gerade keinen Raum anlegen.`).slice(0, 200), 502);
@@ -294,7 +315,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       if (!out || !/^[A-Z]{4}$/.test(String(out.code)) || !Array.isArray(out.seats)) throw new PartyError(`${g.name} hat unerwartet geantwortet. Versuch es nochmal.`, 502);
       // the host may have left, or been removed, while the game server was working
       if (parties.get(p.code) !== p || !p.members.includes(me)) throw new PartyError("Die Party gibt es nicht mehr.", 404);
-      p.game = { id: g.id, room: out.code, at: now() };
+      p.game = { id: g.id, room: out.code, at: now(), roomHost: me.id, roomBans: (p.bans || []).map((b) => b.name) };
       touch(p); push(p);
     } finally { p.launching = false; }
   }
@@ -328,7 +349,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         // the host's phone died or they walked away: somebody who is here takes over at once
         if (p.host === me) break;
         if (online(p.host)) throw new PartyError("Der Host ist gerade da.", 409);
-        p.host = me; push(p); break;
+        p.host = me; tellHost(p); push(p); break;
       }
       case "kick": {
         if (p.host !== me) throw new PartyError("Nur der Host kann jemanden entfernen.", 403);
@@ -336,8 +357,8 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
         if (!who || who === me) break;
         const pg = liveGame(p);
         remove(p, who, "kicked");
-        // out of the running room too, like a kick from the admin panel (a computer takes the seat; the room does not let them back in for some minutes)
-        if (pg) askGame(pg.id, { t: "kick", code: pg.room, id: who.id, name: who.name }).catch(() => {});
+        // out of the running room too, like a kick from the admin panel (a computer takes the seat); they may join again
+        if (pg) askGame(pg.id, { t: "kick", soft: true, code: pg.room, id: who.id, name: who.name }).catch(() => {});
         break;
       }
       case "closeGame": { // the host left the game: the room closes, so everybody is back in the party
@@ -390,10 +411,10 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
             method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-party-secret": secret }, body: JSON.stringify({ code: pg.room })
           });
           const j = r.ok ? await r.json().catch(() => null) : null;
-          if (j && typeof j.exists === "boolean") st = j.exists ? { exists: true, members: Array.isArray(j.members) ? j.members : [], watchers: Array.isArray(j.watchers) ? j.watchers : [] } : { exists: false };
+          if (j && typeof j.exists === "boolean") st = j.exists ? { exists: true, members: Array.isArray(j.members) ? j.members : [], watchers: Array.isArray(j.watchers) ? j.watchers : [], host: typeof j.host === "string" ? j.host : "", bans: Array.isArray(j.bans) ? j.bans : [] } : { exists: false };
         } catch (e) { /* the game server is busy or old: no status, the page falls back to its own idea */ } finally { clearTimeout(t); }
         const key = JSON.stringify(st);
-        if (p.game === pg && pg.statusKey !== key) { pg.status = st; pg.statusKey = key; push(p); }
+        if (p.game === pg && pg.statusKey !== key) { pg.status = st; pg.statusKey = key; if (st && st.exists) followRoom(p, pg, st); push(p); }
       }
     } finally { polling = false; }
   }

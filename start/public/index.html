@@ -1110,7 +1110,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   addEventListener("message", (e) => {
     if (!frame || e.source !== frame.contentWindow || e.origin !== location.origin || !e.data || e.data.sa !== "game") return;
     const d = e.data;
-    if (d.ev === "result") { if (party) act({ t: "score", game: d.game, won: d.won, draw: d.draw, key: d.key }).catch(() => {}); }
+    if (d.ev === "party") partyFromGame(d);
+    else if (d.ev === "result") { if (party) act({ t: "score", game: d.game, won: d.won, draw: d.draw, key: d.key }).catch(() => {}); }
     else if (d.ev === "early") { if (d.xp > 0) setTimeout(() => say(`Spiel beendet. +${d.xp | 0} XP für das, was gespielt wurde.`), 900); } // after the way back to the party
     else if (d.ev === "hi") { postFrame({ cmd: "mode", sidebars: sbWide() }); postFrame({ cmd: "sync" }); }
     else if (d.ev === "chat") onChat(d.list);
@@ -1167,6 +1168,28 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       ${eveningHTML()}
       <div class="row"><button class="btn" type="button" data-p="leave">Party verlassen</button></div>
       <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;
+  }
+  // "Mit Freunden" on a game's start screen: make or join a party without leaving the game. A new party opens this game's waiting room at once.
+  const meNow = () => ({ name: me.name.trim(), avatar: me.avatar, color: me.color, look: P.card && P.card() });
+  async function partyWith(id) { // with my party (a new one if there is none) into this game; returns what went wrong
+    if (!party && !saved) await enter("party/create", meNow());
+    if (msg || !saved) return msg || "Das hat nicht geklappt.";
+    if (party && party.you !== party.host) return "In deiner Party wählt der Host das Spiel.";
+    const was = frameKey; frameKey = null; // no longer a game alone: the next party update leads into the party's room
+    try { await act({ t: "launch", game: id }); return ""; } catch (e) { frameKey = was; return e.message; }
+  }
+  async function partyFromGame(d) {
+    if (needName()) return void leaveGame();
+    const say2 = (text) => postFrame({ cmd: "say", text });
+    say("");
+    if (typeof d.join === "string") {
+      await enter("party/join", Object.assign({ code: d.join }, meNow()));
+      if (msg || !saved) return void say2(msg || "Das hat nicht geklappt.");
+      leaveGame(); maybeGo();
+      return;
+    }
+    const m = /\/g\/([a-z0-9]+)\//.exec(frame.src), bad = m && await partyWith(m[1]);
+    if (bad) say2(bad);
   }
   function needName() { if (me.name.trim()) return false; openWelcome(); return true; }
   async function enter(path, body) {
@@ -1242,9 +1265,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     else if (!saved) prefill = code;
     history.replaceState(null, "", location.pathname);
   }
+  // ?mit=uno: "Mit Freunden" from a game that runs on its own page (phones)
+  const withGame = (new URLSearchParams(location.search).get("mit") || "").replace(/[^a-z0-9]/g, "");
+  if (withGame) history.replaceState(null, "", location.pathname);
   renderParty();
   connectParty();
   if (!me.name.trim()) openWelcome();
+  else if (withGame && !saved) partyWith(withGame).then((bad) => { if (bad) say(bad); });
+  else if (withGame) api("party/act", { code: saved.code, secret: saved.secret, t: "launch", game: withGame }).catch((e) => say(e.message));
 
   fetch("games.json", { cache: "no-store" }).then((r) => r.json()).then((g) => {
     games = g; render(null); renderParty(); renderHabits(); maybeGo(); refresh(); setInterval(refresh, 15000);

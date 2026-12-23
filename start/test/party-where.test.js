@@ -99,3 +99,21 @@ test("the host leaves the game: the room is closed for everybody, nobody else ca
   assert.strictEqual(sb.last().game.alive, false);
   parties.close && parties.close();
 });
+
+test("the party follows its waiting room: another host, a ban, and the ban lifted again", async () => {
+  const { parties, room } = setup();
+  const a = parties.create("Anna", "🦊"), code = a.view.code, b = parties.join(code, "Ben", "🐼"), c = parties.join(code, "Cem", "🐸");
+  const sa = stream(), sb = stream(), sc = stream(); parties.attach(code, a.secret, sa); parties.attach(code, b.secret, sb); parties.attach(code, c.secret, sc);
+  const ids = Object.fromEntries(sa.last().members.map((m) => [m.name, m.id])), host = () => sa.last().members[sa.last().host].name;
+  await parties.act(code, a.secret, { t: "launch", game: "uno" });
+  const st = (o) => (room.status = Object.assign({ exists: true, members: [], watchers: [], host: ids.Anna, bans: [] }, o));
+  st({}); await parties.refresh(); assert.strictEqual(host(), "Anna");
+  st({ host: ids.Ben }); await parties.refresh(); assert.strictEqual(host(), "Ben");
+  st({ host: "nobody" }); await parties.refresh(); assert.strictEqual(host(), "Ben", "an unknown id changes nothing");
+  st({ host: ids.Ben, bans: [{ id: ids.Cem, name: "Cem" }] }); await parties.refresh();
+  assert.deepStrictEqual(sa.last().members.map((m) => m.name), ["Anna", "Ben"]);
+  assert.ok(sc.chunks.some((x) => x.includes("kicked")));
+  assert.throws(() => parties.join(code, "cem", "🐸"), /ausgeschlossen/);
+  st({ host: ids.Ben, bans: [] }); await parties.refresh();
+  assert.ok(parties.join(code, "Cem", "🐸").secret, "lifted");
+});
