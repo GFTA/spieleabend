@@ -26,7 +26,6 @@
   let server = null, serverState = "checking";
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "poker.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
-  let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
   let chipsLocal = G.normChips(store.get(K.chips));
   let localLevel = G.normBotLevel(store.get(K.level));
   let localRules = G.normRules(store.get(K.rules) || {});
@@ -190,7 +189,6 @@
     clearTimeout(handTimer);
     handTimer = setTimeout(() => { payout(hand); render(); }, wait);
   }
-
 
   const lBot = (i) => !!(L && L.players[i] && L.players[i].bot);
 
@@ -577,18 +575,9 @@
       `${r[x.k] ? " checked" : ""}${editable ? "" : " disabled"}><span>${x.name}<small>${x.desc}</small></span></label>`).join("");
   }
   function renderHome() {
-    for (const b of document.querySelectorAll("#modeTabs button")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
-    $("#onlinePanel").hidden = tab !== "online" || !webHost;
-    $("#onlineOff").hidden = tab !== "online" || webHost;
-    $("#localPanel").hidden = tab !== "local";
-    const sh = $("#serverHint");
-    sh.hidden = serverState === "ok";
-    sh.textContent = serverState === "checking" ? "Suche den Spiel-Server …" : "Unter dieser Adresse antwortet kein Poker-Server. „Einzelspieler“ geht immer.";
     $("#chipsLocal").innerHTML = chipButtons(chipsLocal);
-    $("#myAvatar").textContent = myAvatar;
     const saved = store.get(K.local);
-    $("#resumePanel").hidden = !(saved && saved.players);
-    if (saved && saved.players) $("#resumeHint").textContent = `${saved.players.map((p) => p.name).join(", ")} · Hand ${saved.hand}`;
+    HOME.resume(saved && saved.players ? `${saved.players.map((p) => p.name).join(", ")} · Hand ${saved.hand}` : "");
     HOME.render();
     $("#levelLocal").innerHTML = levelButtons(localLevel);
     const box = $("#rulesLocal");
@@ -597,7 +586,6 @@
     $("#rulesLocalSum").textContent = on.length ? on.join(", ") : "keine";
     LOOK.render();
     // the hero: pocket aces
-    if (!$("#heroDice").firstChild) $("#heroDice").innerHTML = cardHTML(13 * 0 + 12) + cardHTML(13 * 1 + 12);
   }
 
   // ---------- look: table design and size (shared, kit.js), applied before anything is drawn ----------
@@ -621,7 +609,6 @@
   function wsSend(m) { return UI.send(m); }
 
   // ---------- events ----------
-  $("#modeTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; tabTouched = true; renderHome(); } });
   const pickChips = (e, set) => { const b = e.target.closest("[data-chips]"); if (b) { set(+b.dataset.chips); store.set(K.chips, +b.dataset.chips); renderHome(); } };
   $("#chipsLocal").addEventListener("click", (e) => pickChips(e, (c) => { chipsLocal = c; }));
 
@@ -679,18 +666,13 @@
     wsSend({ t: "settings", rules: next });
   });
 
-  $("#myName").value = store.get(K.me) || "";
-  $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  Spieleabend.avatarPicker();
-  const myName = () => { const n = $("#myName").value.trim(); if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); } return n; };
-
   $("#levelLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-level]"); if (!b) return; localLevel = b.dataset.level; store.set(K.level, localLevel); renderHome(); });
   $("#rulesLocal").addEventListener("change", (e) => {
     const k = e.target.dataset.rule; if (!k) return;
     localRules[k] = e.target.checked; store.set(K.rules, localRules); renderHome();
   });
   $("#startLocal").addEventListener("click", () => {
-    const { names, bots } = HOME.roster($("#myName").value);
+    const { names, bots } = HOME.roster();
     const list = names.map((n, i) => ({ name: n, bot: bots[i], avatar: bots[i] ? window.SAAvatars.BOT : myAvatar }));
     L = G.newGame(list, chipsLocal, Object.assign({}, localRules, { turnTimer: false }), false);
     mode = "local"; lastTurnKey = null; lastHand = null;
@@ -750,8 +732,7 @@
   if (webHost && store.get(K.online) && !code) UI.resume();
   UI.detectServer("poker-server", "poker").then((info) => {
     if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
-    else if (serverState !== "ok") { serverState = "none"; if (!tabTouched && !code) tab = "local"; }
+    else if (serverState !== "ok") serverState = "none";
     render();
-    if (serverState === "ok" && code && !$("#myName").value) $("#myName").focus();
   });
 })();
