@@ -61,9 +61,6 @@ h2{margin:0;font-family:var(--display);font-weight:400;font-size:20px}
 .avc.big{width:88px;height:88px;font-size:50px;box-shadow:inset 0 0 0 1.5px var(--line)}
 .avc.big.crown::after{font-size:38px;top:-26px}
 .who .side{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
-.cols{display:flex;flex-wrap:wrap;gap:10px}
-.cols button{width:32px;height:32px;border-radius:50%;border:0;padding:0;cursor:pointer;background:var(--surface);color:var(--muted);font-size:16px;line-height:1;box-shadow:inset 0 0 0 1.5px var(--line)}
-.cols button[aria-pressed="true"]{box-shadow:0 0 0 2px var(--bg2),0 0 0 4px var(--accent)}
 .avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:6px;padding:8px;border-radius:14px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--line)}
 .avset{font-size:13px;color:var(--muted);margin:10px 2px 4px}
 .avs sa-av{display:block;width:46px;height:46px;margin:0 auto}
@@ -194,6 +191,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .sw button:disabled{opacity:.3;cursor:not-allowed}
 .sw button:disabled::after{content:"🔒";position:absolute;inset:0;display:grid;place-items:center;font-size:12px}
 .sw button.none{background:var(--bg);color:var(--muted);font-size:16px}
+.colgrid{display:grid;gap:22px 32px}.colgrid .label{margin-bottom:9px}.colgrid .hint{margin-top:8px}.colgrid .sw{grid-template-columns:repeat(auto-fill,36px)}
+@media (min-width:900px){.colgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .edprev{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:14px;border-radius:16px;background:var(--bg);justify-content:center}
 .texgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .tex{display:flex;flex-direction:column;gap:6px;border:0;border-radius:14px;padding:8px;background:var(--bg);color:var(--text);cursor:pointer;font:800 12.5px/1.2 var(--ui);text-align:left;box-shadow:inset 0 0 0 2px var(--rc,var(--line))}
@@ -270,7 +269,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .shopwrap,.shopmain,.shopside{display:flex;flex-direction:column;gap:16px;min-width:0}
 .shophead h2{flex:1;min-width:0}
 .worn{font-size:13px;font-weight:700;color:var(--muted)}
-.swnext{grid-column:1/-1;font-size:12.5px;font-weight:700;color:var(--muted);padding-left:4px}
 .sub{display:flex;flex-direction:column;gap:10px;padding-top:14px;margin-top:4px;border-top:1.5px solid var(--line)}
 .item.on{background:color-mix(in srgb,var(--rc,var(--accent)) 16%,var(--bg))}
 .item .btn.ison{background:var(--accent);color:#1b1500;box-shadow:none;opacity:1;cursor:default}
@@ -575,8 +573,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   const choice = (items, cur, key, bar) => `<div class="${bar ? "segs" : "opts"}">` + items.map(([v, label, ok, cls]) => `<button type="button" class="${cls || ""}" aria-pressed="${v === cur}" data-eq='${attr({ [key]: v })}' ${ok === false ? "disabled" : ""}>${label}</button>`).join("") + `</div>`;
   function swatches(key, cur, own) {
     return `<div class="sw" role="group"><button type="button" class="none" aria-pressed="${cur === -1}" data-eq='${attr({ [key]: -1 })}' title="Standard" aria-label="Standard">∅</button>` +
-      own.colors.map((i) => [PR.COLORS[i], i]).map(([c, i]) => `<button type="button" style="background:${c.h}" aria-pressed="${cur === i}" data-eq='${attr({ [key]: i })}' title="${c.n}" aria-label="${c.n}"></button>`).join("") +
-      (own.colors.length < PR.COLORS.length ? `<span class="swnext">mehr aus Kisten</span>` : "") + `</div>`;
+      own.colors.map((i) => [PR.COLORS[i], i]).map(([c, i]) => `<button type="button" style="background:${c.h}" aria-pressed="${cur === i}" data-eq='${attr({ [key]: i })}' title="${c.n}" aria-label="${c.n}"></button>`).join("") + `</div>`;
   }
   let tryOn = {}, tryName = ""; // what is being tried on, never saved
   const worn = () => Object.assign({}, ST().eq, tryOn);
@@ -650,8 +647,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     $("#sec-" + id).innerHTML = `<div class="shophead"><h2>${title}</h2><span class="worn">${worn}</span></div><div class="shopgrid">${tiles.join("")}</div>` + (extra || "");
   }
   const segs = (key, items, cur) => `<div class="segs" role="group">` + items.map(([k, n]) => `<button type="button" data-${key}="${k}" aria-pressed="${k === cur}">${n}</button>`).join("") + `</div>`;
-  let framePart = "frame", colorPart = "av";
-  for (const [key, sec, set] of [["fpart", "#sec-frame", (v) => { framePart = v; }], ["cpart", "#sec-color", (v) => { colorPart = v; }]]) $(sec).addEventListener("click", (ev) => { const b = ev.target.closest(`[data-${key}]`); if (!b) return; const v = b.dataset[key]; endTry(); set(v); renderShop(); $(`${sec} [data-${key}="${v}"]`).focus({ preventScroll: true }); });
+  let framePart = "frame";
+  $("#sec-frame").addEventListener("click", (ev) => { const b = ev.target.closest("[data-fpart]"); if (!b) return; endTry(); framePart = b.dataset.fpart; renderShop(); $(`[data-fpart="${framePart}"]`).focus({ preventScroll: true }); });
   function renderShop() {
     const st = ST(), e = st.eq, L = P.level(), own = PR.owned(st), cur = look().t;
     $("#shopCoin").textContent = "🪙 " + L.coins;
@@ -690,15 +687,13 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
   // every colour in one place; over a texture it shines through (PR.TINTS), a picture keeps its own colours
   function renderColors(e, own) {
-    const box = (label, html, note) => `<div class="sec"><div class="label">${label}</div>${html}${note ? `<p class="hint">${note}</p>` : ""}</div>`;
+    const box = (label, html, note) => `<div><div class="label">${label}</div>${html}${note ? `<p class="hint">${note}</p>` : ""}</div>`;
     const over = (id) => { const t = id && PR.find(PR.TEXTURES, id); return !t ? "" : PR.TINTS.includes(id) ? `Liegt über deiner Textur „${esc(t.n)}“.` : `„${esc(t.n)}“ ist ein Bild und behält seine eigenen Farben.`; };
-    const parts = {
-      av: () => box("Hinter dem Avatar", `<div class="cols" id="cols" role="group" aria-label="Avatarfarbe"><button type="button" data-col="" aria-pressed="${!p.col}" aria-label="Keine Farbe">∅</button>` + COLORS.map((c) => `<button type="button" data-col="${c}" aria-pressed="${c === p.col}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("") + `</div>`),
-      name: () => box("Dein Name", swatches("nameColor", e.nameColor, own)),
-      die: () => box("Würfel", swatches("dieBody", e.dieBody, own), over(e.dieTex)) + box("Augen", swatches("diePip", e.diePip, own)),
-      card: () => box("Rückseite", swatches("cardBack", e.cardBack, own), over(e.cardTex)) + box("Muster darauf", swatches("cardMark", e.cardMark, own))
-    };
-    $("#sec-color").innerHTML = `<div class="shophead"><h2>Farben</h2><span class="worn">${own.colors.length} von ${PR.COLORS.length} gesammelt</span></div>` + segs("cpart", [["av", "Avatar"], ["name", "Name"], ["die", "Würfel"], ["card", "Karten"]], colorPart) + parts[colorPart]();
+    const av = `<div class="sw" id="cols" role="group" aria-label="Avatarfarbe"><button type="button" class="none" data-col="" aria-pressed="${!p.col}" title="Standard" aria-label="Keine Farbe">∅</button>` + COLORS.map((c) => `<button type="button" data-col="${c}" aria-pressed="${c === p.col}" style="background:${c}" aria-label="Farbe ${c}"></button>`).join("") + `</div>`;
+    $("#sec-color").innerHTML = `<div class="shophead"><h2>Farben</h2><span class="worn">${own.colors.length} von ${PR.COLORS.length} gesammelt${own.colors.length < PR.COLORS.length ? " · mehr aus Kisten" : ""}</span></div><div class="colgrid">` +
+      box("Avatar", av) + box("Name", swatches("nameColor", e.nameColor, own)) +
+      box("Würfel", swatches("dieBody", e.dieBody, own), over(e.dieTex)) + box("Würfelaugen", swatches("diePip", e.diePip, own)) +
+      box("Karten", swatches("cardBack", e.cardBack, own), over(e.cardTex)) + box("Kartenmuster", swatches("cardMark", e.cardMark, own)) + `</div>`;
   }
   function renderDice() {
     const e = worn();
