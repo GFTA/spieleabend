@@ -38,7 +38,9 @@
   const COLORS = [["Elfenbein", "#f3ecd9"], ["Tiefschwarz", "#14141a"], ["Feuerrot", "#e0393e"], ["Schneeweiß", "#fafafa"], ["Königsblau", "#2d6fd6"], ["Sonnengelb", "#f2c230"], ["Waldgrün", "#2fa35b"], ["Orange", "#f28a30"], ["Violett", "#7b5bd6"], ["Türkis", "#1fb5a8"], ["Pink", "#e05a9c"], ["Silber", "#b8bfcc"], ["Bordeaux", "#7a1f35"], ["Limette", "#a6e22e"], ["Marine", "#14305e"], ["Koralle", "#ff7f6e"], ["Mint", "#7fe0c0"], ["Gold", "#d4a017"], ["Lavendel", "#b9a6f0"], ["Petrol", "#0f6670"], ["Pfirsich", "#ffc4a0"], ["Anthrazit", "#3a3d48"], ["Magenta", "#c2189a"], ["Himmel", "#6ec1f2"], ["Oliv", "#7a8a2a"], ["Rosé", "#f4b6c8"], ["Indigo", "#3b2f94"], ["Senf", "#d9a520"], ["Smaragd", "#0f9d6b"], ["Rost", "#b3541e"], ["Eisblau", "#bfe9ff"], ["Beere", "#8e2a6b"], ["Neongrün", "#39ff88"], ["Kupfer", "#b87333"], ["Nachtblau", "#0b1b3f"], ["Zitrone", "#fff176"], ["Purpur", "#5e2a8c"], ["Lachs", "#fa8072"], ["Jade", "#2aa876"], ["Graphit", "#23252c"], ["Kirsche", "#b0122e"], ["Himbeere", "#d8336f"], ["Aqua", "#3de0e0"], ["Karamell", "#c68642"], ["Flieder", "#cdb4ff"], ["Tannengrün", "#14532d"], ["Sand", "#e6d3a3"], ["Neonpink", "#ff2fa0"], ["Stahl", "#5d7388"], ["Mandarine", "#ff9a1f"], ["Ozean", "#0a6ebd"], ["Pistazie", "#b7d98b"], ["Weinrot", "#5b0f1f"], ["Perlmutt", "#f1e9f5"], ["Blutorange", "#f2542d"], ["Tinte", "#1d1b4d"], ["Gletscher", "#8fd3e8"], ["Honig", "#f0b429"], ["Obsidian", "#0d0d12"], ["Prisma", "#ff5fa2"]].map(([n, h]) => ({ n, h }));
 
   // Textures for dice and cards (the pictures themselves come with skins.css in Phase 3). The mythic ones only drop at random.
+  // x: only from the shop and the chests, never a level's random drop (the drops follow from the seed and must not move when textures are added)
   const TEXTURES = [
+    { id: "hearts", n: "Herzchen", r: "c", b: "#ff9fc6", x: 1 }, { id: "glitter", n: "Glitzer", r: "r", b: "#e0479a", g: "#ff8fd0", x: 1 }, { id: "unicorn", n: "Einhorn", r: "e", b: "#d6c8f2", g: "#ffb3e6", x: 1 },
     { id: "wood", n: "Holz", r: "c", b: "#8b5a2b" }, { id: "grass", n: "Gras", r: "c", b: "#3fa34d" }, { id: "water", n: "Wasser", r: "c", b: "#2a9be0", g: "#4cc5ff" }, { id: "candy", n: "Zuckerstange", r: "c", b: "#ff7fa3", g: "#ff6fa3" },
     { id: "marble", n: "Marmor", r: "r", b: "#e5e6ec" }, { id: "carbon", n: "Carbon", r: "r", b: "#222222" }, { id: "ice", n: "Eis", r: "r", b: "#b7e3f5", g: "#7fdcff" }, { id: "sakura", n: "Sakura", r: "r", b: "#ffa8c9", g: "#ff9cc4" },
     { id: "galaxy", n: "Galaxis", r: "e", b: "#2a1259", g: "#a35bff" }, { id: "neon", n: "Neon", r: "e", b: "#0a0620", g: "#ff2fc8" }, { id: "crystal", n: "Kristall", r: "e", b: "#8a6bff", g: "#b79bff" }, { id: "lightning", n: "Blitz", r: "e", b: "#16318a", g: "#66ccff" },
@@ -60,6 +62,7 @@
   // shop items: only these cost coins. e = the emoji that sits on the avatar.
   const SHOP = {
     hat: [
+      { id: "hearts", e: "💕", n: "Herzchen-Reif", r: "c" }, { id: "bunny", e: "🐰", n: "Hasenohren", r: "r" }, { id: "roses", e: "🌹", n: "Rosenkranz", r: "r" }, { id: "butterfly", e: "🦋", n: "Schmetterling", r: "r" }, { id: "unicorn", e: "🦄", n: "Einhorn-Reif", r: "e" },
       { id: "cap", e: "🧢", n: "Baseballkappe", r: "c" }, { id: "sunhat", e: "👒", n: "Sonnenhut", r: "c" }, { id: "grad", e: "🎓", n: "Doktorhut", r: "c" },
       { id: "top", e: "🎩", n: "Zylinder", r: "r" }, { id: "cowboy", e: "🤠", n: "Cowboyhut", r: "r" }, { id: "santa", e: "🎅", n: "Weihnachtsmütze", r: "r" },
       { id: "helmet", e: "🪖", n: "Ritterhelm", r: "e" }, { id: "horns", e: "😈", n: "Teufelshörner", r: "e" }, { id: "halo", e: "😇", n: "Heiligenschein", r: "e" }, { id: "wizard", e: "🧙", n: "Zaubererhut", r: "e" },
@@ -70,6 +73,7 @@
       { id: "tiara", e: "💎", n: "Diadem", r: "l" }, { id: "antlers", e: "🦌", n: "Kristallgeweih", r: "m" }
     ],
     frame: [
+      { id: "pearls", n: "Perlen", r: "r" }, { id: "ribbon", n: "Schleife", r: "r" }, { id: "butterflies", n: "Schmetterlinge", r: "e", anim: 1 }, { id: "unicorn", n: "Einhorn", r: "l", anim: 1 },
       { id: "silver", n: "Silber", r: "c" }, { id: "gold", n: "Gold", r: "r" }, { id: "flower", n: "Blumen", r: "r" },
       { id: "neon", n: "Neon", r: "e", anim: 1 }, { id: "fire", n: "Feuer", r: "e", anim: 1 }, { id: "ice", n: "Eis", r: "e" },
       { id: "galaxy", n: "Galaxis", r: "l", anim: 1 }, { id: "crystal", n: "Kristall", r: "l" }, { id: "royal", n: "Königlich", r: "l" },
@@ -84,6 +88,8 @@
       { id: "shield", n: "Schild", r: "e" }, { id: "heart", n: "Herz", r: "e" }, { id: "flower", n: "Blüte", r: "e" }, { id: "star", n: "Stern", r: "l" }
     ],
     table: [ // table designs that only the shop has; c = the colour of the swatch, the look is in skins.css
+      { id: "sakura", n: "Sakura", r: "r", c: "#ffc4da" }, { id: "unicorn", n: "Einhorntraum", r: "e", c: "#dcc8ff" },
+      { id: "lagoon", n: "Perlenlagune", r: "e", c: "#5a4fb8" }, { id: "fairy", n: "Feengarten", r: "l", c: "#3b2678" },
       { id: "jeans", n: "Jeans", r: "c", c: "#314a77" }, { id: "autumn", n: "Herbstlaub", r: "c", c: "#a8521f" },
       { id: "reef", n: "Korallenriff", r: "r", c: "#0f5270" }, { id: "candy", n: "Zuckerland", r: "r", c: "#ffa9c8" },
       { id: "forest", n: "Zauberwald", r: "e", c: "#1f5a4c" }, { id: "ice", n: "Eispalast", r: "e", c: "#a9d4ee" },
@@ -123,7 +129,7 @@
     const r = rng("draw:" + seed), out = [], taken = new Set();
     for (const l of randomLevels()) {
       r(); // once chose dice or cards; still consumed so existing players keep their drops
-      const pool = TEXTURES.filter((t) => !taken.has(t.id));
+      const pool = TEXTURES.filter((t) => !t.x && !taken.has(t.id));
       const total = pool.reduce((n, t) => n + CONFIG.weights[t.r], 0);
       let x = r() * total, pick = pool[pool.length - 1];
       for (const t of pool) { x -= CONFIG.weights[t.r]; if (x < 0) { pick = t; break; } }
