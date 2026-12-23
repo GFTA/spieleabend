@@ -36,12 +36,9 @@
 .btn-danger:active{box-shadow:0 2px 0 #9c1f23;transform:translateY(2px)}
 .btn:disabled{opacity:.45;cursor:default}
 /* ---------- home ---------- */
-.herowheel{display:grid;place-items:center}
-.herowheel img{filter:drop-shadow(0 10px 18px rgba(0,0,0,.45))}
 .plates::-webkit-scrollbar{display:none}
 .screen{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 16px 32px;display:flex;flex-direction:column;gap:22px}
 h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01em;margin:10px 0 0;line-height:1;text-align:center}
-.tagline{margin:0;color:var(--muted);text-align:center;max-width:36ch;text-wrap:balance}
 .row .btn{flex:1}
 .seg button small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 .seg button:disabled{cursor:default}
@@ -176,7 +173,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 }
 @media (min-width:900px) and (min-height:600px){
   :root{--appw:100%}
-  #home > *{width:100%;max-width:560px;align-self:center}
   /* one block in the middle of the screen: wheel and table side by side, the chips and buttons in a bar right below. The table is as big as width and
      height allow (it is about 3 times as wide as high), the wheel a third of it; the hub's tabs at the edges stay free. */
   #game{--tw:min((100vw - 170px) * .75,(100dvh - 340px) * 2.9,1720px);--ww:calc(var(--tw) * .32);--gw:calc(var(--tw) + var(--ww) + 28px);
@@ -218,73 +214,29 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 
   <!-- ===== start ===== -->
   <section id="home" class="screen" aria-label="Start">
-    <div class="homebar"><a class="homelink" href="https://games.cool-kidz.net/" data-start-link>‹ Spieleabend</a></div>
-    <div class="hero">
-      <div class="herowheel" aria-hidden="true"><img src="icon.svg" alt="" width="104" height="104"></div>
-      <h1>Roulette</h1>
-      <p class="tagline">Der ganze Tisch mit Chips: setzen, Kessel drehen, abräumen. Allein oder mit Freunden.</p>
-    </div>
-
-    <div class="panel">
-    <label class="label" for="myName">Dein Name</label>
-    <div class="row">
-    <button class="avbtn" id="myAvatar" type="button" aria-label="Avatar wählen"></button>
-    <input class="field" id="myName" maxlength="18" autocomplete="nickname" enterkeyhint="done" placeholder="z. B. Anna">
-    </div>
-    </div>
-
-    <div class="seg two" id="modeTabs" role="tablist" aria-label="Spielart">
-      <button type="button" data-tab="online" aria-pressed="true">Mehrspieler</button>
-      <button type="button" data-tab="local" aria-pressed="false">Einzelspieler</button>
-    </div>
-
-    <!-- online -->
-    <div class="panel" id="onlinePanel">
-      <p class="hint" id="serverHint" hidden></p>
-      <div class="label">Raum beitreten</div>
-      <div class="row">
-        <input class="field code" id="joinCode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Raum-Code">
-        <button class="btn btn-primary" id="joinBtn" type="button">Beitreten</button>
-      </div>
-      <div class="or">oder</div>
-      <div class="label">Neuen Raum erstellen</div>
-      <p class="hint">Runden, Startchips, Setzzeit und Computer-Gegner stellst du gleich danach im Warteraum ein.</p>
-      <button class="btn" id="createBtn" type="button">Raum erstellen</button>
-    </div>
-    <div class="panel" id="onlineOff" hidden>
-      <p class="hint">Für „Mehrspieler“ muss das Spiel auf einem Server laufen, zum Beispiel auf deinem eigenen Server. Öffne dann dessen Adresse. Hier geht nur „Einzelspieler“.</p>
-    </div>
-
-    <!-- local -->
-    <div class="panel" id="localPanel" hidden>
-      <div class="panel" id="resumePanel" hidden>
-        <button class="btn btn-primary btn-block" id="resumeBtn" type="button">Spiel fortsetzen</button>
-        <p class="hint" id="resumeHint"></p>
-      </div>
-      <div class="panel" id="oppBox"></div>
+    <h1>Roulette</h1>
+    <template data-slot="scene"><svg viewBox="0 0 1200 420" aria-hidden="true"><g opacity=".45"><g transform="translate(150 270)"><circle cx="0" cy="0" r="60" fill="#e0393e"/><circle r="55" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="28.6 28.985000000000003"/><circle cx="0" cy="0" r="34.8" fill="#e0393e" stroke="#fff" stroke-width="2"/></g><g transform="translate(280 140)"><circle cx="0" cy="0" r="46" fill="#2d6fd6"/><circle r="41" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="21.32 21.607"/><circle cx="0" cy="0" r="26.68" fill="#2d6fd6" stroke="#fff" stroke-width="2"/></g><g transform="translate(1060 170)"><circle cx="0" cy="0" r="60" fill="#2fa35b"/><circle r="55" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="28.6 28.985000000000003"/><circle cx="0" cy="0" r="34.8" fill="#2fa35b" stroke="#fff" stroke-width="2"/></g><g transform="translate(930 310)"><circle cx="0" cy="0" r="46" fill="#f2c230"/><circle r="41" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="21.32 21.607"/><circle cx="0" cy="0" r="26.68" fill="#f2c230" stroke="#fff" stroke-width="2"/></g></g><g transform="translate(600 210)"><circle cx="0" cy="0" r="184" fill="#7a4a20" stroke="#00000040" stroke-width="2"/><circle cx="0" cy="0" r="168" fill="#c9962f"/><path d="M13.4 -157.4A158 158 0 0 1 39.8 -152.9L26.2 -100.6A104 104 0 0 0 8.8 -103.6zM65.1 -144.0A158 158 0 0 1 88.5 -130.9L58.2 -86.2A104 104 0 0 0 42.8 -94.8zM109.3 -114.1A158 158 0 0 1 127.0 -94.0L83.6 -61.8A104 104 0 0 0 72.0 -75.1zM141.1 -71.1A158 158 0 0 1 151.1 -46.3L99.4 -30.5A104 104 0 0 0 92.9 -46.8zM156.7 -20.1A158 158 0 0 1 157.9 6.7L103.9 4.4A104 104 0 0 0 103.2 -13.2zM154.5 33.3A158 158 0 0 1 146.6 58.9L96.5 38.8A104 104 0 0 0 101.7 21.9zM134.5 82.8A158 158 0 0 1 118.6 104.4L78.1 68.7A104 104 0 0 0 88.6 54.5zM99.3 122.9A158 158 0 0 1 77.1 137.9L50.7 90.8A104 104 0 0 0 65.3 80.9zM52.6 149.0A158 158 0 0 1 26.7 155.7L17.6 102.5A104 104 0 0 0 34.6 98.1zM0.0 158.0A158 158 0 0 1 -26.7 155.7L-17.6 102.5A104 104 0 0 0 0.0 104.0zM-52.6 149.0A158 158 0 0 1 -77.1 137.9L-50.7 90.8A104 104 0 0 0 -34.6 98.1zM-99.3 122.9A158 158 0 0 1 -118.6 104.4L-78.1 68.7A104 104 0 0 0 -65.3 80.9zM-134.5 82.8A158 158 0 0 1 -146.6 58.9L-96.5 38.8A104 104 0 0 0 -88.6 54.5zM-154.5 33.3A158 158 0 0 1 -157.9 6.7L-103.9 4.4A104 104 0 0 0 -101.7 21.9zM-156.7 -20.1A158 158 0 0 1 -151.1 -46.3L-99.4 -30.5A104 104 0 0 0 -103.2 -13.2zM-141.1 -71.1A158 158 0 0 1 -127.0 -94.0L-83.6 -61.8A104 104 0 0 0 -92.9 -46.8zM-109.3 -114.1A158 158 0 0 1 -88.5 -130.9L-58.2 -86.2A104 104 0 0 0 -72.0 -75.1zM-65.1 -144.0A158 158 0 0 1 -39.8 -152.9L-26.2 -100.6A104 104 0 0 0 -42.8 -94.8z" fill="#c9282d"/><path d="M39.8 -152.9A158 158 0 0 1 65.1 -144.0L42.8 -94.8A104 104 0 0 0 26.2 -100.6zM88.5 -130.9A158 158 0 0 1 109.3 -114.1L72.0 -75.1A104 104 0 0 0 58.2 -86.2zM127.0 -94.0A158 158 0 0 1 141.1 -71.1L92.9 -46.8A104 104 0 0 0 83.6 -61.8zM151.1 -46.3A158 158 0 0 1 156.7 -20.1L103.2 -13.2A104 104 0 0 0 99.4 -30.5zM157.9 6.7A158 158 0 0 1 154.5 33.3L101.7 21.9A104 104 0 0 0 103.9 4.4zM146.6 58.9A158 158 0 0 1 134.5 82.8L88.6 54.5A104 104 0 0 0 96.5 38.8zM118.6 104.4A158 158 0 0 1 99.3 122.9L65.3 80.9A104 104 0 0 0 78.1 68.7zM77.1 137.9A158 158 0 0 1 52.6 149.0L34.6 98.1A104 104 0 0 0 50.7 90.8zM26.7 155.7A158 158 0 0 1 0.0 158.0L0.0 104.0A104 104 0 0 0 17.6 102.5zM-26.7 155.7A158 158 0 0 1 -52.6 149.0L-34.6 98.1A104 104 0 0 0 -17.6 102.5zM-77.1 137.9A158 158 0 0 1 -99.3 122.9L-65.3 80.9A104 104 0 0 0 -50.7 90.8zM-118.6 104.4A158 158 0 0 1 -134.5 82.8L-88.6 54.5A104 104 0 0 0 -78.1 68.7zM-146.6 58.9A158 158 0 0 1 -154.5 33.3L-101.7 21.9A104 104 0 0 0 -96.5 38.8zM-157.9 6.7A158 158 0 0 1 -156.7 -20.1L-103.2 -13.2A104 104 0 0 0 -103.9 4.4zM-151.1 -46.3A158 158 0 0 1 -141.1 -71.1L-92.9 -46.8A104 104 0 0 0 -99.4 -30.5zM-127.0 -94.0A158 158 0 0 1 -109.3 -114.1L-72.0 -75.1A104 104 0 0 0 -83.6 -61.8zM-88.5 -130.9A158 158 0 0 1 -65.1 -144.0L-42.8 -94.8A104 104 0 0 0 -58.2 -86.2zM-39.8 -152.9A158 158 0 0 1 -13.4 -157.4L-8.8 -103.6A104 104 0 0 0 -26.2 -100.6z" fill="#17131f"/><path d="M-13.4 -157.4A158 158 0 0 1 13.4 -157.4L8.8 -103.6A104 104 0 0 0 -8.8 -103.6z" fill="#1f9a4e"/><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(0.0)">0</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(9.7)">32</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(19.5)">15</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(29.2)">19</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(38.9)">4</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(48.6)">21</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(58.4)">2</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(68.1)">25</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(77.8)">17</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(87.6)">34</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(97.3)">6</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(107.0)">27</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(116.8)">13</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(126.5)">36</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(136.2)">11</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(145.9)">30</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(155.7)">8</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(165.4)">23</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(175.1)">10</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(184.9)">5</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(194.6)">24</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(204.3)">16</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(214.1)">33</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(223.8)">1</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(233.5)">20</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(243.2)">14</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(253.0)">31</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(262.7)">9</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(272.4)">22</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(282.2)">18</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(291.9)">29</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(301.6)">7</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(311.4)">28</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(321.1)">12</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(330.8)">35</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(340.5)">3</text><text x="0" y="-138" font-size="14" fill="#fff" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" transform="rotate(350.3)">26</text><circle r="131" fill="none" stroke="#c9962f" stroke-width="2"/><circle cx="0" cy="0" r="102" fill="#5a3416"/><circle cx="0" cy="0" r="76" fill="#8a5a2a"/><path d="M0-58V58M-58 0H58" fill="none" stroke="#e8c46a" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><circle cx="0" cy="0" r="21" fill="#e8c46a"/><circle cx="70" cy="-96" r="10" fill="#fff" stroke="#00000040" stroke-width="2"/></g><g transform="translate(418 330)"><circle cx="0" cy="0" r="38" fill="#e0393e"/><circle r="33" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="17.16 17.391000000000002"/><circle cx="0" cy="0" r="22.04" fill="#e0393e" stroke="#fff" stroke-width="2"/></g><g transform="translate(790 322)"><circle cx="0" cy="0" r="38" fill="#2d6fd6"/><circle r="33" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="17.16 17.391000000000002"/><circle cx="0" cy="0" r="22.04" fill="#2d6fd6" stroke="#fff" stroke-width="2"/></g></svg></template>
+    <template data-slot="settings">
       <div class="label">Runden</div>
-      <div class="seg wrap" id="spinsLocal" role="group" aria-label="Runden"></div>
+      <div class="seg wrap" id="spinsLocal" data-as="stepper" role="group" aria-label="Runden"></div>
       <div class="label">Startchips</div>
-      <div class="seg wrap" id="bankLocal" role="group" aria-label="Startchips"></div>
+      <div class="seg wrap" id="bankLocal" data-sum="{} Chips" role="group" aria-label="Startchips"></div>
       <div class="label">Zeit zum Setzen</div>
-      <div class="seg wrap" id="timeLocal" role="group" aria-label="Zeit zum Setzen"></div>
-      <button class="btn btn-primary btn-block" id="startLocal" type="button">Neues Spiel starten</button>
-    </div>
-    <a class="btn btn-ghost" href="https://games.cool-kidz.net/profile.html" data-start-link="profile.html">Profil &amp; Statistik</a>
-    <p class="hint">Alle setzen gleichzeitig. Danach dreht sich der Kessel. Wer nach der letzten Runde die meisten Chips hat, gewinnt.</p>
+      <div class="seg wrap" id="timeLocal" data-as="slider" data-sum="-" role="group" aria-label="Zeit zum Setzen"></div>
+    </template>
   </section>
 
   <!-- ===== lobby ===== -->
   <section id="lobby" class="screen" hidden aria-label="Warteraum">
     <template data-slot="settings">
-    <div class="panel">
+      <div class="panel">
       <div class="label">Runden</div>
-      <div class="seg wrap" id="spinsOnline" role="group" aria-label="Runden"></div>
+      <div class="seg wrap" id="spinsOnline" data-as="stepper" role="group" aria-label="Runden"></div>
       <div class="label">Startchips</div>
-      <div class="seg wrap" id="bankOnline" role="group" aria-label="Startchips"></div>
+      <div class="seg wrap" id="bankOnline" data-sum="{} Chips" role="group" aria-label="Startchips"></div>
       <div class="label">Zeit zum Setzen</div>
-      <div class="seg wrap" id="timeOnline" role="group" aria-label="Zeit zum Setzen"></div>
-    </div>
+      <div class="seg wrap" id="timeOnline" data-as="slider" data-sum="-" role="group" aria-label="Zeit zum Setzen"></div>
+      </div>
     </template>
   </section>
 
