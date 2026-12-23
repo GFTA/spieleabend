@@ -529,6 +529,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "scrabble",
+    early: (V) => ({ part: V.tiles.length / (V.tiles.length + V.bag + V.players.reduce((n, p) => n + p.tiles, 0)), score: V.players.map((p) => p.score), show: (i) => V.players[i].score + " Punkte" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#checkOnline", CHECKS, R.check == null ? 2 : R.check], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -545,7 +547,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.starter = (L.starter + L.players.length - 1) % L.players.length; G.startRound(L); peek = false; pend = []; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; pend = []; clearTimeout(botT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; pend = []; clearTimeout(botT); render(); })
         );
       },
       player(box) {
