@@ -180,12 +180,12 @@
     const flashCls = flashKind === "out" ? "coinloss" : flashKind ? "coinflash" : "";
     const pulsed = pulse && (pulse.pi === i || (pulse.trade && pulse.with === i));
     const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulsed ? "pulse" : "", flashCls, p.fin ? "fin" : ""].join(" ");
-    const tag = p.fin ? `${MEDAL(p.fin)} Platz ${p.fin}` : p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
+    const tag = p.fin ? `${MEDAL(p.fin)} Platz ${p.fin}` : p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
     const pips = G.LANDMARK_ORDER.map((id) => `<i${p.lm[id] ? ' class="on"' : ""}></i>`).join("");
     return `<div class="${cls}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
-      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${tag || "&nbsp;"}</span></span>` +
+      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${tag || ""}</span></span>` +
       `<span class="pscore"><span class="coins">${p.coins}${coinImg}</span><span class="pips" title="${p.landmarks} von 4 Wahrzeichen">${pips}</span></span>` +
-      `<span class="pwins" title="Siege">${p.wins}</span></div>`;
+      `${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
 
   // One card. Scales with its own width (container query), same look in market, city and detail view.
@@ -262,7 +262,7 @@
     const inc = V.income, total = V.dice.reduce((a, b) => a + b, 0);
     const tk = $("#ticker");
     tk.classList.toggle("empty", !V.dice.length);
-    tk.innerHTML = !V.dice.length ? "Noch nicht gewürfelt"
+    tk.innerHTML = !V.dice.length ? ""
       : `<span class="sum">${total}</span><span>${inc && inc.lines && inc.lines.length ? esc(inc.lines.slice(0, 4).join(" · ")) + (inc.lines.length > 4 ? " …" : "") : "Kein Gebäude passt"}</span>`;
 
     const canBuild = canPlay() && V.step === "build";
