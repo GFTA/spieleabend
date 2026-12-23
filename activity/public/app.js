@@ -188,13 +188,13 @@
     const playing = V.phase === "prep" || V.phase === "play";
     const on = playing && V.cur === i;
     const cls = ["plate", on ? "active" : "", away ? "away" : "", pulse === i ? "pulse" : ""].join(" ");
-    let tag = p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
+    let tag = p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
     if (on) tag = VERB[V.mode][1];
     else if (playing && p.solved != null) tag = `+${p.solved}`;
     return `<div class="${cls}" data-seat="${i}">${playing && p.solved != null ? '<span class="tick">✓</span>' : ""}<span class="pav" aria-hidden="true">${p.avatar}</span>` +
-      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${esc(tag) || "&nbsp;"}</span></span>` +
+      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${esc(tag) || ""}</span></span>` +
       `<span class="pscore">${p.score}</span>` +
-      `<span class="pwins" title="Siege">${p.wins}</span></div>`;
+      `${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
 
   function wordHTML(text, fresh) {
