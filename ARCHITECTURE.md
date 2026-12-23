@@ -383,6 +383,11 @@ Der Kern ohne Oberfläche; Profilseite, Shop und Skins stehen in den Phasen daru
   Alle Spiele laden `skins.css` und `skins.js` (Reihenfolge s. `AGENTS.md`).
 - **Schriften:** `shared/fonts.css` hat jetzt 14 Gesichter (Bowlby One, Figtree und die Namensschriften), selbst ausgeliefert, Lizenzen in `shared/fonts/LICENSE-*.txt`
   (Special Elite und Permanent Marker stehen unter Apache 2.0, der Rest unter OFL). Der Browser lädt nur, was auf der Seite vorkommt.
+- **Mehrere Geräte** (`start/sync.js`, `SAProfile.sync` in `shared/profile.js`, Fenster in `start/public/sync-ui.js`): ohne Konto, ein Gerät zeigt einen Code
+  (10 Minuten, einmal), jedes Gerät hat einen eigenen Schlüssel. Der Server legt nur ab (`data/sync/<id>.json`, `SYNC_DIR`), zusammengeführt wird im Browser gegen den
+  letzten gemeinsamen Stand (`mergeSnap`, `PR.mergeLook`): Zuwächse addieren, Listen vereinigen, Auswahl vom Neueren. **Ein neues Feld im Profil oder im Look muss dort mit hinein**,
+  sonst geht es beim Abgleich verloren. Pushes sind nummeriert, damit eine verlorene Antwort nichts doppelt zählt. Tests: `start/test/sync.test.js`.
+- **Level & Erfolge** (Reiter): nur die nächsten vier besonderen Belohnungen, die drei nächsten Erfolge und Medaillen; Erfolge, die aufeinander aufbauen, teilen sich eine Medaille (`SERIES`).
 - **Erfolge** (`achievements.js`): 42 Stück mit Stufe (Bronze 50 XP, Silber 150, Gold 400, Platin 1000), Kategorie und optionalen Level-/Shop-Werten
   (`ctx.look`). Wer einen Erfolg schafft, bekommt seine XP **einmal** (`SAProfile.claimAchievements`, `claimed` im Look-Cookie); die Seite zahlt beim Öffnen aus.
   Titel und Medaillen kann nur tragen, wer den Erfolg schon ausgezahlt bekommen hat. Neue Erfolge: nie eine bestehende ID ändern.

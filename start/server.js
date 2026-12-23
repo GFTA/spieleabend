@@ -12,6 +12,7 @@ const path = require("path");
 const crypto = require("crypto");
 const { pipeline } = require("stream");
 const { createParties, PartyError } = require("./party.js");
+const { createSync, SyncError, MAX_DATA } = require("./sync.js");
 
 const PORT = process.env.PORT ? +process.env.PORT : 8080;
 const HOST = process.env.HOST || "0.0.0.0";
@@ -92,10 +93,11 @@ function sendBody(req, res, code, headers, buf, key) {
   res.end(buf);
 }
 const json = (res, code, obj) => { res.writeHead(code, { "content-type": TYPES[".json"], "cache-control": "no-store" }); res.end(JSON.stringify(obj)); };
-function readJson(req) {
+function readJson(req, max = 4096) {
   return new Promise((resolve, reject) => {
     let raw = "";
-    req.on("data", (c) => { raw += c; if (raw.length > 4096) { reject(new PartyError("Zu viele Daten.")); req.destroy(); } });
+    req.setEncoding("utf8"); // a character may be split over two chunks
+    req.on("data", (c) => { raw += c; if (raw.length > max) { reject(new PartyError("Zu viele Daten.")); req.destroy(); } });
     req.on("end", () => { try { const o = JSON.parse(raw || "{}"); resolve(o && typeof o === "object" && !Array.isArray(o) ? o : {}); } catch (e) { reject(new PartyError("Kein JSON.")); } });
     req.on("error", reject);
   });
@@ -130,6 +132,21 @@ async function partyRoute(req, res, url) {
     return json(res, 404, { error: "Nicht gefunden" });
   } catch (e) {
     if (e instanceof PartyError) return json(res, e.status, { error: e.message });
+    console.error(e); json(res, 500, { error: "Serverfehler" });
+  }
+}
+
+// one profile on several devices (see sync.js); SYNC_DIR holds one file per profile
+const sync = createSync({ dir: process.env.SYNC_DIR || path.join(__dirname, "data", "sync") });
+async function syncRoute(req, res, url) {
+  try {
+    if (req.method !== "POST") return json(res, 405, { error: "POST" });
+    // only pages of this address: a foreign page can send such a request, but not with this type and never without its own origin
+    if (!/^application\/json\b/.test(String(req.headers["content-type"] || ""))) return json(res, 415, { error: "JSON" });
+    const b = await readJson(req, MAX_DATA + 2000);
+    return json(res, 200, sync.run(url.pathname.slice(6), b, clientIp(req)));
+  } catch (e) {
+    if (e instanceof SyncError || e instanceof PartyError) return json(res, e.status, { error: e.message });
     console.error(e); json(res, 500, { error: "Serverfehler" });
   }
 }
@@ -315,6 +332,7 @@ const server = http.createServer(async (req, res) => {
   const gm = GAME_PATH.exec(url.pathname);
   if (gm) return proxyHttp(req, res, url, gm);
   if (url.pathname.startsWith("/party/")) return partyRoute(req, res, url);
+  if (url.pathname.startsWith("/sync/")) return syncRoute(req, res, url);
   if (url.pathname.startsWith("/admin/")) return adminRoute(req, res, url);
   // everything below is read-only: status.json and friends are computed or served, never written from outside
   if (req.method !== "GET" && req.method !== "HEAD") { res.writeHead(405, { allow: "GET, HEAD", "content-type": "text/plain; charset=utf-8" }); return res.end("Nur lesen"); }

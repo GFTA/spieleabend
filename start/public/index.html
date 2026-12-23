@@ -489,8 +489,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     <div class="avgrid" id="avatarGrid"></div>
     <p class="merr" id="welcomeErr" role="alert"></p>
     <button class="btn btn-primary" type="submit">Los geht’s</button>
-    <details><summary>Ich habe schon ein Profil auf einem anderen Gerät</summary>
-      <p>Öffne dort „Profil“, dann „Einstellungen“, kopiere den Sicherungscode und füge ihn hier ein.</p>
+    <button class="btn" type="button" id="wSync">Ich spiele schon: Spielstand holen</button>
+    <details><summary>Ich habe einen Sicherungscode</summary>
       <div class="merow" style="margin-top:10px"><input class="field" id="wCode" autocomplete="off" spellcheck="false" placeholder="SA1.…" aria-label="Sicherungscode"><button class="btn" type="button" id="wRestore">Übernehmen</button></div>
     </details>
   </form>
@@ -502,6 +502,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 <script src="skins.js"></script>
 <script src="sidebar.js"></script>
 <script src="achievements.js"></script>
+<script src="sync-ui.js"></script>
 <script>
 (() => {
   "use strict";
@@ -638,6 +639,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     if (!name) { $("#welcomeErr").textContent = "Wie heißt du? Ohne Namen geht es nicht."; $("#myName").focus(); return; }
     P.set({ name, av: draft.avatar, col: draft.color });
     closeWelcome();
+  });
+  $("#wSync").addEventListener("click", () => { SyncUI.join((ok) => { if (ok) location.reload(); }); });
+  P.sync.onApply(() => { // something from another device came in
+    if (!welcome.hidden) return;
+    const t = P.prefs().table; if (t && TABLES.some((x) => x[0] === t)) { table = t; try { localStorage.setItem("spieleabend.table", JSON.stringify(t)); } catch (e) { /* storage may be blocked */ } }
+    told = false; loadMe(); renderMe(); applyPrefs(); renderPrefsBar(); applyTable(); updateLinks(); tellParty(); if (games.length) renderHabits();
   });
   $("#wRestore").addEventListener("click", () => {
     const raw = $("#wCode").value.trim();

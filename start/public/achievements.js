@@ -77,5 +77,5 @@
     }
     return got;
   }
-  window.SAAch = { list, context, pay, TIERS };
+  window.SAAch = { xpOf: (id) => { const a = ACH.find((x) => x.id === id); return a ? TIERS[a.t].xp : 0; }, list, context, pay, TIERS };
 })();

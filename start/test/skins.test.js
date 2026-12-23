@@ -76,7 +76,7 @@ test("profile.html: three tabs, loads the scripts in order, no inline handlers",
   assert.ok(["avatars.js", "progress.js", "profile.js", "skins.js", "achievements.js"].every((f, i, a) => !i || h.indexOf(`src="${f}"`) > h.indexOf(`src="${a[i - 1]}"`)));
   assert.ok(h.includes('href="skins.css"'));
   assert.ok(!/\son(click|load|error)=/i.test(h));
-  for (const id of ["hero", "next", "wear", "name", "avs", "sec-table", "sec-hat", "sec-frame", "sec-tex", "path", "achs", "toast"]) assert.ok(h.includes(`id="${id}"`), id);
+  for (const id of ["hero", "syncCard", "wear", "name", "avs", "sec-table", "sec-hat", "sec-frame", "sec-tex", "path", "near", "achs", "feats", "toast"]) assert.ok(h.includes(`id="${id}"`), id);
 });
 
 test("dieAttrs: nothing chosen changes nothing; textures bring a readable pip colour and a ring", () => {

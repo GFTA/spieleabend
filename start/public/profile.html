@@ -123,15 +123,6 @@ h2{margin:0;font-family:var(--display);font-weight:400;font-size:20px}
 .stat .btn{flex:none;padding:8px 12px;font-size:13px}
 .row{display:flex;flex-wrap:wrap;gap:8px}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.achs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}
-.ach{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--bg)}
-.ach .ico{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:color-mix(in srgb,var(--accent) 30%,var(--surface))}
-.ach b{display:block;font-size:14.5px;line-height:1.2}
-.ach small{display:block;color:var(--muted);font-size:12px;line-height:1.3}
-.ach.locked{opacity:.55}
-.ach.locked .ico{filter:grayscale(1);background:var(--surface)}
-.ach .bar{height:5px;border-radius:3px;background:var(--surface);margin-top:5px;overflow:hidden}
-.ach .bar i{display:block;height:100%;background:var(--accent)}
 footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px}footer a{color:inherit}
 /* ---------- Profil 2: Kopfbereich, Reiter, Anpassen, Shop, Level ---------- */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -188,11 +179,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 @media (min-width:900px){.shopcats button{flex-direction:row;justify-content:center;gap:8px;padding:11px 0;font-size:14px}}
 .opts .fnbtn{font-size:16px;font-weight:400;white-space:nowrap;text-align:center}
 .boxbtn{grid-column:1/-1;justify-self:center;margin:4px 0}
-@media (min-width:1400px){.boxbtn{grid-column:4;grid-row:1/span 2;align-self:center;margin:0 6px}.hero-body:has(.boxbtn){grid-template-columns:auto minmax(0,1fr) auto auto}}
+@media (min-width:900px){.boxbtn{grid-column:4;grid-row:1/span 2;align-self:center;margin:0 6px}.hero-body:has(.boxbtn){grid-template-columns:auto minmax(0,1fr) minmax(0,1.5fr) auto}}
 /* next rewards */
-.nextbox{display:flex;gap:12px;flex-wrap:wrap}
-.nextbox>div{flex:1 1 150px;min-width:0;background:var(--bg);border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px}
-.nextbox b{font-size:13px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
 .rw{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.25}
 .rw .dot{width:18px;height:18px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1.5px rgba(128,128,128,.55)}
 .rw .ic{width:18px;text-align:center;flex:none}
@@ -230,22 +218,44 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 .item .btn{width:100%;padding:10px 8px;font-size:14px}
 .item .btn[disabled]{opacity:.5;cursor:not-allowed}
 .own{font:800 12px/1 var(--ui);color:var(--green)}
-/* level path */
-.path{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
-.lv{background:var(--bg);border-radius:14px;padding:9px;display:flex;flex-direction:column;gap:5px;min-height:90px;box-shadow:inset 0 0 0 2px transparent}
-.lv .n{font:400 18px/1 var(--display)}
-.lv.done{opacity:.55}
-.lv.now{box-shadow:inset 0 0 0 2px var(--accent)}
-.lv.big{background:color-mix(in srgb,var(--accent) 10%,var(--bg))}
-.lv .rw{font-size:12px}
-/* achievements */
-.achs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
-.ach{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:16px;background:var(--bg)}
-.ach .ico{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-size:23px;border:3px solid var(--tier);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--tier) 55%,#fff),var(--tier) 70%)}
-.ach.locked .ico{filter:grayscale(1);opacity:.5}
-.ach .txt{min-width:0;flex:1}
-.ach .btn{flex:none;padding:7px 10px;font-size:12.5px}
-.xpv{font-size:11.5px;font-weight:800;color:var(--accent)}
+/* level & achievements */
+.lvgrid{display:grid;gap:16px}
+.lvline{margin:0;font-size:15px;line-height:1.45}
+.goals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.goal{display:flex;flex-direction:column;gap:8px;min-width:0;padding:10px;border-radius:18px;background:var(--bg)}
+.goal .gv{height:58px;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:var(--bg2);font-size:30px;position:relative}
+.goal .gv .plsample{position:absolute;inset:0;width:100%;height:100%;border-radius:inherit}
+.goal .gv .fnp{font-size:20px;max-width:100%;padding:0 8px;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.goal b{font-size:14.5px;line-height:1.2;overflow:hidden;text-overflow:ellipsis}
+.goal small{color:var(--muted);font-size:12.5px;line-height:1.3;margin-top:-5px}
+.goal.got{opacity:.6}
+.near{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.near li{display:flex;gap:14px;align-items:center}
+.near .txt{flex:1;min-width:0}.near b{font-size:15px}.near small{color:var(--muted);font-size:13px;display:block}
+.near .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.near .top span{font:800 13px/1 var(--ui);color:var(--muted);white-space:nowrap}
+.near .bar,.stepl .bar{height:8px;border-radius:5px;background:var(--bg);margin-top:7px;overflow:hidden}.near .bar i,.stepl .bar i{display:block;height:100%;border-radius:5px;background:var(--accent)}
+.md{flex:none;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-size:27px;border:4px solid var(--tier);background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--tier) 45%,#fff),var(--tier) 75%);box-shadow:0 3px 8px rgba(0,0,0,.22)}
+.md.off{border-color:var(--line);background:var(--bg);box-shadow:none}.md.off>i{filter:grayscale(1);opacity:.5}.md>i{font-style:normal}
+.near .md{width:46px;height:46px;font-size:21px;border-width:3px}.near .md.off>i{opacity:.8}
+.achh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.achh span{font:800 14px/1 var(--ui);color:var(--muted)}
+.achs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:16px 6px}
+.achs button{width:100%;border:0;background:none;color:var(--text);padding:4px 0;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;font:700 12.5px/1.2 var(--ui)}
+.achs .open{color:var(--muted)}
+.pips{display:flex;gap:4px;height:6px}.pips i{width:6px;height:6px;border-radius:50%;background:var(--line)}.pips i.on{background:var(--accent)}
+.sheet{border:0;padding:0;margin:auto;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border-radius:24px;background:var(--bg2);color:var(--text);box-shadow:0 20px 60px rgba(0,0,0,.5),inset 0 0 0 1.5px var(--line)}
+.sheet::backdrop{background:rgba(10,8,20,.62)}
+.sheet>div{padding:22px 20px 20px;display:flex;flex-direction:column;gap:16px}.sheet h2{margin:0;text-align:center}
+.stepl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}.stepl li{display:flex;gap:14px;align-items:center}.stepl .txt{flex:1;min-width:0}.stepl b{font-size:15px}.stepl small{display:block;color:var(--muted);font-size:13px;line-height:1.35}
+.stepl .md{width:48px;height:48px;font-size:22px;border-width:3px}
+.stepl .xp{font:800 12.5px/1 var(--ui);white-space:nowrap;color:var(--muted)}.stepl .ok .xp{color:var(--green)}
+@media (min-width:900px){.lvgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.lvgrid>.wide{grid-column:1/-1}.goals{grid-template-columns:repeat(4,minmax(0,1fr))}.goals.all{grid-template-columns:repeat(4,minmax(0,1fr))}.achs{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}}
+/* several devices */
+.devs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.devs li{display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:14px;padding:10px 10px 10px 14px;min-height:40px}
+.devs svg{flex:none;width:24px;height:24px;color:var(--muted)}.devs b{display:block;font-size:14.5px}.devs small{color:var(--muted);font-size:12.5px}.devs span{flex:1;min-width:0}
+.devs .btn{padding:8px 12px;font-size:13px}
+.row.eq>.btn{flex:1 1 150px}
+.btn.btn-primary{background:var(--accent);color:#1b1500;box-shadow:none}
 /* the level-up window comes from skins.css */
 .toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--surface);color:var(--text);padding:11px 16px;border-radius:14px;font-weight:700;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.4),inset 0 0 0 1.5px var(--line);opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;z-index:60;max-width:calc(100vw - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -321,6 +331,10 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
         <p class="hint" id="calSum"></p>
       </div>
     </section>
+    <section class="card" aria-label="Deine Geräte" id="syncCard">
+      <h2>Deine Geräte</h2>
+      <div id="syncBox" style="display:contents"></div>
+    </section>
     <section class="card" aria-label="Das sehen andere">
       <h2>Das sehen andere</h2>
       <div class="segs" id="visChips" role="group" aria-label="Was andere von dir sehen"></div>
@@ -331,10 +345,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
       <p class="hint">Tippe auf jemanden, um das Profil zu sehen. Im Spiel geht das mit langem Drücken auf die Spielerleiste, im Warteraum und im Chat mit einem Tipp.</p>
       <div class="metlist" id="metList"></div>
     </section>
-    <section class="card" aria-label="Nächste Belohnungen">
-      <h2>Das kommt als Nächstes</h2>
-      <div id="next"></div>
-    </section>
     <section class="card" aria-label="Zuletzt gespielt">
     <h2>Zuletzt gespielt</h2>
     <ul class="hist" id="hist"></ul>
@@ -343,12 +353,12 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     <h2>Statistik</h2>
     <ul class="stats" id="stats"></ul>
     <details class="unplayed" id="unplayed" hidden><summary id="unplayedSum"></summary><div class="chips" id="unplayedList"></div></details>
-    <p class="hint">Jede beendete Partie zählt, als Spieler, online wie gegen den Computer. Die Werte liegen in diesem Browser (ein Cookie für alle Spiele auf cool-kidz.net), auf einem anderen Gerät fängst du neu an oder nimmst sie mit dem Code aus der Sicherung mit.</p>
+    <p class="hint">Jede beendete Partie zählt, als Spieler, online wie gegen den Computer. </p>
     <div class="row">
       <button class="btn" type="button" id="resetStats" data-confirm="Alle Statistiken löschen">Alle Statistiken zurücksetzen</button>
       <button class="btn" type="button" id="resetAll" data-confirm="Name, Statistik und Einstellungen löschen">Ganzes Profil zurücksetzen</button>
     </div>
-    <p class="hint">„Ganzes Profil zurücksetzen“ löscht Name, Avatar, Farbe, Einstellungen, Statistik und Spielverlauf. Level, Coins und alles Gekaufte bleiben. Willst du auch das loswerden, lösche die Website-Daten dieser Seite in deinem Browser.</p>
+    <p class="hint">„Ganzes Profil zurücksetzen“ trennt dieses Gerät von den anderen und löscht hier Name, Avatar, Farbe, Einstellungen, Statistik und Spielverlauf. Level, Coins und alles Gekaufte bleiben. Willst du auch das loswerden, lösche die Website-Daten dieser Seite in deinem Browser.</p>
   </section>
     <details class="card fold" id="fold">
       <summary><h2>Einstellungen und Sicherung</h2></summary>
@@ -366,7 +376,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   </section>
       <section class="card" aria-label="Sicherung">
     <h2>Sicherung</h2>
-    <p class="hint">Mit dem Code nimmst du Name, Avatar, Statistik und Einstellungen auf ein anderes Gerät mit: dort hier einfügen und wiederherstellen. Der Code enthält deine Werte, gib ihn nur Leuten, denen du vertraust.</p>
+    <p class="hint">Der Code ist eine Kopie von deinem Spielstand, zum Aufheben. Für mehrere Geräte nimm lieber „Deine Geräte“ weiter oben.</p>
     <div class="row"><button class="btn" type="button" id="bkCopy">Code kopieren</button></div>
     <label class="hint" for="bkCode">Code einfügen</label>
     <input class="field" id="bkCode" type="text" autocomplete="off" spellcheck="false" placeholder="SA1.…">
@@ -423,18 +433,27 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
       <p class="hint" id="pickHint"></p>
       <div class="texgrid" id="pickGrid"></div>
     </section>
-    <section class="card" aria-label="Level-Pfad">
-      <h2>Level-Pfad</h2>
-      <p class="hint">Jedes Level schaltet eine Farbe frei und gibt Coins. Dazu kommen Texturen, Schilder, Schriften und Tische.</p>
-      <div class="segs" id="pathTabs" role="group" aria-label="Level-Bereich"></div>
-      <div class="path" id="path"></div>
-    </section>
-    <section class="card" aria-label="Erfolge">
-      <h2>Erfolge</h2>
-      <p class="hint" id="achSum"></p>
-      <div class="segs" id="achCats" role="group" aria-label="Welche Erfolge"></div>
-      <ul class="achs" id="achs"></ul>
-    </section>
+    <div class="lvgrid">
+      <section class="card" aria-label="Belohnungen">
+        <h2>Nächste Belohnungen</h2>
+        <p class="lvline" id="lvLine"></p>
+        <div class="goals" id="path"></div>
+        <button type="button" class="btn" id="pathAll" aria-expanded="false"></button>
+      </section>
+      <section class="card" aria-label="Fast geschafft" id="nearCard">
+        <h2>Fast geschafft</h2>
+        <ul class="near" id="near"></ul>
+      </section>
+      <section class="card wide" aria-label="Erfolge">
+        <div class="achh"><h2>Erfolge</h2><span id="achSum"></span></div>
+        <ul class="achs" id="achs"></ul>
+      </section>
+      <section class="card wide" aria-label="Meisterstücke">
+        <div class="achh"><h2>Meisterstücke</h2><span id="featSum"></span></div>
+        <p class="hint">Kunststücke in einzelnen Spielen. Jedes schaltet dort ein eigenes Design frei.</p>
+        <ul class="achs" id="feats"></ul>
+      </section>
+    </div>
   </div>
 
 </main>
@@ -447,6 +466,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 <script src="profile.js"></script>
 <script src="skins.js"></script>
 <script src="achievements.js"></script>
+<script src="sync-ui.js"></script>
 <script>
 (() => {
   "use strict";
@@ -473,7 +493,12 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
 
   let games = [];
   let p = P.get();
-  if (!p.name.trim()) { location.replace("./"); return; } // no profile yet: the start page asks for it
+  const invite = (/^#verbinden=([A-Za-z0-9]{6})$/.exec(location.hash) || [])[1]; // from the QR code another device shows
+  if (invite) try { history.replaceState(null, "", location.pathname); } catch (e) {}
+  if (!p.name.trim()) { // no profile yet: the start page asks for it
+    if (invite) SyncUI.join((ok) => { if (ok) location.reload(); else location.replace("./"); }, invite); else location.replace("./");
+    return;
+  }
   if (!p.av) { P.set({ av: window.SAAvatars.FREE[Math.floor(Math.random() * window.SAAvatars.FREE.length)] }); p = P.get(); }
 
   const PR = window.SAProgress, SK = window.SASkins, AC = window.SAAch;
@@ -550,23 +575,6 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     $("#metList").innerHTML = l.map((m, i) => `<button type="button" class="met" data-met="${i}">${SK.member.avatar(m, { size: 30 })}<span class="nm">${SK.member.name(m)}</span>${m.look ? `<small>Lv ${Math.min(+m.look.lv | 0, 999)}</small>` : ""}</button>`).join("");
   }
   $("#metList").addEventListener("click", (e) => { const b = e.target.closest("[data-met]"); if (!b) return; const m = P.seen.list()[+b.dataset.met]; if (m) SASkins.profileCard.open(m); });
-
-  // ---- what comes next (overview) ----
-  function renderNext() {
-    const L = P.level(), rw = PR.rewardsAt(L.level + 1), nt = PR.nextTexture(L.level);
-    const lines = [];
-    lines.push(`<div class="rw"><span class="ic">🎁</span>Kiste mit Farbe und Überraschung</div>`);
-    lines.push(`<div class="rw"><span class="ic">🪙</span>${rw.coins} Coins</div>`);
-    if (rw.randomTexture) lines.push(`<div class="rw"><span class="ic">🎲</span>Zufällige Textur</div>`);
-    if (rw.pick) lines.push(`<div class="rw"><span class="ic">⭐</span>Textur zum Aussuchen</div>`);
-    if (rw.plate) lines.push(`<div class="rw"><span class="ic">🏷️</span>Schild ${esc(rw.plate.n)}</div>`);
-    if (rw.font) lines.push(`<div class="rw"><span class="ic">🔤</span>Schrift ${esc(rw.font.n)}</div>`);
-    if (rw.table) lines.push(`<div class="rw"><span class="ic">🎨</span>Tisch ${esc(rw.table.n)}</div>`);
-    const ten = Math.ceil((L.level + 1) / 10) * 10;
-    $("#next").innerHTML = `<div class="nextbox"><div><b>Level ${L.level + 1}</b>${lines.join("")}</div>` +
-      `<div><b>Nächste Textur</b>${nt ? `<div class="rw"><span class="ic">${nt.pick ? "⭐" : "🎲"}</span>Level ${nt.level}: ${nt.pick ? "du suchst aus" : "Zufall"}</div><div class="hint">noch ${nt.level - L.level} ${nt.level - L.level === 1 ? "Level" : "Level"}</div>` : `<div class="hint">Alle Texturen-Level sind erreicht.</div>`}</div>` +
-      `<div><b>Zehner-Bonus</b><div class="rw"><span class="ic">🪙</span>Level ${ten}: +${PR.CONFIG.coins.everyTenth} Coins</div><div class="hint">noch ${ten - L.level} Level</div></div></div>`;
-  }
 
   // ---- wearing things ----
   const choice = (items, cur, key, bar) => `<div class="${bar ? "segs" : "opts"}">` + items.map(([v, label, ok, cls]) => `<button type="button" class="${cls || ""}" aria-pressed="${v === cur}" data-eq='${attr({ [key]: v })}' ${ok === false ? "disabled" : ""}>${label}</button>`).join("") + `</div>`;
@@ -699,23 +707,25 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
 
   // ---- level path, free texture choice ----
-  let pathPage = 1, pickSel = "";
-  function renderLevel() {
-    const st = ST(), L = P.level(), own = PR.owned(st), dr = PR.draws(st.seed, 60);
-    $("#pathTabs").innerHTML = [[1, "Level 1–20"], [2, "21–40"], [3, "41–60"]].map(([n, l]) => `<button type="button" data-path="${n}" aria-pressed="${pathPage === n}">${l}</button>`).join("");
-    const from = (pathPage - 1) * 20 + 1; let h = "";
-    for (let l = from; l < from + 20; l++) {
-      const rw = PR.rewardsAt(l), rows = [];
-      if (rw.box) rows.push(`<div class="rw"><span class="ic">🎁</span>Kiste</div>`);
-      rows.push(`<div class="rw"><span class="ic">🪙</span>${PR.coinsAt(l)}</div>`);
-      if (rw.randomTexture) { const d = dr.find((x) => x.level === l); rows.push(l <= L.level && d ? `<div class="rw"><span class="ic">🎲</span>${esc(PR.find(PR.TEXTURES, d.id).n)}</div>` : `<div class="rw"><span class="ic">🎲</span>Zufallstextur</div>`); }
-      if (rw.pick) rows.push(`<div class="rw"><span class="ic">⭐</span>Textur aussuchen</div>`);
-      if (rw.plate) rows.push(`<div class="rw"><span class="ic">🏷️</span>${esc(rw.plate.n)}</div>`);
-      if (rw.font) rows.push(`<div class="rw"><span class="ic">🔤</span>${esc(rw.font.n)}</div>`);
-      if (rw.table) rows.push(`<div class="rw"><span class="ic">🎨</span>${esc(rw.table.n)}</div>`);
-      h += `<div class="lv${l < L.level ? " done" : ""}${l === L.level ? " now" : ""}${rows.length > 3 ? " big" : ""}"><span class="n">${l}${l === L.level ? " ←" : ""}</span>${rows.join("")}</div>`;
+  // Every level gives a chest and coins, said once. Only the levels with something more get a tile: the next four, or all of them.
+  let pathOpen = false, pickSel = "";
+  function goals(st, own) {
+    const dr = PR.draws(st.seed, 60), out = [];
+    for (let l = 2; l <= PR.CONFIG.rewardLevels; l++) {
+      const rw = PR.rewardsAt(l), add = (v, n, k) => out.push({ l, v, n, k });
+      if (rw.plate) add(`<span class="plsample ${SK.plateClass(rw.plate.id).replace(" shine", "")}" style="background:var(--tx,var(--pl))"></span>`, rw.plate.n, "Namensschild");
+      if (rw.font) add(`<span class="fnp fn-${rw.font.id}">${esc(p.name)}</span>`, rw.font.n, "Schrift");
+      if (rw.table) add(`<span class="tb tb-${rw.table.id}"><span class="tbcard">Aa<i></i></span></span>`, rw.table.n, "Design");
+      if (rw.randomTexture) { const d = l <= own.level && dr.find((x) => x.level === l); if (d) add(SK.die(5, { size: 40, tex: d.id }), PR.find(PR.TEXTURES, d.id).n, "Würfel und Karten"); else add("🎲", "Überraschung", "Würfel und Karten"); }
+      if (rw.pick) add("⭐", "Du suchst aus", `Würfel und Karten, dazu 🪙 ${PR.CONFIG.coins.everyTenth}`);
     }
-    $("#path").innerHTML = h;
+    return out;
+  }
+  function renderLevel() {
+    const st = ST(), L = P.level(), own = PR.owned(st), all = goals(st, own), next = all.filter((g) => g.l > L.level);
+    $("#lvLine").innerHTML = `Noch <b>${L.toNext} XP</b> bis Level ${L.level + 1}. Jedes Level bringt eine 🎁 Kiste und 🪙 ${PR.CONFIG.coins.perLevel}.${next.length ? " Extra gibt es:" : ""}`;
+    $("#path").innerHTML = (pathOpen ? all : next.slice(0, 4)).map((g) => `<div class="goal${g.l <= L.level ? " got" : ""}"><span class="gv" aria-hidden="true">${g.v}</span><b>${esc(g.n)}</b><small>${g.l <= L.level ? "✓ " : ""}Level ${g.l} · ${g.k}</small></div>`).join("");
+    $("#pathAll").textContent = pathOpen ? "Weniger zeigen" : `Alle ${all.length} Belohnungen zeigen`; $("#pathAll").setAttribute("aria-expanded", String(pathOpen));
     // the free choice
     const card = $("#pickCard");
     card.hidden = own.picksLeft < 1 || PR.TEXTURES.every((t) => t.r === "m" || own.textures.die[t.id]);
@@ -726,7 +736,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
         (pickSel && free.some((t) => t.id === pickSel) ? `<button type="button" class="btn" data-pickgo="1" style="grid-column:1/-1">${esc(PR.find(PR.TEXTURES, pickSel).n)} nehmen (Würfel und Karten)</button>` : "");
     }
   }
-  $("#pathTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-path]"); if (!b) return; pathPage = +b.dataset.path; renderLevel(); });
+  $("#pathAll").addEventListener("click", () => { pathOpen = !pathOpen; renderLevel(); });
   $("#pickCard").addEventListener("click", (e) => {
     const x = e.target.closest("[data-ptex]"), g = e.target.closest("[data-pickgo]");
     if (x) { pickSel = x.dataset.ptex; renderLevel(); }
@@ -796,16 +806,51 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     computeAch();
     if (got.length) toast(got.length === 1 ? `Erfolg „${got[0].name}“: +${got[0].xp} XP` : `${got.length} neue Erfolge: +${got.reduce((n, g) => n + g.xp, 0)} XP`);
   }
-  let achCat = "all";
+  // Achievements that build on each other share one medal (the dots are its steps); a tap shows what is behind it.
+  const SERIES = [["Partien", ["first", "g10", "g50", "g100", "g250"]], ["Siege", ["win1", "win10", "win25", "win100"]], ["Siegesserie", ["run3", "run6"]], ["Level", ["lvl10", "lvl25", "lvl50", "lvl60"]], ["Tage in Folge", ["days3", "days7"]], ["Spielzeit", ["hours5", "hours20"]],
+    ["Entdecken", ["explorer", "all"]], ["Online", ["online10", "online50"]], ["Einkaufen", ["shop1", "shop10"]]];
+  let medalGroups = [];
+  const medal = (a) => `<span class="md tier-${a.tier}${a.ok ? "" : " off"}" aria-hidden="true"><i>${a.icon}</i></span>`;
+  const amount = (a) => (a.unit === "Min." ? `${Math.floor(a.val / 60)} von ${a.goal / 60} Std.` : `${a.val} von ${a.goal}`);
+  const barOf = (a) => `<div class="bar" aria-hidden="true"><i style="width:${Math.round(a.val / a.goal * 100)}%"></i></div>`;
   function renderAchs() {
-    const all = ACHL, done = all.filter((a) => a.ok).length;
-    $("#achCats").innerHTML = [["all", "Alle"], ["done", `Geschafft ${done}`], ["open", `Offen ${all.length - done}`]].map(([k, n]) => `<button type="button" data-acat="${k}" aria-pressed="${achCat === k}">${n}</button>`).join("");
-    const order = all.filter((a) => achCat === "all" || a.ok === (achCat === "done")).map((a, i) => [a, i]).sort((x, y) => (y[0].ok - x[0].ok) || (x[0].ok ? 0 : y[0].val / y[0].goal - x[0].val / x[0].goal) || x[1] - y[1]).map((e) => e[0]);
-    $("#achs").innerHTML = order.map((a) => `<li class="ach tier-${a.tier}${a.ok ? "" : " locked"}"><span class="ico" aria-hidden="true">${a.icon}</span><div class="txt"><b>${esc(a.name)}</b><small>${esc(a.desc)}${a.ok ? "" : ` · ${a.val}/${a.goal}${a.unit ? " " + a.unit : ""}`}</small>${a.ok ? "" : `<div class="bar" aria-hidden="true"><i style="width:${Math.round(a.val / a.goal * 100)}%"></i></div>`}<span class="xpv">${a.tierName} · ${a.ok ? "✓ " : ""}+${a.xp} XP</span></div></li>`).join("");
-    $("#achSum").textContent = "Jeder Erfolg gibt einmal XP, schwerere mehr.";
+    const all = ACHL, by = (id) => all.find((a) => a.id === id), inS = new Set(SERIES.flatMap((s) => s[1]));
+    const series = SERIES.map(([n, ids]) => ({ n, steps: ids.map(by).filter(Boolean) })).filter((g) => g.steps.length);
+    const single = all.filter((a) => !inS.has(a.id)).map((a) => ({ n: a.name, steps: [a], feat: a.cat === "Meisterstücke" }));
+    medalGroups = series.concat(single);
+    const tileOf = (g) => {
+      const n = g.steps.filter((a) => a.ok).length, face = [...g.steps].reverse().find((a) => a.ok) || g.steps[0];
+      return `<li><button type="button" class="${n ? "" : "open"}" data-medal="${medalGroups.indexOf(g)}" aria-label="${esc(g.n)}: ${n} von ${g.steps.length} geschafft">${medal(face)}${esc(g.n)}${g.steps.length > 1 ? `<span class="pips" aria-hidden="true">${g.steps.map((a) => `<i class="${a.ok ? "on" : ""}"></i>`).join("")}</span>` : ""}</button></li>`;
+    };
+    for (const [feat, list, sum] of [[false, "#achs", "#achSum"], [true, "#feats", "#featSum"]]) {
+      const l = medalGroups.filter((g) => !!g.feat === feat), s = l.flatMap((g) => g.steps);
+      $(list).innerHTML = l.filter((g) => g.steps.some((a) => a.ok)).concat(l.filter((g) => !g.steps.some((a) => a.ok))).map(tileOf).join("");
+      $(sum).textContent = `${s.filter((a) => a.ok).length} von ${s.length}`;
+    }
+    // the closest ones, one per series, only what has begun
+    const near = medalGroups.filter((g) => !g.feat).map((g) => g.steps.find((a) => !a.ok)).filter((a) => a && a.val > 0).sort((x, y) => y.val / y.goal - x.val / x.goal).slice(0, 3);
+    $("#nearCard").hidden = !near.length; $("#nearCard").parentNode.style.gridTemplateColumns = near.length ? "" : "minmax(0,1fr)";
+    $("#near").innerHTML = near.map((a) => `<li>${medal(a)}<div class="txt"><div class="top"><b>${esc(a.name)}</b><span>+${a.xp} XP</span></div><small>${esc(a.desc)} · ${amount(a)}</small>${barOf(a)}</div></li>`).join("");
     try { localStorage.setItem("spieleabend.achseen", JSON.stringify(all.filter((a) => a.ok).map((a) => a.id))); } catch (e) {}
   }
-  $("#achCats").addEventListener("click", (e) => { const b = e.target.closest("[data-acat]"); if (!b) return; achCat = b.dataset.acat; renderAchs(); });
+  $("#tab-level").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-medal]"), g = b && medalGroups[+b.dataset.medal]; if (!g) return;
+    const d = document.createElement("dialog"); d.className = "sheet"; d.setAttribute("aria-label", g.n);
+    d.innerHTML = `<div><h2>${esc(g.n)}</h2><ul class="stepl">${g.steps.map((a) => `<li class="${a.ok ? "ok" : ""}">${medal(a)}<div class="txt">${g.steps.length > 1 ? `<b>${esc(a.name)}</b>` : ""}<small>${esc(a.desc)}${a.ok || a.goal === 1 ? "" : ` · ${amount(a)}`}</small>${a.ok || a.goal === 1 || !a.val ? "" : barOf(a)}</div><span class="xp">${a.ok ? "✓ " : ""}+${a.xp} XP</span></li>`).join("")}</ul><button type="button" class="btn" data-x>Schließen</button></div>`;
+    d.addEventListener("click", (ev) => { if (ev.target === d || ev.target.closest("[data-x]")) d.close(); }); d.addEventListener("close", () => d.remove());
+    document.body.appendChild(d); d.showModal();
+  });
+
+  // ---- the same saved game on several devices (SAProfile.sync, windows in sync-ui.js) ----
+  const DEVI = { Computer: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>', Handy: '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>', Tablet: '<rect x="4.500" y="3" width="15" height="18" rx="2.500"/><path d="M11 18h2"/>' };
+  function renderSync() {
+    const s = P.sync.state(), ago = (t) => { const d = Math.floor((Date.now() - t) / 864e5); return d < 1 ? "heute aktiv" : d === 1 ? "gestern aktiv" : `vor ${d} Tagen aktiv`; };
+    $("#syncBox").innerHTML = !s ? `<p class="lvline">Spiel am PC und am Handy mit demselben Level, denselben Coins und demselben Aussehen.</p><div class="row eq"><button type="button" class="btn btn-primary" data-sy="show">Gerät verbinden</button><button type="button" class="btn" data-sy="join">Code eingeben</button></div>`
+      : `<ul class="devs">${s.dev.map((d) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${DEVI[d.k] || DEVI.Computer}</svg><span><b>${esc(d.k)}</b><small>${d.me ? "dieses Gerät" : ago(d.at)}</small></span><button type="button" class="btn" data-syoff="${d.me ? "" : esc(d.id)}" data-confirm="Trennen">${d.me ? "Trennen" : "Entfernen"}</button></li>`).join("")}</ul>
+        <p class="hint">${s.dev.length > 1 ? "Der Spielstand wird automatisch abgeglichen. Nach dem Trennen bleibt er auf dem Gerät." : "Noch ist nur dieses Gerät dabei."}</p><div class="row eq"><button type="button" class="btn${s.dev.length > 1 ? "" : " btn-primary"}" data-sy="show">${s.dev.length > 1 ? "Weiteres Gerät verbinden" : "Gerät verbinden"}</button></div>`;
+  }
+  const synced = () => { p = P.get(); if (document.activeElement !== $("#name")) $("#name").value = p.name; if (!p.name.trim()) { location.replace("./"); return; } renderAll(); };
+  $("#syncCard").addEventListener("click", (e) => { const b = e.target.closest("[data-sy]"); if (!b) return; if (b.dataset.sy === "show") SyncUI.show(renderSync); else SyncUI.join((ok) => { if (ok) { synced(); toast("Verbunden. Ab jetzt ist alles gleich."); } }); });
 
   // settings that follow the player into every game (profile prefs)
   function renderPrefs() {
@@ -855,7 +900,8 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     else if (b.dataset.reset) p = P.reset(b.dataset.reset);
     else if (b.id === "resetStats") p = P.reset();
     else if (b.id === "bkRestore") restore();
-    else if (b.id === "resetAll") { p = P.resetAll(); location.replace("./"); return; }
+    else if (b.dataset.syoff != null) { P.sync.leave(b.dataset.syoff || undefined).catch((x) => toast(x.message)).then(renderSync); return; }
+    else if (b.id === "resetAll") { P.sync.leave().then(() => { P.resetAll(); location.replace("./"); }); return; }
     renderAll();
   });
 
@@ -920,12 +966,14 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function renderAll() {
     tryOn = {}; tryName = ""; look();
     claimAchs();
-    renderHero(); renderWho(); renderWear(); renderShop(); renderNext(); renderLevel(); renderAchs();
-    renderStats(); renderCal(); renderHist(); renderPrefs(); renderVis(); renderMet();
+    renderHero(); renderWho(); renderWear(); renderShop(); renderLevel(); renderAchs();
+    renderStats(); renderCal(); renderHist(); renderPrefs(); renderVis(); renderMet(); renderSync();
     showLevelWindow();
   }
   showTab(location.hash.slice(1));
   renderAll();
+  P.sync.onApply(synced);
+  if (invite) { if (P.sync.state()) toast("Dieses Gerät ist schon verbunden."); else SyncUI.join((ok) => { if (ok) { synced(); toast("Verbunden. Ab jetzt ist alles gleich."); } }, invite); }
   fetch("games.json", { cache: "no-store" }).then((r) => r.json()).then((j) => { games = j; renderAll(); }).catch(() => {});
 })();
 </script>

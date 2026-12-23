@@ -81,10 +81,13 @@
   // "history_minutes_days": history entries "game.w|l|d.minute36" joined by "~".
   const ACT = "sa_act", ACT_LS = "spieleabend.act", HIST_MAX = 40, DAYS_MAX = 60;
   const dayNo = (t = Date.now()) => Math.floor((t - new Date(t).getTimezoneOffset() * 60000) / 864e5);
-  function readAct() {
+  function rawAct() {
     let raw = "";
     try { const c = document.cookie.split("; ").find((x) => x.startsWith(ACT + "=")); if (c) raw = decodeURIComponent(c.slice(ACT.length + 1)); } catch (e) {}
     if (!raw) try { raw = localStorage.getItem(ACT_LS) || ""; } catch (e) {}
+    return raw;
+  }
+  function readAct(raw = rawAct()) {
     const [h = "", p = "", d = ""] = raw.split("_"), o = { h: [], p: {}, d: [] };
     for (const e of h.split("~")) {
       const m = /^([a-z0-9]{2,20})\.([wld])\.([0-9a-z]{1,8})$/.exec(e);
@@ -94,11 +97,15 @@
     for (const e of d.split("~")) { const n = parseInt(e, 36); if (n > 0) o.d.push(n); }
     return o;
   }
-  function writeAct(o) {
+  function packAct(o) {
     o.h = o.h.slice(-HIST_MAX); o.d = [...new Set(o.d)].sort((a, b) => a - b).slice(-DAYS_MAX);
-    const raw = [o.h.map((e) => `${e.game}.${e.res}.${Math.floor(e.at / 60000).toString(36)}`).join("~"), Object.entries(o.p).map(([g, m]) => `${g}.${m}`).join("~"), o.d.map((n) => n.toString(36)).join("~")].join("_");
+    return [o.h.map((e) => `${e.game}.${e.res}.${Math.floor(e.at / 60000).toString(36)}`).join("~"), Object.entries(o.p).map(([g, m]) => `${g}.${m}`).join("~"), o.d.map((n) => n.toString(36)).join("~")].join("_");
+  }
+  function writeAct(o) {
+    const raw = packAct(o);
     try { localStorage.setItem(ACT_LS, raw); } catch (e) {}
     try { document.cookie = `${ACT}=${encodeURIComponent(raw)}; Path=/; Max-Age=157680000; SameSite=Lax${DOMAIN}${location.protocol === "https:" ? "; Secure" : ""}`; } catch (e) {}
+    syncSoon();
   }
   function activity() {
     const o = readAct(), today = dayNo(), have = new Set(o.d);
@@ -154,8 +161,140 @@
 
   function update(fn) { const p = load(); fn(p); save(p); return p; }
 
+  // ---- the same profile on several devices (start/sync.js keeps it) ----
+  // Kept here: { id, key, rev, base, pend, dev, at }. base = the state both sides last agreed on, so what this device did since then can be added to
+  // what others did (three-way). pend = pushes without an answer yet (the page may close first): each has a number, and the server names the
+  // last one it took, so nothing is ever added twice, also with several tabs open. Without a connection everything works on as before.
+  const SYNC_LS = "spieleabend.sync", applyListeners = [];
+  let syncTimer = 0, syncBusy = null, syncAgain = false, joined = null;
+  const readSync = () => { try { const s = JSON.parse(localStorage.getItem(SYNC_LS) || "null"); return s && s.id && s.key ? s : null; } catch (e) { return null; } };
+  const writeSync = (s) => { try { if (s) localStorage.setItem(SYNC_LS, JSON.stringify(s)); else localStorage.removeItem(SYNC_LS); } catch (e) {} };
+  const snap = () => ({ p: load(), lk: PR ? ensureLook() : null, act: rawAct() });
+  const cleanSnap = (d) => ({ p: clean(d && d.p), lk: PR && d && d.lk ? PR.clean(d.lk) : null, act: packAct(readAct(typeof (d && d.act) === "string" ? d.act.slice(0, 6000) : "")) });
+  // the same content gives the same text, whatever the order of the keys and whenever it was written
+  const sorted = (x) => (Array.isArray(x) ? x.map(sorted) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().filter((k) => k !== "u").map((k) => [k, sorted(x[k])])) : x);
+  const sign = (d) => JSON.stringify(sorted(cleanSnap(d)));
+  function mergeSnap(b, l, r) {
+    const newer = l.p.u > r.p.u, pick = PR.choose, plus = (x, y, z) => Math.max(0, int(y) + int(z) - int(x));
+    const p = clean(r.p), S = (o, g) => o.stats[g] || clean({ stats: { [g]: {} } }).stats[g];
+    for (const k of ["name", "av", "col"]) p[k] = pick(b.p[k], l.p[k], r.p[k], newer);
+    for (const k of new Set([...Object.keys(r.p.pf), ...Object.keys(l.p.pf)])) { const v = pick(b.p.pf[k], l.p.pf[k], r.p.pf[k], newer); if (v === undefined) delete p.pf[k]; else p.pf[k] = v; }
+    // what both have or one added; what one of them took away stays away
+    const both = (B, L, R) => [...new Set(R.concat(L))].filter((x) => (L.includes(x) && R.includes(x)) || !B.includes(x));
+    const ft = both(Object.keys(b.p.feats || {}), Object.keys(l.p.feats || {}), Object.keys(r.p.feats || {}));
+    if (ft.length) p.feats = Object.fromEntries(ft.map((k) => [k, 1])); else delete p.feats;
+    for (const g of new Set([...Object.keys(r.p.stats), ...Object.keys(l.p.stats)])) {
+      const B = S(b.p, g), L = S(l.p, g), R = S(r.p, g), o = {};
+      for (const k of ["g", "w", "d", "og", "ow"]) o[k] = plus(B[k], L[k], R[k]);
+      for (const k of ["cs", "k"]) o[k] = pick(B[k], L[k], R[k], newer);
+      o.bs = l.p.stats[g] && r.p.stats[g] ? Math.max(L.bs, R.bs) : L.bs + R.bs; o.i = L.i || R.i ? 1 : 0;
+      if (o.g || o.k) p.stats[g] = o; else delete p.stats[g];
+    }
+    const A = [b, l, r].map((x) => readAct(x.act)), line = (e) => `${e.game}.${e.res}.${e.at}`, all = new Map([...A[1].h, ...A[2].h].map((e) => [line(e), e]));
+    const act = { h: both(...A.map((a) => a.h.map(line))).map((x) => all.get(x)).sort((x, y) => x.at - y.at), p: {}, d: both(...A.map((a) => a.d)) };
+    for (const g of new Set([...Object.keys(A[2].p), ...Object.keys(A[1].p)])) { const m = plus(A[0].p[g], A[1].p[g], A[2].p[g]); if (m) act.p[g] = m; }
+    return { p, lk: l.lk && r.lk ? PR.mergeLook(b.lk, l.lk, r.lk, window.SAAch && window.SAAch.xpOf) : r.lk || l.lk, act: packAct(act) };
+  }
+  function applySnap(d) {
+    save(clean(d.p)); if (d.lk) saveLook(d.lk); writeAct(readAct(d.act));
+    for (const f of applyListeners) try { f(); } catch (e) {}
+  }
+  // an answer of the server: it is only news when its number is higher than the one known (another tab may have been faster)
+  function takeSync(res) {
+    const s = readSync(); if (!s) return;
+    if (Array.isArray(res.dev)) s.dev = res.dev;
+    s.at = Date.now();
+    if (!(res.rev > s.rev)) { writeSync(s); return; }
+    const hit = s.pend.find((x) => x.n === res.n), before = snap();
+    if (hit) s.base = hit.d;
+    s.pend = []; s.rev = res.rev;
+    if (!res.data) { writeSync(s); return; }
+    const remote = cleanSnap(res.data), out = mergeSnap(cleanSnap(s.base), before, remote);
+    s.base = remote; writeSync(s);
+    if (sign(out) !== sign(before)) applySnap(out);
+  }
+  async function askSync(op, body) {
+    let r, j = null;
+    try { r = await fetch("/sync/" + op, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), keepalive: op === "push", cache: "no-store" }); }
+    catch (e) { throw Object.assign(new Error("Gerade keine Verbindung."), { net: true }); }
+    try { j = await r.json(); } catch (e) { /* not our server */ }
+    if (!r.ok || !j) throw Object.assign(new Error((j && j.error) || "Das klappt gerade nicht."), { status: r.status });
+    return j;
+  }
+  // sends what is new here, or (force) asks what is new there; the server answers a push on an old state with the newest one, then merge and again
+  async function syncOnce(force) {
+    for (let i = 0; i < 4; i++) {
+      const s = readSync(); if (!s || !PR) return;
+      const mine = snap(), dirty = sign(mine) !== sign(s.base), who = { id: s.id, key: s.key, rev: s.rev };
+      if (!dirty && !force) return;
+      if (dirty) { const n = Math.random().toString(36).slice(2, 12) + Date.now().toString(36); s.pend = s.pend.concat({ n, d: mine }).slice(-4); writeSync(s); Object.assign(who, { n, data: mine }); }
+      let res;
+      try { res = await askSync(dirty ? "push" : "pull", who); }
+      catch (e) { if (e.status === 410) { const x = readSync(); if (x && x.key === s.key) writeSync(null); for (const f of applyListeners) try { f(); } catch (x2) {} } throw e; }
+      takeSync(res);
+      if (!res.stale && !(dirty === false && res.data)) return;
+      force = false;
+    }
+  }
+  function syncNow(force) {
+    if (!readSync()) return Promise.resolve();
+    clearTimeout(syncTimer);
+    if (syncBusy) { syncAgain = true; return syncBusy; }
+    return (syncBusy = syncOnce(force).catch((e) => { if (!e.net && e.status !== 410) console.warn("Abgleich:", e.message); }).then(() => { syncBusy = null; if (syncAgain) { syncAgain = false; syncSoon(); } }));
+  }
+  function syncSoon() { if (typeof setTimeout !== "function" || !readSync()) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(), 1200); }
+  const devKind = () => { const u = navigator.userAgent || ""; return /iPad|Tablet|Android(?!.*Mobile)/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "Tablet" : /Mobi|iPhone|Android/i.test(u) ? "Handy" : "Computer"; };
+  const brief = (d) => { const c = cleanSnap(d); return { name: c.p.name, av: c.p.av, col: c.p.col, level: c.lk ? PR.levelOf(c.lk.xp).level : 1, coins: c.lk ? c.lk.coins : 0, games: Object.values(c.p.stats).reduce((n, s) => n + s.g, 0) }; };
+  const sync = {
+    // null = not connected, otherwise { dev: [{ id, k (kind), at, me }], at (last answer) }
+    state() { const s = readSync(); return s ? { dev: s.dev || [], at: s.at || 0 } : null; },
+    now: () => syncNow(true),
+    // f() after something from another device came in, or this device was taken off
+    onApply: (f) => applyListeners.push(f),
+    // a code for one more device; the first call creates the store
+    async code() {
+      if (!readSync()) { const d = snap(), r = await askSync("create", { data: d, kind: devKind() }); writeSync({ id: r.id, key: r.key, rev: r.rev, base: d, pend: [], dev: r.dev, at: Date.now() }); }
+      await syncNow();
+      const s = readSync(); if (!s) throw new Error("Dieses Gerät ist nicht mehr verbunden.");
+      return askSync("code", { id: s.id, key: s.key });
+    },
+    // with the code of another device: { there, here } = the two saved games to choose from; here is null when this device has nothing worth keeping
+    async join(code) {
+      if (readSync()) throw new Error("Dieses Gerät ist schon verbunden. Trenne es erst.");
+      const r = await askSync("join", { code, kind: devKind() }), mine = snap(), b = brief(mine);
+      joined = r;
+      return { there: brief(r.data), here: b.games || (mine.lk && mine.lk.xp) ? b : null };
+    },
+    // the answer to it: true keeps this device's saved game (for all), false takes the other one, null backs out
+    async keep(here) {
+      const r = joined; joined = null; if (!r) return;
+      if (here === null) { await askSync("leave", { id: r.id, key: r.key }).catch(() => {}); return; }
+      const base = cleanSnap(r.data);
+      writeSync({ id: r.id, key: r.key, rev: r.rev, base, pend: [], dev: r.dev, at: Date.now() });
+      if (here) await syncNow(); else applySnap(base);
+    },
+    // without an id: this device. The saved game stays on it; the last device to go deletes the copy on the server
+    async leave(dev) {
+      const s = readSync(); if (!s) return;
+      if (!dev) await syncNow();
+      const r = await askSync("leave", { id: s.id, key: s.key, dev }).catch((e) => { if (e.status === 410 || !dev) return { dev: [] }; throw e; }); // leaving works without a connection too
+      if (!dev || !r.dev.length) writeSync(null); else { const x = readSync(); if (x) { x.dev = r.dev; writeSync(x); } }
+    }
+  };
+  if (typeof document !== "undefined" && document.addEventListener && typeof fetch === "function") {
+    let last = 0;
+    const look = () => { if (Date.now() - last > 5000) { last = Date.now(); syncNow(true); } };
+    look();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") look(); else syncNow(); });
+    window.addEventListener("pagehide", () => syncNow());
+    window.addEventListener("online", look);
+  }
+
+  listeners.push(syncSoon);
+
   window.SAProfile = {
     get: load,
+    sync,
     onChange: (f) => listeners.push(f),
     // called after every game that was counted, with { game, xp, parts: [{ why, xp }], level, levelUps }: the kit shows "+55 XP" and level-ups after the game
     onResult: (f) => resultListeners.push(f),

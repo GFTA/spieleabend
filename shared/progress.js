@@ -385,6 +385,30 @@
     return st;
   }
 
+  // Two devices went on from the same state (base) and are put together: l = this device, r = the other one's newest. Whatever was gained is
+  // added up, lists are joined, a choice (what is worn) goes to whoever changed it, to the newer one when both did.
+  // Levels and achievements that both reached on their own are only paid once. achXp(id) = the XP of an achievement.
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const choose = (b, l, r, newer) => (same(l, b) ? r : same(r, b) ? l : newer ? l : r);
+  function mergeLook(base, l, r, achXp) {
+    const bare = (x) => Object.assign({}, x, { u: 0 });
+    if (!base || same(bare(l), bare(base))) return copy(r);
+    if (same(bare(r), bare(base))) return copy(l);
+    if (l.seed !== base.seed || r.seed !== base.seed) return copy(l.xp > r.xp ? l : r); // one was replaced by a backup: nothing to add up
+    const o = copy(r), newer = l.u > r.u, join = (k) => r[k].concat(l[k].filter((x) => !r[k].includes(x)));
+    const twice = l.claimed.filter((c) => r.claimed.includes(c) && !base.claimed.includes(c)).reduce((n, c) => n + ((achXp && achXp(c)) || 0), 0);
+    let paid = 0; for (let i = base.rl + 1; i <= Math.min(l.rl, r.rl); i++) paid += coinsAt(i);
+    o.xp = Math.max(l.xp, r.xp, l.xp + r.xp - base.xp - twice);
+    o.coins = Math.max(0, l.coins + r.coins - base.coins - paid);
+    for (const k of ["rl", "sl", "cx", "cn", "day", "mig"]) o[k] = Math.max(l[k], r[k]);
+    if (l.botDay === r.botDay) o.botXp = Math.max(l.botXp, r.botXp); else if (l.botDay > r.botDay) { o.botDay = l.botDay; o.botXp = l.botXp; }
+    for (const k of ["claimed", "picks", "bought"]) o[k] = join(k);
+    for (const k of Object.keys(EQ0)) o.eq[k] = choose(base.eq[k], l.eq[k], r.eq[k], newer);
+    for (const k of ["vis", "ds"]) o[k] = choose(base[k], l[k], r[k], newer);
+    grant(o); // together they may have reached another level
+    return clean(o);
+  }
+
   // ---- actions (each returns { ok, st, error? }; the state is copied) ----
   function pick(st0, type, id) {
     const st = copy(st0), own = owned(st0);
@@ -464,5 +488,5 @@
     return c;
   }
 
-  return { boxes, openBox, packBought, WON, cleanWon, cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
+  return { mergeLook, choose, boxes, openBox, packBought, WON, cleanWon, cleanDisplay, card, cleanCard, CONFIG, RARITY, COLORS, TEXTURES, PLATES, FONTS, TABLES, SHOP, SLOTS, NAME_EFFECTS, FREE_SHAPES, find, levelOf, xpFor, randomLevels, pickLevels, coinsAt, rewardsAt, pending, claim, nextTexture, draws, newSeed, rng, blank, clean, owned, grant, award, fromStats, migrate, pick, buy, equip };
 });
