@@ -150,7 +150,7 @@ test("up to eight people or computers share a room and get the 80-field board", 
   a.ws.close();
 });
 
-test("the host can throw someone out of the waiting room; they cannot rejoin under that name for a while", async () => {
+test("the host can throw someone out of the waiting room: they may come back, unless they are banned", async () => {
   await new Promise((r) => server.listening ? r() : server.on("listening", r));
   const port = server.address().port;
   const a = client(port), b = client(port), c = client(port), d = client(port);
@@ -171,6 +171,11 @@ test("the host can throw someone out of the waiting room; they cannot rejoin und
   assert.deepStrictEqual(after.members.map((m) => m.name), ["Hanna", "Lena"]);
   assert.strictEqual((await c.next((m) => m.t === "room" && m.members.length === 2)).you, 1, "seats behind the kicked one move up");
 
+  b.send({ t: "join", code: joined.code, name: "Kim" });
+  await b.next((m) => m.t === "joined");
+  await a.next((m) => m.t === "room" && m.members.length === 3);
+  a.send({ t: "kick", i: 2, name: "Kim", ban: true });
+  await b.next((m) => m.t === "left");
   d.send({ t: "join", code: joined.code, name: "kim" });
   assert.match((await d.next((m) => m.t === "error")).msg, /entfernt/);
   d.send({ t: "join", code: joined.code, name: "Otto" });
