@@ -694,6 +694,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "maedn",
+    early: (V) => ({ part: Math.max(...V.players.map((p) => p.pieces.reduce((n, x) => n + x + 1, 0) / 4 / (V.track + 4))), score: V.players.map((p) => Math.round(p.pieces.reduce((n, x) => n + x + 1, 0) / 4 / (V.track + 4) * 100)), show: (i) => Math.round((V.players[i].pieces.reduce((n, x) => n + x + 1, 0) / 4 / (V.track + 4)) * 100) + " % des Wegs" }),
     memberExtra: (m, i) => { const seats = G.SEATS[Math.max(2, R.members.length)] || G.SEATS[4]; return `<i class="dot c${seats[i]}" title="${G.COLORS[seats[i]]}"></i>`; },
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
@@ -723,7 +725,7 @@
           box.append(UI.armed(`${V.players[V.cur].name} gibt auf`, () => doAct({ t: "giveup" })));
         box.append(
           UI.armed("Spiel neu starten", () => { L.round--; L.starter = (L.starter + L.players.length - 1) % L.players.length; G.startRound(L); peek = false; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(clockT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(clockT); render(); })
         );
       },
       player(box) {
