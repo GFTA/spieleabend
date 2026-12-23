@@ -34,8 +34,7 @@
   let serverState = "checking"; // "checking" | "ok" | "none"
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "passuno.opp", max: 10, botNames: G.BOT_NAMES, onChange: () => renderHome() });
-  let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
-  let goalLocal = 500;
+  let goalLocal = [500, 250, 0].includes(store.get("passuno.goal")) ? store.get("passuno.goal") : 500;
   let localLevel = G.normBotLevel(store.get("passuno.level"));
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
   let myAvatar = Spieleabend.identity({ me: K.me, avatar: "passuno.avatar", avatars: G.AVATARS });
@@ -733,31 +732,16 @@
 
   function renderHome() {
     renderLocalRules();
-    for (const b of document.querySelectorAll("#modeTabs button")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
-    // never hide the online form on a web address: a failed check (ad blocker, slow
-    // network) must not lock people out; connecting will tell if there really is no server
-    $("#onlinePanel").hidden = tab !== "online" || !webHost;
-    $("#onlineOff").hidden = tab !== "online" || webHost;
-    const sh = $("#serverHint");
-    sh.hidden = serverState === "ok";
-    sh.textContent = serverState === "checking" ? "Suche den Spiel-Server …"
-      : "Unter dieser Adresse antwortet kein Uno-Server. Du kannst es trotzdem versuchen, „Einzelspieler“ geht immer.";
-    $("#localPanel").hidden = tab !== "local";
     for (const b of document.querySelectorAll("#goalLocal button")) b.setAttribute("aria-pressed", String(+b.dataset.goal === goalLocal));
 
     const saved = store.get(K.local);
-    $("#resumePanel").hidden = !(saved && saved.players);
-    if (saved && saved.players) $("#resumeHint").textContent = `${saved.players.map((p) => p.name).join(", ")} · Runde ${saved.round}`;
+    HOME.resume(saved && saved.players ? `${saved.players.map((p) => p.name).join(", ")} · Runde ${saved.round}` : "");
     HOME.render();
     $("#levelLocal").innerHTML = levelButtons(localLevel);
-    $("#myAvatar").textContent = myAvatar;
     LOOK.render();
   }
   const levelButtons = (cur) => Object.entries(G.BOT_LEVELS).map(([k, n]) =>
     `<button type="button" data-level="${k}" aria-pressed="${k === cur}">${n}</button>`).join("");
-
-
-
 
   // connection pill: only after a short grace period, phones drop sockets all the time
 
@@ -787,9 +771,7 @@
   }
 
   // ---------- events ----------
-  $("#fan").innerHTML = [{ id: -1, c: "r", v: "7" }, { id: -2, c: "y", v: "skip" }, { id: -3, c: "g", v: "d2" }, { id: -4, c: "w", v: "d4" }].map((c) => cardHTML(c)).join("");
-  $("#modeTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; tabTouched = true; renderHome(); } });
-  $("#goalLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-goal]"); if (b) { goalLocal = +b.dataset.goal; renderHome(); } });
+  $("#goalLocal").addEventListener("click", (e) => { const b = e.target.closest("[data-goal]"); if (b) { goalLocal = +b.dataset.goal; store.set("passuno.goal", goalLocal); renderHome(); } });
   // ---------- waiting room and menu: shared (room-ui.js), plus this game's own parts ----------
   const UI = window.RoomUI({
     room: () => R, view: () => V, mode: () => mode, server: () => server,
@@ -846,16 +828,8 @@
 
   $("#goalLobby").addEventListener("click",(e) => { const b = e.target.closest("[data-goal]"); if (b && R && R.you === R.host) wsSend({ t: "goal", goal: +b.dataset.goal }); });
 
-  $("#myName").value = store.get(K.me) || "";
-  $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  const myName = () => {
-    const n = $("#myName").value.trim();
-    if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); }
-    return n;
-  };
-
   $("#startLocal").addEventListener("click", () => {
-    const { names, bots } = HOME.roster($("#myName").value);
+    const { names, bots } = HOME.roster();
     L = G.newGame(names, goalLocal, Object.assign({}, localRules, { jumpIn: false, turnTimer: false }));
     L.players.forEach((p, i) => { p.bot = bots[i]; p.avatar = p.bot ? window.SAAvatars.BOT : myAvatar; });
     mode = "local";
@@ -908,7 +882,6 @@
 
   // leave the room from the menu's bottom row: first tap turns it red, the second leaves
 
-
   // keep the screen on while playing (needs HTTPS; silently skipped otherwise)
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState !== "visible") { dnd.abort(); return; }
@@ -921,8 +894,6 @@
   // ---------- look: table design and size (shared, kit.js), applied before anything is drawn ----------
   const LOOK = Spieleabend.look({ key: "passuno.look", sizeLabel: "Kartengröße", onChange: () => { if (V && !$("#game").hidden) { layoutHand(); renderSeats(); } } });
 
-  // avatar picker (online) and computer strength
-  Spieleabend.avatarPicker();
   $("#levelLocal").addEventListener("click", (e) => {
     const b = e.target.closest("[data-level]"); if (!b) return;
     localLevel = b.dataset.level; store.set("passuno.level", localLevel); renderHome();
@@ -938,8 +909,7 @@
   if (webHost && (store.get(K.online) && !code)) UI.resume();
   UI.detectServer("pass-uno-server", "uno").then((info) => {
     if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
-    else if (serverState !== "ok") { serverState = "none"; if (!tabTouched && !code) tab = "local"; }
+    else if (serverState !== "ok") serverState = "none";
     render();
-    if (serverState === "ok" && code && !$("#myName").value) $("#myName").focus();
   });
 })();
