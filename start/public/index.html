@@ -746,7 +746,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   function renderHello() {
     const el = $("#hello"), h = new Date().getHours(), p = P.get(), name = (p.name || "").trim();
     const hi = h >= 5 && h < 11 ? "Guten Morgen" : h >= 17 && h < 23 ? "Guten Abend" : "Hallo";
-    const list = games.length ? window.SAAch.list({ stats: p.stats, feats: p.feats, games, activity: P.activity() }) : [], ok = list.filter((a) => a.ok);
+    window.SAAch.pay(P, games); // XP for new achievements now, not only on the profile page
+    const list = games.length ? window.SAAch.list(window.SAAch.context(P, games)) : [], ok = list.filter((a) => a.ok);
     el.hidden = false;
     el.textContent = hi + (name ? ", " + name : "");
     const note = $("#newAch"), box = P.boxes ? P.boxes() : 0;

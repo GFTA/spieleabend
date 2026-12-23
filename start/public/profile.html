@@ -69,6 +69,7 @@ h2{margin:0;font-family:var(--display);font-weight:400;font-size:20px}
 .avs sa-av{display:block;width:46px;height:46px;margin:0 auto}
 .avs button.locked{cursor:default}.avs button.locked sa-av{opacity:.45;filter:grayscale(.6)}
 .avs button[data-buy]:not(:disabled){cursor:pointer}
+.avs button[data-buy] sa-av{opacity:1;filter:none}.avs[class*="r-"]{box-shadow:inset 0 0 0 2px var(--rc)}.avset.rar{color:var(--rc);font-weight:800}
 .avs small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
 .avs button{border:0;background:transparent;font-size:28px;border-radius:10px;padding:5px 0;min-width:0;cursor:pointer}
 .avs button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
@@ -491,8 +492,10 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function renderAvatars() {
     const PR = window.SAProgress, own = PR.owned(P.look()).avatars, coins = P.level().coins, A = window.SAAvatars;
     let h = "", group = "";
-    for (const a of A.LIST) {
-      if (a.group !== group) { h += `${group ? "</div>" : ""}<div class="avset">${a.group}</div><div class="avs">`; group = a.group; }
+    const RO = "crelm", list = A.LIST.filter((a) => !a.r).concat(A.LIST.filter((a) => a.r).sort((a, b) => RO.indexOf(a.r) - RO.indexOf(b.r)));
+    for (const a of list) {
+      const g = a.r ? PR.RARITY[a.r] : a.group;
+      if (g !== group) { h += `${group ? "</div>" : ""}<div class="avset${a.r ? " rar " + RAR(a.r) : ""}">${g}</div><div class="avs${a.r ? " " + RAR(a.r) : ""}">`; group = g; }
       if (own.includes(a.c)) h += `<button type="button" data-pick="${a.c}" aria-pressed="${a.c === p.av}" aria-label="${a.n}" title="${a.n}">${a.c}</button>`;
       else if (a.lv) h += `<button type="button" class="locked" disabled title="${a.n}: ab Level ${a.lv}">${a.c}<small>Lv ${a.lv}</small></button>`;
       else { const price = PR.CONFIG.prices[a.r]; h += `<button type="button" class="locked" data-buy="avatar:${a.id}" data-confirm="Kaufen" ${coins >= price ? "" : "disabled"} title="${a.n}">${a.c}<small>🪙 ${price}</small></button>`; }
@@ -773,20 +776,12 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
 
   // achievements (achievements.js): worked out from the statistics and the level; each one pays its XP once
-  function achCtx() {
-    const st = ST(), own = PR.owned(st);
-    return { stats: p.stats, feats: p.feats, games, activity: P.activity(), look: { level: own.level, bought: st.bought.length, textures: Object.keys(own.textures.die).length } };
-  }
+  const achCtx = () => AC.context(P, games);
   function computeAch() { ACHL = AC.list(achCtx()); }
   function claimAchs() {
-    for (let i = 0; i < 3; i++) {
-      computeAch();
-      const claimed = ST().claimed, fresh = ACHL.filter((a) => a.ok && !claimed.includes(a.id));
-      if (!fresh.length) return;
-      const got = P.claimAchievements(fresh.map((a) => ({ id: a.id, xp: a.xp })));
-      if (!got.length) return;
-      toast(got.length === 1 ? `Erfolg „${fresh[0].name}“: +${fresh[0].xp} XP` : `${got.length} neue Erfolge: +${got.reduce((n, g) => n + g.xp, 0)} XP`);
-    }
+    const got = AC.pay(P, games);
+    computeAch();
+    if (got.length) toast(got.length === 1 ? `Erfolg „${got[0].name}“: +${got[0].xp} XP` : `${got.length} neue Erfolge: +${got.reduce((n, g) => n + g.xp, 0)} XP`);
   }
   let achCat = "all";
   function renderAchs() {

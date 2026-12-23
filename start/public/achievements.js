@@ -61,5 +61,21 @@
       return { id: a.id, cat: a.cat, tier: a.t, tierName: TIERS[a.t].n, xp: TIERS[a.t].xp, icon: a.icon, name: a.name, desc: a.desc, goal, val: v, ok: v >= goal, unit: a.unit || "" };
     });
   }
-  window.SAAch = { list, TIERS };
+  // everything list() needs, from the profile (P = SAProfile, games = games.json)
+  function context(P, games) {
+    const p = P.get(), L = P.level(), st = P.look();
+    return { stats: p.stats, feats: p.feats, games, activity: P.activity(), look: { level: L.level, bought: st.bought.length, textures: Object.keys(L.owned.textures.die).length } };
+  }
+  // Pays out what was reached (each one once); the XP can lift the level, which can complete another one. The start page and the profile both do
+  // this as soon as they open, so they show the same level.
+  function pay(P, games) {
+    const got = [];
+    for (let i = 0; i < 3 && games.length; i++) {
+      const claimed = P.look().claimed, fresh = list(context(P, games)).filter((a) => a.ok && !claimed.includes(a.id));
+      if (!fresh.length || !P.claimAchievements(fresh.map((a) => ({ id: a.id, xp: a.xp }))).length) break;
+      got.push(...fresh);
+    }
+    return got;
+  }
+  window.SAAch = { list, context, pay, TIERS };
 })();

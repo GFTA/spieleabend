@@ -40,13 +40,18 @@
 
   // Textures for dice and cards (the pictures themselves come with skins.css in Phase 3). The mythic ones only drop at random.
   // x: only from the shop and the chests, never a level's random drop (the drops follow from the seed and must not move when textures are added)
+  // dr: the rarity a level's random drop still counts with (it must stay as it was, for the same reason); m: the picture moves on dice (--tx-<id>-s is the still one)
+  // c: one material, r: a simple pattern, e: a structure, l: rich, m: moves
   const TEXTURES = [
-    { id: "hearts", n: "Herzchen", r: "c", b: "#ff9fc6", x: 1 }, { id: "glitter", n: "Glitzer", r: "r", b: "#e0479a", g: "#ff8fd0", x: 1 }, { id: "unicorn", n: "Einhorn", r: "e", b: "#d6c8f2", g: "#ffb3e6", x: 1 },
-    { id: "wood", n: "Holz", r: "c", b: "#8b5a2b" }, { id: "grass", n: "Gras", r: "c", b: "#3fa34d" }, { id: "water", n: "Wasser", r: "c", b: "#2a9be0", g: "#4cc5ff" }, { id: "candy", n: "Zuckerstange", r: "c", b: "#ff7fa3", g: "#ff6fa3" },
+    { id: "paper", n: "Papier", r: "c", b: "#f6f0e2", x: 1 }, { id: "leather", n: "Leder", r: "c", b: "#8a5230", x: 1 }, { id: "chess", n: "Schachbrett", r: "r", b: "#dfc7a8", x: 1 }, { id: "stripes", n: "Streifen", r: "r", b: "#3f94dc", x: 1 },
+    { id: "scales", n: "Schuppen", r: "e", b: "#1f9a6a", g: "#5fe0b0", x: 1 }, { id: "stained", n: "Buntglas", r: "l", b: "#7a5a9a", g: "#ffcf4a", x: 1 }, { id: "treasure", n: "Schatz", r: "l", b: "#e0a52e", g: "#ffe48a", x: 1 },
+    { id: "nova", n: "Nova", r: "m", b: "#3a1c8a", g: "#b98aff", x: 1, m: 1 }, { id: "ember", n: "Glut", r: "m", b: "#7a1a0f", g: "#ff8a2a", x: 1, m: 1 }, { id: "opal", n: "Opal", r: "m", b: "#d9e6f2", g: "#ffc4f0", x: 1, m: 1 },
+    { id: "hearts", n: "Herzchen", r: "r", dr: "c", b: "#ff9fc6", x: 1 }, { id: "glitter", n: "Glitzer", r: "r", b: "#e0479a", g: "#ff8fd0", x: 1 }, { id: "unicorn", n: "Einhorn", r: "e", b: "#d6c8f2", g: "#ffb3e6", x: 1 },
+    { id: "wood", n: "Holz", r: "c", b: "#8b5a2b" }, { id: "grass", n: "Gras", r: "c", b: "#3fa34d" }, { id: "water", n: "Wasser", r: "c", b: "#2a9be0", g: "#4cc5ff" }, { id: "candy", n: "Zuckerstange", r: "r", dr: "c", b: "#ff7fa3", g: "#ff6fa3" },
     { id: "marble", n: "Marmor", r: "r", b: "#e5e6ec" }, { id: "carbon", n: "Carbon", r: "r", b: "#222222" }, { id: "ice", n: "Eis", r: "r", b: "#b7e3f5", g: "#7fdcff" }, { id: "sakura", n: "Sakura", r: "r", b: "#ffa8c9", g: "#ff9cc4" },
     { id: "galaxy", n: "Galaxis", r: "e", b: "#2a1259", g: "#a35bff" }, { id: "neon", n: "Neon", r: "e", b: "#0a0620", g: "#ff2fc8" }, { id: "crystal", n: "Kristall", r: "e", b: "#8a6bff", g: "#b79bff" }, { id: "lightning", n: "Blitz", r: "e", b: "#16318a", g: "#66ccff" },
-    { id: "lava", n: "Lava", r: "l", b: "#3a0d05", g: "#ff6a00" }, { id: "inferno", n: "Inferno", r: "l", b: "#7a1a0a", g: "#ff7a1c" }, { id: "gold", n: "Gold", r: "l", b: "#c9961f", g: "#ffd84d" },
-    { id: "void", n: "Leere", r: "m", b: "#12041f", g: "#9a4dff" }, { id: "cloud", n: "Wolken", r: "c", b: "#7cc4f5" }, { id: "camo", n: "Tarnmuster", r: "c", b: "#5b6b2e" }, { id: "tiger", n: "Tiger", r: "r", b: "#e8821e", g: "#ffa64d" }, { id: "toxic", n: "Gift", r: "r", b: "#2a7a12", g: "#9dff3a" }, { id: "aurora", n: "Polarlicht", r: "e", b: "#0a2a3a", g: "#4dffb8" }, { id: "circuit", n: "Platine", r: "e", b: "#06352c", g: "#18f0b0" }, { id: "steampunk", n: "Zahnrad", r: "e", b: "#a8742a", g: "#ffc15a" }, { id: "diamond", n: "Diamant", r: "l", b: "#a8dcff", g: "#bfeaff" }, { id: "disco", n: "Disco", r: "l", b: "#b8bcc8", g: "#ff7ad9" }, { id: "rainbow", n: "Regenbogen", r: "m", b: "#a47bff", g: "#ff8ad8" }
+    { id: "lava", n: "Lava", r: "l", b: "#3a0d05", g: "#ff6a00" }, { id: "inferno", n: "Inferno", r: "l", b: "#7a1a0a", g: "#ff7a1c" }, { id: "gold", n: "Gold", r: "e", dr: "l", b: "#c9961f", g: "#ffd84d" },
+    { id: "void", n: "Leere", r: "m", b: "#12041f", g: "#9a4dff", m: 1 }, { id: "cloud", n: "Wolken", r: "c", b: "#7cc4f5" }, { id: "camo", n: "Tarnmuster", r: "r", dr: "c", b: "#5b6b2e" }, { id: "tiger", n: "Tiger", r: "r", b: "#e8821e", g: "#ffa64d" }, { id: "toxic", n: "Gift", r: "r", b: "#2a7a12", g: "#9dff3a" }, { id: "aurora", n: "Polarlicht", r: "e", b: "#0a2a3a", g: "#4dffb8" }, { id: "circuit", n: "Platine", r: "e", b: "#06352c", g: "#18f0b0" }, { id: "steampunk", n: "Zahnrad", r: "e", b: "#a8742a", g: "#ffc15a" }, { id: "diamond", n: "Diamant", r: "l", b: "#a8dcff", g: "#bfeaff" }, { id: "disco", n: "Disco", r: "l", b: "#b8bcc8", g: "#ff7ad9" }, { id: "rainbow", n: "Regenbogen", r: "l", dr: "m", b: "#a47bff", g: "#ff8ad8" }
   ];
   const PLATES = [ // name plates behind the player name; lv = level that unlocks it
     { id: "plain", n: "Schlicht", lv: 1 }, { id: "sun", n: "Abendrot", lv: 3 }, { id: "wood", n: "Holz", lv: 9 }, { id: "ice", n: "Eis", lv: 15 }, { id: "marble", n: "Marmor", lv: 21 },
@@ -62,27 +67,32 @@
   const NAME_EFFECTS = ["", "glow", "grad", "outline"];
   // shop items: only these cost coins. e = the emoji that sits on the avatar.
   const SHOP = {
+    // c: plain, r: one idea, e: worked out, l: precious, m: precious and it moves (the same scale for frames)
     hat: [
-      { id: "hearts", e: "💕", n: "Herzchen-Reif", r: "c" }, { id: "bunny", e: "🐰", n: "Hasenohren", r: "r" }, { id: "roses", e: "🌹", n: "Rosenkranz", r: "r" }, { id: "butterfly", e: "🦋", n: "Schmetterling", r: "r" }, { id: "unicorn", e: "🦄", n: "Einhorn-Reif", r: "e" },
+      { id: "beret", e: "🎨", n: "Baskenmütze", r: "c" }, { id: "headband", e: "🎽", n: "Stirnband", r: "c" }, { id: "frog", e: "🐸", n: "Froschmütze", r: "r" }, { id: "papercrown", e: "👑", n: "Papierkrone", r: "r" }, { id: "jester", e: "🃏", n: "Narrenkappe", r: "e" },
+      { id: "pharaoh", e: "🏺", n: "Pharaonenkrone", r: "l" }, { id: "dragonhelm", e: "🐲", n: "Drachenhelm", r: "l" }, { id: "icecrown", e: "❄️", n: "Eiskrone", r: "l" }, { id: "flamecrown", e: "🔥", n: "Flammenkrone", r: "m" }, { id: "starcrown", e: "🌟", n: "Sternenkrone", r: "m" },
+      { id: "hearts", e: "💕", n: "Herzchen-Reif", r: "r" }, { id: "bunny", e: "🐰", n: "Hasenohren", r: "r" }, { id: "roses", e: "🌹", n: "Rosenkranz", r: "e" }, { id: "butterfly", e: "🦋", n: "Schmetterling", r: "e" }, { id: "unicorn", e: "🦄", n: "Einhorn-Reif", r: "e" },
       { id: "cap", e: "🧢", n: "Baseballkappe", r: "c" }, { id: "sunhat", e: "👒", n: "Sonnenhut", r: "c" }, { id: "grad", e: "🎓", n: "Doktorhut", r: "c" },
       { id: "top", e: "🎩", n: "Zylinder", r: "r" }, { id: "cowboy", e: "🤠", n: "Cowboyhut", r: "r" }, { id: "santa", e: "🎅", n: "Weihnachtsmütze", r: "r" },
-      { id: "helmet", e: "🪖", n: "Ritterhelm", r: "e" }, { id: "horns", e: "😈", n: "Teufelshörner", r: "e" }, { id: "halo", e: "😇", n: "Heiligenschein", r: "e" }, { id: "wizard", e: "🧙", n: "Zaubererhut", r: "e" },
+      { id: "helmet", e: "🪖", n: "Ritterhelm", r: "e" }, { id: "horns", e: "😈", n: "Teufelshörner", r: "r" }, { id: "halo", e: "😇", n: "Heiligenschein", r: "r" }, { id: "wizard", e: "🧙", n: "Zaubererhut", r: "e" },
       { id: "crown", e: "👑", n: "Königskrone", r: "l" },
       { id: "beanie", e: "🧶", n: "Bommelmütze", r: "c" }, { id: "party", e: "🥳", n: "Partyhut", r: "c" }, { id: "bow", e: "🎀", n: "Schleife", r: "c" }, { id: "chef", e: "👨‍🍳", n: "Kochmütze", r: "c" },
-      { id: "catears", e: "🐱", n: "Katzenohren", r: "r" }, { id: "headset", e: "🎧", n: "Kopfhörer", r: "r" }, { id: "flowers", e: "🌸", n: "Blumenkranz", r: "r" }, { id: "propeller", e: "🚁", n: "Propellerkappe", r: "r" }, { id: "mushroom", e: "🍄", n: "Pilzhut", r: "r" },
+      { id: "catears", e: "🐱", n: "Katzenohren", r: "r" }, { id: "headset", e: "🎧", n: "Kopfhörer", r: "r" }, { id: "flowers", e: "🌸", n: "Blumenkranz", r: "e" }, { id: "propeller", e: "🚁", n: "Propellerkappe", r: "r" }, { id: "mushroom", e: "🍄", n: "Pilzhut", r: "r" },
       { id: "pirate", e: "🏴‍☠️", n: "Piratenhut", r: "e" }, { id: "viking", e: "🛡️", n: "Wikingerhelm", r: "e" }, { id: "sombrero", e: "🌵", n: "Sombrero", r: "e" },
       { id: "tiara", e: "💎", n: "Diadem", r: "l" }, { id: "antlers", e: "🦌", n: "Kristallgeweih", r: "m" }
     ],
     frame: [
-      { id: "pearls", n: "Perlen", r: "r" }, { id: "ribbon", n: "Schleife", r: "r" }, { id: "butterflies", n: "Schmetterlinge", r: "e", anim: 1 }, { id: "unicorn", n: "Einhorn", r: "l", anim: 1 },
-      { id: "silver", n: "Silber", r: "c" }, { id: "gold", n: "Gold", r: "r" }, { id: "flower", n: "Blumen", r: "r" },
-      { id: "neon", n: "Neon", r: "e", anim: 1 }, { id: "fire", n: "Feuer", r: "e", anim: 1 }, { id: "ice", n: "Eis", r: "e" },
+      { id: "onyx", n: "Onyx", r: "c" }, { id: "rosegold", n: "Roségold", r: "c" }, { id: "chess", n: "Schachbrett", r: "r" }, { id: "notes", n: "Noten", r: "r" }, { id: "honey", n: "Honigwabe", r: "e" }, { id: "pirate", n: "Piratenschatz", r: "l" },
+      { id: "phoenix", n: "Phönix", r: "m", anim: 1 }, { id: "cosmos", n: "Kosmos", r: "m", anim: 1 }, { id: "leviathan", n: "Leviathan", r: "m", anim: 1 },
+      { id: "pearls", n: "Perlen", r: "r" }, { id: "ribbon", n: "Schleife", r: "e" }, { id: "butterflies", n: "Schmetterlinge", r: "e", anim: 1 }, { id: "unicorn", n: "Einhorn", r: "l", anim: 1 },
+      { id: "silver", n: "Silber", r: "c" }, { id: "gold", n: "Gold", r: "c" }, { id: "flower", n: "Blumen", r: "e" },
+      { id: "neon", n: "Neon", r: "r", anim: 1 }, { id: "fire", n: "Feuer", r: "e", anim: 1 }, { id: "ice", n: "Eis", r: "e" },
       { id: "galaxy", n: "Galaxis", r: "l", anim: 1 }, { id: "crystal", n: "Kristall", r: "l" }, { id: "royal", n: "Königlich", r: "l" },
-      { id: "rainbow", n: "Regenbogen", r: "m", anim: 1 },
-      { id: "wood", n: "Holz", r: "c" }, { id: "bronze", n: "Bronze", r: "c" }, { id: "rope", n: "Seil", r: "c" }, { id: "candy", n: "Zuckerstange", r: "c" }, { id: "pixel", n: "Pixel", r: "c" },
-      { id: "vine", n: "Ranke", r: "r" }, { id: "bubbles", n: "Seifenblasen", r: "r" }, { id: "hearts", n: "Herzen", r: "r" }, { id: "sakura", n: "Kirschblüten", r: "r" },
-      { id: "stars", n: "Sterne", r: "e" }, { id: "thorns", n: "Dornen", r: "e" }, { id: "toxic", n: "Giftschleim", r: "e", anim: 1 }, { id: "gears", n: "Zahnräder", r: "e" },
-      { id: "lightning", n: "Gewitter", r: "l", anim: 1 }, { id: "laurel", n: "Lorbeer", r: "l" }, { id: "wings", n: "Schwingen", r: "l" }, { id: "dragon", n: "Drachenschuppen", r: "m", anim: 1 }
+      { id: "rainbow", n: "Regenbogen", r: "l", anim: 1 },
+      { id: "wood", n: "Holz", r: "c" }, { id: "bronze", n: "Bronze", r: "c" }, { id: "rope", n: "Seil", r: "c" }, { id: "candy", n: "Zuckerstange", r: "r" }, { id: "pixel", n: "Pixel", r: "r" },
+      { id: "vine", n: "Ranke", r: "e" }, { id: "bubbles", n: "Seifenblasen", r: "r" }, { id: "hearts", n: "Herzen", r: "r" }, { id: "sakura", n: "Kirschblüten", r: "e" },
+      { id: "stars", n: "Sterne", r: "r" }, { id: "thorns", n: "Dornen", r: "e" }, { id: "toxic", n: "Giftschleim", r: "e", anim: 1 }, { id: "gears", n: "Zahnräder", r: "e" },
+      { id: "lightning", n: "Gewitter", r: "l", anim: 1 }, { id: "laurel", n: "Lorbeer", r: "e" }, { id: "wings", n: "Schwingen", r: "l" }, { id: "dragon", n: "Drachenwächter", r: "m", anim: 1 }
     ],
     shape: [ // the outline of the avatar; round (the standard) and "square" belong to everybody (FREE_SHAPES)
       { id: "octagon", n: "Achteck" }, { id: "pentagon", n: "Fünfeck" }, { id: "hexagon", n: "Sechseck" }, { id: "diamond", n: "Raute" }, { id: "triangle", n: "Dreieck" },
@@ -132,9 +142,9 @@
     for (const l of randomLevels()) {
       r(); // once chose dice or cards; still consumed so existing players keep their drops
       const pool = TEXTURES.filter((t) => !t.x && !taken.has(t.id));
-      const total = pool.reduce((n, t) => n + CONFIG.weights[t.r], 0);
+      const total = pool.reduce((n, t) => n + CONFIG.weights[t.dr || t.r], 0);
       let x = r() * total, pick = pool[pool.length - 1];
-      for (const t of pool) { x -= CONFIG.weights[t.r]; if (x < 0) { pick = t; break; } }
+      for (const t of pool) { x -= CONFIG.weights[t.dr || t.r]; if (x < 0) { pick = t; break; } }
       taken.add(pick.id);
       if (l <= level) out.push({ level: l, id: pick.id });
     }
@@ -229,7 +239,7 @@
     const seen = new Set();
     for (const p of Array.isArray(x.picks) ? x.picks : []) {
       const [t, id] = String(p).split(":"), tx = find(TEXTURES, id);
-      if ((t === "die" || t === "card") && tx && tx.r !== "m" && !seen.has(id) && st.picks.length < slots) { seen.add(id); st.picks.push(t + ":" + id); }
+      if ((t === "die" || t === "card") && tx && (tx.dr || tx.r) !== "m" && !seen.has(id) && st.picks.length < slots) { seen.add(id); st.picks.push(t + ":" + id); }
     }
     // in a full cookie the list is one short string (see profile.js saveLook)
     for (const b of Array.isArray(x.bought) ? x.bought : typeof x.bought === "string" ? x.bought.replace(/\./g, ":").split("~") : []) {

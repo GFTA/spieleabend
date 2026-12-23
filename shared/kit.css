@@ -366,7 +366,7 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
 /* player rail: on wide screens a list marked .rail leaves the top bar and stands at the left edge, one player per row.
    Games whose players sit at the board or table (their place says who is who) do not use it. */
 @media (min-width:1200px) and (min-height:600px){
-  #game:has(.rail){position:relative;padding-left:264px}
+  #game:has(.rail){position:relative;padding-left:264px;padding-right:var(--railr,0px)} /* --railr: a game with nothing on the right keeps the same space there, so its table stands in the middle of the screen */
   #game .rail{position:absolute;left:16px;top:64px;bottom:16px;width:232px;margin:0;padding:6px 6px 6px 4px;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:10px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;mask:none;-webkit-mask:none;z-index:3}
   #game .rail>*{flex:none;width:100%;max-width:none;min-width:0;margin:0}
 }
