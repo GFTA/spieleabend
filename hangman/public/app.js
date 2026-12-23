@@ -514,6 +514,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "hangman",
+    early: (V) => ({ part: (V.round - (V.phase === "roundEnd" ? 0 : 1)) / V.goal, score: V.players.map((p) => p.score), show: (i) => V.players[i].score + " Punkte" }),
     // who picks the word, rounds, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       for (const [id, list, cur] of [["#pickOnline", PICKS, R.pick || "random"], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
@@ -540,7 +542,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.players.forEach((p, i) => { p.score = L.startScores[i] || 0; }); G.startRound(L); peek = false; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(clockT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); clearTimeout(clockT); render(); })
         );
       },
       player(box) {
