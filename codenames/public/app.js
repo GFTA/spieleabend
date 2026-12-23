@@ -37,7 +37,6 @@
   let serverState = "checking"; // "checking" | "ok" | "none"
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "codenames.opp", max: G.MAX_PLAYERS, min: G.MIN_PLAYERS - 1, botNames: G.BOT_NAMES, onChange: () => renderHome() });
-  let tab = HOME.single() || !webHost ? "local" : "online", tabTouched = HOME.single();
   let timeLocal = G.normTime(store.get(K.time)), levelLocal = G.normLevel(store.get(K.level)), roleLocal = G.normRole(store.get(K.role));
   let confettiFor = null, endAt = 0, lastSec = -1, boardKey = null, turnKey = null;
   let plan = new Set(), num = 1, numTouched = false; // the chief's own preparation: words in mind and the number
@@ -367,22 +366,11 @@
   const segHTML = (list, cur) => list.map(([v, a, b]) => `<button type="button" data-v="${v}" aria-pressed="${v === cur}">${a}${b ? `<small>${b}</small>` : ""}</button>`).join("");
   function renderHome() {
     LOOK.render();
-    $("#myAvatar").textContent = myAvatar;
-    for (const b of document.querySelectorAll("#modeTabs button")) b.setAttribute("aria-pressed", String(b.dataset.tab === tab));
-    // never hide the online form on a web address: a failed check (ad blocker, slow
-    // network) must not lock people out; connecting will tell if there really is no server
-    $("#onlinePanel").hidden = tab !== "online" || !webHost;
-    $("#onlineOff").hidden = tab !== "online" || webHost;
-    const sh = $("#serverHint");
-    sh.hidden = serverState === "ok";
-    sh.textContent = serverState === "checking" ? "Suche den Spiel-Server …" : "Unter dieser Adresse antwortet kein Spiel-Server. Du kannst es trotzdem versuchen, „Einzelspieler“ geht immer.";
-    $("#localPanel").hidden = tab !== "local";
     $("#roleLocal").innerHTML = segHTML(ROLES, roleLocal);
     $("#timeLocal").innerHTML = segHTML(TIMES, timeLocal);
     $("#levelLocal").innerHTML = segHTML(LEVELS, levelLocal);
     const saved = store.get(K.local);
-    $("#resumePanel").hidden = !(saved && saved.players);
-    if (saved && saved.players) $("#resumeHint").textContent = `${saved.players.map((p) => p.name).join(", ")} · Zug ${saved.turn}`;
+    HOME.resume(saved && saved.players ? `${saved.players.map((p) => p.name).join(", ")} · Zug ${saved.turn}` : "");
     HOME.render();
   }
 
@@ -428,42 +416,15 @@
   });
   function wsSend(m) { return UI.send(m); }
 
-  // avatar picker on the start screen
-  Spieleabend.avatarPicker();
-
   for (const key of ["time", "level"]) $(`#${key}Online`).addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", [key]: +b.dataset.v }); });
-  $("#modeTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) { tab = b.dataset.tab; tabTouched = true; renderHome(); } });
   const localPick = (key, set) => $(`#${key}Local`).addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { store.set(K[key], b.dataset.v); set(b.dataset.v); renderHome(); } });
   localPick("time", (v) => { timeLocal = +v; });
   localPick("level", (v) => { levelLocal = +v; });
   localPick("role", (v) => { roleLocal = v; });
 
-  $("#myName").value = store.get(K.me) || "";
-  $("#myName").addEventListener("input", (e) => store.set(K.me, e.target.value));
-  $("#joinCode").addEventListener("input", (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z]/g, ""); });
-  const myName = () => {
-    const n = $("#myName").value.trim();
-    if (!n) { toast("Bitte gib zuerst deinen Namen ein."); $("#myName").focus(); }
-    return n;
-  };
-  function join() {
-    const n = myName(); if (!n) return;
-    const code = $("#joinCode").value.trim();
-    if (code.length !== 4) { toast("Der Raum-Code hat 4 Buchstaben."); $("#joinCode").focus(); return; }
-    store.del(K.online);
-    wsSend({ t: "join", code, name: n, avatar: myAvatar });
-  }
-  $("#joinBtn").addEventListener("click", join);
-  $("#joinCode").addEventListener("keydown", (e) => { if (e.key === "Enter") join(); });
-  $("#createBtn").addEventListener("click", () => {
-    const n = myName(); if (!n) return;
-    store.del(K.online);
-    wsSend({ t: "create", name: n, time: timeLocal, level: levelLocal, avatar: myAvatar });
-  });
-
   function startLocal(state) { L = state; mode = "local"; peek = false; turnKey = boardKey = null; saveLocal(); render(); wake(); }
   $("#startLocal").addEventListener("click", () => {
-    const { names, bots } = HOME.roster($("#myName").value);
+    const { names, bots } = HOME.roster();
     const list = names.map((name, i) => ({ name, bot: bots[i], avatar: bots[i] ? G.BOT_AVATAR : myAvatar }));
     startLocal(G.newGame(list, { time: timeLocal, level: levelLocal, quick: true, role: roleLocal }));
   });
@@ -489,8 +450,7 @@
   if (webHost && (store.get(K.online) && !code)) UI.resume();
   UI.detectServer("codenames-server", "codenames").then((info) => {
     if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
-    else if (serverState !== "ok") { serverState = "none"; if (!tabTouched && !code) tab = "local"; }
+    else if (serverState !== "ok") serverState = "none";
     render();
-    if (serverState === "ok" && code && !$("#myName").value) $("#myName").focus();
   });
 })();
