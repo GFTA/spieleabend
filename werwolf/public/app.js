@@ -481,6 +481,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS, minPlayers: G.MIN_PLAYERS,
+    id: "werwolf",
+    early: (V) => ({ part: Math.max(0, V.day - 1) / 6, score: null }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#modeOnline", MODES, R.mode], ["#tempoOnline", TEMPOS, R.tempo], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -497,7 +499,7 @@
       local(box) {
         box.append(
           UI.armed("Spiel neu starten", () => { startLocal(G.newGame(L.players.map((p) => ({ name: p.name, bot: p.bot, avatar: p.avatar })), { mode: L.mode, tempo: L.tempo, level: L.level })); }),
-          UI.armed("Spiel beenden", () => { stopLocal(); render(); })
+          UI.endGame(() => { stopLocal(); render(); })
         );
       },
       skip: () => false
