@@ -293,13 +293,13 @@
     const away = members && members[i] && !members[i].online;
     const act = V.phase === "play" && V.actor === i;
     const cls = ["plate", act ? "active" : "", away ? "away" : "", p.fin ? "fin" : ""].join(" ");
-    const tag = p.bot ? " · Computer" : away ? " · offline" : i === V.me ? " · du" : "";
+    const tag = away ? " · offline" : i === V.me ? " · du" : "";
     const badges = (V.lr === i ? '<i class="bdg" title="Längste Handelsstraße">🛣️</i>' : "") + (V.la === i ? '<i class="bdg" title="Größte Rittermacht">⚔️</i>' : "");
     return `<div class="${cls}" data-seat="${i}" style="--pc:${B.pcol(i)}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}<small>${tag}</small></span>` +
-      `<span class="pmeta"><span title="Rohstoffkarten">🃏${p.n}</span><span title="Entwicklungskarten">📜${p.dev}</span><span title="Ritter">⚔${p.knights}</span><span title="Längste Straße">🛣${p.len}</span></span></span>` +
+      `<span class="pmeta"><span title="Rohstoffkarten">🃏${p.n}</span>${p.dev ? `<span title="Entwicklungskarten">📜${p.dev}</span>` : ""}${p.knights ? `<span title="Ritter">⚔${p.knights}</span>` : ""}${p.len ? `<span title="Längste Straße">🛣${p.len}</span>` : ""}</span></span>` +
       `<span class="pscore">${p.fin ? MEDAL(p.fin) : vpOf(i)}<small>${p.fin ? "" : `/${V.target}`}</small></span>${badges}` +
-      (V.goal > 1 ? `<span class="pwins" title="Siege">${p.wins}</span>` : "") + `</div>`;
+      (V.goal > 1 && p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : "") + `</div>`;
   }
 
   function renderGame() {
@@ -432,8 +432,8 @@
   function renderFacts() {
     const el = $("#facts"); if (!el) return;
     const nm = (i) => (i === V.me ? "du" : V.players[i].name);
-    const lr = V.lr >= 0 ? `<span title="Längste Handelsstraße: ab 5 Straßen am Stück, 2 Punkte">🛣 Längste Straße: <b>${esc(nm(V.lr))}</b> (${V.players[V.lr].len})</span>` : `<span title="Längste Handelsstraße: ab 5 Straßen am Stück, 2 Punkte">🛣 Längste Straße: ab 5</span>`;
-    const la = V.la >= 0 ? `<span title="Größte Rittermacht: ab 3 Rittern, 2 Punkte">⚔ Rittermacht: <b>${esc(nm(V.la))}</b> (${V.players[V.la].knights})</span>` : `<span title="Größte Rittermacht: ab 3 Rittern, 2 Punkte">⚔ Rittermacht: ab 3 Ritter</span>`;
+    const lr = V.lr >= 0 ? `<span title="Längste Handelsstraße: ab 5 Straßen am Stück, 2 Punkte">🛣 Längste Straße: <b>${esc(nm(V.lr))}</b> (${V.players[V.lr].len})</span>` : "";
+    const la = V.la >= 0 ? `<span title="Größte Rittermacht: ab 3 Rittern, 2 Punkte">⚔ Rittermacht: <b>${esc(nm(V.la))}</b> (${V.players[V.la].knights})</span>` : "";
     const html = V.phase === "play" ? `<span>📜 Stapel: <b>${V.deck}</b></span>${lr}${la}` : "";
     if (el.dataset.k !== html) { el.dataset.k = html; el.innerHTML = html; }
   }
