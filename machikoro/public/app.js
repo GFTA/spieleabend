@@ -644,6 +644,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "machikoro",
+    early: (V) => ({ part: Math.max(Math.min(0.5, V.turn / V.players.length / 30), ...V.players.map((p) => p.landmarks / Object.keys(G.LANDMARKS).length)), score: V.players.map((p) => p.landmarks * 1000 + p.coins), show: (i) => `${V.players[i].landmarks} Großprojekte · ${V.players[i].coins} 🪙` }),
     renderSettings(host) {
       for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
         const el = $(id), k = cur + ":" + host;
@@ -659,7 +661,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.starter = (L.starter + L.players.length - 1) % L.players.length; G.startRound(L); peek = false; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
         );
       },
       player(box) {
