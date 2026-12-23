@@ -27,7 +27,7 @@ test("catalogue: unique ids, rarities known, prices set, schedule matches the pl
     assert.strictEqual(new Set(list.map((x) => x.id)).size, list.length);
   }
   for (const t of PR.TEXTURES) assert.ok(PR.RARITY[t.r], t.id);
-  for (const list of Object.values(PR.SHOP)) for (const it of list) assert.ok(it.price > 0 && PR.RARITY[it.r], it.id);
+  for (const list of Object.values(PR.SHOP)) for (const it of list) assert.ok(it.price > 0 && (PR.RARITY[it.r] || (list === PR.SHOP.shape && !it.r)), it.id);
   assert.strictEqual(PR.COLORS.length, 60);
   assert.ok(PR.COLORS.every((c) => /^#[0-9a-f]{6}$/.test(c.h)));
   assert.deepStrictEqual(PR.randomLevels(), [5, 15, 25, 35, 45, 55]);

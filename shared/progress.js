@@ -27,7 +27,8 @@
     coins: { perLevel: 150, everyTenth: 500, duplicateTexture: 150 },
     weights: { c: 40, r: 28, e: 18, l: 10, m: 4 }, // chance of a rarity in a random texture draw and in a chest
     box: { item: 40, coins: [[50, 60, "c"], [100, 30, "r"], [250, 10, "e"]] }, // a chest: percent for a shop item, otherwise coins [amount, weight, rarity]
-    prices: { c: 100, r: 250, e: 500, l: 1000, m: 2000 }
+    prices: { c: 100, r: 250, e: 500, l: 1000, m: 2000 },
+    shapePrice: 250 // the outline of the avatar has no rarity: one price, and no chest holds one
   };
 
   const RARITY = { c: "Gewöhnlich", r: "Selten", e: "Episch", l: "Legendär", m: "Mythisch" };
@@ -84,23 +85,24 @@
       { id: "lightning", n: "Gewitter", r: "l", anim: 1 }, { id: "laurel", n: "Lorbeer", r: "l" }, { id: "wings", n: "Schwingen", r: "l" }, { id: "dragon", n: "Drachenschuppen", r: "m", anim: 1 }
     ],
     shape: [ // the outline of the avatar; round (the standard) and "square" belong to everybody (FREE_SHAPES)
-      { id: "octagon", n: "Achteck", r: "c" }, { id: "pentagon", n: "Fünfeck", r: "c" }, { id: "hexagon", n: "Sechseck", r: "r" }, { id: "diamond", n: "Raute", r: "r" }, { id: "triangle", n: "Dreieck", r: "r" },
-      { id: "shield", n: "Schild", r: "e" }, { id: "heart", n: "Herz", r: "e" }, { id: "flower", n: "Blüte", r: "e" }, { id: "star", n: "Stern", r: "l" }
+      { id: "octagon", n: "Achteck" }, { id: "pentagon", n: "Fünfeck" }, { id: "hexagon", n: "Sechseck" }, { id: "diamond", n: "Raute" }, { id: "triangle", n: "Dreieck" },
+      { id: "shield", n: "Schild" }, { id: "heart", n: "Herz" }, { id: "flower", n: "Blüte" }, { id: "star", n: "Stern" }
     ],
-    table: [ // table designs that only the shop has; c = the colour of the swatch, the look is in skins.css
-      { id: "sakura", n: "Sakura", r: "r", c: "#ffc4da" }, { id: "unicorn", n: "Einhorntraum", r: "e", c: "#dcc8ff" },
-      { id: "lagoon", n: "Perlenlagune", r: "e", c: "#5a4fb8" }, { id: "fairy", n: "Feengarten", r: "l", c: "#3b2678" },
-      { id: "jeans", n: "Jeans", r: "c", c: "#314a77" }, { id: "autumn", n: "Herbstlaub", r: "c", c: "#a8521f" },
-      { id: "reef", n: "Korallenriff", r: "r", c: "#0f5270" }, { id: "candy", n: "Zuckerland", r: "r", c: "#ffa9c8" },
-      { id: "forest", n: "Zauberwald", r: "e", c: "#1f5a4c" }, { id: "ice", n: "Eispalast", r: "e", c: "#a9d4ee" },
-      { id: "royal", n: "Königssaal", r: "l", c: "#8d1730" }, { id: "dragon", n: "Drachenhort", r: "l", c: "#c4461c" },
-      { id: "clean", n: "Clean Cards", r: "r", c: "#5865f2" }, { id: "board", n: "Brettspiel", r: "e", c: "#c99b5f" },
-      { id: "neongrid", n: "Arcade-Neon", r: "e", c: "#1c1250" }, { id: "casino", n: "Casino-Gold", r: "l", c: "#146043" }
+    // table designs that only the shop has; c = the colour of the swatch, the look is in skins.css. c: one calm colour, r: a simple pattern,
+    // e: a scene, l: a rich scene, m: a rich scene that moves a little
+    table: [
+      { id: "lavender", n: "Lavendel", r: "c", c: "#4a3f78" }, { id: "peach", n: "Pfirsich", r: "c", c: "#ffd9c4" }, { id: "sky", n: "Himmelblau", r: "c", c: "#cfe6fb" }, { id: "coffee", n: "Kaffee", r: "c", c: "#4a3428" },
+      { id: "jeans", n: "Jeans", r: "r", c: "#314a77" }, { id: "autumn", n: "Herbstlaub", r: "r", c: "#a8521f" }, { id: "board", n: "Brettspiel", r: "r", c: "#c99b5f" }, { id: "clean", n: "Clean Cards", r: "r", c: "#5865f2" },
+      { id: "neongrid", n: "Arcade-Neon", r: "r", c: "#1c1250" }, { id: "casino", n: "Casino-Gold", r: "r", c: "#146043" }, { id: "picnic", n: "Picknick", r: "r", c: "#e88a8a" }, { id: "dots", n: "Konfetti", r: "r", c: "#2b586f" }, { id: "notebook", n: "Notizblock", r: "r", c: "#dfe9f7" },
+      { id: "reef", n: "Korallenriff", r: "e", c: "#0f5270" }, { id: "candy", n: "Zuckerland", r: "e", c: "#ffa9c8" }, { id: "sakura", n: "Sakura", r: "e", c: "#ffc4da" }, { id: "forest", n: "Zauberwald", r: "e", c: "#1f5a4c" },
+      { id: "ice", n: "Eispalast", r: "e", c: "#a9d4ee" }, { id: "lagoon", n: "Perlenlagune", r: "e", c: "#5a4fb8" }, { id: "oasis", n: "Wüstenoase", r: "e", c: "#f0bf74" }, { id: "village", n: "Winterdorf", r: "e", c: "#294179" },
+      { id: "royal", n: "Königssaal", r: "l", c: "#8d1730" }, { id: "dragon", n: "Drachenhort", r: "l", c: "#c4461c" }, { id: "fairy", n: "Feengarten", r: "l", c: "#3b2678" }, { id: "unicorn", n: "Einhorntraum", r: "l", c: "#dcc8ff" }, { id: "pirate", n: "Piratenbucht", r: "l", c: "#1f4263" },
+      { id: "cosmos", n: "Sternenmeer", r: "m", c: "#36206f" }, { id: "phoenix", n: "Phönixfeuer", r: "m", c: "#c4461c" }, { id: "lantern", n: "Laternenfest", r: "m", c: "#6b3a78" }
     ],
     avatar: AVS.filter((a) => a.r).map((a) => ({ id: a.id, n: a.n, r: a.r, c: a.c })),
     tex: TEXTURES.map((t) => ({ id: t.id, n: t.n, r: t.r }))
   };
-  for (const k of Object.keys(SHOP)) for (const it of SHOP[k]) it.price = CONFIG.prices[it.r];
+  for (const k of Object.keys(SHOP)) for (const it of SHOP[k]) it.price = it.r ? CONFIG.prices[it.r] : CONFIG.shapePrice;
   const SLOTS = Object.keys(SHOP);
   const FREE_SHAPES = [{ id: "square", n: "Eckig" }];
 
