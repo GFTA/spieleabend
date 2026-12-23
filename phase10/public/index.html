@@ -50,8 +50,8 @@
 .card.c-w .num{text-shadow:calc(var(--cw)*.03) calc(var(--cw)*.03) 0 #1b1325}
 .card.c-s{--cc:#3a2f55}
 .card.c-s .num svg{width:calc(var(--cw)*.56);height:calc(var(--cw)*.56)}
-.card.back::before{background:repeating-linear-gradient(45deg,#2d2150 0 6px,#231a3d 6px 12px)}
-.card.back::after{content:"10";position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.36);color:var(--accent)}
+.card.back::before{background:var(--back-bg,repeating-linear-gradient(45deg,#2d2150 0 6px,#231a3d 6px 12px))}
+.card.back::after{content:"10";position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.36);color:var(--back-mark,var(--accent))}
 
 /* ---------- phase ladder: every phase with the players who are on it ---------- */
 .ladder{display:none}
