@@ -385,7 +385,16 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
 #home .seg:has(>button:nth-child(4):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}
 /* what just happened has to be readable across the table */
 #game .lastmove{font-size:15px}
-#game .lastmove .old{font-size:13px}
+#game .lastmove .old{display:none} /* only what just happened, everything else is in the menu */
+#game .lastmove{min-height:1.4em}
+.plate .pmeta:empty{display:none}
+/* a discard pile: the last three cards fanned to the right, so their corners show (the game puts the number into the free corner) */
+.fan-1,.fan-2{animation:fantuck .3s ease-out}
+.card.fan-1{transform:translate(29%,1%) rotate(7deg);filter:brightness(.88)}
+.card.fan-2{transform:translate(57%,5%) rotate(14deg);filter:brightness(.76)}
+@keyframes fantuck{from{transform:none}}
+/* how many cards a pile has: a small mark on its corner */
+.pilecount{position:absolute;right:-7px;bottom:-7px;z-index:4;min-width:1.9em;padding:2px 7px;border-radius:999px;background:var(--surface);color:var(--text);font:800 13px/1.4 var(--ui);text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--bg);pointer-events:none}
 /* the start button of a game stays in reach on long forms */
 #home:not([hidden]) #startLocal{position:sticky;bottom:10px;z-index:5}
 /* yellow title words need more weight on light designs */
