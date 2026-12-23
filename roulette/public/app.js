@@ -397,9 +397,9 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const stake = G.staked(p), fly = flyups[i];
-    const meta = stake ? `Einsatz ${stake}` : p.streak > 1 ? `${p.streak}× in Folge` : p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
+    const meta = stake ? `Einsatz ${stake}` : p.streak > 1 ? `${p.streak}× in Folge` : p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
     return `<div class="plate${away ? " away" : ""}" data-seat="${i}" style="--pc:${pcol(i)}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
-      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${meta || "&nbsp;"}</span></span>` +
+      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${meta || ""}</span></span>` +
       `<span class="pscore">${p.chips}</span>` +
       (V.phase === "bet" && p.ready ? '<span class="ok" title="Fertig">✓</span>' : "") +
       (fly ? `<span class="flyup${fly < 0 ? " neg" : ""}">${fly > 0 ? "+" : ""}${fly}</span>` : "") + `</div>`;
