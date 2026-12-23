@@ -185,14 +185,14 @@
     const playing = V.phase === "choose" || V.phase === "play";
     const on = playing && V.cur === i;
     const cls = ["plate", on ? "active" : "", away ? "away" : "", pulse === i ? "pulse" : ""].join(" ");
-    let tag = p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
+    let tag = p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
     if (on) tag = V.phase === "choose" ? "wählt ein Wort" : "zeichnet";
     else if (playing && p.solved != null) tag = `+${p.solved}`;
     const rank = 1 + V.players.filter((q) => q.score > p.score).length;
     return `<div class="${cls}" data-seat="${i}">${playing && p.solved != null ? '<span class="tick">✓</span>' : ""}<span class="rank">#${rank}</span><span class="pav" aria-hidden="true">${p.avatar}</span>` +
-      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${esc(tag) || "&nbsp;"}</span></span>` +
+      `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${esc(tag) || ""}</span></span>` +
       `<span class="pscore">${p.score}</span>` +
-      `<span class="pwins" title="Siege">${p.wins}</span></div>`;
+      `${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
 
   // the word as boxes; for the guessers "_" is an empty box, revealed letters are filled (fresh ones flip in)
