@@ -181,12 +181,12 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : ""].join(" ");
-    const tag = p.bot ? "Computer" : away ? "offline" : mode === "online" && i === V.me ? "du" : "";
+    const tag = p.bot ? "" : away ? "offline" : mode === "online" && i === V.me ? "du" : "";
     const meta = [G.COLORS[V.col[i]], tag, p.kings ? `${p.kings} ${p.kings === 1 ? "Dame" : "Damen"}` : ""].filter(Boolean).join(" · ");
     return `<div class="${cls}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta"><i class="chip c${V.col[i]}"></i>${esc(meta)}</span></span>` +
       `<span class="pscore" title="Steine auf dem Brett">${p.men + p.kings}</span>` +
-      `<span class="pwins" title="Siege">${p.wins}</span></div>`;
+      `${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
 
   // ---------- board ----------
