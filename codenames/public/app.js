@@ -185,7 +185,7 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const on = (V.phase === "clue" || V.phase === "guess") && p.team === V.team && p.chief === (V.phase === "clue");
-    const tag = [p.chief ? "Chef" : "Ermittler", i === V.me ? "du" : p.bot ? "Computer" : away ? "offline" : ""].filter(Boolean).join(" · ");
+    const tag = [p.chief ? "Chef" : "Ermittler", i === V.me ? "du" : p.bot ? "" : away ? "offline" : ""].filter(Boolean).join(" · ");
     return `<div class="plate${on ? " active" : ""}${away ? " away" : ""}${p.chief ? " chief" : ""}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${p.chief ? "🕶️ " : "🔍 "}${tag}</span></span>${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
