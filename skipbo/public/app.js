@@ -594,6 +594,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "skipbo",
+    early: (V) => ({ part: 1 - Math.min(...V.players.map((p) => p.stockN)) / G.stockSize(V.players.length, V.stockOpt), score: V.players.map((p) => p.stockN), low: true, show: (i) => V.players[i].stockN + " im Stapel" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
       for (const [id, list, cur] of [["#stockOnline", STOCKS, R.stock || 0], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
@@ -610,7 +612,7 @@
       local(box) {
         box.append(
           UI.armed("Runde neu starten", () => { L.round--; L.starter = (L.starter + L.players.length - 1) % L.players.length; G.startRound(L); peek = false; sel = null; store.set(K.local, L); render(); scheduleBot(); }),
-          UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; clearTimeout(botT); render(); })
         );
       },
       player(box) {
