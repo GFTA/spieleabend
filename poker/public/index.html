@@ -132,6 +132,11 @@
 .raiserow input[type=range]{flex:1;min-width:0;accent-color:var(--accent);height:32px}
 .raiserow output{min-width:64px;text-align:right;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
 @keyframes pop{from{transform:scale(.85);opacity:.3}to{transform:none;opacity:1}}
+/* hand strength: five bars, red 1-2, yellow 3, green 4-5 */
+.meter{display:flex;gap:5px;margin-top:5px}
+.meter[hidden]{display:none}
+.meter i{width:26px;height:9px;border-radius:5px;background:var(--line);transition:background .3s,transform .3s,box-shadow .3s;opacity:.7}
+.meter i.on{background:var(--mc);opacity:1;box-shadow:0 0 10px -1px var(--mc);transform:scaleY(1.25)}
 .mine .txt .hand{margin-top:4px}
 .flycoin{position:fixed;left:0;top:0;z-index:70;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,#d63c3c 0 44%,#fff 46% 56%,#d63c3c 58% 70%,transparent 72%),repeating-conic-gradient(#d63c3c 0 34deg,#f4efe2 34deg 60deg);box-shadow:0 2px 5px rgba(0,0,0,.5)}
 .flycard{position:fixed;z-index:70;margin:0;pointer-events:none}
@@ -306,7 +311,7 @@
       <div class="turnbar" id="turnBar" hidden><i></i></div>
       <div class="mine">
         <div class="hole" id="hole"></div>
-        <div class="txt"><span class="mystack" id="myStack" hidden></span><b id="whoName"></b><small id="whoHint"></small><span class="hand" id="handNow"></span></div>
+        <div class="txt"><span class="mystack" id="myStack" hidden></span><b id="whoName"></b><small id="whoHint"></small><span class="meter" id="meter" aria-hidden="true" hidden><i></i><i></i><i></i><i></i><i></i></span><span class="hand" id="handNow"></span></div>
         <button class="btn small" id="hintBtn" type="button" hidden title="Tipp (H)">Tipp</button>
       </div>
       <div class="raisebox" id="raiseBox" hidden>

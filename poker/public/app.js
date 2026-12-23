@@ -464,6 +464,13 @@
     if (p) $("#myStack").innerHTML = `<span class="coin"></span><span class="sv" data-seat="${V.me}">${money(stackShown[V.me] == null ? p.chips : stackShown[V.me])}</span>${V.dealer === V.me ? '<span class="tag" title="Dealer">D</span>' : ""}${p.bet ? `<span class="mybet" title="Dein Einsatz">${money(p.bet)}</span>` : ""}`;
     const hi = V.handNow, live = !spectator && hi && !(p && (p.folded || p.out)) && (V.phase === "play" || V.phase === "runout");
     $("#handNow").textContent = live ? G.label(hi.key) + (hi.tableOnly ? " · liegt am Tisch" : "") : "";
+    const meter = $("#meter");
+    meter.hidden = !live;
+    if (live) {
+      meter.style.setProperty("--mc", hi.power >= 4 ? "var(--green)" : hi.power === 3 ? "var(--accent)" : "var(--red)");
+      [...meter.children].forEach((d, k) => { d.style.transitionDelay = `${k * 70}ms`; d.classList.toggle("on", k < hi.power); });
+      meter.title = `Handstärke ${hi.power} von 5`;
+    }
     let who_, hint;
     const wait = V.phase === "roundEnd" && !!V.last && waiting();
     const ended = V.phase === "roundEnd" && !!V.last && !wait;
@@ -633,6 +640,8 @@
     },
     bubble: (pi, text) => bubble(pi, text),
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "poker",
+    early: (V) => ({ part: Math.max(Math.min(0.8, (V.hand - 1) * 0.04), V.players.filter((p) => p.out).length / V.players.length), score: V.players.map((p) => p.chips + (V.phase === "roundEnd" ? 0 : p.total)), show: (i) => V.players[i].chips + (V.phase === "roundEnd" ? 0 : V.players[i].total) + " Chips" }),
     // start chips, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       $("#levelLobbyBox").hidden = !R.members.some((m) => m.bot);
@@ -654,7 +663,7 @@
         LOOK.render();
       },
       local(box) {
-        box.append(UI.armed("Spiel beenden", () => { store.del(K.local); L = null; mode = null; render(); }));
+        box.append(UI.endGame(() => { store.del(K.local); L = null; mode = null; render(); }));
       },
       player() {},
       skip: (v) => v.phase === "play" && v.cur !== v.me
