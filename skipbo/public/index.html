@@ -166,7 +166,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 #builds{position:relative;margin-bottom:16px}
-#builds::after{content:"BAUHAUFEN";position:absolute;left:0;right:0;top:calc(100% + 3px);text-align:center;font:800 10px/1.2 var(--ui);letter-spacing:.1em;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -259,7 +258,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <div class="arena">
       <div class="opps" id="opps"></div>
       <div class="table" id="table">
-        <div class="deckslot"><div class="deck" id="deck"></div><span class="cap">Stapel</span></div>
+        <div class="deckslot"><div class="deck" id="deck"></div></div>
         <div class="builds" id="builds"></div>
       </div>
       <div class="lastmove" id="lastMove" aria-live="polite"></div>
