@@ -232,7 +232,7 @@
     const away = members && members[i] && !members[i].online;
     const on = (V.phase === "play" && V.cur === i) || (V.phase === "choose" && V.chooser === i);
     const cls = ["plate", on ? "active" : "", away ? "away" : "", p.out ? "out" : ""].join(" ");
-    const tag = i === V.chooser ? "sucht aus" : p.out ? "raus" : p.bot ? "Computer" : away ? "offline" : mode === "online" && i === V.me ? "du" : "rät mit";
+    const tag = i === V.chooser ? "sucht aus" : p.out ? "raus" : away ? "offline" : mode === "online" && i === V.me ? "du" : "rät mit";
     return `<div class="${cls}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${tag}</span></span>` +
       `<span class="pwins" title="Punkte">${p.score}</span></div>`;
