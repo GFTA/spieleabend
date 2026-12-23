@@ -66,3 +66,18 @@ test("a new name does not lose the seat: the game's seat is found by id and its 
   await parties.refresh();
   assert.strictEqual(sa.last().members[1].loc, "menu", "somebody else's seat with the same name is not mine");
 });
+
+test("somebody on the shop or profile page is shown there, not away; the page opened last counts", () => {
+  const { createParties } = require("../party.js");
+  const mk = () => { const s = { chunks: [], writeHead() {}, write(c) { s.chunks.push(c); }, end() {} }; s.last = () => JSON.parse([...s.chunks].reverse().find((c) => c.includes('"members"')).split("data: ")[1]); return s; };
+  const parties = createParties({ games: () => [], secret: "x", fetchImpl: async () => { throw new Error("no"); } });
+  const a = parties.create("Anna", "x"), code = a.view.code, b = parties.join(code, "Ben", "x"), sa = mk();
+  parties.attach(code, a.secret, sa);
+  const loc = () => sa.last().members[1].loc;
+  assert.strictEqual(loc(), "away");
+  const home = parties.attach(code, b.secret, mk()); assert.strictEqual(loc(), "menu");
+  const shop = parties.attach(code, b.secret, mk(), undefined, "shop"); home(); assert.strictEqual(loc(), "shop");
+  const prof = parties.attach(code, b.secret, mk(), undefined, "profile"); shop(); assert.strictEqual(loc(), "profile");
+  parties.attach(code, b.secret, mk(), undefined, "constructor"); prof(); assert.strictEqual(loc(), "menu", "only known pages");
+  parties.close && parties.close();
+});

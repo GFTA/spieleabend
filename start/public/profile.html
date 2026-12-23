@@ -837,6 +837,27 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   }
   // ---- tabs ----
   const TABS = ["uebersicht", "shop", "level"], OLD = { anpassen: "shop", statistik: "uebersicht" }; // OLD: links from before the tabs were merged
+  // in a party the others see that this person is in the shop (or the profile), not "away". When the host starts a game meanwhile, the
+  // start page takes over and goes into it.
+  let partyEs = null, partyAt = null, partyRoom;
+  function partyHere() {
+    let me = null; try { me = JSON.parse(localStorage.getItem("spieleabend.party")); } catch (e) { /* storage may be blocked */ }
+    const at = $("#t-shop").getAttribute("aria-selected") === "true" ? "shop" : "profile";
+    if (!me || !me.code || !me.secret || !window.EventSource || (at === partyAt && partyEs && partyEs.readyState !== 2)) return;
+    partyAt = at;
+    const old = partyEs, es = partyEs = new EventSource(`party/events?code=${encodeURIComponent(me.code)}&secret=${encodeURIComponent(me.secret)}&at=${at}`);
+    es.onopen = () => { if (old) old.close(); }; // the old one goes last, or the others would see "away" for a moment
+    es.onerror = () => { if (old) old.close(); };
+    es.onmessage = (e) => {
+      if (es !== partyEs) return;
+      let v = null; try { v = JSON.parse(e.data); } catch (x) { return; }
+      const room = v.game && v.game.alive !== false ? v.game.id + ":" + v.game.room : "";
+      if (partyRoom !== undefined && room && room !== partyRoom) { es.close(); location.href = "./"; return; }
+      partyRoom = room;
+    };
+  }
+  addEventListener("pageshow", (e) => { if (e.persisted) { if (partyEs) partyEs.close(); partyEs = null; partyRoom = undefined; partyHere(); } });
+
   function showTab(name, push) {
     if (name === "avatar") { showCat("du"); name = "shop"; }
     if (name === "statistik") setTimeout(() => $("#sec-stats").scrollIntoView({ block: "start" }), 0);
@@ -844,6 +865,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
     if (!TABS.includes(name)) name = "uebersicht";
     for (const t of TABS) { $("#tab-" + t).hidden = t !== name; $("#t-" + t).setAttribute("aria-selected", String(t === name)); $("#t-" + t).tabIndex = t === name ? 0 : -1; }
     if (push) try { history.replaceState(null, "", name === "uebersicht" ? location.pathname + location.search : "#" + name); } catch (e) {}
+    partyHere();
   }
   $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) showTab(b.dataset.tab, true); });
   $("#tabs").addEventListener("keydown", (e) => {

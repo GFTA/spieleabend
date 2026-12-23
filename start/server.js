@@ -117,7 +117,7 @@ async function partyRoute(req, res, url) {
       const release = slot(req);
       if (!release) return json(res, 429, { error: "Zu viele Verbindungen von deinem Anschluss." });
       res.on("close", release);
-      const detach = parties.attach(url.searchParams.get("code"), url.searchParams.get("secret"), res, clientIp(req));
+      const detach = parties.attach(url.searchParams.get("code"), url.searchParams.get("secret"), res, clientIp(req), url.searchParams.get("at"));
       const beat = setInterval(() => { try { res.write(": ping\n\n"); } catch (e) { /* closed */ } }, 20000);
       req.on("close", () => { clearInterval(beat); detach(); });
       return;

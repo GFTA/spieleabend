@@ -326,6 +326,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
 .pmembers .rm{flex:none;border:0;background:transparent;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;padding:2px 6px}
 .tag.loc-game{background:var(--accent);color:#231a05}
 .tag.loc-lobby{background:var(--green);color:#fff}
+.tag.loc-shop{background:#8a4fd0;color:#fff}
 .tag.loc-watch{background:var(--surface);color:var(--text)}
 .tag.loc-away{opacity:.6}
 .pgame{padding:12px;border-radius:14px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
@@ -1009,7 +1010,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     }
   }
   const CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
-  const LOC = { menu: "Menü", lobby: "Lobby", game: "Im Spiel", watch: "Zuschauer", away: "Weg" };
+  const LOC = { menu: "Menü", lobby: "Lobby", game: "Im Spiel", watch: "Zuschauer", shop: "Shop", profile: "Profil", away: "Weg" };
 
   // ---------- the game room as the game reports it (room-ui.js): the chat lives in the right sidebar, ready marks in the people list ----------
   let roomInfo = null, chatList = [], chatSeenId = null, chatStarted = false, rightView = "me";
@@ -1120,12 +1121,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     box.innerHTML = `<h3>Deine Party</h3>
       <div class="pinvite"><div class="pcode" aria-label="Party-Code">${esc(party.code)}</div>
       <button class="btn btn-primary pshare" type="button" data-p="share">${SHARE_ICON}<span>Freunde einladen</span></button></div>
-      <p>Freunde öffnen den Link oder geben den Code bei „Beitreten“ ein.</p>
       <ul class="pmembers">${party.members.map((m, i) => `<li data-pc="${i}" class="${i === party.you ? "you" : ""} ${SASkins.member.plate(m)}"><span class="dot${m.online ? "" : " off"}" title="${m.online ? "hier" : "gerade im Spiel oder weg"}"></span><span title="${i === party.host ? "Host" : ""}" style="display:inline-flex">${SASkins.member.avatar(m, { crown: i === party.host })}</span><span class="nm" title="${esc(m.name)}${i === party.you ? " (du)" : ""}">${SASkins.member.name(m)}</span>${SASkins.member.level(m)}${m.loc !== "menu" && LOC[m.loc] ? `<span class="tag loc-${esc(m.loc)}">${LOC[m.loc]}</span>` : ""}${infoOf(m) ? `<span class="tag pts">${esc(infoOf(m))}</span>` : readyOf(m) ? '<span class="tag ok" title="Bereit">✓</span>' : `<span class="tag wait" title="Noch nicht bereit" aria-label="Noch nicht bereit">${CLOCK}</span>`}${host && i !== party.you ? `<button class="rm" type="button" data-kick="${esc(m.id)}" aria-label="${esc(m.name)} entfernen">×</button>` : ""}</li>`).join("")}</ul>
       ${!host && party.members[party.host] && !party.members[party.host].online ? '<div class="pgame"><span class="pnote">Der Host ist gerade nicht da.</span><button class="btn" type="button" data-p="takehost">Host übernehmen</button></div>' : ""}
       ${game}
       ${eveningHTML()}
-      <p>${host ? "Wähl unten ein Spiel und tippe auf „Spielen“: Alle aus der Party kommen mit." : "Der Host wählt das Spiel und startet es."}</p>
       <div class="row"><button class="btn" type="button" data-p="leave">Party verlassen</button></div>
       <div class="perr" id="partyErr" role="alert">${esc(msg)}</div>`;
   }

@@ -104,7 +104,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     if (!st || !st.exists) return null;
     return st.members.find((x) => x.pid && x.pid === m.id) || st.members.find((x) => !x.pid && String(x.name).toLowerCase() === low) || null;
   }
-  // where somebody is: the waiting room or the game itself (from the game server), else this page ("menu"), else away
+  // where somebody is: the waiting room or the game itself (from the game server), else the page: shop, profile or the start page ("menu"), else away
   function whereIs(p, m) {
     const pg = liveGame(p), st = pg && pg.status, low = m.name.toLowerCase();
     if (st && st.exists) {
@@ -113,6 +113,8 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
       if (st.watchers.some((n) => String(n).toLowerCase() === low)) return "watch";
     }
     if (!online(m)) return "away";
+    const at = [...m.streams].pop().at; // the page opened last says so itself when it is not the start page
+    if (at) return at;
     return m.where === "game" ? "game" : "menu"; // a game frame is open but the game has not reported in (yet)
   }
   // the member's way into the room: valid for as long as the game is remembered
@@ -232,13 +234,14 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
   }
 
   // an open event stream: returns a function that closes it again
-  function attach(code, secret, res, ip) {
+  function attach(code, secret, res, ip, at) {
     checkBan(ip);
     const [p, me] = auth(code, secret);
     if (ip) me.ip = ip; // only in memory, for a ban
     res.writeHead(200, { "content-type": "text/event-stream", "cache-control": "no-store", "x-accel-buffering": "no", connection: "keep-alive" });
     // a client that reconnects in a loop (or ten open tabs) must not pile up streams: the oldest ones go
     while (me.streams.size >= MAX_STREAMS) { const old = me.streams.values().next().value; me.streams.delete(old); try { old.end(); } catch (e) { /* gone already */ } }
+    res.at = at === "shop" || at === "profile" ? at : "";
     me.streams.add(res); me.seen = now(); touch(p);
     send(me, res, `retry: 2500\ndata: ${JSON.stringify(view(p, me))}\n\n`);
     push(p); // the others see you come online
