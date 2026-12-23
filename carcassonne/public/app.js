@@ -305,11 +305,11 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const cls = ["plate", (V.phase === "place" || V.phase === "meeple") && V.cur === i ? "active" : "", away ? "away" : "", scorePulse && scorePulse.pi === i ? "pulse" : ""].join(" ");
-    const tag = p.bot ? "Computer" : away ? "offline" : i === V.me ? "du" : "";
+    const tag = p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
     return `<div class="${cls}" data-seat="${i}" style="--pc:${p.color}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${MEEPLE_ICON(p.color)} ${p.meeples}${tag ? `<span class="ptag"> · ${tag}</span>` : ""}</span></span>` +
       `<span class="pscore">${p.score}</span>` +
-      `<span class="pwins" title="Siege">${p.wins}</span></div>`;
+      `${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
 
   function renderGame() {
