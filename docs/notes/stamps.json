@@ -1,7 +1,7 @@
 {
  "activity": {
   "activity/server.js": "89a114183f85",
-  "activity/public/app.js": "95d418d82616",
+  "activity/public/app.js": "19e85398e11e",
   "activity/public/game.js": "30615b43ca72",
   "activity/public/index.html": "e017ea51b018",
   "activity/public/tour.js": "a95afd91fc49"
@@ -11,11 +11,11 @@
  },
  "billard": {
   "billard/server.js": "8f64b5174601",
-  "billard/public/app.js": "e3fd761c74fb",
-  "billard/public/game.js": "9ac3fe9adb70",
-  "billard/public/index.html": "e2bc5347230a",
+  "billard/public/app.js": "a594383a8f38",
+  "billard/public/game.js": "162703ad0567",
+  "billard/public/index.html": "56ca976f88bc",
   "billard/public/physics.js": "c11d9215bad8",
-  "billard/public/table.js": "52f0103d0380",
+  "billard/public/table.js": "cd7aaf7af665",
   "billard/public/tour.js": "6a1bfee15999"
  },
  "blackjack": {
@@ -27,7 +27,7 @@
  },
  "carcassonne": {
   "carcassonne/server.js": "5ba593de614a",
-  "carcassonne/public/app.js": "d70d2dc3d012",
+  "carcassonne/public/app.js": "4a8a53ff8b3b",
   "carcassonne/public/game.js": "123303948c27",
   "carcassonne/public/index.html": "54e39231b669",
   "carcassonne/public/tiles.js": "4adfa0fcc9f7",
@@ -39,7 +39,7 @@
  },
  "catan": {
   "catan/server.js": "3995572e39ca",
-  "catan/public/app.js": "d71a52f3a3e1",
+  "catan/public/app.js": "5061193cc0f3",
   "catan/public/board.js": "c0b956ddfe1e",
   "catan/public/fx.js": "57653ca9aa89",
   "catan/public/game.js": "dbb3ae2be8b5",
@@ -49,14 +49,14 @@
  },
  "codenames": {
   "codenames/server.js": "ad2729f51e68",
-  "codenames/public/app.js": "455f52f7de6e",
+  "codenames/public/app.js": "73614b9f5e00",
   "codenames/public/game.js": "c747b740c836",
   "codenames/public/index.html": "f8390ddfb3a5",
   "codenames/public/tour.js": "11e7cffa2093"
  },
  "dame": {
   "dame/server.js": "921951f14e2d",
-  "dame/public/app.js": "123e221e1625",
+  "dame/public/app.js": "c41240a41033",
   "dame/public/game.js": "cd1e8037521b",
   "dame/public/index.html": "6d2f7799f3b7",
   "dame/public/tour.js": "d835c2b2f20f"
@@ -79,19 +79,19 @@
   "start/server.js": "fd2d10694601",
   "start/party.js": "d810b2d3bfdf",
   "start/sync.js": "b34f50f5cebd",
-  "start/public/index.html": "720de0797654",
+  "start/public/index.html": "416e78e967da",
   "start/public/sidebar.js": "ec02fa8c93d8",
   "start/public/sw.js": "d4b7289fe3ce"
  },
  "imposter": {
   "imposter/server.js": "97ddc81276bb",
-  "imposter/public/app.js": "df069ab8edf7",
+  "imposter/public/app.js": "5c403bc7e03c",
   "imposter/public/game.js": "931b74ede787",
   "imposter/public/index.html": "3f405faa155f",
   "imposter/public/tour.js": "9e3d5300ef9c"
  },
  "kit": {
-  "shared/kit.js": "53add4907906",
+  "shared/kit.js": "52bd1cc52f12",
   "shared/kit.css": "647e6452f5d4"
  },
  "kniffel": {
@@ -103,7 +103,7 @@
  },
  "machikoro": {
   "machikoro/server.js": "0e7f82ca2ff0",
-  "machikoro/public/app.js": "40842b39e878",
+  "machikoro/public/app.js": "228527f95324",
   "machikoro/public/art.js": "9c9ef9fb8b96",
   "machikoro/public/game.js": "69a7282d91d6",
   "machikoro/public/index.html": "6aac93bd6851",
@@ -119,7 +119,7 @@
  },
  "monopoly": {
   "monopoly/server.js": "dc4e4a9e237e",
-  "monopoly/public/app.js": "dea8c07e1e5f",
+  "monopoly/public/app.js": "d3ea97c41fe8",
   "monopoly/public/board.js": "e0aa298f13ff",
   "monopoly/public/fx.js": "07dbd14f826d",
   "monopoly/public/game.js": "6abbe9dbde99",
@@ -155,27 +155,27 @@
   "shared/room-server.js": "bef790c9d3f8"
  },
  "room-ui": {
-  "shared/room-ui.js": "d6e9204ae662",
+  "shared/room-ui.js": "3111a9443d65",
   "shared/room-ui.css": "6bf3444fad06",
   "shared/home-ui.js": "2c030158cc88"
  },
  "roulette": {
   "roulette/server.js": "4b6f3e059999",
-  "roulette/public/app.js": "a6e138aee79d",
+  "roulette/public/app.js": "4cc035bc16df",
   "roulette/public/game.js": "50491dec915a",
   "roulette/public/index.html": "a948600901ac",
   "roulette/public/tour.js": "853361b0f017"
  },
  "rummikub": {
   "rummikub/server.js": "a51de0813308",
-  "rummikub/public/app.js": "bdc593e56615",
+  "rummikub/public/app.js": "81edb3c9acb4",
   "rummikub/public/game.js": "f7355c3f2ecf",
   "rummikub/public/index.html": "fbc29aa56814",
   "rummikub/public/tour.js": "5befc00aa18c"
  },
  "schach": {
   "schach/server.js": "95e20afb92ec",
-  "schach/public/app.js": "cb85d30b94cc",
+  "schach/public/app.js": "d55a46f9fbd8",
   "schach/public/game.js": "3a44b996c9f9",
   "schach/public/index.html": "35350e00c85f",
   "schach/public/tour.js": "5c1388f76fa8"
@@ -196,13 +196,13 @@
  },
  "scribble": {
   "scribble/server.js": "dcfdd46c4e35",
-  "scribble/public/app.js": "78ef0ee59c65",
+  "scribble/public/app.js": "edafe3d0c68a",
   "scribble/public/game.js": "433691d508cc",
   "scribble/public/index.html": "5cc15be565fa",
   "scribble/public/tour.js": "e2d3adafc75e"
  },
  "scripts": {
-  "scripts/check-games.js": "7ee6d6916155",
+  "scripts/check-games.js": "7da5e6b8d223",
   "scripts/new-game.js": "42eb284aadc6",
   "scripts/sim-games.js": "d13f20bd92c7",
   "scripts/fuzz-engines.js": "b9454f0731fe",
@@ -245,9 +245,9 @@
  },
  "uno": {
   "uno/server.js": "d344a8857031",
-  "uno/public/app.js": "7ed3e67338d5",
-  "uno/public/game.js": "fbfdfcf9a352",
-  "uno/public/index.html": "b483c0c4c49e",
+  "uno/public/app.js": "4b3efad6f38a",
+  "uno/public/game.js": "ce1d8b08c286",
+  "uno/public/index.html": "ec9c797cf496",
   "uno/public/tour.js": "ab7ea2bcad82"
  },
  "viergewinnt": {
@@ -259,7 +259,7 @@
  },
  "werwolf": {
   "werwolf/server.js": "3b1783776a55",
-  "werwolf/public/app.js": "c8674a58b2b7",
+  "werwolf/public/app.js": "a1b12b644295",
   "werwolf/public/game.js": "cd6fb2577c37",
   "werwolf/public/index.html": "95afdceec886",
   "werwolf/public/tour.js": "d04ed7e56612"
