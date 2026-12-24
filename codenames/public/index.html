@@ -224,6 +224,72 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 }
 .keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
 .keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
+/* ---------- a phone on its side: words left, teams, clock and dock in a column on the right ---------- */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]:not([hidden]),#game[data-land="side"].setup:not([hidden]){--landw:clamp(210px,31%,290px);grid-template-columns:minmax(0,1fr) var(--landw);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:none}
+  #game[data-land="side"] .teams{grid-area:2/2;grid-template-columns:minmax(0,1fr);gap:5px;padding:0 0 6px}
+  #game[data-land="side"]>.dock{grid-area:3/2}
+  #game[data-land="side"] .timer{height:14px}
+  #game[data-land="side"] .secs{font-size:15px;min-width:3ch}
+  #game[data-land="side"]:not(.setup) .team{flex-direction:row;align-items:center;gap:8px;padding:4px 6px 4px 8px;border-radius:13px}
+  #game[data-land="side"]:not(.setup) .thead{flex:none;gap:6px;font-size:0}
+  #game[data-land="side"]:not(.setup) .tname{font-size:0}
+  #game[data-land="side"]:not(.setup) .tname i{margin:0}
+  #game[data-land="side"]:not(.setup) .tplates{flex:1;min-width:0}
+  #game[data-land="side"] .tleft{font-size:22px;min-width:1ch}
+  #game[data-land="side"] .clueline{min-height:32px;flex-wrap:nowrap}
+  #game[data-land="side"] .clueline .cword{font-size:clamp(20px,3.4vw,30px);overflow-wrap:normal;white-space:nowrap}
+  #game[data-land="side"] .clueline .cnum{font-size:17px}
+  #game[data-land="side"] .clueline small,#game[data-land="side"] .clueline .cwait{font-size:13px}
+  #game[data-land="side"] .board{flex:1 1 0;min-height:0;max-height:none;gap:5px}
+  #game[data-land="side"] .cw{min-height:0;font-size:2.5vw}
+  #game[data-land="side"] .cw.mid{font-size:2.1vw}
+  #game[data-land="side"] .cw.long{font-size:1.72vw}
+  #game[data-land="side"]>.dock{padding:8px 10px;gap:7px}
+  #game[data-land="side"] .who{gap:8px}
+  #game[data-land="side"] .who .wav{font-size:24px}
+  #game[data-land="side"] .who b{font-size:15px}
+  #game[data-land="side"] .who small{font-size:12px}
+  #game[data-land="side"] .acts{flex-direction:column}
+  #game[data-land="side"] .acts .btn{flex:none;font-size:14px;padding:10px 6px}
+  /* the chief: ideas in one row that swipes, then the word, then number and button */
+  #game[data-land="side"]>.dock:has(.clueform:not([hidden])) .who small,#game[data-land="side"] .ideas small,#game[data-land="side"]>.dock:has(.clueform:not([hidden])) .wav{display:none}
+  #game[data-land="side"] .clueform{gap:7px}
+  #game[data-land="side"] .ideas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 10px}
+  #game[data-land="side"] .chipb{flex:none;padding:8px 11px;min-height:36px;font-size:13px}
+  #game[data-land="side"] .cfrow{flex-wrap:wrap;gap:7px}
+  #game[data-land="side"] .cfrow .field{flex:1 1 100%;padding:9px 12px;font-size:16px}
+  #game[data-land="side"] .cfrow .btn{flex:1;padding:10px 8px;font-size:15px}
+  #game[data-land="side"] .stepper button{height:40px}
+  /* choosing teams: the two lists take the place of the words */
+  #game[data-land="side"].setup .teams{grid-area:1/1/-1/2;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 0}
+  #game[data-land="side"].setup .team{overflow-y:auto;scrollbar-width:none}
+  #game[data-land="side"].setup .tplates{flex-direction:column;overflow:visible}
+  #game[data-land="side"].setup .plate{padding:3px 8px}
+  #game[data-land="side"].setup .pname{line-height:1.2}
+  #game[data-land="side"].setup .pmeta{font-size:11px;line-height:1.2}
+  #game[data-land="side"].setup .tjoin{margin-top:auto;flex-direction:row}
+  #game[data-land="side"].setup .tjoin .btn{flex:1;padding:8px 4px;font-size:12.5px}
+}
+/* small players while playing: the picture above the name, the chief's glasses at the picture, so names stay readable */
+@media (max-width:560px),(max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game:not(.setup) .tplates .plate{flex:1 0 0;min-width:42px;flex-direction:column;justify-content:center;gap:4px;padding:5px 1px 4px;overflow:hidden}
+  #game:not(.setup) .tplates .plate .pav{font-size:18px}
+  #game:not(.setup) .tplates .plate .pinfo{flex:none;width:100%}
+  #game:not(.setup) .tplates .plate .pname{font-size:11.5px;letter-spacing:-.03em;line-height:1.12;text-align:center;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+  #game:not(.setup) .tplates .plate :is(.pmeta,.pwins){display:none}
+  #game:not(.setup) .tplates .plate.chief .pname::before{content:none}
+  #game:not(.setup) .tplates .plate.chief::before{content:"🕶️";position:absolute;z-index:2;top:2px;left:calc(50% + 4px);padding:1px 2px;border-radius:7px;background:#fff;font-size:11.5px;line-height:1}
+}
+/* a short phone: the chief sees all words above the form */
+@media (max-width:560px) and (max-height:700px){
+  #game:not(.setup) .arena{justify-content:safe center}
+  #game:not(.setup):has(.clueform:not([hidden])) :is(.who small,.ideas small){display:none}
+  #game:not(.setup) .ideas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}
+  #game:not(.setup) .chipb{flex:none}
+  #game:not(.setup) .cw{min-height:46px}
+}
+/* ---------- end: on its side */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -260,7 +326,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="timer" id="timer" hidden><i></i></div><span class="secs" id="secs" hidden></span>
       <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>

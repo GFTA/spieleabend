@@ -22,7 +22,7 @@
   const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
-  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const TIMES = G.TIMES.map((t) => [t, t ? t + " s" : "Ohne"]);
   const ROLES = [["guess", "Ermittler", "du rätst"], ["chief", "Chef", "du gibst Hinweise"]];
   const SIGN = ["◆", "●", "", "☠"]; // team red, team blue, bystander, assassin: never colour alone
@@ -184,7 +184,7 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const on = (V.phase === "clue" || V.phase === "guess") && p.team === V.team && p.chief === (V.phase === "clue");
-    const tag = [p.chief ? "Chef" : "Ermittler", i === V.me ? "du" : p.bot ? "" : away ? "offline" : ""].filter(Boolean).join(" · ");
+    const tag = [p.chief ? "Chef" : "Ermittler", i === V.me ? (mode === "online" ? "du" : "") : p.bot ? "" : away ? "offline" : ""].filter(Boolean).join(" · ");
     return `<div class="plate${on ? " active" : ""}${away ? " away" : ""}${p.chief ? " chief" : ""}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${p.chief ? "🕶️ " : "🔍 "}${tag}</span></span>${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
@@ -342,7 +342,7 @@
     const order = V.players.map((_, i) => i).sort((a, b) => winners.includes(b) - winners.includes(a) || V.players[a].team - V.players[b].team || V.players[b].chief - V.players[a].chief);
     el.innerHTML = order.map((i) => {
       const p = V.players[i];
-      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${i === V.me ? " (du)" : ""}<small>Team ${G.TEAMS[p.team]}${p.chief ? ", Chef" : ""}</small></span><b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}<small>Team ${G.TEAMS[p.team]}${p.chief ? ", Chef" : ""}</small></span><b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
   }
   function renderRoundEnd() {
@@ -393,7 +393,7 @@
     early: (V) => ({ part: V.words.length ? V.open.filter((o) => o >= 0).length / 18 : 0, score: V.words.length ? V.players.map((p) => V.remain[p.team]) : null, low: true, show: (i) => `noch ${V.remain[V.players[i].team]}` }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
-      for (const [id, list, cur] of [["#timeOnline", TIMES, R.time], ["#levelOnline", LEVELS, R.level || 2]]) {
+      for (const [id, list, cur] of [["#timeOnline", TIMES, R.time], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
         const el = $(id), k = cur + ":" + host;
         if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = segHTML(list, cur); for (const b of el.children) b.disabled = !host; }
       }

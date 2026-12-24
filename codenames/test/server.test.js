@@ -43,6 +43,8 @@ test("a whole game over WebSockets: four are needed, teams at the table, the key
   const { code } = await a.next((m) => m.t === "joined");
   b.send({ t: "join", code, name: "Ben", avatar: Game.AVATARS[5] });
   await b.next((m) => m.t === "joined");
+  a.send({ t: "settings", level: 0 }); // "Zufällig"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", time: 0, level: 3 });
   await a.next((m) => m.t === "room" && m.time === 0 && m.level === 3);
   b.send({ t: "ready", on: true });

@@ -14,10 +14,12 @@ Zwei Teams, 4 bis 10 Spieler (`minPlayers` 4, Computer zählen mit). Wer den Att
 `view().key` nur für Chefs und am Ende; `open` zeigt nur aufgedeckte Farben. Das Protokoll wird erst im View zu Text.
 
 ## Computer
-`botClue` (`clueIdeas`, nie auf den Attentäter), `ranking`/`fit` zum Raten. Mit Menschen im Team schlagen Computer nur vor (`mark`). Menschlicher Chef mit Computern sieht passende Vorschläge.
+`botClue` (`clueIdeas`, nie auf den Attentäter), `ranking`/`fit` zum Raten (je Platz, mit dessen Stufe). Mit Menschen im Team schlagen Computer nur vor (`mark`). Menschlicher Chef mit Computern sieht passende Vorschläge.
+„Zufällig“ (`level` 0): jeder Platz würfelt bei `newGame` seine Stufe (`players[i].lvl`, `lvOf(S, pi)`), sie steht nicht in `view()`. `level` nie mit `||` ersetzen, sondern mit `== null` prüfen.
 
 ## Client
 Handy und PC haben eigene Aufteilung; `buildBoard` baut einmal, `renderBoard` ändert nur Zustände. `banner` für Teamwechsel. `resume()` für die Uhr.
+- Handy (hoch und quer): Spieler im Team als Bild über dem Namen, Chef mit Brille am Bild. Quer stehen Uhr, Teams und Dock rechts.
 
 ## Fallen
 - `S.cur` ist beim Raten nur der erste Ermittler, raten darf das ganze Team. Wer wartet, sagt `waitingFor(S)`.

@@ -8,6 +8,7 @@ Tisch-Designs kommen aus `../shared/`, siehe [`ARCHITECTURE.md`](../ARCHITECTURE
 - **Computer:** Die Tabelle `LINKS` in `public/game.js` ist Wortliste und Assoziationswissen in einem („Tier: Hund, Katze …“). Ein Computer-Chef sucht einen Hinweis, der
   auf möglichst viele eigene Wörter passt und nie auf den Attentäter. Eigene Hinweise verstehen Computer nur, wenn sie in der Tabelle stehen oder dort ein Wort sind; ein
   menschlicher Chef mit Computer-Ermittlern sieht deshalb passende Vorschläge.
+- **Stärke:** Leicht, Normal, Profi oder Zufällig (jeder Computer bekommt eine eigene Stufe).
 - **Gemischte Teams:** Raten Menschen mit, schlagen Computer nur Karten vor. Aufdecken müssen Menschen.
 - **Neue Wörter:** in eine oder besser mehrere Zeilen von `LINKS` eintragen, möglichst höchstens 12 Buchstaben.
 

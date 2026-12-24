@@ -11,7 +11,7 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno", "Clara Code", "Mini Max"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = ""; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const TIMES = [0, 60, 90, 120, 180]; // seconds per clue and per guessing turn, 0 = no clock
   const ROLES = { guess: "Ermittler", chief: "Chef" };
   const TEAMS = ["Rot", "Blau"];
@@ -138,6 +138,7 @@ Jagd: Jäger,Bogen,Falle,Hund,Hase,Fuchs,Pfeil
   const normTime = (n) => (n != null && n !== "" && TIMES.includes(+n) ? +n : 0);
   const normLevel = (n) => (own(LEVELS, n) ? +n : 2);
   const normRole = (r) => (r === "chief" ? "chief" : "guess");
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2; // 0 = random: every seat got its own strength
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -154,6 +155,7 @@ Jagd: Jäger,Bogen,Falle,Hund,Hase,Fuchs,Pfeil
       players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, team: i % 2, chief: false })),
       time: normTime(opts.time), level: normLevel(opts.level), quick: !!opts.quick, role: normRole(opts.role), round: 0, used: [], last: null, log: []
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3); // only then: a scripted tutorial must not see another draw
     split(S);
     startRound(S);
     return S;
@@ -366,10 +368,10 @@ Jagd: Jäger,Bogen,Falle,Hund,Hase,Fuchs,Pfeil
     }
     return out.sort((a, b) => b.score - a.score);
   }
-  function botClue(S, team) {
-    const ideas = clueIdeas(S, team), max = { 1: 2, 2: 3, 3: 4 }[S.level];
+  function botClue(S, pi) {
+    const team = S.players[pi].team, level = lvOf(S, pi), ideas = clueIdeas(S, team), max = { 1: 2, 2: 3, 3: 4 }[level];
     if (ideas.length) {
-      const top = S.level === 1 ? ideas[rand(Math.min(4, ideas.length))] : ideas[0];
+      const top = level === 1 ? ideas[rand(Math.min(4, ideas.length))] : ideas[0];
       return { t: "clue", text: top.text, n: Math.min(max, top.n) };
     }
     // nothing safe is left: any clue of an own word, else a word that says nothing
@@ -377,9 +379,9 @@ Jagd: Jäger,Bogen,Falle,Hund,Hase,Fuchs,Pfeil
     const t = ["Rätsel", "Irgendwas", "Zufall"].find((x) => !clueError(S, x));
     return { t: "clue", text: t, n: 1 };
   }
-  // the covered words a guesser would take for the clue, best first
-  function ranking(S) {
-    const miss = { 1: 0.35, 2: 0.12, 3: 0 }[S.level];
+  // the covered words the guesser pi would take for the clue, best first
+  function ranking(S, pi) {
+    const miss = { 1: 0.35, 2: 0.12, 3: 0 }[lvOf(S, pi)];
     return S.words.map((w, i) => ({ i, f: S.open[i] ? -1 : fit(S.clue.text, w) }))
       .filter((x) => x.f >= 0).map((x) => ({ i: x.i, f: x.f, s: x.f + Math.random() * 0.05 - (Math.random() < miss ? 0.6 : 0) })).sort((a, b) => b.s - a.s);
   }
@@ -395,16 +397,16 @@ Jagd: Jäger,Bogen,Falle,Hund,Hase,Fuchs,Pfeil
     if (!people(S, S.team).length) return { pi: bots[S.picked % bots.length], delay: S.picked ? 2600 : 3800, key: `g:${S.uid}:${S.turn}:${S.picked}` };
     // together with people the computer only marks what it would take, the people decide
     const pi = bots.find((i) => S.marks[i] === undefined);
-    return pi != null && ranking(S).some((x) => x.f >= 0.4) ? { pi, delay: 3200, key: `m:${S.uid}:${S.turn}:${S.picked}:${pi}` } : null;
+    return pi != null && ranking(S, pi).some((x) => x.f >= 0.4) ? { pi, delay: 3200, key: `m:${S.uid}:${S.turn}:${S.picked}:${pi}` } : null;
   }
   function botMove(S, pi) {
     const P = S.players[pi];
     if (!P) return null;
     if (S.phase === "setup") return { t: ready(S) ? "go" : "shuffle" };
     if (P.team !== S.team) return null;
-    if (S.phase === "clue") return P.chief ? botClue(S, S.team) : null;
+    if (S.phase === "clue") return P.chief ? botClue(S, pi) : null;
     if (S.phase !== "guess" || P.chief) return null;
-    const r = ranking(S);
+    const r = ranking(S, pi);
     if (people(S, S.team).some((i) => i !== pi)) return S.marks[pi] === undefined && r[0] && r[0].f >= 0.4 ? { t: "mark", i: r[0].i } : null;
     const enough = S.clue.n > 0 && S.picked >= S.clue.n;
     if (S.picked && (enough || !r[0] || r[0].f < 0.4)) return { t: "stop" };
