@@ -100,7 +100,7 @@ button.cell{cursor:crosshair}
 .roundinfo{display:none;flex:none;align-self:center;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
 .opps{flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:3px 3px 8px;position:relative}
 .opps::-webkit-scrollbar{display:none}
-.opp{position:relative;flex:0 0 auto;width:104px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:8px 9px 8px;border:0;text-align:left;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.opp{position:relative;flex:0 0 auto;width:max-content;min-width:104px;max-width:172px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:8px 9px 8px;border:0;text-align:left;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line)}
 .opp.sel{background:var(--surface);box-shadow:inset 0 0 0 1.5px #fff}
 .opp.active{box-shadow:inset 0 0 0 2.5px var(--accent)}
 .opp.out{opacity:.5}
@@ -125,10 +125,11 @@ button.cell{cursor:crosshair}
 .board-wrap{flex:1 0 auto;min-height:120px;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
 /* desktop with two players: both seas on top of each other, like the board game */
 .foes{display:grid;gap:10px;justify-content:center;align-content:center;flex:1 0 auto;width:100%}
-.foe{display:flex;flex-direction:column;align-items:center;gap:4px}
+.foe{container-type:inline-size;display:flex;flex-direction:column;align-items:center;gap:4px} /* names and fleets shrink with their board */
 .foe .bhead{max-width:none;flex-direction:column;align-items:flex-start;gap:3px;min-height:0}
-.foe .bhead .btitle{max-width:100%;font-size:16px}
+.foe .bhead .btitle{max-width:100%;font-size:clamp(11px,9cqw,16px)}
 .foe .bhead .fleet{max-width:100%;justify-content:flex-start}
+.foe .bhead .fleet i{width:calc(var(--l) * min(7px,4.4cqw))}
 .foe.active .btitle{color:var(--accent)}
 .foe.sel .board{box-shadow:0 0 0 2px #fff}
 .foe.out{opacity:.55}
@@ -208,6 +209,23 @@ button.cell{cursor:crosshair}
   
   .harbor button:hover{color:var(--text)}
 }
+/* phones: whole names in the title and in the row of opponents */
+@media (max-width:899px){
+  .foe.rest .btitle small{display:none} /* the pale board says it, the name needs the room */
+}
+@media (max-width:560px){
+  .btitle{font-size:17px}
+  .arena>.bhead .btitle{flex:none;max-width:75%} /* the fleet wraps, not the name */
+  .arena>.bhead .btitle:has(+.fleet:empty){max-width:100%}
+  .arena>.bhead .fleet{flex:0 1 auto;min-width:0;max-width:none}
+  .arena>.bhead .fleet i{width:calc(var(--l) * 5px)}
+  .opp .oname{padding-right:12px}
+  .opps:has(>:nth-child(2)) .opp{flex:1 1 0;width:0;min-width:0;padding:6px 7px}
+  .opps:has(>:nth-child(2)) .oname{font-size:12px;line-height:1.25;white-space:normal}
+  .opps:has(>:nth-child(3)) .opp{padding-inline:6px 4px}
+  .opps:has(>:nth-child(3)) .oname{padding-right:8px;font-size:11.5px}
+  .opps:has(>:nth-child(2)) .fleet,.opps:has(>:nth-child(3)) .oname sa-av{display:none} /* every sea shows its own fleet */
+}
 /* wide screens: the game and the side panel with your own fleet grow with the window (the page default stops at 1640 px) */
 :root{--dockw:360px}
 @media (min-width:1100px) and (min-height:700px){:root{--appw:min(2400px,100%);--dockw:clamp(360px,19vw,520px)}}
@@ -215,12 +233,15 @@ button.cell{cursor:crosshair}
   #game{display:grid;grid-template-columns:minmax(0,1fr) var(--dockw);grid-template-rows:auto minmax(0,1fr);column-gap:24px;padding:0 24px 20px}
   .topbar{grid-column:1/-1;padding:14px 0 4px;gap:12px}
   .roundinfo{display:block}
-  .opp{width:128px;padding:10px 11px}
+  .opp{width:max-content;min-width:128px;padding:10px 11px}
   .opp .oname{font-size:14px}
   .opp .fleet i{height:6px;width:calc(var(--l) * 6px)}
   .arena{padding:8px 0 0}
   .bhead,.placebar{max-width:780px}
   .btitle{font-size:22px}
+  #game.duo .bhead .btitle{flex:none;max-width:75%;font-size:18px}
+  #game.duo .bhead .fleet{flex:0 1 auto;min-width:0;max-width:none}
+  #game.duo .bhead .fleet i{width:calc(var(--l) * 5.5px)}
   .harbor{width:100%;max-width:780px;margin:0;padding:2px 0;flex-wrap:wrap}
   .lastmove{font-size:14px}
   .dock{flex-direction:column;align-self:start;margin-top:8px;border-radius:22px;padding:18px;gap:16px;box-shadow:inset 0 0 0 1.5px var(--line)}
@@ -245,6 +266,46 @@ button.cell{cursor:crosshair}
 .mine{width:calc(min(38vw,180px) * var(--cs))}
 .mine .board{--bs:calc(min(38vw,180px) * var(--cs))}
 @media (min-width:900px){.mine,.mine .board{--bs:calc(220px * var(--cs))}.mine{width:calc(220px * var(--cs))}}
+/* a phone on its side: one sea over the full height, everything else in the column beside it. While placing, the ships and their buttons stand under the dock (fixed: they belong to .arena, and layoutBoard then leaves their height to the board) */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]{--landw:min(330px,42vw)}
+  #game[data-land="side"]:has(>.arena>.foes:not([hidden])){--landw:min(270px,36vw)}
+  #game[data-land="side"]:has(>.arena>.foes:not([hidden])) .opps,#game[data-land="side"]:has(>.dock.placing) .opps{display:none}
+  #game[data-land="side"] .roundinfo{flex:1 1 0;min-width:0}
+  #game[data-land="side"] .btitle{line-height:1.45}
+  #game[data-land="side"] .opps{order:9;flex:1 1 100%;padding:0}
+  #game[data-land="side"] .opp{flex:1 1 0;width:auto;max-width:none;flex-flow:row wrap;align-items:center;gap:2px 10px;padding:7px 10px}
+  #game[data-land="side"] .opp .ocount{position:static;order:3;margin-left:auto;box-shadow:none;background:none;min-width:0;height:auto;padding:0}
+  #game[data-land="side"] .opp.active .ocount{background:none;color:inherit}
+  #game[data-land="side"] .opp.sel::after{display:none}
+  #game[data-land="side"] .arena{overflow:hidden}
+  #game[data-land="side"] .bhead{max-width:none;padding-inline:4px}
+  #game[data-land="side"] .arena>.bhead .btitle{flex:none;max-width:75%}
+  #game[data-land="side"] .arena>.bhead .btitle:has(+.fleet:empty){max-width:100%}
+  #game[data-land="side"] .arena>.bhead .fleet{flex:0 1 auto;min-width:0;max-width:none}
+  #game[data-land="side"] .arena>.bhead .fleet i{width:calc(var(--l) * 5px)}
+  #game[data-land="side"] .foe.rest .btitle small{display:none}
+  #game[data-land="side"] .foes{flex:1 1 0;min-height:0}
+  #game[data-land="side"]>.dock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;align-items:center}
+  #game[data-land="side"]>.dock:not(.placing){max-height:calc(100% - 62px)}
+  #game[data-land="side"] .dstat{display:contents}
+  #game[data-land="side"] .mine{grid-row:1/4;width:clamp(100px,16vw,140px)}
+  #game[data-land="side"] .mine .board{--bs:clamp(100px,16vw,140px)}
+  #game[data-land="side"] .mine .veil{width:auto}
+  #game[data-land="side"] .mine .fleet i{width:calc(var(--l) * 3px)}
+  #game[data-land="side"] .mine .cap{font-size:11px;letter-spacing:.04em}
+  #game[data-land="side"] .who{grid-column:2;grid-row:1/2}
+  #game[data-land="side"] .who small{font-size:12px}
+  #game[data-land="side"] :is(.shots,.clock){grid-column:2}
+  #game[data-land="side"] .acts{grid-column:1/-1;grid-row:4;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+  #game[data-land="side"] .acts:not(:has(>:not([hidden]))){display:none}
+  #game[data-land="side"] .acts .btn{padding-inline:6px;font-size:14px}
+  #game[data-land="side"] .dock.placing :is(.who,.acts){grid-column:1/-1;grid-row:auto}
+  #game[data-land="side"] :is(.weapons,.placebar,.harbor){position:fixed;z-index:2;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:var(--landw);max-width:none;margin:0}
+  #game[data-land="side"] .placebar .btn{padding:10px 4px;font-size:13px}
+  #game[data-land="side"] .harbor{bottom:calc(58px + env(safe-area-inset-bottom,0px));flex-wrap:wrap;justify-content:center;max-height:142px;overflow:hidden auto;padding:2px;gap:4px 5px}
+  #game[data-land="side"] .harbor button{padding:5px 7px;gap:4px;touch-action:pan-y}
+}
 </style>
 <!-- ARTIFACT-HEAD-END -->
 </head>
@@ -286,7 +347,7 @@ button.cell{cursor:crosshair}
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <div class="opps rail" id="opps"></div>

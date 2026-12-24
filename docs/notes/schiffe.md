@@ -21,6 +21,8 @@
 - Bretter teilen sich den Platz: `layoutFoes`/`layoutBoard` wählen die Spaltenzahl mit den größten Brettern, `duo()` für zwei Bretter nebeneinander.
 - Zielhilfe `possible`/`impossible`, Tipp `hint`, Waffen `weapons`/`weaponArea`, Wiederholung `renderRoundEnd` → `tick`.
 - Eigene Skin-Regel für `.opp[data-seat]`.
+- Handy quer: `.weapons`, `.harbor` und `.placebar` stehen `position:fixed` rechts unter dem Dock. `offsetParent` ist dann `null`, darum rechnet `layoutBoard` sie nicht mit; Schiffe lassen sich dort auch seitwärts aus dem Hafen ziehen.
+- Namen und Flotten über mehreren Brettern schrumpfen mit dem Brett (`.foe` ist ein Container, `cqw`).
 
 ## Fallen
 - `cur` ist in `place` −1. Prüfungen auf „wer ist dran“ dürfen dort nicht greifen.

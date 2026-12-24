@@ -303,7 +303,7 @@
     const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0;
     if (!drag.active) {
       if (Math.hypot(dx, dy) < 8) return;
-      if (drag.chip && Math.abs(dx) > Math.abs(dy) * 1.2) { drag = null; return; } // sideways: scroll the harbour
+      if (drag.chip && Math.abs(dx) > Math.abs(dy) * 1.2 && getComputedStyle($("#harbor")).position !== "fixed") { drag = null; return; } // sideways: scroll the harbour (on a phone on its side it stands beside the board)
       drag.active = true;
       try { drag.src.setPointerCapture(drag.pid); } catch (err) {}
       buzz(10);
