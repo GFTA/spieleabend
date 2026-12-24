@@ -347,8 +347,10 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
 /* player rail: on wide screens a list marked .rail leaves the top bar and stands at the left edge, one player per row.
    Games whose players sit at the board or table (their place says who is who) do not use it. */
 @media (min-width:1200px) and (min-height:600px){
-  #game:has(.rail){position:relative;padding-left:264px;padding-right:var(--railr,0px)} /* --railr: a game with nothing on the right keeps the same space there, so its table stands in the middle of the screen */
+  #game:has(.rail){position:relative;padding-left:264px;padding-right:var(--railr,24px)} /* --railr: a game with nothing on the right keeps the same space there, so its table stands in the middle of the screen */
   #game .rail{position:absolute;left:16px;top:64px;bottom:16px;width:232px;margin:0;padding:6px 6px 6px 4px;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-start;gap:10px;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin;mask:none;-webkit-mask:none;z-index:3}
+  #game:has(.rail) .topbar{justify-content:flex-end}
+  #game:has(.rail) .topbar .roundinfo{margin-right:auto} /* the buttons stand at the right end, as in every other game */
   #game .rail>*{flex:none;width:100%;max-width:none;min-width:0;margin:0}
 }
 
@@ -378,3 +380,39 @@ a:focus-visible,summary:focus-visible,select:focus-visible,textarea:focus-visibl
 :root:not([data-contrast="high"]):is([data-table="light"],[data-table="blossom"],[data-table="mint"],[data-table="desert"],[data-table="candy"],[data-table="ice"],[data-table="board"]) h1 span{color:color-mix(in srgb,var(--accent) 62%,#4a3200)}
 /* a die that waits to be rolled says so */
 .tdock button.d6:not(:disabled)[data-f="0"]::before{content:"Würfeln";position:absolute;left:0;right:0;bottom:2px;z-index:1;font:800 10.5px/1.2 var(--ui);color:var(--die-pip,#1b1325)}
+/* a phone on its side: a game that says <section id="game" data-land="side"> gets the table on the left over the full height, the players, buttons
+   and the dock in a column on the right (--landw). The game itself only says how big its board may be: --landh is the height there is. */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  :root{--landh:calc(100dvh - 12px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+  #game[data-land="side"]{display:grid;grid-template-columns:minmax(0,1fr) var(--landw,min(330px,42%));grid-template-rows:auto minmax(0,1fr);column-gap:12px;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 max(12px,env(safe-area-inset-left,0px))}
+  #game[data-land="side"]>.topbar{grid-area:1/2;flex-wrap:wrap;justify-content:flex-end;gap:6px;padding:6px 0}
+  #game[data-land="side"]>.topbar .roundinfo{display:block;margin-right:auto;font-size:12px;white-space:normal}
+  #game[data-land="side"]>.topbar .plates{order:9;flex:1 1 100%;display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-top:0}
+  #game[data-land="side"]>.topbar .plates>*{flex:1 0 auto;min-width:112px;max-width:200px;padding:4px 8px}
+  #game[data-land="side"]>.topbar .plates:has(>:nth-child(2):last-child)>*{flex:1 1 0;min-width:0}
+  #game[data-land="side"]>.topbar .iconbtn{width:36px;height:36px}
+  #game[data-land="side"]>:is(.arena,.tray){grid-area:1/1/-1/2;min-height:0;padding:6px 0;gap:6px}
+  #game[data-land="side"]>.dock{grid-area:2/2;align-self:start;max-height:calc(100% - 8px);width:auto;margin:0;min-height:0;overflow-y:auto;scrollbar-width:none;flex-direction:column;flex-wrap:nowrap;align-items:stretch;border-radius:18px;padding:10px 12px;gap:8px;box-shadow:inset 0 0 0 1.5px var(--line)}
+  #game[data-land="side"]>.dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
+  #game[data-land="side"]>.dock .btn{padding-block:10px}
+  #game[data-land="side"]>.dock .keys{display:none}
+  #game[data-land="side"] .lastmove{min-height:1.4em;font-size:13px}
+}
+/* the result sheet on a phone on its side: everything smaller, the players in two columns, so the buttons are in view */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #roundEnd .sheet{max-width:min(760px,100%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;padding:12px 18px;border-radius:20px;align-content:start}
+  #roundEnd .sheet>*{grid-column:1/-1}
+  #roundEnd .sheet>:is(#reLook,#reBack):not([hidden]){grid-column:auto}
+  #roundEnd .sheet>.label{justify-self:start;padding:3px 10px;font-size:11px}
+  #roundEnd .sheet h2{font-size:24px}
+  #roundEnd .sheet h2 br{display:none}
+  #roundEnd .sheet .hint{font-size:13px;line-height:1.3}
+  #roundEnd .scores:not(:has(>:only-child)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px}
+  #roundEnd .scores>li,#roundEnd .scores>li.win{padding:5px 12px;border-radius:12px;font-size:15px;gap:8px}
+  #roundEnd .scores>li::before,#roundEnd .scores>li.win::before{font-size:19px}
+  #roundEnd .scores>li>span small{margin-top:0;font-size:11.5px}
+  #roundEnd .scores>li>b{font-size:16px}
+  #roundEnd .btn,#roundEnd .btn-primary{padding:9px 14px;font-size:15px}
+  #roundEnd .restats{padding:4px 8px}
+  #roundEnd .restats b{font-size:16px}
+}

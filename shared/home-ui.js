@@ -8,8 +8,8 @@
 //     <template data-slot="settings"> every other setting, as pairs of .label and .seg (see StartView for data-as and data-sum) </template>
 //   </section>
 //
-// HomeUI({ key, max, botNames, min, onChange }) -> { opp(), setOpp(n), roster(), resume(text), render() }
-//   min..max-1 computer opponents (min defaults to 1, a game that is fun alone passes 0)
+// HomeUI({ key, max, botNames, min, start, onChange }) -> { opp(), setOpp(n), roster(), resume(text), render() }
+//   min..max-1 computer opponents (min defaults to 1, a game that is fun alone passes 0) · start: how many the first time (defaults to min)
 //   roster() -> { names, bots } for G.newGame, index 0 is the person · resume(text) a saved game: "Weiterspielen" becomes the main button
 (function () {
   "use strict";
@@ -35,11 +35,12 @@
     `<button class="btn btn-primary btn-block" id="friendsNew" type="button">Party erstellen</button>
      <form class="stjoin" id="friendsJoin"><input class="field code" id="friendsCode" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go" placeholder="CODE" aria-label="Party-Code"><button class="btn" type="submit">Beitreten</button></form>`, false, "Zurück"));
 
-  window.HomeUI = function ({ key, max, botNames, min = 1, onChange }) {
+  window.HomeUI = function ({ key, max, botNames, min = 1, start = min, onChange }) {
     K.dropParams("sp"); // older links
     const top = Math.max(min, max - 1);
     const clamp = (n) => Math.min(top, Math.max(min, n));
-    let opp = clamp(+K.store.get(key) || min);
+    const kept = K.store.get(key);
+    let opp = clamp(kept == null || !Number.isFinite(+kept) ? start : +kept);
     const P = K.profile, myName = () => String(P.get().name || "").trim() || "Du";
 
     function seats() {

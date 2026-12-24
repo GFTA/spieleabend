@@ -396,9 +396,11 @@ th .sk-ring.sk-sq{margin-top:8px}
 @keyframes lvconf{0%{opacity:1;transform:translateY(0) rotate(0)}100%{opacity:0;transform:translateY(420px) rotate(520deg)}}
 .rwt{position:fixed;left:50%;top:max(10px,calc(env(safe-area-inset-top,0px) + 8px));transform:translateX(-50%);z-index:2050;display:flex;flex-direction:column;align-items:center;gap:3px;max-width:min(92vw,420px);padding:10px 16px;border-radius:16px;background:var(--surface,#2b2140);color:var(--text,#f4effb);box-shadow:inset 0 0 0 1.5px var(--accent,#f2c230),0 10px 30px rgba(0,0,0,.45);font-family:var(--ui,sans-serif);text-align:center;animation:rwtin .35s ease-out}
 .rwt b{font:400 20px/1.1 var(--display,"Bowlby One",sans-serif);color:var(--accent,#f2c230)}
+/* small screens: one short line in the free corner beside the label of the result sheet, never over its title */
+@media (max-width:640px),(max-height:560px){.rwt{left:auto;right:max(14px,env(safe-area-inset-right,0px));transform:none;align-items:flex-end;padding:7px 13px;border-radius:999px}.rwt:has(button){border-radius:16px}.rwt b{font-size:16px}.rwt span{display:none!important}.rwt button{margin-top:2px}}
 .rwt span{font-size:12px;color:var(--muted,#a99cc2)}
 .rwt button{margin-top:6px;border:0;border-radius:999px;padding:8px 14px;font:800 13px/1 var(--ui,sans-serif);background:var(--accent,#f2c230);color:#1b1500;cursor:pointer}
-@keyframes rwtin{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes rwtin{from{opacity:0;translate:0 -12px}}
 :root[data-motion="off"] :is(.lvchest,.lvrays,.lvprize),:root[data-motion="off"] .lvconf,:root[data-motion="off"] .rwt{animation:none!important}
 @media (prefers-reduced-motion:reduce){.lvchest,.lvrays,.lvprize,.lvconf,.rwt{animation:none!important}}
 

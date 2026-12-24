@@ -622,7 +622,7 @@
   const setLook = (f) => { store.set("sa.gamelook." + lookGame, f); wearLook(); };
   gameId.then((id) => { lookGame = id || ""; wearLook(); });
   function feat(cond, id) {
-    if (cond && FEATS[id] && P.feat && P.feat(id)) setTimeout(() => { toast(`Meisterstück: ${FEATS[id]}. Neues Design in den Einstellungen.`); }, 2600);
+    if (cond && FEATS[id] && P.feat && P.feat(id)) setTimeout(function tell() { if (document.querySelector(".rwt")) setTimeout(tell, 400); else toast(`Meisterstück: ${FEATS[id]}. Neues Design in den Einstellungen.`); }, 2600); // (one note at a time: the XP come first)
   }
   window.Spieleabend = { gameLooks, setLook, feat, cbColor, cbPlayers, $, esc, store, sortToggle, sortToggleHTML, startUrl, TABLES, look, identity, followTurn, mine, flash, toss, profile: P, skin, skins: SK && SK.layer, toast, confetti, showBubble, sound, dropParams, pref, calm, say, copy, gameId, notify, badge, sounds: null };
 })();
