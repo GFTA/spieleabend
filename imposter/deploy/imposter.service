@@ -1,0 +1,21 @@
+# systemd unit for running Imposter without Docker.
+# Copy ~/spieleabend/imposter to /opt/imposter, run `npm ci --omit=dev` there, then:
+#   sudo cp ~/spieleabend/imposter/deploy/imposter.service /etc/systemd/system/
+#   sudo systemctl enable --now imposter
+[Unit]
+Description=Imposter game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/imposter
+ExecStart=/usr/bin/node server.js
+Environment=PORT=8119
+Environment=DATA_DIR=/var/lib/imposter
+StateDirectory=imposter
+DynamicUser=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

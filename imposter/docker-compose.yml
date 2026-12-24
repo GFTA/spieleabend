@@ -1,0 +1,25 @@
+services:
+  imposter:
+    build:
+      context: ..
+      dockerfile: imposter/Dockerfile
+      args:
+        GAME: imposter
+    image: imposter:latest
+    container_name: imposter
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    environment:
+      PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
+    ports:
+      - "${IMPOSTER_PORT:-8119}:8080"
+    volumes:
+      - imposter-data:/data
+
+volumes:
+  imposter-data:
