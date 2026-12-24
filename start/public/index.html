@@ -768,12 +768,29 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
     if (fresh.length) note.textContent = `🏅 Neuer Erfolg: ${fresh.length === 1 ? fresh[0].name : fresh.length + " Erfolge"}`;
   }
   $("#homeBox").addEventListener("click", () => window.SASkins.levelWindow.show(P.pendingRewards(), { onClose: () => { renderMe(); renderHello(); } }));
+  // the cookie only says where this browser last sat: the room may have been closed since (idle, host left), so the game server is
+  // asked. The banner shows confirmed rooms only, and a room that is gone is forgotten.
+  const roomAlive = new Map(); // "game.CODE" -> confirmed open
+  async function checkRooms() {
+    if (party || document.hidden) return;
+    await Promise.all(Object.entries(P.rooms()).map(async ([id, r]) => {
+      let ok = null;
+      try { ok = (await (await fetch(`party/room?game=${encodeURIComponent(id)}&code=${encodeURIComponent(r.code)}`, { cache: "no-store" })).json()).exists; } catch (e) {}
+      if (typeof ok !== "boolean") return; // could not find out: as before
+      roomAlive.set(id + "." + r.code, ok);
+      if (!ok && (P.rooms()[id] || {}).code === r.code) P.setRoom(id, null);
+    }));
+    renderResume();
+  }
   function renderHabits() {
     renderHello();
     const a = P.activity(), line = $("#streak");
     line.hidden = !(a.streak >= 2 || a.playedToday);
     line.textContent = a.streak >= 2 ? `🔥 ${a.streak} Tage in Folge gespielt${a.playedToday ? "" : ". Heute noch eine Runde?"}` : "Heute schon gespielt.";
-    const rooms = Object.entries(P.rooms()).sort((x, y) => y[1].at - x[1].at), box = $("#resume");
+    renderResume();
+  }
+  function renderResume() {
+    const rooms = Object.entries(P.rooms()).filter(([id, r]) => roomAlive.get(id + "." + r.code)).sort((x, y) => y[1].at - x[1].at), box = $("#resume");
     const hit = rooms.map(([id, r]) => [games.find((g) => g.id === id), r]).find(([g]) => g);
     box.hidden = !hit || !!party;
     if (box.hidden) return;
@@ -838,6 +855,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       card.className = `pill ${s.online ? "on" : "off"}`;
       card.textContent = s.online ? "Online" : "Gerade nicht erreichbar";
     }
+    checkRooms();
     if (games.length) { renderHabits(); if (party && party.game) renderParty(); if (party) renderPartyBoxes(); }
   }
   // ---------- party ----------
@@ -1274,9 +1292,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   else if (withGame && !saved) partyWith(withGame).then((bad) => { if (bad) say(bad); });
   else if (withGame) api("party/act", { code: saved.code, secret: saved.secret, t: "launch", game: withGame }).catch((e) => say(e.message));
 
+  checkRooms(); // at once, next to the list of games, so the banner is there when the list is
   fetch("games.json", { cache: "no-store" }).then((r) => r.json()).then((g) => {
     games = g; render(null); renderParty(); renderHabits(); maybeGo(); refresh(); setInterval(refresh, 15000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderHabits(); render(); } });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { renderHabits(); render(); checkRooms(); } });
     if (new URLSearchParams(location.search).has("surprise")) { history.replaceState(null, "", location.pathname); if (!party) $("#randomBtn").click(); }
   }).catch(() => { $("#games").innerHTML = `<p class="nogames">Die Spiele konnten nicht geladen werden. Bist du online?</p>`; });
   // a tap on a person in the party list or in the chat opens their profile card

@@ -173,3 +173,24 @@ test("visiting card in the room ticket and in the launch request", async () => {
   assert.deepStrictEqual(ta.payload.look, card, "the signed ticket carries the card");
   assert.strictEqual(tb.payload.look, undefined);
 });
+
+test("roomExists: open, closed and unknown rooms, and misses are limited per address", async () => {
+  const { parties, calls } = setup((c) => {
+    if (c.body.code === "DOWN") throw new Error("not reachable");
+    if (c.body.code === "BUSY") return { ok: false, json: async () => ({}) };
+    return { ok: true, json: async () => ({ exists: c.body.code === "OPEN", members: [{ name: "Anna" }] }) };
+  });
+  assert.deepStrictEqual(await parties.roomExists("uno", "OPEN", "1.2.3.4"), { exists: true }, "nothing but the yes gets out");
+  assert.strictEqual(calls[0].url, "http://uno:8080/party-status");
+  assert.deepStrictEqual(await parties.roomExists("uno", "GONE", "1.2.3.4"), { exists: false });
+  assert.deepStrictEqual(await parties.roomExists("uno", "DOWN", "1.2.3.4"), { exists: null }, "a restarting game server does not make the room gone");
+  assert.deepStrictEqual(await parties.roomExists("uno", "BUSY", "1.2.3.4"), { exists: null });
+  const n = calls.length;
+  assert.deepStrictEqual(await parties.roomExists("nope", "OPEN", "1.2.3.4"), { exists: false });
+  assert.deepStrictEqual(await parties.roomExists("uno", "../x", "1.2.3.4"), { exists: false });
+  assert.strictEqual(calls.length, n, "nonsense never reaches a game server");
+  for (let i = 0; i < 60; i++) await parties.roomExists("uno", "GONE", "1.2.3.4");
+  assert.deepStrictEqual(await parties.roomExists("uno", "OPEN", "1.2.3.4"), { exists: null }, "too many misses: no more answers");
+  assert.deepStrictEqual(await parties.roomExists("uno", "OPEN", "5.6.7.8"), { exists: true });
+  parties.close();
+});

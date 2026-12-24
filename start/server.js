@@ -124,6 +124,7 @@ async function partyRoute(req, res, url) {
       req.on("close", () => { clearInterval(beat); detach(); });
       return;
     }
+    if (url.pathname === "/party/room" && req.method === "GET") return json(res, 200, await parties.roomExists(url.searchParams.get("game"), url.searchParams.get("code"), clientIp(req)));
     if (req.method !== "POST") return json(res, 405, { error: "POST" });
     const b = await readJson(req);
     if (url.pathname === "/party/create") return json(res, 200, parties.create(b.name, b.avatar, b.color, clientIp(req), b.look));

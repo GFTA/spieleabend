@@ -34,7 +34,7 @@ class PartyError extends Error {
 }
 
 function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store = null, limits = {} }) {
-  const L = Object.assign({ createMax: 6, blockMax: 20, wrongMax: 20, perIp: 6, windowMs: 10 * 60 * 1000 }, limits);
+  const L = Object.assign({ createMax: 6, blockMax: 20, wrongMax: 20, perIp: 6, roomMax: 60, windowMs: 10 * 60 * 1000 }, limits);
   const parties = new Map();
   const online = (m) => m.streams.size > 0;
   const present = (m) => online(m) || now() - m.seen < PRESENT_MS;
@@ -496,6 +496,24 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     }
   }
 
+  // is this game room still there? For the start page's "Zurück ins Spiel": { exists: true | false | null }, null = could not find out
+  // (game server down, too many tries). Only misses count towards the limit, so it is no way to search for open rooms.
+  async function roomExists(gameId, code, ip) {
+    const g = games().find((x) => x.id === gameId);
+    if (!g || !g.status || !/^[A-Z]{4}$/.test(String(code || ""))) return { exists: false };
+    if (!secret || tooMany(ip, "room", L.roomMax)) return { exists: null };
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 2000);
+    try {
+      const r = await fetchImpl(new URL(g.status).origin + "/party-status", {
+        method: "POST", signal: ctl.signal, headers: { "content-type": "application/json", "x-party-secret": secret }, body: JSON.stringify({ code })
+      });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      if (!j || typeof j.exists !== "boolean") return { exists: null };
+      if (!j.exists) note(ip, "room");
+      return { exists: j.exists };
+    } catch (e) { return { exists: null }; } finally { clearTimeout(t); }
+  }
+
   // public facts for a link preview (Discord & co): nothing that lets you into the party
   // the link preview must not become a free way to try codes
   function peek(code, ip) {
@@ -506,7 +524,7 @@ function createParties({ games, secret, fetchImpl = fetch, now = Date.now, store
     return { code: p.code, host: p.host.name, count: p.members.length, game: g ? g.name : null };
   }
 
-  return { create, join, attach, act, peek, isBanned, adminList, adminAct, sweep, refresh, flush, count: () => parties.size, close: () => { clearInterval(timer); clearInterval(poller); flush(); } };
+  return { create, join, attach, act, peek, roomExists, isBanned, adminList, adminAct, sweep, refresh, flush, count: () => parties.size, close: () => { clearInterval(timer); clearInterval(poller); flush(); } };
 }
 
 module.exports = { createParties, PartyError };

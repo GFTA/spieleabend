@@ -514,7 +514,8 @@ Der Kern ohne Oberfläche; Profilseite, Shop und Skins stehen in den Phasen daru
   (`kit.js` `playtime()`: nur sichtbare Zeit), Spieltage und Serie. `result()` pflegt Verlauf und Tage; `reset()` / `resetAll()` löschen sie.
   `profile.html` zeigt „Zuletzt gespielt“, Gesamtzeit, Serie und „Dranbleiben“.
 - **Offene Räume** (`sa_rooms`-Cookie, `SAProfile.rooms()` / `setRoom(game, code|null)`, 6 h): `room-ui.js` `trackRoom()` trägt den Raumcode ein/aus,
-  die Startseite zeigt oben „Zurück ins Spiel · Raum CODE“.
+  die Startseite zeigt oben „Zurück ins Spiel · Raum CODE“, aber nur, wenn es den Raum noch gibt: `checkRooms()` fragt beim Laden, beim Zurückkommen und alle 15 s
+  `GET /party/room?game=&code=` (`roomExists()` in `start/party.js`, `null` = unklar) und trägt geschlossene Räume aus dem Cookie aus.
 - **Teilen:** am Rundenende (nur Spielende) `#reShare` (Web Share, sonst Zwischenablage über `Spieleabend.copy`). `beforeunload`-Warnung nur online mit Sitz und weiteren Menschen.
 - **Regeln per Link:** `?rules=1` (Startseiten-Link „Regeln“ je Karte) öffnet das Overlay `#rulesSheet`; das Spielmenü gibt es erst im Spiel.
 - **Hoher Kontrast** folgt standardmäßig `prefers-contrast: more`. `Spieleabend.gameId` (Promise aus `/info`).
