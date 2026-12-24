@@ -16,8 +16,9 @@
 
 ## Wissenswertes
 - Fuzz, Simulation und Server-Tests brauchen `ws` und `qrcode-generator`: `npm ci` im Spielordner oder `NODE_PATH=<spiel>/node_modules`.
-- `sim-games.js` wertet die Zeile `early: (V) => …` einzeln aus: darin nur `G`, `V` und Lokales aus der Zeile verwenden. Regel-Prüfungen je Spiel stehen dort in einer Tabelle.
+- `sim-games.js` wertet die Zeile `early: (V) => …` einzeln aus: darin nur `G`, `V`, Lokales aus der Zeile und die Helfer `VAL`, `gain`, `M` verwenden (weitere in `earlyOf` eintragen). Regel-Prüfungen je Spiel stehen dort in einer Tabelle.
 - `playtest` meldet bei langen Spielen (Kniffel, Poker, Roulette, Schach, Activity) oft nur WARN.
 - Der Teststack belegt Port 18000 und 18100 aufwärts; alte Container `sa-playtest` vorher entfernen oder `STACK_NAME`, `HUB_PORT`, `GAME_PORT` setzen.
 - Prozesse nur per PID beenden, nie pkill -f: das trifft auch die echten Container.
 - Exit-Code nicht durch `| tail` verlieren.
+- `fuzz-engines.js` und `sim-games.js` nehmen so viele Computer dazu, wie `MIN_PLAYERS` der Engine verlangt. `BOOKKEEPING` im Fuzzer: Zähler, die auch eine abgelehnte Aktion ändern darf (Werwolf `bc`).

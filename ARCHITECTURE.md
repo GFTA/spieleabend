@@ -598,9 +598,9 @@ Der Kern ohne Oberfläche; Profilseite, Shop und Skins stehen in den Phasen daru
 
 ### Startbildschirm, Rundenende und Bots im Client (`shared/home-ui.js`, `shared/room-ui.js`)
 
-- `HomeUI({ key, max, botNames, min = 1, onChange })` baut den Startbildschirm und liefert `{ opp(), setOpp(n), roster(), resume(text), render() }`.
+- `HomeUI({ key, max, botNames, min = 1, start = min, onChange })` baut den Startbildschirm und liefert `{ opp(), setOpp(n), roster(), resume(text), render() }`.
   `roster()` gibt `{ names, bots }` für `Game.newGame` zurück (Index 0 ist der Mensch, Name aus dem Profil). `resume(text)` macht bei einem gespeicherten Spiel „Weiterspielen“ zum
-  Hauptknopf. `min: 0` erlaubt Solo ohne Computer. Eigene Gegner-Knöpfe gehören nicht in `app.js`.
+  Hauptknopf. `min: 0` erlaubt Solo ohne Computer, `start` ist die Zahl beim ersten Mal. Eigene Gegner-Knöpfe gehören nicht in `app.js`.
 - Das Rundenende-Blatt baut sich **immer** über `UI.roundEndFooter({ over, next: "Nächste Runde" })`. Es setzt
   „Nächste Runde“ mitten im Spiel, nach dem Spiel online nur „Zurück in den Warteraum“ (lokal „Revanche“ und
   „Zurück zum Start“) und blendet Buttons je nach Modus und Rolle aus. Im HTML liegen dafür `#reBtn`,

@@ -102,11 +102,13 @@ Keine fremden Server einbinden (Schriften, Skripte, Bilder, Analytics): die Schr
   `home-ui.js`, `game.js`, `app.js` (Kartenspiele laden zusätzlich `cards.css` nach `room-ui.css` und `cards.js` nach `home-ui.js`). Gemeinsames liegt in `shared/`. Wird dort etwas geändert, betrifft es alle Spiele gleichzeitig:
   Änderungen sind additiv (neue optionale Parameter mit altem Standardwert).
 - **Kein Hot-Seat / „Ein Handy für alle“.** Einzelspieler heißt: Mensch plus Computer-Gegner. Darf ein Spiel auch allein
-  Spaß machen, erlaubt `HomeUI({ min: 0 })` null Gegner.
+  Spaß machen, erlaubt `HomeUI({ min: 0 })` null Gegner (`start: 1` schlägt trotzdem einen vor).
 - **Jede Bewegung ist sichtbar animiert**, auch Bot-Züge und Züge der anderen. `prefers-reduced-motion` schaltet global ab.
 - **Nicht ändern**: `Dockerfile` (in allen Spielen identisch), `shared/*` ohne Not, andere Spielordner.
 - Design: die acht Tisch-Designs, Schriften und Farben aus `kit.css`, keine eigenen Themes oder Buttons erfinden.
   Die Hauptaktion sitzt fest unten in der Dock-Leiste.
+- **Handy quer:** `<section id="game" data-land="side">` stellt den Tisch links über die volle Höhe und Knöpfe, Spieler und Dock in eine Spalte rechts
+  (`shared/kit.css`, Breite `--landw`, verfügbare Höhe `--landh`). Das Spiel sorgt nur dafür, dass sein Brett in die Höhe passt (844×390 und 667×375 ansehen).
 
 ## Typische Fehler (alle schon passiert)
 
@@ -148,6 +150,6 @@ ausschließlich gegen eine eigene lokale Instanz (siehe unten); `scripts/e2e/*` 
 - [ ] `npm test` im Spielordner ist grün, Engine-Tests decken Regeln, Bots und Rundenende ab
 - [ ] Einzelspieler bis zum Rundenende gespielt, keine Fehler in der Konsole
 - [ ] Mehrspieler mit zwei Tabs gespielt (Lobby, Start, Zug, Rundenende, zurück in den Warteraum, neu starten)
-- [ ] Handy (390 px) und Desktop angesehen
+- [ ] Handy (390 px), Handy quer (844×390) und Desktop angesehen
 - [ ] Notiz in `docs/notes/` stimmt noch und ist gestempelt (`scripts/notes <id> --stamp`, dann `scripts/notes --check`)
 - [ ] Nichts Privates im Diff (IPs, Hostnamen des eigenen Servers, `.env`, Secrets)

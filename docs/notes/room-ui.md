@@ -3,7 +3,7 @@
 ## Aufbau
 - Beim Laden baut `room-ui.js` das Markup von `#lobby` und `#menu` aus den `<template data-slot>` in `index.html`, dazu alle Blätter (Chat, Einstellungen, Einladen, Person, Abstimmung).
 - `StartView`: die gemeinsame Ansicht für Start (`home-ui.js`) und Warteraum: Bild, Titel, Plätze (`face`, `crowd`), großer Knopf, Zusammenfassungszeile (`settings`). `data-as="slider|stepper"` zeichnet ein Bedienelement neben die versteckte `.seg`, die bleibt die Wahrheit.
-- `HomeUI({key, max, botNames, min, onChange})`: Gegnerzahl, `roster()`, `resume(text)`, „Mit Freunden“. „Zurücksetzen“ löscht genau die Schlüssel, die ein Tipp in den Einstellungen geschrieben hat.
+- `HomeUI({key, max, botNames, min, start, onChange})`: Gegnerzahl, `roster()`, `resume(text)`, „Mit Freunden“. „Zurücksetzen“ löscht genau die Schlüssel, die ein Tipp in den Einstellungen geschrieben hat.
 - `RoomUI(app)`: gibt `look, send, resume, update, renderLobby, roundEndFooter, armed, endGame, detectServer, roomCode` zurück. Optionen stehen am Kommentar über der Funktion.
 
 ## Verbindung

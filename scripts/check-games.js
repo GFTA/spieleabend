@@ -76,6 +76,7 @@ for (const id of ids) {
   const app = read(id, "public", "app.js") || "";
   if (!/\bRoomUI\s*\(/.test(app)) bad(id, "app.js must create the room client with RoomUI(...), not its own WebSocket code");
   if (/new WebSocket/.test(app)) bad(id, "app.js opens its own WebSocket; RoomUI owns the connection");
+  if (!/id="game"[^>]*data-land="(side|own)"/.test(page) && !/orientation:\s*landscape/.test(page)) warn(id, "index.html has no layout for a phone on its side: <section id=\"game\" data-land=\"side\"> (shared/kit.css) , data-land=\"own\" when the normal layout already fits, or an own landscape media query");
   if (!/\bHomeUI\s*\(/.test(app)) bad(id, "app.js must build the single-player line-up with HomeUI(...)");
   if (!/roundEndFooter/.test(app)) bad(id, "app.js: the round/game end screen must use UI.roundEndFooter(...) (back to the waiting room, back to start, look at result)");
   if (!/^\s+early: \(V\) =>/m.test(app) || !/UI\.endGame\(/.test(app) || !new RegExp(`^\\s+id: "${id}",`, "m").test(app)) bad(id, "app.js: RoomUI needs `id` and `early(V)`, and the local menu UI.endGame(...): every game can be ended at any time and what was played counts");

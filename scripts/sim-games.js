@@ -67,7 +67,7 @@ const GROWS = new Set((process.env.GROWS || "").split(",").filter(Boolean));
 function earlyOf(dir, Game) {
   const app = fs.readFileSync(path.join(dir, "public", "app.js"), "utf8"), m = app.match(/^    early: (\(V\) => .*),$/m);
   if (!m) return () => "app.js has no early(V)";
-  const helpers = [/^  const VAL = .*$/m, /^  const gain = .*$/m].map((x) => (app.match(x) || [""])[0].trim());
+  const helpers = [/^  const VAL = .*$/m, /^  const gain = .*$/m, /^  const M = .*$/m].map((x) => (app.match(x) || [""])[0].trim());
   const f = new Function("G", "V", `${helpers.join("\n")}\nconst e = (${m[1]})(V);\nif (e && e.score) e.text = V.players.map((p, i) => (e.show ? e.show(i) : e.score[i]));\nreturn e;`);
   return (S) => {
     let e; try { e = f(Game, Game.view(S, 0)); } catch (x) { return "early(V) throws: " + x.message; }
@@ -88,7 +88,7 @@ async function playOne(id, port, WebSocket, rooms, Game, runNo) {
   for (let i = 0; i < 100 && !inbox.some((m) => m.t === "room"); i++) await sleep(10);
   const code = inbox.find((m) => m.t === "room").code, room = rooms.get(code);
   let started = false;
-  for (const n of [PLAYERS - 1, 1, 2, 3]) {
+  for (const n of [Math.max(PLAYERS, Game.MIN_PLAYERS || 0) - 1, 1, 2, 3]) { // Codenames, Werwolf and others need more than three
     while (room.members.length > 1) send({ t: "unbot", i: room.members.length - 1 }), await sleep(15);
     for (let i = 0; i < n; i++) send({ t: "bot" });
     await sleep(60); send({ t: "start" }); await sleep(120);

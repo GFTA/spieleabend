@@ -43,6 +43,9 @@ function changed(a, b, p = "") {
   if (typeof a === "number" && typeof b === "number" && isNaN(a) && isNaN(b)) return null;
   return p || "(root)";
 }
+// not part of the game, so a rejected action may change it: werwolf counts in `bc` how many steps of its plan a computer has tried. It must
+// count refused ones too, or the computer would try the same step for ever; and only the server itself ever acts for a computer.
+const BOOKKEEPING = { werwolf: ["bc"] };
 const clone = (x) => JSON.parse(JSON.stringify(x));
 // the servers catch errors of their timers (a computer move, a deadline) and only log them: for the fuzz they are failures
 let phase = "setup", serverErrors = [];
@@ -65,9 +68,9 @@ async function fuzzGame(id) {
   const room0 = await wait((m) => m.t === "room");
   const code = room0.code;
   let started = false;
-  for (const bots of [2, 1, 3]) {
-    send({ t: "bot" });
-    if (bots > 1) send({ t: "bot" });
+  const min = Game.MIN_PLAYERS || 0; // Codenames, Werwolf and others need more than two
+  for (const bots of min > 2 ? [min - 1, min, min + 1] : [2, 1, 3]) {
+    for (let k = 0; k < bots; k++) send({ t: "bot" });
     await new Promise((r) => setTimeout(r, 120));
     send({ t: "start" });
     await new Promise((r) => setTimeout(r, 200));
@@ -104,7 +107,9 @@ async function fuzzGame(id) {
       try { if (Game.botMove && room.state.phase !== "roundEnd" && room.state.players[room.state.cur]) Game.botMove(clone(room.state), room.state.cur); } catch (e) { note("accepted action left a state the computer cannot play on: " + e.message.split("\n")[0], a, pi); continue; }
     } else {
       rejected++;
-      const d = changed(before, clone(st));
+      const after = clone(st);
+      for (const k of BOOKKEEPING[id] || []) delete before[k], delete after[k];
+      const d = changed(before, after);
       if (d) note("a rejected action changed the state at " + d, a, pi);
     }
     try { JSON.stringify(st); if (i % 25 === 0) views(); } catch (e) { note("state or view broke: " + e.message.split("\n")[0], a, pi); }

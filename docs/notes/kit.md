@@ -15,10 +15,10 @@
 - `startUrl()` führt zur Startseite, im Frame geht der Link als Nachricht an den Hub.
 
 ## Automatisch in jedem Spiel
-Einstellungen (weniger Bewegung, Kontrast, Farbenblind) als `data-*` an `<html>`; bei „weniger Bewegung“ werden `matchMedia` und `Element.animate` umgebogen. Overlays bekommen Dialogrolle, Fokusfalle und `.enter`-Animation (Zahlen zählen hoch). Spielzeit wird gezählt. Nach gezählter Partie nach 1,4 s „+XP“.
+Einstellungen (weniger Bewegung, Kontrast, Farbenblind) als `data-*` an `<html>`; bei „weniger Bewegung“ werden `matchMedia` und `Element.animate` umgebogen. Overlays bekommen Dialogrolle, Fokusfalle und `.enter`-Animation (Zahlen zählen hoch). Spielzeit wird gezählt. Nach gezählter Partie nach 1,4 s „+XP“ (am Handy nur eine kurze Marke rechts oben, damit der Ergebnistitel frei bleibt); Meisterstück-Hinweise warten, bis sie weg ist.
 
 ## `kit.css`
-Farben je Tisch, gemeinsame Bausteine, `.d6` (Würfel), `.tdock` (Zugleiste), `.rail` (Spielerliste links am großen Schirm), `.fan-1/.fan-2` und `.pilecount` (Ablage), Ergebnisblatt, Farbenblind-Palette.
+Farben je Tisch, gemeinsame Bausteine, `.d6` (Würfel), `.tdock` (Zugleiste), `.rail` (Spielerliste links am großen Schirm, rechts bleibt `--railr` frei, Standard 24 px), `data-land="side"` an `#game` (Handy quer: Tisch links, Spalte rechts), `.fan-1/.fan-2` und `.pilecount` (Ablage), Ergebnisblatt, Farbenblind-Palette.
 
 ## Fallen
 - Klasse `.on` ist der grüne Online-Punkt. `body::after` gehört „du bist dran“, `::before` und `::after` am `<html>` den bewegten Shop-Designs.
