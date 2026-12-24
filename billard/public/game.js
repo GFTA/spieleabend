@@ -233,7 +233,7 @@
   // ---------- computer player ----------
   // It looks for straight pots (white -> ball -> pocket), plays the best few of them on its own copy of the table, takes the one that leaves
   // the best next shot, and then its hand shakes a little, more or less with its strength.
-  const SKILL = { 1: { sims: 3, err: 0.045, pow: 0.15 }, 2: { sims: 7, err: 0.017, pow: 0.08 }, 3: { sims: 14, err: 0.004, pow: 0.03 } };
+  const SKILL = { 1: { sims: 2, err: 0.09, pow: 0.22 }, 2: { sims: 4, err: 0.048, pow: 0.15 }, 3: { sims: 12, err: 0.011, pow: 0.05 } }; // err: how far the aim is off (radians), pow: how far the force
   function clear(balls, x1, y1, x2, y2, skipA, skipB) {
     const dx = x2 - x1, dy = y2 - y1, len = Math.sqrt(dx * dx + dy * dy) || 1e-9, ux = dx / len, uy = dy / len;
     for (let i = 0; i < balls.length; i++) {

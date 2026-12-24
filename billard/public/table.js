@@ -189,16 +189,18 @@
       const A = sc.aim;
       if (A) {
         const s = toScreen(A.x, A.y), h = A.hit, e = toScreen(h.x, h.y), soft = "rgba(255,255,255,.85)";
-        if (A.line === 0) line(toScreen(A.x + A.dx * R, A.y + A.dy * R), toScreen(A.x + A.dx * Math.min(0.3, dist(A, h)), A.y + A.dy * Math.min(0.3, dist(A, h))), thin, "rgba(255,255,255,.6)", [thin * 3, thin * 3]);
-        else {
+        const away = dist(A, h), SHORT = 0.3;
+        // off: only the cue points; short: a stub that says the direction, not where it ends
+        if (A.line === 1 && away > SHORT) line(s, toScreen(A.x + A.dx * SHORT, A.y + A.dy * SHORT), thin, soft);
+        else if (A.line) {
           line(s, e, thin, soft);
           ctx.lineWidth = thin; ctx.strokeStyle = A.bad ? "#ff6b61" : soft; ctx.beginPath(); ctx.arc(e[0], e[1], r, 0, 7); ctx.stroke();
           if (A.bad) line([e[0] - r * 0.55, e[1] - r * 0.55], [e[0] + r * 0.55, e[1] + r * 0.55], thin * 1.3, "#ff6b61");
           else if (h.hit) {
             const long = A.line === 2, bx = h.x + h.ox * 2 * R, by = h.y + h.oy * 2 * R;
-            const far = long ? (() => { const w = P.aim([null], bx, by, h.ox, h.oy); return Math.hypot(w.x - bx, w.y - by); })() : 0.06 + 0.16 * h.cut;
+            const far = long ? (() => { const w = P.aim([null], bx, by, h.ox, h.oy); return Math.hypot(w.x - bx, w.y - by); })() : R + 0.05 * h.cut;
             line(toScreen(bx + h.ox * R, by + h.oy * R), toScreen(bx + h.ox * Math.max(R, far), by + h.oy * Math.max(R, far)), thin, soft);
-            if (h.cx || h.cy) { const l = (long ? 0.3 : 0.12) * Math.sqrt(Math.max(0, 1 - h.cut * h.cut)) + R; line(toScreen(h.x + h.cx * R, h.y + h.cy * R), toScreen(h.x + h.cx * l, h.y + h.cy * l), thin, "rgba(255,255,255,.45)"); }
+            if (h.cx || h.cy) { const l = (long ? 0.3 : 0.04) * Math.sqrt(Math.max(0, 1 - h.cut * h.cut)) + R; line(toScreen(h.x + h.cx * R, h.y + h.cy * R), toScreen(h.x + h.cx * l, h.y + h.cy * l), thin, "rgba(255,255,255,.45)"); }
           }
         }
       }
