@@ -260,5 +260,15 @@
     "url": "/g/werwolf/",
     "max": 16,
     "status": "http://werwolf:8080/info"
+  },
+  {
+    "id": "billard",
+    "name": "Billard",
+    "title": "Billard",
+    "desc": "8-Ball und 9-Ball von oben, mit echter Physik: zielen, Queue zurückziehen, Effet geben. Allein, zu zweit oder im Team.",
+    "players": "2–4 Spieler",
+    "url": "/g/billard/",
+    "max": 4,
+    "status": "http://billard:8080/info"
   }
 ]
