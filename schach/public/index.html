@@ -194,6 +194,17 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 }
 .moves{font-size:15px}
 .sq i{opacity:.95;font-weight:800}
+/* a phone on its side: the board over the full height, the moves at the foot of the column beside it */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]{--landw:min(330px,42vw)}
+  #game[data-land="side"] .topbar .plates{padding:6px 5px 0 0}
+  #game[data-land="side"] :is(.lastmove,.moves){position:fixed;z-index:2;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:var(--landw);max-width:none}
+  #game[data-land="side"] .moves{bottom:calc(36px + env(safe-area-inset-bottom,0px));margin:0}
+  #game[data-land="side"]>.dock{max-height:calc(100% - 64px)}
+  #game[data-land="side"] .plate{gap:6px;padding:4px 7px}
+  #game[data-land="side"] .plate .pav{font-size:21px}
+  #game[data-land="side"] .arena{overflow:visible}
+}
 </style>
 </head>
 <body>
@@ -266,7 +277,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <div class="plates rail" id="plates"></div>

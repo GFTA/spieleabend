@@ -14,6 +14,7 @@ Alpha-Beta mit Ruhesuche, Budget nach Knoten **und** Zeit (300/700/1500 ms). Stu
 
 ## Client
 Wie Dame (`resolve`, `runAnim`, `syncPieces`), dazu Umwandlungs-Dialog (`openPromo`), Zugliste (`moveStripHTML`), geschlagene Figuren (`miniSVG`), Materialvorsprung (`gain`). Figuren sind SVG in `index.html`.
+- Handy quer: Brett über die volle Höhe; Zugliste und `#lastMove` stehen `position:fixed` rechts unten und zählen in `layoutBoard` nicht mit (`offsetParent` ist `null`).
 
 ## Tests
 `test/perft.test.js` zählt Zugbäume: nach jeder Änderung am Zuggenerator laufen lassen.
