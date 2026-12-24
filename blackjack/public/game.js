@@ -11,7 +11,7 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = ""; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const ROUNDS = { 5: "5 Runden", 10: "10 Runden", 15: "15 Runden", 20: "20 Runden" };
   const BANKS = { 500: "500", 1000: "1000", 2000: "2000" };
   const TIMES = { 0: "Ohne", 20: "20 s", 30: "30 s", 45: "45 s", 60: "60 s" };
@@ -24,6 +24,7 @@
   const normBank = (n) => (own(BANKS, n) ? +n : 1000);
   const normTime = (n) => (own(TIMES, n) ? +n : 30);
   const normLevel = (n) => (own(LEVELS, n) ? +n : 2);
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2; // 0 = random: every seat got its own strength
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
 
@@ -62,6 +63,7 @@
       players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0 })),
       rounds: normRounds(opts.rounds), bank: normBank(opts.bank), time: normTime(opts.time), level: normLevel(opts.level), game: 0
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3); // only then: a scripted tutorial must not see another draw
     startGame(S);
     return S;
   }
@@ -382,11 +384,11 @@
       while (p.plan.length) { const amt = p.plan.shift(); if (p.chips >= amt) return { t: "bet", amt }; }
       return { t: "ready" };
     }
-    if (S.phase === "insure" && !p.ready) return { t: "insure", on: S.level === 1 && rand(3) === 0 };
+    if (S.phase === "insure" && !p.ready) return { t: "insure", on: lvOf(S, pi) === 1 && rand(3) === 0 };
     if (S.phase === "pay" && !p.ready) return { t: "ready" };
     if (S.phase !== "play" || S.cur !== pi) return null;
     const h = p.hands[S.hi];
-    if (rand(100) < [0, 28, 7, 0][S.level]) return { t: total(h.cards).sum >= 15 ? "stand" : "hit" }; // a guess instead of the book
+    if (rand(100) < [0, 28, 7, 0][lvOf(S, pi)]) return { t: total(h.cards).sum >= 15 ? "stand" : "hit" }; // a guess instead of the book
     return { t: advise(h.cards, S.dealer[0], options(S)) };
   }
   function botPlan(S) {

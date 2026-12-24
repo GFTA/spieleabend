@@ -15,6 +15,7 @@ Nur die zweite Dealerkarte (`null` in `view().dealer`, bis `S.open`). Andere Kar
 
 ## Computer
 `advise()` = Basisstrategie (auch der Tipp-Knopf), Stufe 1 und 2 raten in 28 % bzw. 7 %. `botPlan` teilt beim Setzen die Pausen durch die Zahl der offenen Computer.
+„Zufällig“ (`level` 0): jeder Platz würfelt bei `newGame` seine Stufe (`players[i].lvl`, `lvOf(S, pi)`), sie steht nicht in `view()`. `level` nie mit `||` ersetzen, sondern mit `== null` prüfen.
 
 ## Client
 - Jede Karte auf dem Tisch hat einen Schlüssel „Platz:Hand:Nr“ (`cardEl`), `landed`/`send`/`fromShoe` für Flüge, `tokens` für Chips. Chips lassen sich per `Cards.dnd` auf das eigene Feld ziehen.

@@ -23,7 +23,7 @@
 
   // the settings: [key, choices, check]; alone they are remembered in this browser, online the host picks them
   const list = (o) => Object.entries(o).map(([v, name]) => [+v, name]);
-  const SETS = [["rounds", list(G.ROUNDS), G.normRounds], ["bank", list(G.BANKS), G.normBank], ["time", list(G.TIMES), G.normTime], ["level", list(G.LEVELS), G.normLevel]];
+  const SETS = [["rounds", list(G.ROUNDS), G.normRounds], ["bank", list(G.BANKS), G.normBank], ["time", list(G.TIMES), G.normTime], ["level", list(G.LEVELS).sort((x, y) => (x[0] || 9) - (y[0] || 9)), G.normLevel]]; // "Zufällig" (0) last
   const conf = {};
   for (const [k, , norm] of SETS) conf[k] = norm(store.get("blackjack." + k));
 
@@ -412,7 +412,7 @@
   // ---------- result ----------
   function scoreList(box, winners) {
     box.innerHTML = V.players.map((p, i) => [G.worth(p, V.phase), p, i]).sort((a, b) => b[0] - a[0]).map(([chips, p, i]) =>
-      `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${i === V.me ? " (du)" : ""}<small>${p.naturals ? `${p.naturals}× Blackjack` : ""}</small></span><b>${chips}</b></li>`).join("");
+      `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}<small>${p.naturals ? `${p.naturals}× Blackjack` : ""}</small></span><b>${chips}</b></li>`).join("");
   }
   function renderRoundEnd() {
     const w = V.last.winners, solo = V.players.length === 1;

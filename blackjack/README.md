@@ -10,7 +10,7 @@ Avatare und Tisch-Designs kommen aus `../shared/`, siehe [`ARCHITECTURE.md`](../
 - **Chips:** der kleinste ist 10, damit halbe Einsätze ganze Zahlen bleiben.
 - **Geheim** ist nur die zweite Karte des Dealers: `view()` schickt `null`, bis sie umgedreht ist.
 - **Bedenkzeit:** Wer beim Setzen nichts tut, setzt aus; wer am Zug nichts tut, bleibt. Allein läuft keine Uhr.
-- **Computer:** spielen nach der Basisstrategie (`advise`), auf „Leicht“ und „Normal“ mit Fehlern. Der Knopf „Tipp“ zeigt denselben Rat.
+- **Computer:** spielen nach der Basisstrategie (`advise`), auf „Leicht“ und „Normal“ mit Fehlern. „Zufällig“ gibt jedem Computer eine eigene Stufe. Der Knopf „Tipp“ zeigt denselben Rat.
 
 ## Starten
 

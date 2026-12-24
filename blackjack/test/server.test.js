@@ -45,6 +45,8 @@ test("two people, a computer and a watcher: bets, the hidden card, the server's 
   await b.next((m) => m.t === "joined");
   a.send({ t: "bot" });
   await a.next((m) => m.t === "room" && m.members.length === 3);
+  a.send({ t: "settings", level: 0 }); // "Zufällig"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", bank: 1000, rounds: "constructor" });
   const set = await a.next((m) => m.t === "room" && m.bank === 1000);
   assert.strictEqual(set.rounds, 10);
