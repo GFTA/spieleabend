@@ -25,7 +25,7 @@ Straßen, Full House oder Viererpasch zu treffen (exakt gezählt). Nach dem 13. 
 **Hausregeln**: Vier Würfe (viermal statt dreimal pro Zug) · Kniffel-Bonus und Joker (jeder weitere Kniffel gibt 100, wenn im Kniffel-Feld 50
 stehen; er muss zuerst ins obere Feld seiner Zahl, dann in ein freies unteres Feld, Full House und
 Straßen zählen dann voll) · Zugzeit 30 Sekunden (nur online, danach wird das beste freie Feld eingetragen).
-Dazu Computer-Gegner in drei Stärken, Avatare, Tisch-Designs, Würfelgröße, Emoji-Reaktionen, Chat
+Dazu Computer-Gegner (Leicht, Normal, Profi, Zufällig), Avatare, Tisch-Designs, Würfelgröße, Emoji-Reaktionen, Chat
 und Tastenkürzel am Computer (Leertaste würfeln, Enter eintragen, 1–5 behalten, H Tipp).
 
 ## Installation auf dem Server

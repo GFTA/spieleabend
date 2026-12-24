@@ -16,6 +16,7 @@ Würfelspiel reihum, 13 Runden, 1 Spiel = 1 Runde des Schemas (`last.over` ist i
 
 ## Client
 `renderTray` (Würfel, geworfene und behaltene), `tumble` (Wurf-Animation), `renderSheet` (Block mit Vorschau, erster Tipp wählt, zweiter trägt ein), `renderOdds`.
+- Handy quer: Block links über die volle Höhe (Zeilenhöhe `--rh` wie am niedrigen Handy), rechts Würfel und Dock.
 
 ## Fallen
 - `newGame(names, rules)`: `bot`/`avatar` setzt `server.js` nachträglich. Einstellungen über `rules`/`botLevel`-Nachrichten, nicht `settings`.

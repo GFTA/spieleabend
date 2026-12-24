@@ -259,7 +259,7 @@
     }
     const blank = !src.rolls && !hold;
     Spieleabend.skin.set(box, "die", src.pi === V.me ? { me: true } : UI.look(src.pi) ? { eq: UI.look(src.pi).eq } : null); // the roller's own dice, from the visiting card in the room
-    const p = V.players[src.pi], you = src.pi === V.me && mode === "online";
+    const p = V.players[src.pi], you = src.pi === V.me;
     $("#turnWho").innerHTML = V.phase === "roundEnd" && !hold ? "Spiel vorbei"
       : hold ? `<span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span>${esc(you ? "Du" : p.name)}: ${G.CAT[hold.c].name} <b>${hold.points}</b>${hold.bonus ? " + 100" : ""}</span>`
       : `<span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span>${esc(you ? "Du" : p.name)}${you ? " bist dran" : " ist dran"}</span>`;
@@ -306,9 +306,9 @@
     const left = V.maxRolls - V.rolls;
     let who_, hint;
     if (V.phase === "roundEnd") { who_ = "Spiel vorbei"; hint = ""; }
-    else if (hold) { const p = V.players[hold.pi]; who_ = `${hold.pi === V.me && mode === "online" ? "Dein" : `${p.name}s`} Eintrag`; hint = `${G.CAT[hold.c].name}: ${hold.points} Punkte`; }
+    else if (hold) { const p = V.players[hold.pi]; who_ = `${hold.pi === V.me ? "Dein" : `${p.name}s`} Eintrag`; hint = `${G.CAT[hold.c].name}: ${hold.points} Punkte`; }
     else if (mine) {
-      who_ = mode === "local" ? `${V.players[V.cur].name}, du bist dran` : "Du bist dran";
+      who_ = "Du bist dran";
       hint = !V.rolls ? "Würfle zuerst, danach trägst du ein Feld ein."
         : pending ? `${G.CAT[pending].name}: ${V.options[pending]} Punkte. Tippe nochmal zum Eintragen.`
         : left ? "Tippe auf Würfel, um sie zu halten, oder trage ein Feld im Block ein." : "Tippe im Block das Feld an, das du eintragen willst.";
@@ -358,7 +358,7 @@
   let confettiFor = null;
   function renderRoundEnd() {
     const last = V.last || { winners: [] }, w = last.winners;
-    const names_ = w.map((i) => (mode === "online" && i === V.me ? "Du" : V.players[i].name));
+    const names_ = w.map((i) => (i === V.me ? "Du" : V.players[i].name));
     const verb = w.length > 1 ? "gewinnen" : names_[0] === "Du" ? "gewinnst" : "gewinnt";
     $("#reLabel").textContent = "Spiel vorbei";
     $("#reTitle").textContent = `${names_.join(" und ")} ${verb} mit ${last.label}!`;

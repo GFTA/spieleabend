@@ -12,7 +12,7 @@
   const BONUS_AT = 63, BONUS = 35, EXTRA_KNIFFEL = 100;
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_NAMES = ["Robo", "Pixel", "Byte", "Turbo", "Nova", "Blitz", "Chip", "Zappy", "Kiwi", "Rocket"];
-  const BOT_LEVELS = { easy: "Einfach", normal: "Normal", hard: "Schwer", random: "Zufällig" };
+  const BOT_LEVELS = { easy: "Leicht", normal: "Normal", hard: "Profi", random: "Zufällig" };
   // "random": every computer seat draws its own strength once per game
   const botLevel = (S, pi, level) => {
     if (level !== "random") return level;
