@@ -13,7 +13,7 @@ Antippen eines leuchtenden Platzes oder zieht sie aufs Brett (Maus und Touch); d
 - `public/fx.js`: Warteschlange für Würfel, Kartenflüge und Banner; der Zustand ist schon final, die Warteschlange taktet nur die Animation
 - `public/sheets.js`: Handeln, Karten, Abgeben, Wahl des Räuber-Opfers
 - `public/app.js`: Tisch, Dock mit Handkarten und Teilen, Ziehen/Antippen, Einzelspieler-Bots
-- `server.js`: Raum-Einstellungen; Angebote laufen mit Frist (`turnClock`)
+- `server.js`: Raum-Einstellungen; die Frist für Angebote (25 s) läuft in der Engine (`tick`)
 - `test/`: Regeln, Bots, feindliche Eingaben, Zeitabläufe, ein Durchlauf über WebSockets
 
 Abweichungen vom Brettspiel: keine 5–6-Spieler-Erweiterung; ein offenes Angebot gleichzeitig ohne Gegenangebote, wer anbietet, wählt
