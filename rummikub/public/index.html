@@ -197,6 +197,62 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 }
 .keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
 .keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
+/* ---------- a phone on its side: players on top, the table over the full width, below it one row to prepare and the rack in two rows ---------- */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  :root{--tw0:clamp(29px,8dvh,36px);--tw:var(--tw0)}
+  #game[data-land="side"]:not([hidden]){grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  #game[data-land="side"]>.topbar{grid-area:1/1;flex-wrap:nowrap;align-items:center;padding:4px 0 0}
+  #game[data-land="side"]>.topbar .roundinfo{display:none}
+  #game[data-land="side"]>.topbar .plates{order:0;flex:1 1 0;padding:4px 0 0}
+  #game[data-land="side"]>.topbar .plates>*{flex:1 1 0;min-width:112px;padding:3px 9px}
+  #game[data-land="side"] .plate .pav{font-size:20px}
+  #game[data-land="side"] .plate .pname{font-size:12.5px}
+  #game[data-land="side"] .plate .pmeta{font-size:11px}
+  #game[data-land="side"] .plate .pinfo{gap:0}
+  #game[data-land="side"] .plate .pscore{font-size:16px}
+  #game[data-land="side"] .plate .pwins{top:-3px;right:-2px}
+  #game[data-land="side"]>.arena{grid-area:2/1;margin:6px 0 0;padding:6px 8px;gap:4px;border-radius:14px}
+  #game[data-land="side"] .sets{gap:6px}
+  #game[data-land="side"] .set{gap:2px;padding:5px;border-radius:9px}
+  #game[data-land="side"] .newset{height:calc(var(--tw) * 1.38 + 10px);font-size:12px;border-radius:9px}
+  #game[data-land="side"] .lastmove{display:none}
+  #game[data-land="side"]>.dock{grid-area:3/1;align-self:end;max-height:none;overflow:visible;display:grid;grid-template-columns:clamp(190px,30%,270px) minmax(0,1fr) 98px;grid-template-rows:auto 1fr auto;gap:5px 10px;margin:5px 0 6px;padding:6px 10px;border-radius:16px}
+  #game[data-land="side"] .who{grid-area:1/1;gap:8px}
+  #game[data-land="side"] .who .wav{display:none}
+  #game[data-land="side"] .who b{font-size:14.5px}
+  #game[data-land="side"] .who small{margin-top:1px;font-size:11.5px;line-height:1.2}
+  #game[data-land="side"] .who .pool{--tw:34px;width:46px;height:42px;margin:0 5px 5px 0}
+  #game[data-land="side"] .who .pool i{font-size:11px}
+  #game[data-land="side"] .prep{--tw:calc(var(--tw0) * .9);grid-area:1/2/2/4;display:grid;grid-template-columns:96px minmax(0,1fr) auto;grid-template-rows:auto auto;align-content:center;align-items:center;gap:0 8px;padding:0 6px 0 10px;border-radius:12px}
+  #game[data-land="side"] .prep[hidden]{display:none}
+  #game[data-land="side"] .phead{display:contents}
+  #game[data-land="side"] .phead b{align-self:end;font-size:12px}
+  #game[data-land="side"] .phead small{grid-area:2/1;align-self:start;font-size:11px;line-height:1.15;white-space:normal}
+  #game[data-land="side"] .pbtns{grid-area:1/3/3/4}
+  #game[data-land="side"] .pbtns .btn{padding:9px 9px}
+  #game[data-land="side"] .psets{grid-area:1/2/3/3;flex-wrap:nowrap;gap:6px;max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:6px 2px 4px}
+  #game[data-land="side"] .pset{flex:none;padding:3px}
+  #game[data-land="side"] .pset .pv{top:-6px;right:-2px;font-size:11px;line-height:1.1}
+  #game[data-land="side"] .pnew{flex:none;height:calc(var(--tw) * 1.38 + 6px);padding:0 10px}
+  #game[data-land="side"] .rackrow:not([hidden]){display:contents}
+  #game[data-land="side"] #rack{grid-area:2/1/4/3;height:calc(var(--tw) * 1.38 * 2 + 16px);min-height:0;max-height:none;padding:6px;justify-content:safe center;align-content:safe center;scrollbar-width:none}
+  #game[data-land="side"] .sortbox{grid-area:2/3;align-self:start}
+  #game[data-land="side"] .acts{grid-area:3/3;flex-direction:column;gap:5px}
+  #game[data-land="side"] .acts .btn{flex:none;padding:8px 4px;font-size:13px}
+}
+/* phones: name on its own line, "ausgelegt" and the count below it, and the line about preparing may break */
+@media (max-width:560px),(max-height:520px) and (min-width:560px) and (max-width:759px) and (orientation:landscape){
+  .plate{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1px 6px}
+  .plate .pinfo{display:contents}
+  .plate .pav{grid-row:1/3}
+  .plate .pname{grid-column:2/4}
+  .plate .pmeta{grid-area:2/2}
+  .plate .pmeta .du{display:none}
+  .plate .pscore{grid-area:2/3;font-size:14px}
+  .phead small{white-space:normal;line-height:1.2}
+}
+@media (max-height:520px) and (min-width:560px) and (max-width:759px) and (orientation:landscape){#game[data-land="side"] .plate{gap:0 6px}#game[data-land="side"] .plate .pscore{font-size:14px}#game[data-land="side"] .plate .pscore small{display:none}}
+/* ---------- end: on its side */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -236,7 +292,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <div class="plates rail" id="plates"></div>

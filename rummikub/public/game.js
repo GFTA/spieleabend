@@ -15,13 +15,14 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const MELDS = { 30: "Ab 30 Punkten", 20: "Ab 20 Punkten", 0: "Ohne Einstieg" };
   const NTILES = 106, JOKER0 = 104, HAND = 14, MAX_SETS = 35;
 
   const normGoal = (n) => ([1, 2, 3].includes(+n) ? +n : 1);
   const normMeld = (n) => (Object.prototype.hasOwnProperty.call(MELDS, +n) ? +n : 30);
-  const normLevel = (n) => (LEVELS[+n] ? +n : 2);
+  const normLevel = (n) => (n != null && n !== "" && LEVELS[+n] ? +n : 2);
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2; // 0 = random: every seat got its own strength
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
 
@@ -94,6 +95,7 @@
       goal: normGoal(goal), meld: normMeld(meld), level: normLevel(level),
       round: 0, starter: 0, log: [], last: null, table: [], pool: [], passes: 0
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3); // only then: a scripted tutorial must not see another draw
     S.starter = rand(S.players.length);
     startRound(S);
     return S;
@@ -415,7 +417,7 @@
   function botMove(S, pi) {
     if (S.phase !== "play" || S.cur !== pi) return null;
     const P = S.players[pi];
-    const table = planTable(S, P, S.level || 2);
+    const table = planTable(S, P, lvOf(S, pi));
     if (table && !checkCommit(S, P, table).error) return { t: "commit", table };
     return { t: "draw" };
   }
@@ -431,7 +433,7 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, meld: S.meld, level: S.level || 2,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, meld: S.meld, level: S.level == null ? 2 : S.level,
       pool: S.pool.length, table: S.table.map((s) => s.slice()), rack: me >= 0 ? S.players[me].rack.slice() : [],
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, moves: p.moves || 0, count: p.rack.length, melded: p.melded, fin: p.fin || 0 })),
       playOn: canPlayOn(S) ? alive(S).length : 0, places: (S.places || []).slice(), log: S.log.slice(), last: S.last && canPlayOn(S) ? Object.assign({}, S.last, { racks: null }) : S.last, nextStarter: S.starter % S.players.length
