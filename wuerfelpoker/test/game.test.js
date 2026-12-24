@@ -236,3 +236,58 @@ test("two games that end the same have a different id (rid), a rematch counts on
   assert.ok(G.act(S, 0, { t: "next" }).ok);
   assert.ok(Number.isInteger(G.view(S, 0).rid));
 });
+
+// The same shuffles and throws every time, so these games come out the same on every run.
+function seeded(fn) {
+  const real = Math.random; let s = 20261224;
+  Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = real; }
+}
+// one seat plays level x, all others level y: the share of games that seat wins (a shared win counts in part)
+const duel = (n, games, x, y, rules) => seeded(() => {
+  const real = Date.now; let skew = 0, won = 0; Date.now = () => real() + skew;
+  try {
+    for (let g = 0; g < games; g++) {
+      const S = G.newGame(Array.from({ length: n }, (_, i) => "P" + i), 1, G.normRules(rules)), seat = g % n;
+      for (let k = 0; k < 20000; k++) {
+        if (S.phase === "roundEnd") { if (S.last.over) break; G.act(S, 0, { t: "next" }); continue; }
+        const pi = S.cur, a = G.suggest(G.view(S, pi), pi === seat ? x : y), r = G.act(S, pi, a);
+        assert.ok(r.ok, `${JSON.stringify(a)}: ${r.error}`);
+      }
+      if (S.last.winners.includes(seat)) won += 1 / S.last.winners.length;
+    }
+  } finally { Date.now = real; }
+  return won / games;
+});
+
+test("the levels are in order: Profi beats Normal beats Leicht, for two and for four", () => {
+  const p2 = duel(2, 3500, "hard", "normal"), p4 = duel(4, 2000, "hard", "normal"), e2 = duel(2, 300, "normal", "easy");
+  assert.ok(p2 > 0.515, `profi against normal: ${p2}`);
+  assert.ok(p4 > 0.275, `profi against three normal: ${p4}`);
+  assert.ok(e2 > 0.7, `normal against easy: ${e2}`);
+  for (const rules of [{ firstSets: true }, { straightsHigh: true, playoff: true }]) { const p = duel(2, 1500, "hard", "normal", rules); assert.ok(p > 0.5, `${JSON.stringify(rules)}: ${p}`); }
+});
+
+test("the profi plays by exact chances against the hand to beat", () => {
+  const S = G.newGame(["a", "b"], 3, {}), first = S.cur, b = 1 - first;
+  const set = (dice, rolls) => { S.dice = dice; S.rolls = rolls; S.hold = [false, false, false, false, false]; };
+  assert.deepStrictEqual(G.suggest(G.view(S, first), "hard"), { t: "roll" });
+  set([5, 5, 5, 5, 1], 1); G.act(S, first, { t: "stop" }); // four fives lie on the table
+  assert.strictEqual(S.cur, b);
+  set([6, 6, 3, 3, 3], 2); // a full house loses: only four or five of a kind in sixes or five threes help
+  assert.deepStrictEqual(G.suggest(G.view(S, b), "hard"), { t: "hold", keep: [true, true, false, false, false] });
+  set([6, 6, 6, 6, 1], 2); // already better
+  assert.deepStrictEqual(G.suggest(G.view(S, b), "hard"), { t: "stop" });
+});
+
+test("the profi answers fast, also with every house rule", () => {
+  for (const rules of [{}, { firstSets: true, straightsHigh: true, playoff: true }]) {
+    G.suggest(Object.assign(G.view(G.newGame(["a", "b"], 3, rules), 0), { me: 0, cur: 0, rolls: 1 }), "hard"); // builds the tables once
+    let worst = 0;
+    for (let g = 0; g < 40; g++) {
+      const S = G.newGame(["a", "b", "c", "d"], 0, rules);
+      while (S.phase === "play") { const t = performance.now(), a = G.suggest(G.view(S, S.cur), "hard"); worst = Math.max(worst, performance.now() - t); assert.ok(G.act(S, S.cur, a).ok); }
+    }
+    assert.ok(worst < 80, `slowest decision ${worst} ms`);
+  }
+});

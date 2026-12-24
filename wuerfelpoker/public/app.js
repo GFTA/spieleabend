@@ -36,7 +36,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const isBot = (i) => !!(V && V.players[i] && V.players[i].bot);
   const myTurn = () => !!V && V.phase === "play" && V.cur === V.me && !isBot(V.cur) && !hold;
-  const who = (i) => (mode === "online" && V && i === V.me ? "Du" : V.players[i].name);
+  const who = (i) => (V && i === V.me ? "Du" : V.players[i].name);
 
   // pips on a 3x3 grid (cells 1-9); the one is red like on classic dice
   const FACES = { 1: [5], 2: [3, 7], 3: [3, 5, 7], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
@@ -225,7 +225,7 @@
     const p = V.players[src.pi];
     Spieleabend.skin.set(box, "die", src.pi === V.me ? { me: true } : UI.look(src.pi) ? { eq: UI.look(src.pi).eq } : null); // the roller's own dice, from the visiting card in the room
     $("#turnWho").innerHTML = V.phase === "roundEnd" && !hold ? "Runde vorbei"
-      : `<span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span>${esc(src.pi === V.me && mode === "online" ? "Du" : p.name)}${hold ? "" : src.pi === V.me && mode === "online" ? " bist dran" : " ist dran"}</span>`;
+      : `<span class="av">${p.avatar || (p.bot ? window.SAAvatars.BOT : "")}</span><span>${esc(src.pi === V.me ? "Du" : p.name)}${hold ? "" : src.pi === V.me ? " bist dran" : " ist dran"}</span>`;
     $("#pips").innerHTML = Array.from({ length: G.MAX_ROLLS }, (_, k) =>
       `<i class="${k < src.rolls ? "used" : ""}${k >= (hold ? G.MAX_ROLLS : V.maxRolls) ? " gone" : ""}"></i>`).join("");
     const can = myTurn() && V.rolls > 0 && V.rolls < V.maxRolls;
@@ -281,9 +281,9 @@
     const left = V.maxRolls - V.rolls;
     let who_, hint;
     if (V.phase === "roundEnd") { who_ = "Runde vorbei"; hint = ""; }
-    else if (hold) { const p = V.players[hold.pi]; who_ = `${hold.pi === V.me && mode === "online" ? "Dein" : `${p.name}s`} Ergebnis`; hint = hold.label; }
+    else if (hold) { const p = V.players[hold.pi]; who_ = `${hold.pi === V.me ? "Dein" : `${p.name}s`} Ergebnis`; hint = hold.label; }
     else if (mine) {
-      who_ = mode === "local" ? `${V.players[V.cur].name}, du bist dran` : "Du bist dran";
+      who_ = "Du bist dran";
       hint = !V.rolls ? "Tippe auf Würfeln." : left ? "Tippe Würfel an, die du behalten willst, dann würfle den Rest." : "";
     } else {
       who_ = `${V.players[V.cur].name} würfelt`;
@@ -339,13 +339,13 @@
   let confettiFor = null;
   function renderRoundEnd() {
     const last = V.last || { winners: [] }, w = last.winners;
-    const names_ = w.map((i) => (mode === "online" && i === V.me ? "Du" : V.players[i].name));
+    const names_ = w.map((i) => (i === V.me ? "Du" : V.players[i].name));
     const verb = w.length > 1 ? "gewinnen" : names_[0] === "Du" ? "gewinnst" : "gewinnt";
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
     // several can share the win (same round, both over the goal): all of them are champions
     const top = Math.max(...V.players.map((p) => p.score));
     const champs = last.over ? V.players.map((p, i) => i).filter((i) => V.players[i].score === top) : [];
-    const champNames = champs.map((i) => (mode === "online" && i === V.me ? "Du" : V.players[i].name));
+    const champNames = champs.map((i) => (i === V.me ? "Du" : V.players[i].name));
     $("#reTitle").textContent = last.over
       ? `${champNames.join(" und ")} ${champs.length > 1 ? "gewinnen" : champNames[0] === "Du" ? "gewinnst" : "gewinnt"} das Spiel!`
       : w.length ? `${names_.join(" und ")} ${verb} mit ${last.label.replace(/ \(.*\)$/, "").replace(/^Zwei Paare$/, "Zwei Paaren")}!` : "Niemand hat gewürfelt.";

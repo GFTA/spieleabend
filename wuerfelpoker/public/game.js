@@ -11,7 +11,7 @@
   const TURN_MS = 30000;
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_NAMES = ["Robo", "Pixel", "Byte", "Turbo", "Nova", "Blitz", "Chip", "Zappy", "Kiwi", "Rocket"];
-  const BOT_LEVELS = { easy: "Einfach", normal: "Normal", hard: "Schwer", random: "Zufällig" };
+  const BOT_LEVELS = { easy: "Leicht", normal: "Normal", hard: "Profi", random: "Zufällig" };
   // "random": every computer seat draws its own strength once per game
   const botLevel = (S, pi, level) => {
     if (level !== "random") return level;
@@ -243,16 +243,102 @@
   const tick = () => [];
   const nextDeadline = () => -1;
 
+  // ---------- the profi: exact chances ----------
+  // All 252 different throws of five dice, every way to keep some of them and what the rest can show. From that follows, for
+  // every hand and number of rolls left, the best chance to win the round against the hand to beat and everybody still to come.
+  let NET = null;
+  function net() {
+    if (NET) return NET;
+    const sets = [], id = new Map(); // sorted dice as text -> index
+    const grow = (d) => { const k = d.join(""); if (!id.has(k)) { id.set(k, sets.length); sets.push(d); } if (d.length < DICE) for (let v = d.length ? d[d.length - 1] : 1; v <= 6; v++) grow(d.concat(v)); };
+    grow([]);
+    const fact = [1, 1, 2, 6, 24, 120];
+    const ways = (d) => { let w = fact[d.length]; for (let v = 1; v <= 6; v++) w /= fact[d.filter((x) => x === v).length]; return w / Math.pow(6, d.length); };
+    const full = [], next = [], keeps = [];
+    sets.forEach((d, i) => {
+      if (d.length === DICE) {
+        full.push(i);
+        const seen = new Set();
+        for (let m = 0; m < 31; m++) seen.add(id.get(d.filter((x, k) => m & (1 << k)).join("")));
+        keeps[i] = [...seen];
+      }
+      next[i] = []; // keeping exactly these: [throw afterwards, chance]
+      sets.forEach((e) => { if (e.length === DICE - d.length) next[i].push(id.get(d.concat(e).sort((a, b) => a - b).join("")), ways(e)); });
+    });
+    return (NET = { sets, id, full, next, keeps, field: {} });
+  }
+  // the best chance per throw with `left` more rolls; `end` = worth of finishing with a throw; stops(r) = the same when stopping with r rolls left
+  function chances(end, left, stops) {
+    const N = net(), hist = [];
+    let V = end;
+    for (let r = 0; r <= left; r++) {
+      const stop = stops ? stops(r) : end, act = new Int16Array(N.sets.length).fill(-1);
+      if (r) {
+        const E = N.next.map((o) => { let s = 0; for (let k = 0; k < o.length; k += 2) s += V[o[k]] * o[k + 1]; return s; });
+        const W = new Float64Array(N.sets.length);
+        for (const i of N.full) {
+          let b = stop[i], how = -1;
+          for (const k of N.keeps[i]) if (E[k] > b + 1e-9) { b = E[k]; how = k; }
+          W[i] = b; act[i] = how;
+        }
+        V = W;
+      } else V = stop;
+      hist.push(act);
+    }
+    return { act: hist[left], hist };
+  }
+  // how strong the others will probably finish: chance of a weaker and of an equal hand after `rolls` good rolls
+  function field(rules, rolls) {
+    const N = net(), key = (rules && rules.straightsHigh ? "s" : "n") + rolls;
+    if (N.field[key]) return N.field[key];
+    const val = N.sets.map((d) => (d.length === DICE ? evaluate(d, rules) : null)), order = N.full.slice().sort((a, b) => compare(val[a], val[b]));
+    const below = (p) => { const w = new Float64Array(N.sets.length), t = new Float64Array(N.sets.length); let s = 0; for (const i of order) { w[i] = s; t[i] = p[i]; s += p[i]; } return { w, t }; };
+    let p = new Float64Array(N.sets.length); // first guess: one free throw
+    for (let k = 0, o = N.next[0]; k < o.length; k += 2) p[o[k]] = o[k + 1];
+    const start = p;
+    for (let round = 0; round < 3 && rolls > 1; round++) { // play well against that field, take the hands that come out as the new field
+      const b = below(p), end = b.w.map((x, i) => x + b.t[i] / 2), plan = chances(end, rolls - 1);
+      let q = start;
+      for (let r = rolls - 1; r > 0; r--) {
+        const to = new Float64Array(N.sets.length);
+        for (const i of N.full) { const k = plan.hist[r][i]; if (k < 0) to[i] += q[i]; else for (let j = 0, o = N.next[k]; j < o.length; j += 2) to[o[j]] += q[i] * o[j + 1]; }
+        q = to;
+      }
+      p = q;
+    }
+    return (N.field[key] = Object.assign(below(p), { val }));
+  }
+  function proMove(v) {
+    const N = net(), left = v.maxRolls - v.rolls, later = v.order.length - v.done - 1;
+    const beat = v.target != null && v.target !== v.me && v.players[v.target] ? v.players[v.target].result : null;
+    const worth = (rolls) => {
+      const F = field(v.rules, rolls), w = new Float64Array(N.sets.length);
+      for (const i of N.full) {
+        const c = beat ? compare(F.val[i], beat) : 1;
+        if (c < 0) continue;
+        const all = Math.pow(F.w[i] + F.t[i], later), alone = Math.pow(F.w[i], later);
+        w[i] = c === 0 ? all / 2 : alone + (all - alone) / 2; // a shared win counts half
+      }
+      return w;
+    };
+    // the first one may set the number of rolls for everybody by stopping early
+    const sets = v.rules && v.rules.firstSets && v.done === 0;
+    const plan = chances(worth(v.maxRolls), left, sets ? (r) => worth(Math.max(1, v.maxRolls - r)) : null);
+    const k = plan.act[N.id.get(v.dice.slice().sort((a, b) => a - b).join(""))];
+    if (k < 0) return { t: "stop" };
+    const want = N.sets[k].slice(), keep = v.dice.map(() => false);
+    for (const held of [true, false]) v.dice.forEach((d, i) => { const at = want.indexOf(d); if (v.hold[i] === held && at >= 0) { want.splice(at, 1); keep[i] = true; } });
+    return keep.join() !== v.hold.join() ? { t: "hold", keep } : { t: "roll" };
+  }
+
   // The computer player, also used for the hint. Works on a view (all public anyway).
   function suggest(v, level) {
     if (!v || v.phase !== "play" || v.cur !== v.me) return null;
     if (!v.rolls) return { t: "roll" };
     const left = v.maxRolls - v.rolls;
     if (left <= 0) return { t: "stop" };
+    if (level === "hard") return proMove(v);
     const now = evaluate(v.dice, v.rules);
-    const others = v.players.filter((p, i) => i !== v.me && p.result).map((p) => p.result);
-    const best = others.sort((a, b) => compare(b, a))[0];
-    const beating = !best || compare(now, best) > 0;
     if (level === "easy") {
       // a random hold is picked only while nothing is held yet: picking a new one after every
       // hold it made would loop through holds for ages instead of rolling
@@ -265,9 +351,7 @@
       }
       return { t: "roll" };
     }
-    // stop when the hand is strong, or (hard) when it already beats everyone who played
-    if (now.cat >= 6 || (now.cat >= 4 && now.cat <= 5 && level !== "hard")) return { t: "stop" };
-    if (level === "hard" && best && beating && now.cat >= 3) return { t: "stop" };
+    if (now.cat >= 4) return { t: "stop" }; // straight or better
     const keep = wantKeep(v.dice);
     if (keep.every(Boolean)) return { t: "stop" };
     if (keep.join() !== v.hold.join()) return { t: "hold", keep };

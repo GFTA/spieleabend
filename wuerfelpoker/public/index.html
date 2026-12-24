@@ -140,6 +140,37 @@
 }
 /* the table in the middle of the screen, not beside the player list */
 @media (min-width:1500px) and (min-height:600px){:root{--railr:264px}}
+/* the result has no "Tisch ansehen" here: the way back alone takes the whole line */
+#roundEnd .sheet>#reBack:not([hidden]){grid-column:1/-1}
+/* a phone on its side: the dice on the left, the players between the buttons and the dock on the right */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]{grid-template-rows:auto minmax(0,1fr) auto;row-gap:6px}
+  #game[data-land="side"]>.players{grid-area:2/2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:5px 6px;overflow:hidden auto;padding:0}
+  #game[data-land="side"]>.dock{grid-area:3/2;max-height:none;margin-bottom:6px}
+  #game[data-land="side"] .dock .status{min-height:36px}
+  #game[data-land="side"] .dock .status small{display:none}
+  #game[data-land="side"] .pcard{max-width:none;padding:4px 8px;gap:1px;border-radius:12px}
+  #game[data-land="side"]>.players:has(>:nth-child(7)) .pcard :is(.res:empty,.res:not(:empty)+.hand){display:none}
+  #game[data-land="side"] .pcard .who{font-size:13px}
+  #game[data-land="side"] .pcard .av{font-size:16px}
+  #game[data-land="side"] .pcard .wins{height:20px;min-width:20px;padding:0 5px;font-size:12px}
+  #game[data-land="side"] .pcard .die.mini{--dw:17px}
+  #game[data-land="side"] .pcard .res{min-height:17px;gap:2px}
+  #game[data-land="side"] .pcard .hand{font-size:11.5px;min-height:0}
+  #game[data-land="side"]>.tray{gap:8px}
+  #game[data-land="side"] .turn{font-size:16px}
+  #game[data-land="side"] .turn .av{font-size:22px}
+  #game[data-land="side"] .felt{padding:20px 12px 12px;border-radius:24px}
+  #game[data-land="side"] .dice .die{--dw:clamp(46px,7.6vw,72px)}
+  #game[data-land="side"] .slot{gap:6px}
+  #game[data-land="side"] .handname{font-size:30px}
+  #game[data-land="side"] .handsub{margin-top:-4px}
+  #game[data-land="side"] .odds{min-height:2.6em}
+  #game[data-land="side"] .acts .btn{padding-inline:8px;font-size:14px;white-space:nowrap}
+  #roundEnd .ranking{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #roundEnd .ranking .die.mini{--dw:17px}
+  #roundEnd .ranking li{gap:1px 10px;padding:4px 10px}
+}
 </style>
 <!-- ARTIFACT-HEAD-END -->
 </head>
@@ -179,7 +210,7 @@
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>

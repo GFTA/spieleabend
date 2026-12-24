@@ -20,7 +20,7 @@ besser zu werden oder den Führenden zu schlagen (ändert sich mit jedem behalte
 Die Rangfolge im Menü zeigt die Wahrscheinlichkeit jeder Hand und folgt den Hausregeln.
 
 **Hausregeln**: Der Erste gibt die Würfe vor · Straße schlägt Full House · Stechen bei Gleichstand · Zugzeit 30 Sekunden
-(nur online). Dazu Computer-Gegner in drei Stärken, Avatare, Tisch-Designs, Würfelgröße,
+(nur online). Dazu Computer-Gegner (Leicht, Normal, Profi, Zufällig; der Profi rechnet die Chancen gegen die zu schlagende Hand exakt aus), Avatare, Tisch-Designs, Würfelgröße,
 Emoji-Reaktionen und Tastenkürzel am Computer (Leertaste würfeln, Enter fertig, 1–5 behalten,
 H Tipp).
 
