@@ -30,7 +30,9 @@
     try { return window.SAProgress.owned(P.look()).tables.includes(k); } catch (e) { return false; }
   };
   const SIZES = [["0.85", "Klein"], ["1", "Normal"], ["1.15", "Groß"]];
-  // key: where the choice is stored; sizeLabel: "Größe", "Kartengröße", ...; onChange: redraw after a change
+  const follow = []; // what takes over a setting that was changed outside of this page (see "storage" below)
+  // key: where the choice is stored; sizeLabel: "Größe", "Kartengröße", ... or null for a game that always fills its room (nothing in it reads --cs);
+  // onChange: redraw after a change
   function look({ key, sizeLabel = "Größe", onChange }) {
     const saved = store.get(key) || {}, cur = Object.assign({ table: "night", size: "1" }, saved);
     const known = (t) => TABLES.some((x) => x[0] === t);
@@ -52,8 +54,8 @@
     function render() {
       const html = `<div class="label">Tisch</div><div class="seg tables">${TABLES.filter((x) => usable(x) || cur.table === x[0]).map(([k, n, c]) =>
         `<button type="button" data-table="${k}" aria-pressed="${cur.table === k}"><span class="swatch" style="background:${c}"></span>${n}</button>`).join("")}</div>` +
-        `<div class="label">${sizeLabel}</div><div class="seg three">${SIZES.map(([k, n]) =>
-        `<button type="button" data-size="${k}" aria-pressed="${cur.size === k}">${n}</button>`).join("")}</div>`;
+        (sizeLabel ? `<div class="label">${sizeLabel}</div><div class="seg three">${SIZES.map(([k, n]) =>
+        `<button type="button" data-size="${k}" aria-pressed="${cur.size === k}">${n}</button>`).join("")}</div>` : "");
       const el = $("#lookSettings"); if (el && el.innerHTML !== html) el.innerHTML = html;
     }
     { const el = $("#lookSettings"); if (el) el.addEventListener("click", (e) => {
@@ -66,9 +68,10 @@
     }); }
     apply();
     const api = {
-      render, apply, get: () => cur, sizes: SIZES,
+      render, apply, get: () => cur, sizes: sizeLabel ? SIZES : null,
       setSize(k) { if (!SIZES.some((x) => x[0] === String(k))) return; cur.size = String(k); store.set(key, cur); apply(); render(); if (onChange) onChange(); }
     };
+    follow.push(() => { const t = P.prefs().table; if (!t || !known(t) || t === cur.table) return; cur.table = t; store.set(key, cur); apply(); render(); if (onChange) onChange(); });
     if (window.Spieleabend) window.Spieleabend.lookApi = api; // the start page's sidebar changes the size through this
     return api;
   }
@@ -151,6 +154,15 @@
     const showWindow = () => { const pend = P.pendingRewards && P.pendingRewards(); if (pend && pend.levels.length) SK.levelWindow.show(pend, { see: { label: "Im Profil ansehen", href: startUrl("profile.html#" + (pend.picks ? "level" : "anpassen")) } }); };
     P.onResult((info) => setTimeout(() => SK.rewardToast.show(info, { open: showWindow }), 1400));
   }
+  // the settings were changed on the start page (its sidebar stands beside the running game) or in another tab: take them over at once
+  addEventListener("storage", (e) => {
+    if (e.key !== "spieleabend.profile") return;
+    const cb = document.documentElement.dataset.cb;
+    applyPrefs(); applySkin();
+    for (const f of follow) try { f(); } catch (err) {}
+    if (SK && SK.layer) SK.layer.refresh();
+    if (cb !== document.documentElement.dataset.cb) dispatchEvent(new Event("sa:repaint")); // colours that the game sets itself (cbColor): room-ui.js draws the table again
+  });
   if (SK && SK.layer) { SK.layer.bind({ mine: () => (P.card ? P.card() : null), flat }); P.onChange(() => SK.layer.refresh()); }
 
   // copy text: the clipboard API only exists on https/localhost, a LAN address needs the old way
@@ -451,6 +463,7 @@
     async function wake() {
       try { if ("wakeLock" in navigator && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } } catch (e) {}
     }
+    follow.push(() => { on = pref("sound", on); volMul = pref("vol", 100) / 100; sync(); });
     const api = { sfx, buzz, warn, isOn: () => on, wake };
     window.Spieleabend.sounds = api; // room-ui.js rings it for a nudge
     return api;

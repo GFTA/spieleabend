@@ -253,6 +253,7 @@
     let lookT = null;
     const lookSoon = () => { clearTimeout(lookT); lookT = setTimeout(lookNow, 900); };
     window.Spieleabend.profile.onChange(lookSoon);
+    addEventListener("sa:repaint", () => app.render());
     addEventListener("storage", (e) => { if (e.key === "spieleabend.look" || (e.key || "").startsWith("sa.gamelook.")) { if (window.Spieleabend.skins) window.Spieleabend.skins.refresh(); lookSoon(); } });
     { const P = window.Spieleabend.profile; if (inFrame && P.onResult) P.onResult((r) => { if (r.online && !r.early) tellHub({ ev: "result", game: r.game, won: r.won, draw: r.draw, key: r.key }); }); }
     let booting = null; // "play" | "watch" while the party's seat is still being taken
