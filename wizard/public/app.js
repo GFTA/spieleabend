@@ -23,7 +23,7 @@
 
   // the settings: [key, choices, check]; alone they are remembered in this browser, online the host picks them
   const list = (o) => Object.entries(o).map(([v, name]) => [+v, name]);
-  const SETS = [["rounds", list(G.ROUNDS), G.normRounds], ["rule", list(G.RULES), G.normRule], ["time", list(G.TIMES), G.normTime], ["level", list(G.LEVELS), G.normLevel]];
+  const SETS = [["rounds", list(G.ROUNDS), G.normRounds], ["rule", list(G.RULES), G.normRule], ["time", list(G.TIMES), G.normTime], ["level", list(G.LEVELS).sort((x, y) => (x[0] || 9) - (y[0] || 9)), G.normLevel]]; // "Zufällig" (0) last
   const conf = {};
   for (const [k, , norm] of SETS) conf[k] = norm(store.get("wizard." + k));
 
@@ -378,7 +378,7 @@
   function scoreList(box, winners) {
     box.innerHTML = V.players.map((p, i) => [p, i]).sort((a, b) => b[0].score - a[0].score).map(([p, i]) => {
       const hits = p.hist.filter(([b, t]) => b === t).length;
-      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${i === V.me ? " (du)" : ""}<small>${p.hist.length ? `${hits} von ${p.hist.length} getroffen` : ""}</small></span><b>${p.score}</b></li>`;
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}<small>${p.hist.length ? `${hits} von ${p.hist.length} getroffen` : ""}</small></span><b>${p.score}</b></li>`;
     }).join("");
   }
   function renderRoundEnd() {

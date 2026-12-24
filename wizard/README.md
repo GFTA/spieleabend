@@ -10,7 +10,7 @@ zählen mit. Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `.
 - **Geheim** sind die Handkarten der anderen: `view()` schickt nur ihre Anzahl.
 - **Bedenkzeit** (online, normal aus): Wer nichts tut, für den spielt der Computer diesen einen Zug.
 - **Computer:** kennen nur ihre Hand und die gespielten Karten. „Normal“ schätzt und spielt nach Regeln, „Leicht“ macht Fehler, „Profi“ spielt die Runde
-  für jede mögliche Karte viele Male mit zufällig verteilten Händen durch (unter 50 ms pro Zug).
+  für jede mögliche Karte viele Male mit zufällig verteilten Händen durch (unter 50 ms pro Zug). „Zufällig“ gibt jedem Computer eine eigene Stufe.
 
 ## Starten
 

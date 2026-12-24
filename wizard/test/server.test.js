@@ -43,6 +43,8 @@ test("two people, a computer and a watcher: a round over WebSockets, hands stay 
   const { code } = await a.next((m) => m.t === "joined");
   b.send({ t: "join", code, name: "Ben", avatar: Game.AVATARS[5] });
   await b.next((m) => m.t === "joined");
+  a.send({ t: "settings", level: 0 }); // "Zufällig"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", rule: 1, rounds: 5, level: 3, time: "constructor" });
   const set = await a.next((m) => m.t === "room" && m.rule === 1);
   assert.deepStrictEqual([set.rounds, set.level, set.time], [5, 3, 0]);

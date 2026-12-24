@@ -11,7 +11,7 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = ""; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const ROUNDS = { 5: "5 Runden", 7: "7 Runden", 10: "10 Runden", 20: "Alle Karten" }; // 20: until the deck is dealt out (3 players 20, 4: 15, 5: 12, 6: 10)
   const RULES = { 0: "Frei", 1: "Darf nicht aufgehen" };
   const TIMES = { 0: "Ohne", 20: "20 s", 30: "30 s", 45: "45 s", 60: "60 s" };
@@ -23,6 +23,7 @@
   const normRule = (n) => (own(RULES, n) ? +n : 0);
   const normTime = (n) => (own(TIMES, n) ? +n : 0);
   const normLevel = (n) => (own(LEVELS, n) ? +n : 2);
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2; // 0 = random: every seat got its own strength
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -68,6 +69,7 @@
       players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0 })),
       rounds: normRounds(opts.rounds), rule: normRule(opts.rule), time: normTime(opts.time), level: normLevel(opts.level)
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3); // only then: a scripted tutorial must not see another draw
     S.first = rand(S.players.length);
     startGame(S, []);
     return S;
@@ -326,7 +328,7 @@
     if (!p || !p.bot) return null;
     if (S.phase === "score") return p.ready ? null : { t: "ready" };
     if (S.cur !== pi) return null;
-    return choose(S, pi, S.level);
+    return choose(S, pi, lvOf(S, pi));
   }
   function botPlan(S) {
     if (!S) return null;

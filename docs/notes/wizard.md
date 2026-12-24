@@ -15,6 +15,7 @@ Nur die Anzahl fremder Handkarten in `view()`. Events zeigen nur gespielte Karte
 
 ## Computer
 `policy` (Regelspiel), `worth` (Erwartungswert der Hand für die Ansage), Stufe 3 mit `rollout` (Zufallsverteilungen der ungesehenen Karten, unter 50 ms). Kennt nur Hand + `S.seen`.
+„Zufällig“ (`level` 0): jeder Platz würfelt bei `newGame` seine Stufe (`players[i].lvl`, `lvOf(S, pi)`), sie steht nicht in `view()`. `level` nie mit `||` ersetzen, sondern mit `== null` prüfen.
 
 ## Client
 - Notizblock `renderPad` (Spalte je Spieler, Zeile je Runde), Ansage `renderSay`.
