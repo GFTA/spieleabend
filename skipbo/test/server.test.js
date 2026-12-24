@@ -55,6 +55,10 @@ test("rooms, settings, spectators, moves, a rematch and a computer opponent over
   await a.next((m) => m.t === "room" && m.stock === 20 && m.goal === 1 && m.level === 3);
   a.send({ t: "settings", stock: "constructor", goal: "x", level: 77 });
   await a.next((m) => m.t === "room" && m.stock === 0 && m.goal === 1 && m.level === 2);
+  a.send({ t: "settings", level: 0 }); // "Zufällig" is a real level, not "nothing chosen"
+  await a.next((m) => m.t === "room" && m.level === 0);
+  a.send({ t: "settings", level: 2 });
+  await a.next((m) => m.t === "room" && m.level === 2);
   a.send({ t: "settings", stock: 10, goal: 2 });
   await a.next((m) => m.t === "room" && m.stock === 10 && m.goal === 2);
   b.send({ t: "ready", on: true });

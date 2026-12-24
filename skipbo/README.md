@@ -10,7 +10,7 @@ Zuschauer. Warteraum, Reaktionen, Avatare und Tisch-Designs kommen aus `../share
 - **Bauhaufen**: vier Haufen in der Mitte wachsen von 1 bis 12. Ein voller Haufen wird abgeräumt und später in den Nachziehstapel gemischt.
 - **Spiel**: eine Runde, bis 2 oder bis 3 Siege.
 - **Bedienung**: Karten mit Maus oder Finger auf einen Haufen (oder Handkarten auf die Ablage) ziehen. Oder antippen, dann den Haufen antippen; zweites Antippen spielt die Karte automatisch auf den ersten passenden Haufen.
-- **Computer**: Leicht, Normal und Profi. Normal spielt zuerst den Vorrat und baut Ketten dorthin, Profi spart Joker auf und füttert keine Gegner kurz vor dem Sieg.
+- **Computer**: Leicht, Normal, Profi und Zufällig (jeder Gegner bekommt seine eigene Stärke). Normal spielt zuerst den Vorrat und baut Ketten dorthin. Profi geht alles durch, was in diesem Zug noch möglich ist, und sucht sich das beste Ende aus: Vorratskarte gelegt, Hand leer oder eine Ablage, die Joker spart, die eigenen Stapel ordentlich hält und den Gegnern nichts übrig lässt.
 
 ## Abweichungen von den Originalregeln
 

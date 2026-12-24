@@ -155,6 +155,26 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 @media (min-width:1300px) and (min-height:820px){
   :root{--cw:calc(clamp(72px,9vh,112px) * var(--cs));--mw:calc(clamp(38px,4.8vh,58px) * var(--cs))}
 }
+/* ---------- a phone on its side: the others and the piles left, the own cards in the right half ---------- */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  :root{--cw:min(calc(54px * var(--cs)),calc((50vw - 46px) / 5.75),calc((100dvh - 212px) / 3));--mw:calc(clamp(21px,3.2vw,30px) * min(var(--cs),1.1))}
+  #game[data-land="side"]:not([hidden]){--landw:calc(50% - 6px)}
+  #game[data-land="side"]>.arena{gap:6px;justify-content:space-evenly}
+  #game[data-land="side"] .opps{gap:6px}
+  #game[data-land="side"] .opps.scroll{justify-content:safe center;padding:2px}
+  #game[data-land="side"] .opps:has(>:nth-child(3)){display:grid;grid-template-rows:auto auto;grid-auto-flow:column;grid-auto-columns:max-content}
+  #game[data-land="side"] .obox{padding:5px 8px 8px;gap:4px}
+  #game[data-land="side"] .ohead .pname{font-size:12.5px}
+  #game[data-land="side"] .table{gap:calc(var(--cw) * .4);padding:10px 12px 12px;border-radius:18px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+  #game[data-land="side"] #builds{margin-bottom:10px}
+  #game[data-land="side"] .lastmove{min-height:1.4em}
+  #game[data-land="side"]>.dock{gap:7px;padding:8px 10px}
+  #game[data-land="side"]>.dock .cap{font-size:11px}
+  #game[data-land="side"]>.dock .who b{font-size:15px}
+  #game[data-land="side"]>.dock .who small{font-size:12px;margin-top:0}
+  #game[data-land="side"]>.dock .acts .btn{padding:8px;font-size:14px}
+}
+/* ---------- end: on its side */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -193,7 +213,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>

@@ -254,20 +254,73 @@ test("computers play whole rounds legally at every level and size", () => {
   }
 });
 
-test("the profi computer wins most games against the easy one", () => {
-  let wins = 0;
-  const N = 30;
-  for (let g = 0; g < N; g++) {
-    const S = Game.newGame([{ name: "pro", bot: true }, { name: "easy", bot: true }], 1, 10, 3);
-    S.level = 3;
-    let n = 0;
-    while (S.phase === "play" && n++ < 3000) {
-      S.level = S.cur === 0 ? 3 : 1;
-      Game.act(S, S.cur, Game.botMove(S, S.cur));
+// The same shuffles and throws every time, so these games come out the same on every run.
+function seeded(fn) {
+  const real = Math.random; let s = 20261224;
+  Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = real; }
+}
+// one seat plays level x, all others level y: the share of games that seat wins
+const duel = (n, games, x, y) => seeded(() => {
+  let won = 0;
+  for (let g = 0; g < games; g++) {
+    const S = Game.newGame(Array.from({ length: n }, (_, i) => ({ name: "B" + i, bot: true })), 1, 20, 2), seat = g % n;
+    for (let k = 0; k < 20000 && !(S.phase === "roundEnd" && S.last.over); k++) {
+      if (S.phase === "roundEnd") { Game.act(S, 0, { t: "next" }); continue; }
+      S.level = S.cur === seat ? x : y;
+      assert.ok(Game.act(S, S.cur, Game.botMove(S, S.cur)).ok);
     }
-    if (S.last.winners[0] === 0) wins++;
+    if (S.last.winners.includes(seat)) won += 1 / S.last.winners.length;
   }
-  assert.ok(wins > N * 0.6, `profi won only ${wins}/${N}`);
+  return won / games;
+});
+
+test("the levels are in order: Profi beats Normal beats Leicht, for two and for four", () => {
+  const p2 = duel(2, 120, 3, 2), p4 = duel(4, 140, 3, 2), e2 = duel(2, 60, 2, 1);
+  assert.ok(p2 > 0.62, `profi against normal: ${p2}`);
+  assert.ok(p4 > 0.28, `profi against three normal: ${p4}`);
+  assert.ok(e2 > 0.8, `normal against easy: ${e2}`);
+});
+
+test("level 0 (random): every computer gets its own strength for the whole game", () => {
+  assert.strictEqual(Game.LEVELS[0], "Zufällig");
+  assert.strictEqual(Game.normLevel(0), 0);
+  assert.strictEqual(Game.normLevel("0"), 0);
+  for (const bad of [null, undefined, "", " ", [], {}, false, 4, -1, "constructor"]) assert.strictEqual(Game.normLevel(bad), 2);
+  const seen = new Set();
+  for (let g = 0; g < 40; g++) {
+    const S = Game.newGame([0, 1, 2].map((i) => ({ name: "B" + i, bot: true })), 1, 10, 0);
+    assert.strictEqual(S.level, 0);
+    assert.strictEqual(Game.view(S, 0).level, 0);
+    for (const p of S.players) { assert.ok([1, 2, 3].includes(p.lvl)); seen.add(p.lvl); }
+    if (g < 5) { const was = S.players.map((p) => p.lvl).join(); playOut(S); assert.strictEqual(S.phase, "roundEnd"); assert.strictEqual(S.players.map((p) => p.lvl).join(), was); }
+  }
+  assert.strictEqual(seen.size, 3);
+  const T = mk(3, 1, 10, 3);
+  assert.ok(T.players.every((p) => p.lvl === undefined), "only level 0 rolls strengths (scripted tutorials stay the same)");
+  delete T.level;
+  assert.strictEqual(Game.view(T, 0).level, 2, "old saved games count as normal");
+});
+
+test("the computer never looks at hidden cards: other hands, the draw pile and the stock below its top change nothing", () => {
+  for (const level of [2, 3]) for (let g = 0; g < 40; g++) {
+    const S = Game.newGame([0, 1, 2].map((i) => ({ name: "B" + i, bot: true })), 1, 10, level);
+    for (let k = 0; k < 30 + g; k++) Game.act(S, S.cur, Game.botMove(S, S.cur));
+    if (S.phase !== "play") continue;
+    const T = JSON.parse(JSON.stringify(S));
+    T.deck.reverse();
+    T.players.forEach((p, i) => { if (i !== T.cur) p.hand = p.hand.map(() => 0); const t = p.stock.pop(); p.stock = p.stock.map(() => 0); if (t !== undefined) p.stock.push(t); });
+    assert.deepStrictEqual(Game.botMove(T, T.cur), Game.botMove(S, S.cur));
+  }
+});
+
+test("the profi: a joker goes on the stock, not on a random hand card", () => {
+  const S = mk(2, 1, 0, 3); S.cur = 1;
+  set(S, { hand: [0, 3, 9, 10, 12], stock: [8, 8, 5], build: [[1, 2, 3, 4, 5, 6, 7, 8, 9, 10], [1, 2], [], []] });
+  const plays = [];
+  for (let k = 0; k < 3; k++) { const a = Game.botMove(S, 1); plays.push(a); assert.ok(Game.act(S, 1, a).ok); }
+  assert.deepStrictEqual(plays.map((a) => a.c), [3, 0, 5], "3, joker as 4, then the 5 from the stock");
+  assert.strictEqual(plays[2].from, "stock");
 });
 
 test("botMove and botPlan only answer for the computer on turn", () => {

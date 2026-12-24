@@ -17,13 +17,15 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const STOCKS = { 0: "Standard", 10: "Kurz", 20: "Mittel" }; // Standard: 30 cards, 20 from five players on
   const HAND = 5, PILES = 4, TOP = 12, WILD = 0;
 
   const normGoal = (n) => ([1, 2, 3].includes(+n) ? +n : 1);
   const normStock = (n) => (Object.prototype.hasOwnProperty.call(STOCKS, String(n)) ? +n : 0);
-  const normLevel = (n) => (LEVELS[+n] ? +n : 2);
+  const normLevel = (n) => (Object.prototype.hasOwnProperty.call(LEVELS, String(n)) ? +n : 2);
+  // level 0 = random: every computer player got its own strength when the game started
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2;
   const stockSize = (players, opt) => (opt ? opt : players <= 4 ? 30 : 20);
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
@@ -55,6 +57,7 @@
       goal: normGoal(goal), stockOpt: normStock(stock), level: normLevel(level),
       round: 0, starter: 0, mv: 0, log: [], last: null
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3);
     S.starter = rand(S.players.length);
     startRound(S, []);
     return S;
@@ -334,16 +337,6 @@
     return best ? best.step : null;
   }
 
-  // how many opponents could play their stock card if this pile ended up at `len` cards (only when they are close to winning)
-  function feeds(S, pi, len) {
-    let n = 0;
-    S.players.forEach((p, i) => {
-      if (i === pi || !p.stock.length || p.stock.length > 8) return;
-      if (top(p.stock) === len + 1) n++;
-    });
-    return n;
-  }
-
   function placement(c, d, critLo, critHi) {
     if (!d.length) return (TOP - c) * 0.35 + 0.5;
     const t = top(d);
@@ -387,11 +380,114 @@
     return best;
   }
 
+  // ---------- the profi ----------
+  // It looks through everything this turn can still become (its own cards and the table only: all hands but its own, the
+  // draw pile and the hidden stock cards stay unknown) and heads for the best end: the stock card played, the hand
+  // emptied (five new cards) or a tidy discard that keeps the jokers and leaves the opponents nothing.
+  const W = { stock: 60, refill: 10, wild: 20, card: 1.2, near: 6, feed: 14, tidy: 0.2, dup: 1, dead: 1 };
+  const HAVE = [1, 0.62, 0.34, 0.17, 0.08, 0.04]; // roughly: chance that somebody holds the n cards still missing (jokers included)
+  // Cards missing on the shortest way from the build piles to card v (Infinity: every pile is past it).
+  function missing(lens, v, has) {
+    let best = Infinity;
+    for (let b = 0; b < PILES; b++) {
+      if (lens[b] >= v) continue;
+      let m = 0;
+      for (let c = lens[b] + 1; c < v && m < best; c++) if (!has(c)) m++;
+      if (m < best) best = m;
+    }
+    return best;
+  }
+  function proMove(S, pi) {
+    // the table while thinking: lengths of the build piles, my hand as counts, my discard piles and how much of each is left
+    const P = S.players[pi], v = top(P.stock), lens = S.build.map((b) => b.length), cnt = new Array(TOP + 1).fill(0);
+    const disc = P.disc.map((d) => d.slice()), dn = disc.map((d) => d.length);
+    for (const c of P.hand) cnt[c]++;
+    const dtop = (j) => (dn[j] ? disc[j][dn[j] - 1] : -1);
+    const foes = S.players.map((p, i) => i).filter((i) => i !== pi && !S.players[i].fin && S.players[i].stock.length).map((i) => {
+      const p = S.players[i], tops = new Set();
+      p.disc.forEach((d) => { let t = 99; for (let k = d.length - 1; k >= 0 && (t === 99 || d[k] === t + 1); k--) { t = d[k]; tops.add(t); } });
+      return { v: top(p.stock), n: p.stock.length, wild: tops.has(WILD), has: (c) => tops.has(c) };
+    });
+    const threat = () => { // how easily the opponents get rid of their stock cards now, worse the fewer they have left
+      let t = 0;
+      for (const f of foes) {
+        const m = f.v === WILD ? 0 : missing(lens, f.v, f.has);
+        if (m < Infinity) t += HAVE[Math.min(5, Math.max(0, m - (f.wild ? 1 : 0)))] * (1 + 6 / (f.n + 1));
+      }
+      return foes.length ? (t * W.feed) / foes.length : 0;
+    };
+    const reach = (c) => { if (cnt[c]) return true; for (let j = 0; j < PILES; j++) if (dtop(j) === c) return true; return false; };
+    const near = () => { // how close my own stock card is
+      if (v === undefined) return 0;
+      if (v === WILD) return W.near;
+      const m = missing(lens, v, reach);
+      return m === Infinity ? -W.near * 0.3 : W.near * HAVE[Math.min(5, m)];
+    };
+    // how useful the piles lie: a run downwards can be played from the top, a buried card costs
+    const order = (j, c) => {
+      const t = dtop(j);
+      if (t < 0) return 3 + (TOP - c) * 0.25;
+      if (c === t - 1) return 0;
+      if (c === t) return 0.8;
+      if (c < t) return 0.6 * (t - 1 - c) + 0.6;
+      return 3.5 + (c - t) * 0.7;
+    };
+    let best = null, nodes = 0;
+    const seen = new Set();
+    const offer = (val, step) => { if (!best || val > best.val) best = { val, step }; };
+    const visit = (hand, first, depth) => {
+      if (++nodes > 1000) return;
+      const key = lens.slice().sort(byValue).join() + "|" + cnt.join() + "|" + dn.join();
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (hand === 0 && depth) { offer(W.refill - threat() * 0.5 + near() - depth * 0.01, first); return; } // five new cards, the turn goes on
+      const base = W.wild * cnt[WILD] - W.card * hand - threat() - depth * 0.01;
+      // end here: the best card to put down
+      for (let c = 1; c <= TOP; c++) {
+        if (!cnt[c]) continue;
+        cnt[c]--;
+        for (let j = 0; j < PILES; j++) {
+          const o = order(j, c), dup = cnt[c] ? 1 : 0, old = disc[j][dn[j]];
+          disc[j][dn[j]++] = c;
+          let soon = 99;
+          for (const l of lens) if (c > l) soon = Math.min(soon, c - l - 1);
+          const val = base + near() - W.tidy * o + dup * W.dup + W.dead * (soon === 99 ? 2 : soon * 0.2);
+          disc[j][--dn[j]] = old;
+          offer(val, first || { t: "discard", c, to: j });
+        }
+        cnt[c]++;
+      }
+      if (hand && cnt[WILD] === hand) for (let j = 0; j < PILES; j++) offer(base - W.wild - (dn[j] ? 1 : 0), first || { t: "discard", c: WILD, to: j });
+      const done = new Set();
+      for (let b = 0; b < PILES; b++) {
+        const l = lens[b];
+        if (done.has(l)) continue;
+        done.add(l);
+        const play = (from, c, i, then) => { lens[b] = l + 1 === TOP ? 0 : l + 1; then(first || { t: "play", from, c, i, to: b }); lens[b] = l; };
+        if (depth && (v === l + 1 || v === WILD)) { play("stock", v, 0, (f) => offer(W.stock + W.wild * cnt[WILD] - W.card * hand - threat() * 0.5 - depth * 0.01, f)); continue; }
+        for (const c of [l + 1, WILD]) {
+          for (let j = 0; j < PILES; j++) if (dtop(j) === c) play("disc", c, j, (f) => { dn[j]--; visit(hand, f, depth + 1); dn[j]++; });
+          if (cnt[c]) play("hand", c, 0, (f) => { cnt[c]--; visit(hand - 1, f, depth + 1); cnt[c]++; });
+        }
+      }
+    };
+    // the stock card always goes first, on the pile that helps the opponents least
+    const spots = lens.map((l, b) => b).filter((b) => v !== undefined && fits(v, S.build[b]));
+    if (spots.length) {
+      const score = (b) => { const l = lens[b]; lens[b] = l + 1 === TOP ? 0 : l + 1; const t = threat(); lens[b] = l; return t; };
+      const to = spots.map((b) => [score(b), b]).sort((x, y) => x[0] - y[0])[0][1];
+      return { t: "play", from: "stock", c: v, i: 0, to };
+    }
+    visit(P.hand.length, null, 0);
+    return best && best.step ? best.step : P.hand.length ? { t: "discard", c: P.hand[P.hand.length - 1], to: 0 } : { t: "pass" };
+  }
+
   function botMove(S, pi) {
     if (S.phase !== "play" || S.cur !== pi) return null;
-    const P = S.players[pi], level = S.level || 2;
+    const P = S.players[pi], level = lvOf(S, pi);
     const plays = allPlays(S, P);
     if (!plays.length && !P.hand.length) return { t: "pass" };
+    if (level === 3) return proMove(S, pi);
 
     const discard = () => {
       if (level === 1) {
@@ -412,45 +508,24 @@
       return P.hand.length ? discard() : { t: "pass" };
     }
 
-    // 1. the stock card, whenever it fits (a joker on the pile that lets the next stock card follow)
+    // 1. the stock card, whenever it fits (a joker on the longest pile)
     const sp = plays.filter((p) => p.from === "stock");
     if (sp.length) {
-      let pick = sp[0];
-      if (pick.c === WILD) {
-        const next = P.stock.length > 1 ? P.stock[P.stock.length - 2] : null;
-        const score = (p) => (next != null && (next === WILD || next === S.build[p.to].length + 2) ? 100 : 0) + S.build[p.to].length;
-        pick = sp.slice().sort((x, y) => score(y) - score(x))[0];
-      } else if (level === 3) pick = sp.slice().sort((x, y) => feeds(S, pi, S.build[x.to].length + 1) - feeds(S, pi, S.build[y.to].length + 1))[0];
+      const pick = sp[0].c === WILD ? sp.slice().sort((x, y) => S.build[y.to].length - S.build[x.to].length)[0] : sp[0];
       return asAction(pick);
     }
     // 2. cards that make the stock card playable
-    const chain = findChain(S, P, level === 3 ? 2 : 1);
+    const chain = findChain(S, P, 1);
     if (chain) return asAction(chain);
     // 3. everything else that fits, jokers kept back
-    let safe = plays.filter((p) => p.c !== WILD);
-    if (level === 3) {
-      const calm = safe.filter((p) => !feeds(S, pi, S.build[p.to].length + 1));
-      if (calm.length) safe = calm;
-      else if (safe.length && S.players.some((p, i) => i !== pi && p.stock.length <= 8)) safe = safe.filter((p) => !feeds(S, pi, S.build[p.to].length + 1));
-    }
+    const safe = plays.filter((p) => p.c !== WILD);
     if (safe.length) {
       const score = (p) => (p.from === "disc" ? 2 : 0) + (p.from === "hand" && P.hand.length === 1 ? 3 : 0) - p.c * 0.01;
       return asAction(safe.slice().sort((x, y) => score(y) - score(x))[0]);
     }
-    // 4. a joker only when it ends the hand or lets another card follow
-    const wilds = plays.filter((p) => p.c === WILD && p.from !== "stock");
-    if (wilds.length) {
-      const last = P.hand.length === 1 && wilds.find((p) => p.from === "hand");
-      if (last) return asAction(last);
-      if (level === 3) {
-        const follows = (p) => {
-          const want = S.build[p.to].length + 2;
-          return top(P.stock) === want || P.hand.includes(want) || P.disc.some((d) => top(d) === want);
-        };
-        const good = wilds.filter(follows).sort((x, y) => S.build[y.to].length - S.build[x.to].length)[0];
-        if (good) return asAction(good);
-      }
-    }
+    // 4. a joker only when it empties the hand
+    const last = P.hand.length === 1 && plays.find((p) => p.c === WILD && p.from === "hand");
+    if (last) return asAction(last);
     return P.hand.length ? discard() : { t: "pass" };
   }
 
@@ -464,7 +539,7 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, mv: S.mv, round: S.round, rid: S.uid, goal: S.goal, stockOpt: S.stockOpt, level: S.level || 2,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, mv: S.mv, round: S.round, rid: S.uid, goal: S.goal, stockOpt: S.stockOpt, level: S.level == null ? 2 : S.level,
       build: S.build.map((b) => b.length), wild: S.build.map((b) => b.length > 0 && top(b) === WILD),
       deckN: S.deck.length,
       hand: me >= 0 ? S.players[me].hand.slice() : null,
