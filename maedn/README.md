@@ -6,8 +6,8 @@ die anderen Spiele im Repo. Zwei Spielarten:
 - **Jeder sein Handy**: Einer erstellt einen Raum, die anderen scannen den QR-Code (oder
   geben den 4-Buchstaben-Code ein). Bis zu 8 spielen mit, wer später kommt, schaut zu.
   Braucht den kleinen Server unten.
-- **Ein Gerät für alle**: 2 bis 8 Spieler reichen ein Handy, Tablet oder den Rechner
-  herum, freie Plätze übernimmt der Computer. Geht auch ohne Server als einzelne HTML-Datei.
+- **Einzelspieler**: allein gegen 1 bis 7 Computer-Gegner. Geht auch ohne Server als einzelne
+  HTML-Datei.
 
 Tippe auf den Würfel. Mit einer 6 kommt eine Figur aus dem Haus, danach geht es einmal
 ums Brett und in dein Ziel. Wer auf einer fremden Figur landet, wirft sie raus. Wer
@@ -36,8 +36,7 @@ ab (es liegt auf einem der Arme vor dir), sonst würde ein Spiel mit vielen Leut
 - **Online**: Wer mitten im Spiel den Raum verlässt, wird vom Computer ersetzt, das Spiel
   läuft weiter. Wer aufgibt, landet auf dem letzten Platz.
 - **Wie bei den anderen Spielen**: Party-Einladung mit QR, Zuschauer mit „Mitspielen“,
-  Emoji-Reaktionen und Schnellnachrichten, Avatare, Tisch-Designs (Nacht, Filz, Ozean,
-  Hell) und Brettgröße, Bilanz auf dem Startbildschirm, Spielverlauf im Menü, Töne,
+  Emoji-Reaktionen und Schnellnachrichten, Avatare, Tisch-Designs und Brettgröße, Bilanz auf dem Startbildschirm, Spielverlauf im Menü, Töne,
   Vibration und Konfetti. Figuren laufen Feld für Feld, geschlagene fliegen zurück ins Haus.
 - **Am Computer**: breites Layout. Leertaste würfelt, 1–4 oder ←/→ und Enter ziehen,
   Esc schließt Fenster.
