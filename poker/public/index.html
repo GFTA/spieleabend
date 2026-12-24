@@ -210,6 +210,49 @@
 .raisebox{position:absolute;left:10px;right:10px;bottom:calc(100% + 8px);z-index:8;box-shadow:inset 0 0 0 1.5px var(--line),0 10px 30px rgba(0,0,0,.45)}
 /* the table in the middle of the screen, not beside the player list */
 @media (min-width:1500px) and (min-height:600px){:root{--railr:264px}}
+/* a phone on its side: the others above the table on the left, the own cards and the buttons on the right */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]{--landw:min(300px,41%);grid-template-rows:48px auto minmax(0,1fr)}
+  #game[data-land="side"]>.players{grid-area:1/1/3/2;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:13px 6px;overflow:visible;padding:6px 0 0}
+  #game[data-land="side"]>.players:has(>:nth-child(5)){grid-template-columns:repeat(4,minmax(0,1fr))}
+  #game[data-land="side"]>.tray{grid-area:3/1;padding:14px 10px 6px}
+  #game[data-land="side"]>.dock{grid-area:2/2/-1/3;align-self:end;margin-bottom:6px}
+  #game[data-land="side"] .pcard{max-width:none;padding:5px 7px;border-radius:12px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:4px;row-gap:1px;align-content:start}
+  #game[data-land="side"] .pcard .who{grid-column:1/-1;font-size:12px;gap:4px}
+  #game[data-land="side"] .pcard .av{font-size:15px}
+  #game[data-land="side"] .pcard .tag{min-width:16px;height:16px;padding:0 3px;font-size:11px}
+  #game[data-land="side"] .pcard .stack{font-size:13px;align-self:center}
+  #game[data-land="side"] .pcard .coin{display:none}
+  #game[data-land="side"] .pcard .cards{min-height:0}
+  #game[data-land="side"] .pcard .cards .card{--cw:clamp(19px,2.6vw,24px)}
+  #game[data-land="side"] .pcard .act{grid-column:1/-1;font-size:11px}
+  #game[data-land="side"] .pcard.out:not(:has(.card)) .stack{display:none}
+  #game[data-land="side"] .pcard.out:not(:has(.card)) .act{white-space:normal}
+  #game[data-land="side"] .pcard .bet{right:6px;bottom:-9px;padding:0 6px;font-size:11.5px}
+  #game[data-land="side"] .felt{margin:0;padding:8px 26px 14px;gap:8px}
+  #game[data-land="side"] .deck{left:14%}
+  #game[data-land="side"] .potline{--chw:22px;font-size:17px;gap:3px;min-height:58px}
+  #game[data-land="side"] .board{gap:6px}
+  #game[data-land="side"] .board .card{--cw:clamp(44px,7.4vw,66px)}
+  #game[data-land="side"] .mine{gap:10px;min-height:0;position:relative}
+  #game[data-land="side"] .hole .card{--cw:46px}
+  #game[data-land="side"] .mine .txt .mystack{white-space:nowrap;font-size:15px;padding:2px 10px}
+  #game[data-land="side"] .mine .txt b{font-size:14px}
+  #game[data-land="side"] .mybet{margin-left:6px}
+  #game[data-land="side"] .mine:has(#hintBtn:not([hidden])) .txt b{white-space:nowrap}
+  #game[data-land="side"] .meter i{width:12px}
+  #game[data-land="side"] .mine:has(#hintBtn:not([hidden])) .txt :is(b,.meter,.hand){margin-right:58px}
+  #game[data-land="side"] .raising .mine .txt b{display:none}
+  #game[data-land="side"] #hintBtn{position:absolute;right:0;bottom:0}
+  #game[data-land="side"] .acts{gap:6px}
+  #game[data-land="side"] .acts .btn{padding-inline:4px;font-size:14px}
+  #game[data-land="side"] .raisebox{position:static;padding:8px;gap:6px;box-shadow:inset 0 0 0 1.5px var(--line)}
+  #game[data-land="side"] .presets{gap:4px}
+  #game[data-land="side"] .presets button{padding:10px 0;font-size:11.5px}
+  #game[data-land="side"] .raiserow output{min-width:52px;font-size:16px}
+  #roundEnd .ranking{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #roundEnd .ranking li{gap:1px 10px;padding:4px 10px}
+}
 </style>
 <!-- ARTIFACT-HEAD-END -->
 </head>
@@ -249,7 +292,7 @@
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>

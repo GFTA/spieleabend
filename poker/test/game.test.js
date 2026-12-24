@@ -376,3 +376,71 @@ test("only the real computer levels are accepted", () => {
   assert.strictEqual(G.normBotLevel("hard"), "hard");
   for (const l of ["constructor", "__proto__", "toString", null, undefined, 1, {}, ["hard"]]) assert.strictEqual(G.normBotLevel(l), "normal");
 });
+
+// The same shuffles and throws every time, so these games come out the same on every run.
+function seeded(fn) {
+  const real = Math.random; let s = 20261224;
+  Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = real; }
+}
+// one seat plays level x, all others level y: the share of games that seat wins (a shared win counts in part)
+const duel = (n, games, x, y, rules) => seeded(() => {
+  const real = Date.now; let skew = 0, won = 0; Date.now = () => real() + skew;
+  try {
+    for (let g = 0; g < games; g++) {
+      const S = G.newGame(Array.from({ length: n }, (_, i) => ({ name: "P" + i, bot: true })), 1000, { blindsUp: true, ...rules }, false), seat = g % n;
+      for (let k = 0; k < 20000; k++) {
+        if (S.phase === "roundEnd") { if (S.last.over) break; G.act(S, 0, { t: "next" }); continue; }
+        if (S.phase === "runout") { skew += 5000; G.tick(S); continue; }
+        const pi = S.cur, a = G.suggest(G.view(S, pi), pi === seat ? x : y), r = G.act(S, pi, a);
+        assert.ok(r.ok, `${JSON.stringify(a)}: ${r.error}`);
+      }
+      if (S.last.champ === seat) won++;
+    }
+  } finally { Date.now = real; }
+  return won / games;
+});
+
+test("the levels are in order over whole tournaments: Profi beats Normal beats Leicht", () => {
+  const p2 = duel(2, 80, "hard", "normal"), p4 = duel(4, 36, "hard", "normal"), e2 = duel(2, 60, "normal", "easy");
+  assert.ok(p2 > 0.54, `profi against normal: ${p2}`);
+  assert.ok(p4 > 0.29, `profi against three normal: ${p4}`);
+  assert.ok(e2 >= 0.45, `normal against easy: ${e2}`); // only a small edge (about 55 %), so just "not weaker"
+});
+
+test("the best five of six or seven cards are the same as when all combinations are tried", () => seeded(() => {
+  const all = (ids) => {
+    let top = null;
+    const rec = (from, pick) => {
+      if (pick.length === 5) { const k = G.best(pick); if (!top || G.cmpKey(k, top) > 0) top = k; return; }
+      for (let i = from; i < ids.length; i++) rec(i + 1, pick.concat(ids[i]));
+    };
+    rec(0, []);
+    return top;
+  };
+  const cats = new Set();
+  for (let i = 0; i < 6000; i++) {
+    const deck = i % 4 ? Array.from({ length: 52 }, (_, k) => k) : i % 8 ? Array.from({ length: 13 }, (_, k) => k) : Array.from({ length: 16 }, (_, k) => (k % 4) + 13 * (k >> 2)); // everything, one suit, four ranks
+    const ids = Array.from({ length: 6 + (i % 2) }, () => deck.splice(Math.floor(Math.random() * deck.length), 1)[0]);
+    const want = all(ids);
+    assert.deepStrictEqual(G.best(ids), want, ids.join());
+    cats.add(want[0]);
+  }
+  assert.strictEqual(cats.size, 9);
+}));
+
+test("the profi judges by the open bets only: hidden cards of the others change nothing, and it is fast with eight players", () => {
+  let worst = 0;
+  for (let g = 0; g < 12; g++) {
+    const S = G.newGame(Array.from({ length: 8 }, (_, i) => ({ name: "P" + i, bot: true })), 1000, {}, false);
+    while (S.phase === "play") {
+      const t = performance.now(), a = seeded(() => G.suggest(G.view(S, S.cur), "hard"));
+      worst = Math.max(worst, performance.now() - t);
+      const T = JSON.parse(JSON.stringify(S));
+      T.deck.reverse(); T.players.forEach((p, i) => { if (i !== T.cur) p.hole = p.hole.map(() => 0); });
+      assert.deepStrictEqual(seeded(() => G.suggest(G.view(T, T.cur), "hard")), a);
+      assert.ok(G.act(S, S.cur, a).ok, JSON.stringify(a));
+    }
+  }
+  assert.ok(worst < 80, `slowest decision ${worst} ms`);
+});

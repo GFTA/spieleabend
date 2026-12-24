@@ -16,7 +16,7 @@
   const CHIPS = [1000, 2000, 5000];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_NAMES = ["Robo", "Pixel", "Byte", "Turbo", "Nova", "Blitz", "Chip", "Zappy", "Kiwi", "Rocket"];
-  const BOT_LEVELS = { easy: "Einfach", normal: "Normal", hard: "Schwer", random: "Zufällig" };
+  const BOT_LEVELS = { easy: "Leicht", normal: "Normal", hard: "Profi", random: "Zufällig" };
   // "random": every computer seat draws its own strength once per game
   const botLevel = (S, pi, level) => {
     if (level !== "random") return level;
@@ -78,17 +78,27 @@
     }
     return 0;
   }
-  // best five of five to seven cards
+  // best five of five to seven cards, by counting ranks and suits (the same key as eval5, many times faster than trying all combinations)
   function best(ids) {
-    const n = ids.length;
-    if (n === 5) return eval5(ids);
-    let top = null;
-    const pick = [];
-    (function rec(start) {
-      if (pick.length === 5) { const k = eval5(pick.map((i) => ids[i])); if (!top || cmpKey(k, top) > 0) top = k; return; }
-      for (let i = start; i < n; i++) { pick.push(i); rec(i + 1); pick.pop(); }
-    })(0);
-    return top;
+    if (ids.length === 5) return eval5(ids);
+    const cnt = new Array(15).fill(0), bySuit = [0, 0, 0, 0], inSuit = [0, 0, 0, 0];
+    let all = 0; // ranks as bits
+    for (const c of ids) { const r = rankOf(c), s = suitOf(c); cnt[r]++; bySuit[s] |= 1 << r; inSuit[s]++; all |= 1 << r; }
+    const straight = (m) => { if (m & (1 << 14)) m |= 2; for (let h = 14; h >= 5; h--) if (((m >> (h - 4)) & 31) === 31) return h; return 0; };
+    const kick = (m, n, not) => { const o = []; for (let r = 14; r > 1 && o.length < n; r--) if (m & (1 << r) && !not.includes(r)) o.push(r); return o; };
+    const f = inSuit.findIndex((n) => n >= 5), sf = f < 0 ? 0 : straight(bySuit[f]);
+    if (sf) return [8, sf];
+    const four = cnt.lastIndexOf(4), threes = [], pairs = [];
+    if (four > 0) return [7, four].concat(kick(all, 1, [four]));
+    for (let r = 14; r > 1; r--) if (cnt[r] === 3) threes.push(r); else if (cnt[r] === 2) pairs.push(r);
+    if (threes.length > 1 || (threes.length && pairs.length)) return [6, threes[0], Math.max(threes[1] || 0, pairs[0] || 0)];
+    if (f >= 0) return [5].concat(kick(bySuit[f], 5, []));
+    const st = straight(all);
+    if (st) return [4, st];
+    if (threes.length) return [3, threes[0]].concat(kick(all, 2, threes));
+    if (pairs.length > 1) return [2, pairs[0], pairs[1]].concat(kick(all, 1, [pairs[0], pairs[1]]));
+    if (pairs.length) return [1, pairs[0]].concat(kick(all, 3, pairs));
+    return [0].concat(kick(all, 5, []));
   }
   function label(key) {
     const c = key[0];
@@ -468,9 +478,92 @@
     return (hi + lo) / 42 + (suited ? 0.05 : 0); // 72o≈0.21
   }
 
+  // ---------- the profi: what the others probably hold ----------
+  // chance in percent of every starting hand against one random hand; rows and columns from ace to two, above the diagonal suited
+  const START = "85676665656262616060595957668263626260585757555554536462806160585654535351515063615877575654525050494947636057557554525149474746456058555352725149474544434360565351504869484645434140585651504846456646444240385754514846444342634341393857535047454342413960423938575249464441403838385739375651484542403837363636543655504844423937343435333251";
+  const startEq = (a, b) => {
+    const hi = Math.max(rankOf(a), rankOf(b)), lo = Math.min(rankOf(a), rankOf(b)), r = suitOf(a) === suitOf(b) ? [hi, lo] : [lo, hi];
+    const at = ((14 - r[0]) * 13 + 14 - r[1]) * 2;
+    return +START.slice(at, at + 2);
+  };
+  // the starting hand as a share: 0 = the best, 1 = the worst
+  const TOP = (() => {
+    const n = new Array(101).fill(0), o = [];
+    for (let a = 0; a < 52; a++) for (let b = 0; b < a; b++) n[startEq(a, b)]++;
+    for (let e = 100, s = 0; e >= 0; e--) { o[e] = (s + n[e] / 2) / 1326; s += n[e]; }
+    return o;
+  })();
+  const share = (hole) => TOP[startEq(hole[0], hole[1])];
+  const PRO = { open2: 0.75, openN: 0.95, push2: 0.6, pushN: 0.9, margin: 0.02, value: 0.6, react: 0.7, bluff: 0.12, size: 0.65 };
+
+  // How many hands somebody still in would play like this: 1 = any hand, 0.1 = only the best tenth. From the open bets alone.
+  function rangeOf(v, p, live) {
+    const bb = Math.max(1, v.blinds.bb), before = (v.street === "pre" ? p.bet : p.total - p.bet) / bb;
+    if (v.street === "pre" && (p.act === "" || p.act === "bb" || p.act === "sb")) return 1;
+    const wide = live === 2 ? 1.5 : 1;
+    if (before <= 1.2) return Math.min(1, 0.6 * wide);
+    if (before <= 4) return 0.36 * wide;
+    if (before <= 10) return 0.24 * wide;
+    return 0.17 * wide;
+  }
+  // like equity(), but the others hold hands from their ranges, and somebody who bet on this street has more often hit something
+  function equityVs(v, foes, samples) {
+    const known = new Set(v.hole.concat(v.board)), rest = [], live = foes.length + 1, floor = v.board.length ? boardCat(v.board) : 0;
+    for (let i = 0; i < 52; i++) if (!known.has(i)) rest.push(i);
+    const wide = foes.map((p) => rangeOf(v, p, live)), bets = foes.map((p) => v.board.length > 0 && p.bet > 0 && p.act !== "call");
+    const miss = 5 - v.board.length;
+    let score = 0;
+    for (let s = 0; s < samples; s++) {
+      let n = rest.length;
+      const pull = () => { const j = rand(n), c = rest[j]; rest[j] = rest[--n]; rest[n] = c; return c; };
+      const holes = foes.map((p, i) => {
+        for (let k = 0; ; k++) {
+          const a = pull(), b = pull();
+          const no = k < 12 && (share([a, b]) > wide[i] ||
+            (bets[i] && Math.random() < PRO.react && best([a, b].concat(v.board))[0] <= floor));
+          if (!no) return [a, b];
+          n += 2; // put them back
+        }
+      });
+      const b = v.board.slice();
+      for (let k = 0; k < miss; k++) b.push(pull());
+      const mine = best(v.hole.concat(b));
+      let lost = false, ties = 0;
+      for (const h of holes) { const c = cmpKey(best(h.concat(b)), mine); if (c > 0) { lost = true; break; } if (c === 0) ties++; }
+      if (!lost) score += 1 / (1 + ties);
+    }
+    return score / samples;
+  }
+  function proMove(v) {
+    const o = v.opts, me = v.players[v.me], bb = Math.max(1, v.blinds.bb), foes = v.players.filter((p, i) => i !== v.me && !p.folded && !p.out), n = foes.length;
+    const stack = Math.min(me.chips + me.bet, Math.max(...foes.map((p) => p.chips + p.bet))) / bb; // what can be lost, in big blinds
+    const canRaise = o.canRaise && o.maxTo > v.cbet;
+    const raiseTo = (to) => {
+      to = clamp(Math.round(to / (v.blinds.sb || 1)) * (v.blinds.sb || 1), o.minTo, o.maxTo);
+      return o.maxTo - to < 0.5 * (to - me.bet) ? { t: "allin" } : { t: "raise", to };
+    };
+    if (v.street === "pre" && v.cbet <= bb) { // nobody raised yet
+      const s = share(v.hole), callers = foes.filter((p) => p.act === "call").length;
+      const open = (n === 1 ? PRO.open2 : PRO.openN / (n + 0.6)) * (callers ? 0.6 : 1), push = n === 1 ? PRO.push2 : PRO.pushN / (n + 1);
+      if (canRaise && stack <= 10 && s <= push) return { t: "allin" };
+      if (canRaise && stack > 10 && s <= open) return raiseTo((2.5 + callers) * bb);
+      if (!o.call) return { t: "check" };
+      return s <= open * 1.3 + (me.act === "sb" ? 0.15 : 0) && stack > 6 ? { t: "call" } : { t: "fold" };
+    }
+    const e = equityVs(v, foes, SAMPLES.hard), fair = 1 / (n + 1), value = fair + (1 - fair) * (PRO.value - 0.5) * 2;
+    if (!o.call) {
+      if (canRaise && (e >= value - 0.08 || (n < 3 && Math.random() < PRO.bluff))) return raiseTo(v.cbet + v.pot * (PRO.size + (Math.random() - 0.5) * 0.3));
+      return { t: "check" };
+    }
+    const odds = o.call / (v.pot + o.call);
+    if (canRaise && e >= value + 0.1 && v.raises < 5) return raiseTo(v.cbet + (v.pot + o.call) * PRO.size);
+    return e > odds + PRO.margin ? { t: "call" } : { t: "fold" };
+  }
+
   function suggest(v, level) {
     if (!v || v.phase !== "play" || v.cur !== v.me || !v.opts || !v.hole || v.hole.length < 2) return null;
     level = SAMPLES[level] ? level : "normal";
+    if (level === "hard") return proMove(v);
     const o = v.opts, me = v.players[v.me];
     const opp = Math.max(1, v.players.filter((p, i) => i !== v.me && !p.folded && !p.out).length);
     const fair = 1 / (opp + 1);
