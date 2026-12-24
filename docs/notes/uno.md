@@ -19,7 +19,8 @@ Nächster Sitz immer über `nextIdx(S, from, steps)` (Richtung `S.dir`, überspr
 Hände nur über `view().hand`; `redact` nimmt bei `drew` die Karten-ID für andere weg. `took` und `penalty` nennen nur die Anzahl.
 
 ## Computer
-`suggest(view, level)` spielt nur nach der Sicht des Spielers, Stufen easy/normal/hard/random als **Text** (nicht 1–3 wie sonst). „random“ würfelt pro Sitz einmal (`S.botLvls`).
+`suggest(view, level)` spielt nur nach der Sicht des Spielers, Stufen easy/normal/hard/random als **Text** (nicht 1–3 wie sonst), angezeigt als Leicht/Normal/Profi/Zufällig. „random“ würfelt pro Sitz einmal (`S.botLvls`).
+Profi (`proSuggest`): verteilt die ungesehenen Karten zufällig, spielt jeden Zug im Kopf bis zum Rundenende (`playOut` mit den Hausregeln, feste Arbeitsmenge `MAX_STEPS`) und nimmt den besten; die Faustregel `proPick` muss dabei klar geschlagen werden. `players[i].lack` (auch in der Sicht) merkt sich, wer auf welche Farbe ziehen musste. Gemessen gegen Normal: 57 % je Runde zu zweit, 27 % je Runde und 29 % je Spiel bis 500 zu viert (viel Glück im Spiel).
 Ob ein Computer UNO vergisst, entscheidet `BOT_UNO` einmal pro Fenster: online in `server.js` (`forgotUno`), lokal in `app.js` (`localForgot`). Tempo ebenfalls an beiden Stellen, es gibt kein `Game.botPlan`.
 
 ## Client

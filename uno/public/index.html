@@ -250,6 +250,11 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
   .dock{padding-block:6px;gap:2px}
   .status{min-height:40px}
 }
+@media (max-height:385px) and (orientation:landscape){ /* the smallest phones: room for the colour under the pile */
+  .pile .card{--cw:42px}
+  .hand{--cw:calc(52px * var(--cs))}
+  .status{min-height:32px}
+}
 #unoFlash small{display:block;font-size:.2em;color:#fff;text-shadow:2px 2px 0 #1b1325}
 @keyframes boom{0%{transform:scale(.3) rotate(-12deg);opacity:0}30%{transform:scale(1.1) rotate(-6deg);opacity:1}100%{transform:scale(1.4) rotate(-4deg);opacity:0}}
 /* wide desktop: bigger piles, hand and opponents */

@@ -103,17 +103,17 @@
   });
 
   // ---------- actions ----------
-  // messages for rule events; `me` is the viewer online, -1 in single player (names instead of "Du")
+  // messages for rule events; `me` is the viewer (-1: watching)
   function ruleEvent(ev, players, me) {
-    const who = (i) => (i === me ? "Du" : players[i].name);
-    if (ev.t === "took") toast(ev.pi === me ? `+${ev.n} Karten für dich.` : `${who(ev.pi)} zieht ${ev.n} Karten.`);
-    if (ev.t === "swap") toast(`${who(ev.pi)} tauscht die Hand mit ${ev.with === me ? "dir" : players[ev.with].name}!`);
+    const says = (i, you, other) => (i === me ? `Du ${you}` : `${players[i].name} ${other}`);
+    if (ev.t === "took") toast(ev.pi === me ? `+${ev.n} Karten für dich.` : `${players[ev.pi].name} zieht ${ev.n} Karten.`);
+    if (ev.t === "swap") toast(`${says(ev.pi, "tauschst", "tauscht")} die Hand mit ${ev.with === me ? "dir" : players[ev.with].name}!`);
     if (ev.t === "challenge") {
-      toast(ev.won ? `${who(ev.pi)} zweifelt an und hat recht! ${who(ev.target)} zieht 4.` : `${who(ev.pi)} zweifelt an, aber die +4 war echt: +6 und aussetzen.`);
+      toast(ev.won ? `${says(ev.pi, "zweifelst an und hast recht", "zweifelt an und hat recht")}! ${says(ev.target, "ziehst", "zieht")} 4.` : `${says(ev.pi, "zweifelst", "zweifelt")} an, aber die +4 war echt: +6 und aussetzen.`);
       sfx(ev.won ? "uno" : "bad");
     }
     if (ev.t === "rotate") toast("Alle Hände wandern eins weiter!");
-    if (ev.t === "jump") { toast(`${who(ev.pi)} wirft rein!`); sfx("uno"); }
+    if (ev.t === "jump") { toast(`${says(ev.pi, "wirfst", "wirft")} rein!`); sfx("uno"); }
     if (ev.t === "timeout") toast(ev.pi === me ? "Zeit abgelaufen: du hast eine Karte gezogen." : `${players[ev.pi].name}: Zeit abgelaufen.`);
     if (ev.t === "playon") { toast("Es geht weiter: Wer wird Zweiter?"); sfx("turn"); }
     if (ev.t === "fin") { toast(ev.pi === me ? `Du bist fertig: Platz ${ev.place}!` : `${players[ev.pi].name} ist fertig: Platz ${ev.place}`); sfx("win"); }
@@ -123,9 +123,9 @@
     for (const ev of events || []) {
       if (ev.t === "played") { sfx("card"); playFrom = ev.pi; }
       if (ev.t === "drew" || ev.t === "took") sfx("draw");
-      ruleEvent(ev, L.players, -1);
+      ruleEvent(ev, L.players, localViewer());
       if (ev.t === "uno") { flashUno(L.players[ev.pi].name); sfx("uno"); }
-      if (ev.t === "penalty") { toast(`${L.players[ev.pi].name} war zu langsam: 2 Strafkarten!`); sfx("bad"); }
+      if (ev.t === "penalty") { toast(`${isBot(ev.pi) ? `${L.players[ev.pi].name} war` : "Du warst"} zu langsam: 2 Strafkarten!`); sfx("bad"); }
       if (ev.t === "drew" && L.turn !== turnBefore && !isBot(ev.pi)) {
         const c = L.players[ev.pi].hand.find((x) => x.id === ev.id);
         if (c) toast(`Gezogen: ${G.cardName(c)}. Passt nicht, dein Zug ist vorbei.`);
@@ -417,7 +417,7 @@
     else if (V.players[V.me] && V.players[V.me].fin) { who = `Du bist ${MEDAL(V.players[V.me].fin)} Platz ${V.players[V.me].fin}`; hint = `Du schaust zu, ${V.players[V.cur].name} ist dran.`; }
     else if (V.players[V.me] && V.players[V.me].out) { who = "Du hast aufgegeben"; hint = "Nächste Runde bist du wieder dabei."; }
     else if (mine) {
-      who = mode === "local" ? `${V.players[V.me].name}, du bist dran` : "Du bist dran";
+      who = "Du bist dran";
       if (V.pending) hint = V.hand.some(fits)
         ? `Stapeln: leg eine ${V.top.v === "d2" ? "+2 oder +4" : "+4"} drauf, oder zieh ${V.pending} Karten vom Stapel.`
         : `Du musst ${V.pending} Karten ziehen: zieh vom Stapel zu dir.`;
@@ -721,7 +721,7 @@
     $("#reHist").innerHTML = histHTML();
     $("#reHistWrap").hidden = (V.history || []).length < 2;
     const last = V.last, w = V.players[last.winner];
-    const winnerName = mode === "online" && last.winner === V.me ? "Du gewinnst" : `${w.name} gewinnt`;
+    const winnerName = last.winner === V.me ? "Du gewinnst" : `${w.name} gewinnt`;
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
     $("#reTitle").textContent = `${winnerName} ${last.over ? "das Spiel" : "die Runde"}!`;
     $("#reText").textContent = (last.played ? "Die Plätze sind ausgespielt. " : "") + `${last.pts} Punkte aus den Karten der anderen.` + (V.goal > 0 && !last.over ? ` Gespielt wird bis ${V.goal}.` : "");

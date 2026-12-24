@@ -54,7 +54,7 @@
   const TURN_MS = 30000;
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_NAMES = ["Robo", "Pixel", "Byte", "Turbo", "Nova", "Blitz", "Chip", "Zappy", "Kiwi", "Rocket"];
-  const BOT_LEVELS = { easy: "Einfach", normal: "Normal", hard: "Schwer", random: "Zufällig" };
+  const BOT_LEVELS = { easy: "Leicht", normal: "Normal", hard: "Profi", random: "Zufällig" };
   // "random": every computer seat draws its own strength once per game
   const botLevel = (S, pi, level) => {
     if (level !== "random") return level;
@@ -132,6 +132,8 @@
       S.players[pi].hand.push(c);
       got.push(c);
     }
+    const L = S.players[pi].lack;
+    if (L) for (let k = 0; k < 4; k++) if (L[k] >= 0) L[k] += got.length;
     stat(S.players[pi]).drew += got.length;
     return got;
   }
@@ -164,7 +166,7 @@
     S.log = [];
     S.last = null;
     S.places = []; S.quits = [];
-    S.players.forEach((p) => { p.hand = []; p.out = false; delete p.fin; });
+    S.players.forEach((p) => { p.hand = []; p.out = false; delete p.fin; delete p.lack; });
     for (let k = 0; k < 7; k++) S.players.forEach((_, i) => draw(S, i, 1));
     S.players.forEach((p) => { p.st = { drew: 0, acts: 0, played: 0 }; });
     let c = S.deck.pop();
@@ -412,6 +414,8 @@
         beginTurn(S, nextIdx(S, pi), events);
         return { ok: true, events };
       }
+      // everybody saw it: nothing of this colour in the hand (lack: cards drawn since then per colour, -1 = nothing known)
+      (p.lack = p.lack || [-1, -1, -1, -1])[COLORS.indexOf(S.color)] = canPlay(S, last) ? 1 : 0;
       const what = n === 1 ? "eine Karte" : `${n} Karten`;
       if (canPlay(S, last)) {
         S.phase = "drawn";
@@ -463,13 +467,13 @@
 
       if (p.hand.length && swap) {
         const o = S.players[a.target];
-        [p.hand, o.hand] = [o.hand, p.hand];
+        [p.hand, o.hand] = [o.hand, p.hand]; [p.lack, o.lack] = [o.lack, p.lack];
         log(S, `${p.name} tauscht die Hand mit ${o.name}.`);
         events.push({ t: "swap", pi, with: a.target });
       }
       if (p.hand.length && R.sevenZero && c.v === "0") {
-        const hands = S.players.map((x) => x.hand);
-        S.players.forEach((x, k) => { if (!x.out) S.players[nextIdx(S, k)].hand = hands[k]; });
+        const hands = S.players.map((x) => x.hand), lacks = S.players.map((x) => x.lack);
+        S.players.forEach((x, k) => { if (!x.out) { const o = S.players[nextIdx(S, k)]; o.hand = hands[k]; o.lack = lacks[k]; } });
         log(S, "Alle geben ihre Hand in Spielrichtung weiter.");
         events.push({ t: "rotate" });
       }
@@ -512,15 +516,215 @@
     return fail("Unbekannte Aktion.");
   }
 
+  // ---------- the profi: a rule of thumb ----------
+  // Weights for two players and for a bigger table, found by many thousand rounds against the normal computer.
+  // col: cards left in the colour, follow: something fits on it, tints: colours left in the hand, skip: keeps the turn (or skips
+  // the next one), hunt/chase: the next one is nearly out, lack: the next one has nothing of the colour, rev: turns away from him.
+  const PRO = {
+    two: { col: 3.3, follow: 0.7, tints: 1.5, pts: 0.4, skip: 3.8, d2: -0.7, hunt: 18, rev: 0, wild: -33, d4: -34, chase: 34, lack: 3 },
+    many: { col: 3.7, follow: 1, tints: 0.5, pts: 0.4, skip: 2.3, d2: 6, hunt: 25, rev: 1.3, wild: -31, d4: -38, chase: 27, lack: 3.3 }
+  };
+  // how surely somebody has nothing of a colour: it had to draw on it, and drew n cards since
+  const sure = (p, c) => { const n = p && p.lack ? p.lack[COLORS.indexOf(c)] : -1; return n >= 0 ? Math.pow(0.75, n) : 0; };
+  // Two players: skip and reverse (and +2/+4 when it costs the turn) keep the turn. Which card starts a way to empty the hand right now?
+  function runOut(v, options) {
+    const R = v.rules || {};
+    if (v.players.filter((p) => !p.out).length !== 2 || v.hand.length > 6 || R.sevenZero || v.pending) return null;
+    const again = (c) => c.v === "skip" || c.v === "rev" || (R.skipAfterDraw && !R.stack && !R.challenge && (c.v === "d2" || c.v === "d4"));
+    const go = (hand, color, val) => !hand.length || hand.some((c) => (c.c === "w" || color === "w" || c.c === color || c.v === val) &&
+      (hand.length === 1 || again(c)) && go(hand.filter((x) => x !== c), c.c, c.v));
+    return options.find((c) => (v.hand.length === 1 || again(c)) && go(v.hand.filter((x) => x !== c), c.c, c.v)) || null;
+  }
+  // the best card and the colour to ask for
+  function proPick(v, options) {
+    const live = v.players.filter((p) => !p.out).length, w = live === 2 ? PRO.two : PRO.many, R = v.rules || {};
+    const next = v.players[v.next], prev = v.players[nextIdx({ players: v.players, dir: -v.dir }, v.me)];
+    const near = next.count <= 2 ? 1 : next.count === 3 ? 0.6 : 0, run = runOut(v, options);
+    const tint = (hand, q) => w.col * hand.filter((x) => x.c === q).length + w.lack * sure(next, q);
+    const best = (hand) => COLORS.map((q) => [tint(hand, q), q]).sort((x, y) => y[0] - x[0])[0];
+    let pick = null, ps = -Infinity;
+    for (const c of options) {
+      const hand = v.hand.filter((x) => x !== c);
+      let s;
+      if (c === run) s = 1e6;
+      else if (c.c === "w") s = best(hand)[0] + w.follow + (c.v === "d4" ? w.d4 : w.wild) + w.chase * near + (v.pending ? 40 : 0);
+      else {
+        s = tint(hand, c.c) + (hand.some((x) => x.c === c.c || x.v === c.v || x.c === "w") ? w.follow : 0);
+        if (isNum(c)) s += w.pts * +c.v;
+        else {
+          const turn = c.v === "skip" || (c.v === "rev" && live === 2) || (c.v === "d2" && live === 2 && R.skipAfterDraw);
+          if (turn) s += w.skip;
+          if (c.v === "d2") s += w.d2;
+          s += c.v === "rev" && live > 2 ? w.skip + w.rev * Math.max(-4, Math.min(4, prev.count - next.count)) : w.hunt * near;
+        }
+      }
+      s -= w.tints * new Set(hand.filter((x) => x.c !== "w").map((x) => x.c)).size;
+      if (s > ps) { ps = s; pick = c; }
+    }
+    return { c: pick, color: pick.c === "w" ? best(v.hand.filter((x) => x !== pick))[1] : null };
+  }
+
+  // ---------- the profi: tries its moves out ----------
+  // Cards nobody showed it (the full deck without its own hand and the open cards) are dealt to the others at random, then every
+  // move is played to the end of the round in the head, everybody playing sensibly. The move with the best average wins, a rule
+  // of thumb (proPick) goes first and has to be beaten clearly. It works on the view, so it knows what a player at its seat can see.
+  // Cards in here are numbers: colour * 16 + value (0-9, 10 skip, 11 reverse, 12 +2, 13 colour choice, 14 +4), colour 4 = wild.
+  const SV = { skip: 10, rev: 11, d2: 12, wild: 13, d4: 14 };
+  const small = (c) => (c.c === "w" ? 4 : COLORS.indexOf(c.c)) * 16 + (isNum(c) ? +c.v : SV[c.v]);
+  const smallPts = (k) => { const v = k & 15; return v > 12 ? 50 : v > 9 ? 20 : v; };
+  const MAX_STEPS = 24000, MAX_DEALS = 1200; // thinking time: a few milliseconds, always the same amount of work
+  const M = { // the table the profi plays on in its head
+    n: 0, hand: [], len: new Int32Array(10), deck: new Uint8Array(160), size: 0, mixed: 0, at: 0, cnt: new Int32Array(5), steps: 0
+  };
+  for (let i = 0; i < 10; i++) M.hand.push(new Uint8Array(200));
+  function pull() { // the next card of the draw pile (mixed only as far as somebody looks), -1 = empty
+    if (M.at >= M.size) return -1;
+    if (M.at >= M.mixed) { const j = M.at + Math.floor(Math.random() * (M.size - M.at)), d = M.deck, t = d[M.at]; d[M.at] = d[j]; d[j] = t; M.mixed++; }
+    return M.deck[M.at++];
+  }
+  function give(i, m) { for (; m > 0; m--) { const k = pull(); if (k < 0) return; M.hand[i][M.len[i]++] = k; } }
+
+  // plays the round on from the table in M: returns the seat that wins, or -1 when it takes too long
+  function playOut(R, cur, dir, color, topc, pending, k0, q0, limit) {
+    const n = M.n, H = M.hand, L = M.len, cnt = M.cnt;
+    let play = k0, q = q0;
+    for (M.steps = 0; M.steps < limit; M.steps++) {
+      const i = cur;
+      if (play < 0) { // choose
+        const h = H[i], next = (((i + dir) % n) + n) % n, nn = L[next], tv = topc & 15;
+        let bs = -1e9;
+        cnt[0] = cnt[1] = cnt[2] = cnt[3] = cnt[4] = 0;
+        for (let x = 0; x < L[i]; x++) cnt[h[x] >> 4]++;
+        for (let x = 0; x < L[i]; x++) {
+          const k = h[x], c = k >> 4, v = k & 15;
+          if (pending ? !(R.stack && (v === 14 || (v === 12 && tv === 12))) : !(c === 4 || c === color || v === tv)) continue;
+          const s = c === 4 ? (v === 14 ? (nn <= 2 || pending ? 40 : -12) : nn <= 2 ? 20 : -8) : cnt[c] * 2 + (v > 9 ? (nn <= 3 ? 24 : 5) : v * 0.4) + 10;
+          if (s > bs) { bs = s; play = k; }
+        }
+        if (play < 0 && pending) {
+          give(i, pending); pending = 0;
+          if (R.skipAfterDraw) cur = next;
+          continue; // the same player goes on with the bigger hand
+        }
+        if (play < 0) {
+          do {
+            const k = pull();
+            if (k < 0) break;
+            h[L[i]++] = k; cnt[k >> 4]++;
+            if (k >= 64 || k >> 4 === color || (k & 15) === tv) play = k;
+          } while (play < 0 && R.drawUntil);
+          if (play < 0) { cur = next; continue; }
+        }
+        if (play >= 64) { q = 0; for (let c = 1; c < 4; c++) if (cnt[c] > cnt[q]) q = c; }
+      }
+      // lay the card down
+      const h = H[i], v = play & 15;
+      let x = 0; while (h[x] !== play) x++;
+      h[x] = h[--L[i]];
+      topc = play; color = play >= 64 ? q : play >> 4; play = -1;
+      if (L[i] && R.sevenZero && v === 7) {
+        let o = -1;
+        for (let j = 0; j < n; j++) if (j !== i && (o < 0 || L[j] < L[o])) o = j;
+        const t = H[i], l = L[i]; H[i] = H[o]; L[i] = L[o]; H[o] = t; L[o] = l;
+      } else if (L[i] && R.sevenZero && v === 0) {
+        const oh = H.slice(0, n), ol = L.slice(0, n);
+        for (let j = 0; j < n; j++) { const t = (((j + dir) % n) + n) % n; H[t] = oh[j]; L[t] = ol[j]; }
+      }
+      let far = 1;
+      if (v === 10) far = 2;
+      else if (v === 11) { dir = -dir; if (n === 2) far = 2; }
+      else if (v === 12) pending += 2;
+      else if (v === 14) pending += 4;
+      if (!L[i]) { if (pending) give((((i + dir) % n) + n) % n, pending); return i; }
+      cur = (((i + dir * far) % n) + n) % n;
+    }
+    return -1;
+  }
+
+  function proSuggest(v, options) {
+    const seats = [];
+    v.players.forEach((p, i) => { if (!p.out) seats.push(i); });
+    const n = seats.length, me = seats.indexOf(v.me), R = v.rules || {}, first = proPick(v, options);
+    const moves = [], seen = new Set();
+    for (const c of [first.c].concat(options)) {
+      const k = small(c);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (c.c !== "w") { moves.push({ c, k, q: k >> 4, color: null }); continue; }
+      const own = COLORS.filter((q) => v.hand.some((x) => x.c === q));
+      for (const q of own.length ? own : [first.color || "r"]) if (c !== first.c || q !== first.color) moves.push({ c, k, q: COLORS.indexOf(q), color: q });
+      if (c === first.c) moves.unshift({ c, k, q: COLORS.indexOf(first.color), color: first.color });
+    }
+    if (v.phase === "drawn" || (!v.pending && !R.drawUntil)) moves.push(null); // keep the drawn card, or draw although something fits
+    if (moves.length === 1 || n < 2) return first;
+    const left = new Map();
+    for (const c of buildDeck(!!R.chaos)) { const k = small(c); left.set(k, (left.get(k) || 0) + 1); }
+    for (const c of v.hand.concat(v.top, v.recent || [])) { const k = small(c); left.set(k, (left.get(k) || 1) - 1); }
+    M.size = 0; M.n = n;
+    for (const [k, m] of left) for (let i = 0; i < m; i++) M.deck[M.size++] = k;
+    const mine = v.hand.map(small), counts = seats.map((i) => v.players[i].count), lacks = seats.map((i) => v.players[i].lack);
+    let live = moves.map((m, i) => i), steps = 0, deals = 0;
+    // sum and sq: how much better than the rule of thumb (move 0) with the same cards
+    const sum = moves.map(() => 0), sq = moves.map(() => 0), dealt = seats.map(() => new Uint8Array(200));
+    const g = v.goal > 0 ? 0.6 : 0; // several rounds: the points count too
+    while (steps < MAX_STEPS && deals < MAX_DEALS) {
+      deals++;
+      M.at = M.mixed = 0;
+      for (let s = 0; s < n; s++) for (let x = 0; x < counts[s] && s !== me; x++) {
+        let k = pull();
+        const L = lacks[s];
+        for (let t = 0; L && k >= 0 && k < 64 && L[k >> 4] >= 0 && x >= L[k >> 4] && t < 4; t++) { // it has shown that it has nothing of this colour: another card
+          M.at--; const j = M.at + Math.floor(Math.random() * (M.size - M.at)), d = M.deck, o = d[M.at]; d[M.at] = d[j]; d[j] = o; k = d[M.at++];
+        }
+        dealt[s][x] = k < 0 ? 0 : k;
+      }
+      const start = M.at;
+      let base = 0;
+      for (const m of live) {
+        const mv = moves[m];
+        M.at = start;
+        for (let s = 0; s < n; s++) {
+          M.len[s] = counts[s];
+          const h = M.hand[s], from = s === me ? mine : dealt[s];
+          for (let x = 0; x < counts[s]; x++) h[x] = from[x];
+        }
+        if (!mv && v.phase !== "drawn") give(me, 1);
+        const w = playOut(R, mv ? me : (((me + v.dir) % n) + n) % n, v.dir, COLORS.indexOf(v.color), small(v.top), v.pending || 0, mv ? mv.k : -1, mv ? mv.q : 0, 80 + 20 * n);
+        steps += M.steps + 2;
+        let u = 1 / n;
+        if (w >= 0) {
+          let pts = 0;
+          if (g) for (let s = 0; s < n; s++) if (s !== w) for (let x = 0; x < M.len[s]; x++) pts += smallPts(M.hand[s][x]);
+          u = w === me ? 1 + (g * Math.min(250, pts)) / 100 : (-g * Math.min(250, pts)) / 100 / (n - 1);
+        }
+        if (m === 0) base = u;
+        sum[m] += u - base; sq[m] += (u - base) * (u - base);
+      }
+      if (deals % 100 === 0 && live.length > 1) { // give up on moves that are clearly behind the best one
+        const err = (m) => Math.sqrt(sq[m] / deals) / Math.sqrt(deals), best = Math.max(...live.map((m) => sum[m] / deals));
+        live = live.filter((m) => m === 0 || sum[m] / deals + 2 * err(m) > best);
+        if (live.length === 1) break;
+      }
+    }
+    let b = 0;
+    for (const m of live) if (m && sum[m] / deals > (b ? sum[b] / deals : 0) && sum[m] / deals > Math.sqrt(sq[m]) / deals) b = m;
+    return moves[b];
+  }
+
   // The computer player, also used for the hint button. Works on a view, so it only
   // knows what that player could see.
-  // level: "easy" plays any fitting card, "normal" plays sensibly, "hard" also hunts
-  // players who are close to winning
+  // level: "easy" plays any fitting card, "normal" plays by simple rules, "hard" tries its moves out
+  // (and doubts a +4 mostly when it is close to winning itself: that is when people bluff)
+  const fewest = (v) => { // who holds the fewest cards (to swap hands with)
+    let t = -1;
+    v.players.forEach((p, i) => { if (i !== v.me && !p.out && (t < 0 || p.count < v.players[t].count)) t = i; });
+    return t;
+  };
   function suggest(v, level) {
     if (!v || !v.hand) return null;
     if ((v.unoWaits || []).some((w) => w.pi === v.me)) return { t: "uno" };
     if ((v.phase !== "play" && v.phase !== "drawn") || v.cur !== v.me) return null;
-    if (level && v.canChallenge && Math.random() < (level === "hard" ? 0.35 : level === "normal" ? 0.2 : 0)) return { t: "challenge" };
+    if (level && v.canChallenge && (level === "hard" ? v.hand.length <= 3 || Math.random() < 0.08 : level === "normal" && Math.random() < 0.2)) return { t: "challenge" };
     const stackOk = (c) => !v.pending || (v.rules && v.rules.stack && (v.top.v === "d2" ? c.v === "d2" || c.v === "d4" : c.v === "d4"));
     const fits = (c) => stackOk(c) && (c.c === "w" || c.c === v.color || c.v === v.top.v);
     let options = v.hand.filter(fits);
@@ -536,14 +740,20 @@
       if (c.v === "7" && v.rules && v.rules.sevenZero && v.hand.length > 1) a.target = v.players.findIndex((p, i) => i !== v.me && !p.out);
       return a;
     }
-    const hard = level === "hard";
-    const minOther = Math.min(...v.players.filter((p, i) => i !== v.me && !p.out).map((p) => p.count));
-    const danger = nextCount <= (hard ? 3 : 2) || (hard && minOther <= 1);
+    if (level === "hard") {
+      const m = proSuggest(v, options);
+      if (!m) return { t: v.phase === "drawn" ? "keep" : "draw" };
+      const a = { t: "play", id: m.c.id };
+      if (m.color) a.color = m.color;
+      if (m.c.v === "7" && v.rules && v.rules.sevenZero && v.hand.length > 1) a.target = fewest(v);
+      return a;
+    }
+    const danger = nextCount <= 2;
     const score = (c) => {
       if (c.v === "d4") return danger || v.pending ? 40 : -12;
       if (c.v === "wild") return danger ? 20 : -8;
       let s = 10 + (count[c.c] || 0) * 2;
-      if (c.v === "skip" || c.v === "rev" || c.v === "d2") s += nextCount <= 3 || (hard && nextCount < v.hand.length) ? 24 : 5;
+      if (c.v === "skip" || c.v === "rev" || c.v === "d2") s += nextCount <= 3 ? 24 : 5;
       if (isNum(c)) s += +c.v * 0.4; // get rid of expensive cards first
       return s;
     };
@@ -556,9 +766,7 @@
       a.color = COLORS.slice().sort((x, y) => (tally[y] || 0) - (tally[x] || 0))[0];
     }
     if (best.v === "7" && v.rules && v.rules.sevenZero && v.hand.length > 1) {
-      let target = -1;
-      v.players.forEach((p, i) => { if (i !== v.me && !p.out && (target < 0 || p.count < v.players[target].count)) target = i; });
-      a.target = target;
+      a.target = fewest(v);
     }
     return a;
   }
@@ -567,7 +775,7 @@
   function view(S, pi) {
     const me = S.players[pi];
     return {
-      players: S.players.map((p) => ({ name: p.name, count: p.hand.length, score: p.score, out: !!p.out, fin: p.fin || 0, bot: !!p.bot, avatar: p.avatar || "" })),
+      players: S.players.map((p) => ({ name: p.name, count: p.hand.length, score: p.score, out: !!p.out, fin: p.fin || 0, bot: !!p.bot, avatar: p.avatar || "", lack: p.lack })),
       me: pi,
       hand: me ? me.hand.slice() : [],
       top: top(S),

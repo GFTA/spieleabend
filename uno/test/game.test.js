@@ -594,3 +594,69 @@ test("only the real computer levels are accepted", () => {
   assert.strictEqual(G.normBotLevel("hard"), "hard");
   for (const l of ["constructor", "__proto__", "toString", null, undefined, 1, {}, ["hard"]]) assert.strictEqual(G.normBotLevel(l), "normal");
 });
+
+// The same shuffles and throws every time, so these games come out the same on every run.
+function seeded(fn) {
+  const real = Math.random; let s = 20261224;
+  Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = real; }
+}
+// one seat plays level x, all others level y: the share of games that seat wins (a shared win counts in part)
+const duel = (n, games, x, y, rules) => seeded(() => {
+  const real = Date.now; let skew = 0, won = 0; Date.now = () => real() + skew;
+  try {
+    for (let g = 0; g < games; g++) {
+      const S = G.newGame(Array.from({ length: n }, (_, i) => "P" + i), 1, G.normRules(rules)), seat = g % n;
+      for (let k = 0; k < 20000; k++) {
+        if (S.phase === "roundEnd") { if (S.last.over) break; G.act(S, 0, { t: "next" }); continue; }
+        const pi = S.unoWaits.length ? S.unoWaits[0].pi : S.cur, a = G.suggest(G.view(S, pi), pi === seat ? x : y), r = G.act(S, pi, a);
+        assert.ok(r.ok, `${JSON.stringify(a)}: ${r.error}`);
+      }
+      if (S.last.winner === seat) won++;
+    }
+  } finally { Date.now = real; }
+  return won / games;
+});
+
+test("the levels are in order: Profi beats Normal beats Leicht", () => {
+  // Luck decides most rounds (Profi against Normal: 58 % for two over 4000 rounds), and 90 rounds are all the time there is:
+  // so against Normal this only catches a profi that has become weaker, the clear edge has to show against Leicht.
+  const p2 = duel(2, 90, "hard", "normal"), h2 = duel(2, 50, "hard", "easy"), e2 = duel(2, 3000, "normal", "easy"), e4 = duel(4, 2000, "normal", "easy");
+  assert.ok(p2 > 0.46, `profi against normal: ${p2}`);
+  assert.ok(h2 > 0.55, `profi against easy: ${h2}`);
+  assert.ok(e2 > 0.57, `normal against easy: ${e2}`);
+  assert.ok(e4 > 0.29, `normal against three easy: ${e4}`);
+});
+
+test("everybody sees who had nothing of a colour; the note goes with the hand and ends with the round", () => {
+  const S = G.newGame(["A", "B", "C"], 0, { sevenZero: true });
+  S.cur = 0; S.dir = 1; S.phase = "play"; S.discard = [card("r", "5", 900)]; S.color = "r";
+  S.players[0].hand = [card("b", "1", 901), card("g", "7", 902)];
+  S.deck.push(card("y", "3", 903));
+  assert.ok(G.act(S, 0, { t: "draw" }).ok);
+  assert.deepStrictEqual(G.view(S, 1).players[0].lack, [0, -1, -1, -1], "drew on red and could not play");
+  assert.strictEqual(G.view(S, 1).players[1].lack, undefined);
+  S.cur = 0; S.color = "g"; S.pending = 0; S.phase = "play";
+  assert.ok(G.act(S, 0, { t: "play", id: 902, target: 2 }).ok); // hands swapped
+  assert.deepStrictEqual(S.players[2].lack, [0, -1, -1, -1]);
+  assert.strictEqual(S.players[0].lack, undefined);
+  G.startRound(S);
+  assert.ok(S.players.every((p) => p.lack === undefined));
+});
+
+test("the profi: a way to empty the hand in one go is taken, cards of the others stay unknown, and it answers fast", () => {
+  const S = G.newGame(["A", "B"], 0, {});
+  S.cur = 0; S.dir = 1; S.phase = "play"; S.pending = 0; S.unoWaits = []; S.discard = [card("r", "5", 900)]; S.color = "r";
+  S.players[0].hand = [card("b", "5", 901), card("r", "skip", 902), card("b", "skip", 903)];
+  assert.strictEqual(G.suggest(G.view(S, 0), "hard").id, 902, "skip, skip, 5: everything goes without the other one moving");
+  S.players[0].hand = [card("b", "5", 901), card("r", "9", 902), card("r", "rev", 903), card("g", "1", 904), card("w", "wild", 905)];
+  const T = JSON.parse(JSON.stringify(S));
+  T.deck.reverse(); T.players[1].hand = T.players[1].hand.map((c, i) => card("w", "d4", 800 + i));
+  assert.deepStrictEqual(seeded(() => G.suggest(G.view(T, 0), "hard")), seeded(() => G.suggest(G.view(S, 0), "hard")));
+  let worst = 0;
+  for (const rules of [{}, { stack: true, sevenZero: true, chaos: true }, { drawUntil: true, skipAfterDraw: true }]) {
+    const Q = G.newGame(Array.from({ length: 10 }, (_, i) => "P" + i), 500, rules);
+    for (let k = 0; k < 60 && Q.phase !== "roundEnd"; k++) { const t = performance.now(), a = G.suggest(G.view(Q, Q.cur), "hard"); worst = Math.max(worst, performance.now() - t); assert.ok(G.act(Q, Q.cur, a).ok); }
+  }
+  assert.ok(worst < 150, `slowest decision ${worst} ms`); // usually below 30
+});

@@ -30,7 +30,7 @@ zurück, bekommt er seinen Platz wieder. Außerdem: Hand nach Farbe oder
 Zahl sortieren, Runde aufgeben, Tastenkürzel am Computer (D ziehen, U UNO,
 S sortieren, Esc schließen).
 
-**Anpassen**: Avatar für jeden Spieler, Tisch-Designs und drei Kartengrößen, Stärke der Computer-Gegner (Einfach vergisst auch mal UNO). Gegner-Karten
+**Anpassen**: Avatar für jeden Spieler, Tisch-Designs und drei Kartengrößen, Stärke der Computer-Gegner (Leicht, Normal, Profi, Zufällig; Leicht vergisst auch mal UNO, der Profi spielt seine Möglichkeiten im Kopf durch). Gegner-Karten
 fliegen sichtbar vom Platz auf den Stapel, die Punkte jeder Runde stehen im Spielverlauf,
 und online gibt es neben Emojis auch kurze Sprüche. Auf der
 Ablage liegen die letzten drei Karten aufgefächert, am Rundenende gibt es Auszeichnungen
