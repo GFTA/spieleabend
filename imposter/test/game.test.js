@@ -170,6 +170,85 @@ test("the clock moves on without the sleepers", () => {
   assert.strictEqual(T.cur, 1);
 });
 
+test("at the table: a whole round is spoken, only the votes are tapped", () => {
+  const S = table(3, [1], "Pinguin", { place: 2, laps: 2, time: 30 });
+  assert.strictEqual(G.view(S, 0).place, 2);
+  S.until = 0; S.total = 0; // (table() keeps the word phase newGame made)
+  allReady(S);
+  assert.strictEqual(G.nextDeadline(S), -1); // no clock while somebody speaks
+  assert.match(G.act(S, 0, { t: "hint", text: "Frack" }).error, /laut/);
+  assert.ok(!G.act(S, 1, { t: "said" }).ok);
+  for (let k = 0; k < 5; k++) { go(S, S.cur, { t: "said" }); assert.strictEqual(G.nextDeadline(S), -1); }
+  assert.deepStrictEqual([S.phase, S.cur], ["hint", 2]);
+  assert.strictEqual(go(S, 0, { t: "skip" })[1].how, "said"); // the host, for a phone that was put away
+  assert.strictEqual(S.phase, "talk");
+  assert.ok(G.nextDeadline(S) > 100000, "the talk gets a long clock");
+  go(S, 2, { t: "ready" });
+  assert.strictEqual(S.phase, "talk");
+  assert.deepStrictEqual(go(S, 0, { t: "skip" }).map((e) => e.t), ["skip", "voting"]);
+  assert.strictEqual(G.nextDeadline(S), -1);
+  go(S, 0, { t: "vote", i: 1 }); go(S, 1, { t: "vote", i: 0 }); go(S, 2, { t: "vote", i: 1 });
+  jump(S);
+  assert.deepStrictEqual([S.phase, S.cur], ["guess", 1]);
+  for (const pi of [-1, 0, 1, 2]) assert.ok(!("answer" in G.view(S, pi)));
+  assert.ok(!/Pinguin/.test(JSON.stringify(G.view(S, 1)))); // nobody sees the word before the guess was spoken
+  assert.match(G.act(S, 1, { t: "guess", text: "Pinguin" }).error, /laut/);
+  assert.ok(!G.act(S, 0, { t: "said" }).ok && !G.act(S, 0, { t: "judge", ok: true }).ok);
+  go(S, 1, { t: "said" });
+  assert.deepStrictEqual([S.phase, G.view(S, 1).answer, G.view(S, 1).out], ["check", "Pinguin", 1]);
+  assert.ok(!G.act(S, 1, { t: "judge", ok: true }).ok); // not about oneself
+  for (const ok of [undefined, null, 1, "true", {}]) assert.ok(!G.act(S, 0, { t: "judge", ok }).ok);
+  assert.ok(!G.act(S, 0, { t: "skip" }).ok);
+  const T = JSON.parse(JSON.stringify(S));
+  go(S, 2, { t: "judge", ok: true });
+  assert.deepStrictEqual([S.phase, S.last.side, S.last.right, S.last.pts], ["roundEnd", "imp", true, [1, 2, 1]]);
+  go(T, 0, { t: "judge", ok: false });
+  assert.deepStrictEqual([T.last.side, T.last.pts], ["crew", [3, 0, 3]]);
+  go(S, 0, { t: "next" });
+  assert.deepStrictEqual([S.phase, S.place, G.nextDeadline(S), "answer" in G.view(S, 0)], ["word", 2, -1, false]);
+});
+
+test("at the table: the host goes on without those who are missing, online that does not exist", () => {
+  const S = table(4, [1], "Pinguin", { place: 2, time: 0 });
+  go(S, 0, { t: "ready" }); go(S, 0, { t: "skip" });
+  assert.strictEqual(S.phase, "hint");
+  for (let i = 0; i < 4; i++) go(S, i, { t: "said" });
+  assert.strictEqual(G.nextDeadline(S), -1); // without a time the talk is open
+  allReady(S);
+  go(S, 0, { t: "vote", i: 1 });
+  go(S, 0, { t: "skip" });
+  assert.deepStrictEqual([S.phase, S.out], ["reveal", 1]);
+  jump(S); go(S, 0, { t: "skip" }); // the caught one put the phone away: the word appears, the others decide
+  assert.strictEqual(S.phase, "check");
+  for (const pi of [0, 2, 3]) go(S, 0, { t: "skip", pi });
+  assert.strictEqual(S.last.side, "crew");
+  const T = table(3, [1], "Pinguin");
+  assert.ok(!G.act(T, 0, { t: "skip" }).ok);
+  allReady(T); for (let i = 0; i < 3; i++) go(T, i, { t: "said" });
+  assert.ok(!G.act(T, 0, { t: "skip" }).ok && !G.act(T, 0, { t: "judge", ok: true }).ok);
+});
+
+test("at the table computers still write their hints and guess themselves", () => {
+  const S = G.newGame([{ name: "Anna" }, ...bots(3)], { place: 2, rounds: 1, laps: 2, time: 60 });
+  S.players.forEach((p, i) => { p.imp = i === 2; });
+  let k = 0;
+  while (S.phase !== "roundEnd" && k++ < 100) {
+    if (S.phase === "vote") { S.players.forEach((_, i) => go(S, i, { t: "vote", i: i === 2 ? 0 : 2 })); continue; }
+    const p = G.botPlan(S);
+    if (p) { go(S, p.pi, G.botMove(S, p.pi)); continue; }
+    if (S.phase === "hint") go(S, 0, { t: "said" }); else if (S.phase === "word" || S.phase === "talk") go(S, 0, { t: "ready" });
+    else jump(S);
+  }
+  assert.strictEqual(S.phase, "roundEnd");
+  assert.strictEqual(S.hints.filter((h) => h.how === "text").length, 6);
+  assert.ok(S.last.caught && S.last.guess);
+  // one person among computers: nobody else could have heard the guess
+  const T = G.newGame([{ name: "Anna" }, ...bots(2)], { place: 2, time: 0 });
+  T.players.forEach((p, i) => { p.imp = i === 0; }); T.phase = "guess"; T.out = T.cur = 0; T.votes = [1, 0, 0];
+  go(T, 0, { t: "said" }); go(T, 0, { t: "judge", ok: true });
+  assert.strictEqual(T.last.side, "imp");
+});
+
 test("computers play whole games in every mode, fast, and both sides win sometimes", () => {
   const t0 = Date.now(), won = { crew: 0, imp: 0 };
   let slow = 0;
@@ -202,13 +281,15 @@ test("hostile messages change nothing", () => {
   const S = table(4, [1], "Pinguin"), T = table(4, [1], "Pinguin"), U = table(4, [1], "Pinguin");
   toVote(T); allReady(U);
   const bad = [null, undefined, 5, "vote", [], {}, { t: 1 }, { t: "constructor" }, { t: "__proto__" }, { t: "hint" }, { t: "hint", text: { length: 5 } }, { t: "hint", text: ["Eis"] }, { t: "hint", text: String.fromCharCode(0x200b, 0x200b) }, { t: "guess", text: "Pinguin" },
-    { t: "vote" }, { t: "vote", i: "constructor" }, { t: "vote", i: "1" }, { t: "vote", i: -1 }, { t: "vote", i: 99 }, { t: "vote", i: NaN }, { t: "skip", pi: "__proto__" }, { t: "skip", pi: null }, { t: "skip", pi: 77 }, { t: "next" }];
+    { t: "vote" }, { t: "vote", i: "constructor" }, { t: "vote", i: "1" }, { t: "vote", i: -1 }, { t: "vote", i: 99 }, { t: "vote", i: NaN }, { t: "skip", pi: "__proto__" }, { t: "skip", pi: null }, { t: "skip", pi: 77 }, { t: "judge", ok: true }, { t: "judge" }, { t: "next" }];
   for (const X of [S, T, U]) for (const a of bad) {
     const before = JSON.stringify(X);
     assert.ok(!G.act(X, 0, a).ok, JSON.stringify(a) + " in " + X.phase);
     assert.strictEqual(JSON.stringify(X), before);
   }
   assert.ok(!G.act(S, "constructor", { t: "ready" }).ok);
-  const N = G.newGame(people(3), { mode: "constructor", rounds: "__proto__", laps: {}, imps: "toString", time: [] });
-  assert.deepStrictEqual([N.mode, N.rounds, N.laps, N.imps, N.time], [2, 3, 2, 1, 60]);
+  const N = G.newGame(people(3), { mode: "constructor", rounds: "__proto__", laps: {}, imps: "toString", time: [], place: "constructor" });
+  assert.deepStrictEqual([N.mode, N.rounds, N.laps, N.imps, N.time, N.place], [2, 3, 2, 1, 60, 1]);
+  const H = table(4, [1], "Pinguin", { place: 2 }); allReady(H);
+  for (const a of bad.filter((x) => !x || x.t !== "skip")) { const before = JSON.stringify(H); assert.ok(!G.act(H, 1, a).ok); assert.strictEqual(JSON.stringify(H), before); }
 });

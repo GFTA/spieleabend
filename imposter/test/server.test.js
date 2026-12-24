@@ -8,8 +8,9 @@ const WebSocket = require("ws");
 
 process.env.PORT = "0";
 process.env.BOT_MS = "20";
+process.env.DROP_GRACE_MS = "60";
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "imposter-"));
-const { server, wss, rooms } = require("../server.js");
+const { server, wss, rooms, keepTables } = require("../server.js");
 const Game = require("../public/game.js");
 test.after(() => { for (const ws of wss.clients) ws.terminate(); server.close(); });
 
@@ -92,4 +93,63 @@ test("two people, two computers and a watcher: a whole round over WebSockets wit
   a.send({ t: "lobby" }); b.send({ t: "lobby" });
   await a.next((m) => m.t === "room" && !m.view);
   a.ws.close(); b.ws.close(); w.ws.close();
+});
+
+test("at the table: three phones, one falls asleep, nobody is voted out, nobody types", async () => {
+  const port = server.address().port, [a, b, c] = [client(port), client(port), client(port)];
+  await Promise.all([a.open, b.open, c.open]);
+  a.send({ t: "create", name: "Anna" });
+  const { code } = await a.next((m) => m.t === "joined");
+  b.send({ t: "join", code, name: "Ben" }); await b.next((m) => m.t === "joined");
+  c.send({ t: "join", code, name: "Cem" }); const cem = await c.next((m) => m.t === "joined");
+  // only the host changes the place, back and forth, and nonsense means online
+  b.send({ t: "settings", place: 2 });
+  a.send({ t: "settings", place: 2, laps: 1, rounds: 1, time: 0 });
+  assert.strictEqual((await a.next((m) => m.t === "room" && m.laps === 1)).place, 2);
+  a.send({ t: "settings", place: "constructor" });
+  assert.strictEqual((await a.next((m) => m.t === "room" && m.place === 1)).place, 1);
+  a.send({ t: "settings", place: 2 });
+  await a.next((m) => m.t === "room" && m.place === 2);
+  b.send({ t: "ready", on: true }); c.send({ t: "ready", on: true });
+  await a.next((m) => m.t === "room" && m.members.length === 3 && m.members[1].ready && m.members[2].ready);
+  a.send({ t: "start" });
+  assert.strictEqual((await a.next((m) => m.t === "room" && m.view)).view.place, 2);
+  const room = rooms.get(code), S = room.state;
+  S.players.forEach((p, i) => { p.imp = i === 1; });
+  S.starter = 0; S.word = Game.LIST.findIndex((x) => x.w === "Pinguin");
+  const act = (who, x) => who.send({ t: "act", a: x }), phase = (who, ph, f = () => true) => who.next((m) => m.t === "room" && m.view && m.view.phase === ph && f(m.view));
+  a.send({ t: "settings", place: 1 }); // too late, the game runs
+  for (const x of [a, b, c]) act(x, { t: "ready" });
+  await phase(a, "hint");
+  assert.strictEqual(room.place, 2);
+
+  // Cem's phone locks itself: no question to the others, and the seat is his when he is back
+  a.flush(); c.ws.close();
+  await a.next((m) => m.t === "room" && !m.members[2].online);
+  await new Promise((r) => setTimeout(r, 200));
+  assert.ok(!room.leaveVote && !room.members[2].bot);
+  act(a, { t: "said" }); await phase(b, "hint", (v) => v.cur === 1);
+  act(b, { t: "hint", text: "Eis" }); assert.match((await b.next((m) => m.t === "error")).msg, /laut/);
+  act(b, { t: "said" }); await phase(b, "hint", (v) => v.cur === 2);
+  act(b, { t: "skip" }); assert.match((await b.next((m) => m.t === "error")).msg, /Host/);
+  act(a, { t: "skip" }); await phase(a, "talk");
+  const d = client(port); await d.open;
+  d.send({ t: "resume", code, secret: cem.secret });
+  await phase(d, "talk");
+
+  // a long talk does not close the room, a forgotten one does
+  const now = Date.now(); room.touched = now - 4 * 60000; keepTables(now); assert.strictEqual(room.touched, now);
+  keepTables(now + 29 * 60000 - 4 * 60000); const last = room.touched; keepTables(now + 40 * 60000); assert.strictEqual(room.touched, last);
+
+  act(b, { t: "ready" }); act(a, { t: "skip" });
+  await phase(b, "vote");
+  act(a, { t: "vote", i: 1 }); act(b, { t: "vote", i: 0 }); act(d, { t: "vote", i: 1 });
+  await phase(b, "reveal");
+  S.until = 1; Game.tick(S);
+  act(b, { t: "judge", ok: true }); await b.next((m) => m.t === "error");
+  b.flush(); act(b, { t: "said" });
+  assert.strictEqual((await phase(b, "check")).view.answer, "Pinguin");
+  act(d, { t: "judge", ok: false });
+  assert.strictEqual((await phase(a, "roundEnd")).view.last.side, "crew");
+  for (const x of [a, b, d]) x.ws.close();
 });

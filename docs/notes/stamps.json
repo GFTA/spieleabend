@@ -84,10 +84,10 @@
   "start/public/sw.js": "d4b7289fe3ce"
  },
  "imposter": {
-  "imposter/server.js": "0b5d2d92ad86",
-  "imposter/public/app.js": "9c2e1dbeb2a7",
-  "imposter/public/game.js": "18928d2cc5c9",
-  "imposter/public/index.html": "c4baac4c2774",
+  "imposter/server.js": "97ddc81276bb",
+  "imposter/public/app.js": "df069ab8edf7",
+  "imposter/public/game.js": "931b74ede787",
+  "imposter/public/index.html": "3f405faa155f",
   "imposter/public/tour.js": "9e3d5300ef9c"
  },
  "kit": {

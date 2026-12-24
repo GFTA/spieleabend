@@ -16,6 +16,9 @@
   const LAPS = { 1: "1", 2: "2", 3: "3" }; // hints per person
   const IMPS = { 1: "1", 2: "2", 3: "3" };
   const TIMES = { 0: "Ohne", 30: "30 s", 60: "60 s", 90: "90 s" };
+  // where the group sits. At the table everybody still has an own phone, but hints, talk and the last guess are spoken: nothing is typed
+  // and only the talk has a clock, a longer one (the same setting, in seconds). A locked phone never costs anybody a turn.
+  const PLACES = { 1: "Online", 2: "Am Tisch" }, TALKS = { 0: 0, 30: 120, 60: 180, 90: 300 };
   const REVEAL_MS = 5200, HINT_MAX = 24;
 
   // The secret words with what comes to mind: the hints the computers give and understand. One word per line, topics start with #.
@@ -214,6 +217,7 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
   const normLaps = (n) => (own(LAPS, n) ? +n : 2);
   const normImps = (n) => (own(IMPS, n) ? +n : 1);
   const normTime = (n) => (own(TIMES, n) ? +n : 60);
+  const normPlace = (n) => (own(PLACES, n) ? +n : 1);
   const impsFor = (n, want) => Math.min(want, n < 5 ? 1 : n < 8 ? 2 : 3); // the others always have to be clearly more
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
@@ -224,11 +228,11 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
     if (S.log.length > 60) S.log.shift();
   }
 
-  // players: [{ name, bot, avatar }]; opts: { mode, rounds, laps, imps, time }
+  // players: [{ name, bot, avatar }]; opts: { mode, rounds, laps, imps, time, place }
   function newGame(players, opts = {}) {
     const S = {
       players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0 })),
-      mode: normMode(opts.mode), rounds: normRounds(opts.rounds), laps: normLaps(opts.laps), imps: normImps(opts.imps), time: normTime(opts.time), used: []
+      mode: normMode(opts.mode), rounds: normRounds(opts.rounds), laps: normLaps(opts.laps), imps: normImps(opts.imps), time: normTime(opts.time), place: normPlace(opts.place), used: []
     };
     startGame(S, []);
     return S;
@@ -253,7 +257,7 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
     S.starter = rand(n); S.lap = 0; S.hints = []; S.tied = null; S.out = -1; S.votes = null; S.last = null;
     log(S, `Runde ${S.round}: ${S.players[S.starter].name} beginnt.`);
     events.push({ t: "round", round: S.round });
-    phase(S, "word", S.time ? 30 : 0);
+    phase(S, "word", S.time && !spoken(S) ? 30 : 0);
     S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // never repeats, not even after a rematch. Drawn last, so a seeded tutorial plays the same game
   }
 
@@ -266,7 +270,8 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
   const everybody = (S, on) => { for (const p of S.players) p.ready = !on; };
   const wordOf = (S, pi) => (S.players[pi].imp ? S.decoy : S.word); // -1: has none
   const knows = (S, pi) => S.mode !== 3; // does an imposter know that he is one?
-  const time = (S, f = 1) => S.time * f;
+  const spoken = (S) => S.place === 2;
+  const time = (S, f = 1) => (spoken(S) ? 0 : S.time * f);
 
   function hintTurn(S, pi) { phase(S, "hint", time(S), pi); }
   function addHint(S, how, text, events) {
@@ -278,7 +283,7 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
     if (next === S.starter) S.lap++;
     if (S.lap < S.laps) { hintTurn(S, next); return; }
     everybody(S, true);
-    phase(S, "talk", time(S, 2));
+    phase(S, "talk", spoken(S) ? TALKS[S.time] : time(S, 2));
     events.push({ t: "talk" });
   }
   function startVote(S, events) {
@@ -305,8 +310,17 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
     events.push({ t: "reveal", pi: S.out, imp: S.out >= 0 && S.players[S.out].imp });
   }
 
-  function finish(S, guess, events) {
-    const caught = S.out >= 0 && S.players[S.out].imp, right = caught && guess != null && matches(guess, S.word), side = caught && !right ? "crew" : "imp";
+  // at the table: the word is on every phone now, the others say whether that is what they heard. Ready: has nothing to decide
+  function checkGuess(S, events) {
+    S.players.forEach((p, i) => { p.ready = p.bot || i === S.out; });
+    if (S.players.every((p) => p.ready)) S.players[S.out].ready = false; // only computers around: a matter of honour
+    phase(S, "check", 0);
+    events.push({ t: "check", pi: S.out });
+  }
+
+  // guess: what was typed, or null; heard: said aloud and judged by the others
+  function finish(S, guess, events, heard = false) {
+    const caught = S.out >= 0 && S.players[S.out].imp, right = caught && (heard || (guess != null && matches(guess, S.word))), side = caught && !right ? "crew" : "imp";
     const pts = S.players.map((p, i) => (p.imp ? (caught ? (right ? 2 : 0) : 3) : (caught && !right ? 2 : 0) + (S.votes[i] >= 0 && S.players[S.votes[i]].imp ? 1 : 0)));
     S.players.forEach((p, i) => { p.score += pts[i]; });
     const over = S.round >= S.rounds, top = Math.max(...S.players.map((p) => p.score));
@@ -361,6 +375,7 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
   }
 
   // Actions: {t:"ready"} {t:"hint",text} {t:"said"} {t:"vote",i} {t:"guess",text} {t:"skip",pi} {t:"next"}
+  // at the table also {t:"said"} for the last guess, {t:"judge",ok} by the others and {t:"skip"} without a player: on without all who are missing
   function act(S, pi, a) {
     const events = [];
     const fail = (error) => ({ ok: false, error, events });
@@ -373,6 +388,7 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
       if (S.phase === "word") { hintTurn(S, S.starter); events.push({ t: "go" }); }
       else if (S.phase === "talk") startVote(S, events);
       else if (S.phase === "vote") countVotes(S, events);
+      else if (S.phase === "check") finish(S, null, events);
     };
 
     if (a.t === "next") {
@@ -387,6 +403,19 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
       P.ready = true;
       events.push({ t: "ready", pi });
       goOn();
+      return ok();
+    }
+    if (spoken(S) && !P.bot && (a.t === "hint" || a.t === "guess")) return fail("Ihr sitzt am Tisch: Sag es laut.");
+    if (spoken(S) && a.t === "said" && S.phase === "guess") {
+      if (S.cur !== pi) return fail(`${S.players[S.cur].name} ist dran.`);
+      checkGuess(S, events);
+      return ok();
+    }
+    if (a.t === "judge") {
+      if (S.phase !== "check") return fail("Gerade gibt es nichts zu entscheiden.");
+      if (P.ready) return fail("Das entscheiden die anderen.");
+      if (typeof a.ok !== "boolean") return fail("Ja oder Nein?");
+      finish(S, null, events, a.ok);
       return ok();
     }
     if (a.t === "hint" || a.t === "said") {
@@ -418,10 +447,17 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
       return ok();
     }
     if (a.t === "skip") { // the host (or the admin) moves on without somebody who is away
+      if (spoken(S) && a.pi === undefined && (S.phase === "word" || S.phase === "talk" || S.phase === "vote")) {
+        events.push({ t: "skip", pi: -1 });
+        everybody(S, false);
+        goOn();
+        return ok();
+      }
       const ti = a.pi === undefined ? S.cur : a.pi, T = Number.isInteger(ti) ? S.players[ti] : null;
       if (S.cur >= 0 ? ti !== S.cur : !T || T.ready || S.phase === "reveal") return fail("Auf den Spieler wartet niemand.");
       events.push({ t: "skip", pi: ti });
-      if (S.phase === "hint") addHint(S, "none", null, events);
+      if (S.phase === "hint") addHint(S, spoken(S) ? "said" : "none", null, events); // at the table the phone was away, not the voice
+      else if (S.phase === "guess" && spoken(S) && !T.bot) checkGuess(S, events);
       else if (S.phase === "guess") finish(S, null, events);
       else { T.ready = true; goOn(); }
       return ok();
@@ -491,19 +527,20 @@ Superheld: Umhang,fliegen,retten,stark,Maske,Film,Kräfte
 
   // Who has which word and role leaves the engine here and nowhere else: my own card, the one who was voted out, everything after the round.
   function view(S, pi) {
-    const me = S.players[pi] ? pi : -1, P = me >= 0 ? S.players[me] : null, over = S.phase === "roundEnd", shown = S.phase === "reveal" || S.phase === "guess";
+    const me = S.players[pi] ? pi : -1, P = me >= 0 ? S.players[me] : null, over = S.phase === "roundEnd", shown = S.phase === "reveal" || S.phase === "guess" || S.phase === "check";
     const aware = !!P && P.imp && (knows(S, me) || (shown && S.out === me)), wi = me >= 0 ? wordOf(S, me) : -1;
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, rid: S.uid, round: S.round, rounds: S.rounds, laps: S.laps, lap: S.lap, mode: S.mode, time: S.time, nImps: impsFor(S.players.length, S.imps), starter: S.starter,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, rid: S.uid, round: S.round, rounds: S.rounds, laps: S.laps, lap: S.lap, mode: S.mode, time: S.time, nImps: impsFor(S.players.length, S.imps), starter: S.starter, place: S.place || 1,
       left: S.until ? Math.max(0, S.until - Date.now()) : 0, total: S.phase === "reveal" ? 0 : S.total,
       card: P ? { word: wi >= 0 ? LIST[wi].w : "", imp: aware, topic: S.mode === 1 && P.imp ? "" : LIST[S.word].cat, mates: aware && S.mode !== 3 ? S.players.map((_, i) => i).filter((i) => i !== me && S.players[i].imp) : [] } : null,
       hints: S.hints.map((h) => ({ pi: h.pi, lap: h.lap, how: h.how, text: h.text })),
       myVote: P && P.vote != null ? P.vote : -1, tied: S.tied, out: shown || over ? S.out : -1, caught: (shown || over) && S.out >= 0 && S.players[S.out].imp, votes: shown || over ? S.votes : null,
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, ready: p.ready })),
+      ...(S.phase === "check" ? { answer: LIST[S.word].w } : {}),
       log: S.log.slice(), last: S.last
     };
   }
 
-  return { MAX_PLAYERS, MIN_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, MODES, ROUNDS, LAPS, IMPS, TIMES, HINT_MAX, REVEAL_MS, LIST, BY_CAT,
-    normMode, normRounds, normLaps, normImps, normTime, impsFor, plain, matches, hintError, newGame, nextDeadline, tick, act, botMove, botPlan, view };
+  return { MAX_PLAYERS, MIN_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, MODES, ROUNDS, LAPS, IMPS, TIMES, PLACES, TALKS, HINT_MAX, REVEAL_MS, LIST, BY_CAT,
+    normMode, normRounds, normLaps, normImps, normTime, normPlace, impsFor, plain, matches, hintError, newGame, nextDeadline, tick, act, botMove, botPlan, view };
 });

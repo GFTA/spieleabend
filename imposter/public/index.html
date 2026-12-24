@@ -117,6 +117,32 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .crowdline span{position:relative;font-size:30px;line-height:1;opacity:.45;transition:opacity .3s}
 .crowdline span.ok2{opacity:1}
 .crowdline span.ok2::after{content:"✓";position:absolute;right:-5px;bottom:-4px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font-size:10px;font-weight:900}
+/* ---------- at the table: one big sign for everybody, read from an arm's length ---------- */
+.stage{position:relative;flex:0 1 auto;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(12px,3vh,26px);text-align:center}
+.stage[hidden]{display:none}
+.turnof{display:flex;flex-direction:column;align-items:center;gap:8px;max-width:100%;animation:wordin .4s cubic-bezier(.3,1.4,.5,1)}
+.turnof .face{font-size:clamp(76px,15vh,128px);line-height:1;margin-bottom:.12em}
+.turnof b{font:400 clamp(26px,8.2vw,40px)/1.12 var(--display);overflow-wrap:anywhere;text-wrap:balance;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.turnof em{font-style:normal;font-weight:700;font-size:18px;opacity:.85}
+.turnof em:empty{display:none}
+.turnof .answer{padding:12px 24px;border-radius:20px;background:linear-gradient(160deg,#fffdf7,#f1e6d6);color:#241530;text-shadow:none}
+.turnof strong{font:400 clamp(58px,19vw,96px)/1 var(--display);font-variant-numeric:tabular-nums}
+.said{margin:0;max-width:100%;padding:9px 20px 11px;border-radius:18px 18px 18px 5px;background:#fffdf7;color:#241530;animation:wordin .45s cubic-bezier(.3,1.6,.5,1)}
+.said small{display:block;font-weight:700;font-size:14px;color:#6d5a75}
+.said b{font:400 clamp(24px,7.6vw,36px)/1.15 var(--display);overflow-wrap:anywhere}
+.saids{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;min-height:0;overflow-y:auto}
+.saids .said{padding:6px 13px 7px;border-radius:13px 13px 13px 4px}.saids .said small{font-size:12px}.saids .said b{font:800 17px/1.2 var(--ui)}
+.crowdline span.on{opacity:1;transform:scale(1.18);filter:drop-shadow(0 0 7px var(--accent))}
+.table .crowdline{margin-top:4px}
+/* the cards: held or tapped for a moment, and closed again at once */
+.bigcard,.mycard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.table .bigcard,.table .mycard{touch-action:none}
+.table .bigcard *,.table .mycard *{pointer-events:none}
+.table .bigcard:not(.open) .turn{transition-duration:.25s}
+.table .mycard.open{flex:1;max-width:none;justify-content:center;text-align:center;font-size:21px}
+.table .mycard.open small{font-size:13px}
+.table .mycard.open+.say{display:none}
+.table .actbox .btn{min-height:54px;font-size:18px}
 /* ---------- dock ---------- */
 .dock{position:relative;background:var(--bg2);border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--line);padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:9px}
 .dock.myturn{box-shadow:0 -2px 0 var(--accent)}
@@ -144,7 +170,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .actbox .acts .btn{flex:1}
 @media (max-width:899px) and (max-height:700px){
   .arena{padding-block:8px}.den{padding-block:10px;gap:8px}.people{gap:6px}
-  .tile{min-height:52px;padding-block:4px}.tile .pav{font-size:28px}.bigcard{width:min(60vw,230px)}
+  .tile{min-height:52px;padding-block:4px}.tile .pav{font-size:28px}.bigcard{width:min(60vw,230px)}.turnof .face{font-size:72px}
   .people.two .tile{min-height:0;padding-block:4px}.people.two .tile .pav{font-size:21px}.people.two .tile .word{font-size:12px;padding:1px 6px}.people.two .tile .words{min-height:19px}
 }
 /* ---------- overlays ---------- */
@@ -189,6 +215,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .tile,.people:not(.two) .tile{min-height:42px;padding:3px 7px}.tile .pav{font-size:24px}.tile .pname{font-size:12px}.word{font-size:12px;padding:1px 6px}
   .people:not(.two) .tile .tinfo{flex-direction:column;align-items:stretch;gap:2px}
   .den.secret{flex-direction:row;gap:24px}.den.secret h3{display:none}.bigcard{width:auto;height:100%;max-height:210px}.bigcard .face{padding:10px;gap:5px;border-radius:18px}.bigcard .shut svg,.bigcard .show svg{width:46px;height:46px}.bigcard .show b{font-size:20px}.bigcard .show p{font-size:12px}
+  .stage{flex-direction:row;flex-wrap:wrap;gap:8px 28px}.turnof{gap:3px}.turnof .face{font-size:62px}.turnof b{font-size:26px}.turnof em{font-size:15px}.turnof strong{font-size:52px}.said b{font-size:24px}
+  .crowdline span{font-size:24px}.table .actbox .btn{min-height:46px}
   .dock{flex-direction:row;flex-wrap:wrap;padding-block:4px 8px;align-items:center}.clock{flex:1 0 100%}.mine{flex:1 1 45%;min-height:0}.actbox{flex:1 1 45%}
   .verdict .face{font-size:54px}.verdict>div{gap:5px}
 }
@@ -217,6 +245,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .verdict .face{font-size:150px}.verdict b{font-size:44px}.verdict em{font-size:24px;padding:9px 26px}
   .bigcard{width:auto;height:min(52vh,470px)}.bigcard .show b{font-size:clamp(28px,4.6vh,46px)}.bigcard .show small,.bigcard .show p{font-size:17px}.bigcard .shut{font-size:20px}
   .crowdline span{font-size:46px}.crowdline{gap:16px}
+  .turnof .face{font-size:min(20vh,190px)}.turnof b{font-size:clamp(36px,6vh,60px)}.turnof em{font-size:24px}.turnof strong{font-size:clamp(90px,16vh,160px)}.said b{font-size:clamp(32px,5vh,48px)}.said small{font-size:18px}.saids .said b{font-size:24px}.saids .said small{font-size:15px}
   .dock{align-self:center;width:min(100%,1100px);border-radius:22px;margin-bottom:16px;padding:12px 22px 16px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:8px 26px;align-items:center}
   .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
   .clock{grid-column:1/-1}
@@ -253,6 +282,10 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 
   <!-- ===== lobby ===== -->
   <section id="lobby" class="screen" hidden aria-label="Warteraum">
+    <template data-slot="main">
+      <div class="label">Ort</div>
+      <div class="seg two" id="placeOnline" role="group" aria-label="Ort"></div>
+    </template>
     <template data-slot="settings">
       <div class="panel">
       <div class="label">Der Imposter</div>
@@ -263,7 +296,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
       <div class="seg" id="roundsOnline" role="group" aria-label="Runden"></div>
       <div class="label">Hinweise pro Spieler</div>
       <div class="seg" id="lapsOnline" data-as="stepper" data-sum="-" role="group" aria-label="Hinweise pro Spieler"></div>
-      <div class="label">Bedenkzeit</div>
+      <div class="label" id="timeLabel">Bedenkzeit</div>
       <div class="seg" id="timeOnline" data-as="slider" data-sum="-" role="group" aria-label="Bedenkzeit"></div>
       </div>
     </template>
@@ -285,6 +318,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
       <div class="den" id="den">
         <h3 id="ask" aria-live="polite"></h3>
         <button class="bigcard" id="bigCard" type="button" aria-label="Deine geheime Karte" hidden></button>
+        <div class="stage" id="stage" aria-live="polite" hidden></div>
         <div class="crowdline" id="crowd" hidden></div>
         <div class="people" id="people"></div>
         <div class="verdict" id="verdict" hidden></div>
@@ -306,6 +340,10 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
         <div class="acts" id="goRow" hidden>
           <button class="btn btn-primary" id="goBtn" type="button">Verstanden</button>
           <button class="btn" id="resultBtn" type="button" hidden>Ergebnis zeigen</button>
+        </div>
+        <div class="acts" id="judgeRow" hidden>
+          <button class="btn btn-primary" type="button" data-ok="1">Ja</button>
+          <button class="btn" type="button" data-ok="0">Nein</button>
         </div>
       </div>
     </div>
@@ -330,9 +368,10 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
         <ul>
           <li>Alle bekommen dasselbe <b>geheime Wort</b>. Nur der <b>Imposter</b> bekommt es nicht. Wer das ist, weiß nur er selbst.</li>
           <li>Reihum gibt jeder einen <b>Hinweis</b> zum Wort: Er soll zeigen, dass du das Wort kennst, es dem Imposter aber nicht verraten. Der Imposter blufft.</li>
-          <li>Ihr sitzt zusammen? Dann sag den Hinweis und tippe auf <b>Laut gesagt</b>.</li>
+          <li>Ihr sitzt zusammen? Dann stellt der Host im Warteraum <b>Am Tisch</b> ein: Jeder nimmt sein eigenes Handy, Hinweise und Diskussion sind laut. Die Karte zeigt sich nur, solange du sie hältst, oder kurz nach einem Tippen.</li>
+          <li>Online geht es einzeln auch mit <b>Laut gesagt</b>, zum Beispiel im Anruf.</li>
           <li>Danach redet ihr und <b>stimmt ab</b>. Bei Gleichstand gibt es eine Stichwahl. Steht es danach wieder gleich, kommt der Imposter davon.</li>
-          <li>Ein aufgeflogener Imposter darf das Wort noch <b>erraten</b> und gewinnt damit doch.</li>
+          <li>Ein aufgeflogener Imposter darf das Wort noch <b>erraten</b> und gewinnt damit doch. Am Tisch rät er laut, dann erscheint das Wort und die anderen sagen, ob es stimmt.</li>
           <li><b>Punkte:</b> Imposter unentdeckt 3, Wort erraten 2. Imposter erwischt: 2 für alle anderen. Wer für einen Imposter gestimmt hat, bekommt immer 1 dazu.</li>
           <li><b>Ahnungslos:</b> Der Imposter weiß gar nichts. <b>Mit Thema:</b> Er kennt das Thema. <b>Undercover:</b> Er bekommt ein ähnliches Wort und weiß nicht, dass er der Imposter ist.</li>
           <li>Mehrere Imposter kennen sich (außer Undercover). Es reicht, einen zu erwischen. Zwei gibt es ab 5 Spielern, drei ab 8.</li>
