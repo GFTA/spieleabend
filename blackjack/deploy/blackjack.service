@@ -1,0 +1,21 @@
+# systemd unit for running Blackjack without Docker.
+# Copy ~/spieleabend/blackjack to /opt/blackjack, run `npm ci --omit=dev` there, then:
+#   sudo cp ~/spieleabend/blackjack/deploy/blackjack.service /etc/systemd/system/
+#   sudo systemctl enable --now blackjack
+[Unit]
+Description=Blackjack game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/blackjack
+ExecStart=/usr/bin/node server.js
+Environment=PORT=8117
+Environment=DATA_DIR=/var/lib/blackjack
+StateDirectory=blackjack
+DynamicUser=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

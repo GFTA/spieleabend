@@ -1,0 +1,25 @@
+services:
+  blackjack:
+    build:
+      context: ..
+      dockerfile: blackjack/Dockerfile
+      args:
+        GAME: blackjack
+    image: blackjack:latest
+    container_name: blackjack
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    environment:
+      PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
+    ports:
+      - "${BLACKJACK_PORT:-8117}:8080"
+    volumes:
+      - blackjack-data:/data
+
+volumes:
+  blackjack-data:
