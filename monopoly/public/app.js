@@ -128,7 +128,7 @@
   ];
   function settingsHTML(c, host) {
     const ro = host ? "" : " disabled";
-    return seg("goal", GOALS, c.goal, "Gespielt wird") + seg("level", entries(G.LEVELS), c.level, "Computer") +
+    return seg("goal", GOALS, c.goal, "Gespielt wird") + seg("level", entries(G.LEVELS).sort((x, y) => (x[0] || 9) - (y[0] || 9)), c.level, "Computer") +
       seg("cash", entries(G.CASHES).map(([v, n]) => [v, n]), c.rules.cash, "Startgeld") + seg("limit", entries(G.LIMITS), c.rules.limit, "Zeitlimit (Züge pro Spieler, danach gewinnt der Reichste)") +
       `<div class="label">Hausregeln</div>` +
       RULE_TEXT.map(([k, t, d]) => `<label class="toggle"><input type="checkbox" data-r="${k}"${c.rules[k] ? " checked" : ""}${ro}><span>${t}<small>${d}</small></span></label>`).join("");
@@ -151,7 +151,7 @@
   function localSet(s) {
     if (!s) return;
     if (s.goal) cfg.goal = G.normGoal(s.goal);
-    if (s.level) cfg.level = G.normLevel(s.level);
+    if (s.level != null) cfg.level = G.normLevel(s.level);
     if (s.rules) cfg.rules = G.normRules(s.rules, cfg.rules);
     store.set(K.cfg, cfg); renderHome();
   }
@@ -457,7 +457,7 @@
     toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     id: "monopoly",
     early: (V) => ({ part: Math.max(Math.min(0.8, Math.max(...V.players.map((p) => p.turns || 0)) / 40), V.players.filter((p) => p.out).length / V.players.length), score: V.players.map((p, i) => (p.out ? 0 : G.worth(V, i))), show: (i) => M(V.players[i].out ? 0 : G.worth(V, i)) }),
-    renderSettings(host) { fillSettings($("#setOnline"), { goal: R.goal, level: R.level || 2, rules: R.rules }, host); },
+    renderSettings(host) { fillSettings($("#setOnline"), { goal: R.goal, level: R.level == null ? 2 : R.level, rules: R.rules }, host); },
     menu: {
       open() {
         LOOK.render();

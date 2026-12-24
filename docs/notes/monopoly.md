@@ -13,7 +13,10 @@
 - Weiterspielen nur nach Ende durch Zeitlimit; der Limit-Sieg wird zurückgenommen.
 
 ## Computer
-`botMove` → Tausch, Auktion, Kauf, Schulden, Verwalten (`botManage`), eigenes Angebot nur für die letzte Straße einer Gruppe (`S.refused` verhindert Wiederholung). `S.pace` wie bei Catan.
+`botMove` → Tausch, Auktion, Kauf, Schulden, Verwalten (`botManage`), eigenes Angebot nur für fehlende Straßen einer Gruppe (`S.refused` verhindert Wiederholung, `player.asked`: höchstens ein Angebot pro Zug). `S.pace` wie bei Catan. Stufe je Sitz über `lvOf`; 0 = Zufällig, `player.lvl` wird nur dann in `newGame` gewürfelt.
+- Profi bewertet Stellungen: `standing` = Vermögen + Mieten der restlichen Züge (`earning`, Feldhäufigkeit `HITS`) minus Gegner, auf einer leichten Kopie (`modelOf`). Darauf bauen Tausch (`proTrade`, `tradeGain`), Auktion (`worthTo`) und Annahme auf. Bauen: `planManage` (erst 3 Häuser nach Ertrag, der Profi beleiht dafür Einzelstraßen), Reserve `safety`. Gefängnis: früh raus, spät bleiben.
+- Normal: `botTrade` nur mit mindestens 18 Restzügen, kauft mit 400 Reserve, baut nach Ertrag.
+- Gemessen (Platz gegen lauter gleiche Gegner, Limit 40): Profi gegen Normal 65 % zu zweit, 52 % zu viert; Normal gegen Leicht 60 % / 76 %. Bei 20 Zügen zu zweit nur 55 % (mehr Glück). Test „the levels are in order“ spielt mit festem Zufall.
 
 ## Client
 - `board.js` (Brett, Figuren `hop`/`fly`, Scheine `notes`, Münzen, Polizei-Effekt), `fx.js` (ein Handler je Event, gibt die Dauer zurück; Brettmitte `mountMid`, Haus-/Hotelstapel `piles`), `sheets.js` (eigene Karten `handHTML`, Grundstück `infoHTML`, Tausch `tradeHTML`).

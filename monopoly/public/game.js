@@ -12,7 +12,7 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const CUR = "€";
   const money = (n) => CUR + n;
   const CASHES = { 1000: "€1000", 1500: "€1500", 2500: "€2500" };
@@ -21,7 +21,9 @@
   const GO_PAY = 200, JAIL_FEE = 50, JAIL_POS = 10, HOUSES = 32, HOTELS = 12;
 
   const normGoal = (n) => ([1, 2, 3].includes(+n) ? +n : 1);
-  const normLevel = (n) => (LEVELS[+n] ? +n : 2);
+  const normLevel = (n) => (/^[0-3]$/.test(n) ? +n : 2);
+  // level 0 = random: every computer player got its own strength when the game started
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2;
   const bool = (v, d) => (typeof v === "boolean" ? v : d);
   // bad values fall back to `base` (the room's current rules when the host changes one setting)
   function normRules(r, base) {
@@ -139,6 +141,7 @@
       round: 0, starter: 0, log: [], last: null, seq: 0, pace: 0
     };
     S.starter = rand(S.players.length);
+    if (S.level === 0) S.players.forEach((p) => { p.lvl = 1 + rand(3); });
     startRound(S);
     return S;
   }
@@ -680,6 +683,7 @@
       const err = tradeError(S, pi, to, give, take);
       if (err) return err;
       S.trade = { from: pi, to, give, take };
+      S.players[pi].asked = S.turn; // the computer asks once per turn
       ev.push({ t: "tradeOffer", from: pi, to });
       log(S, `${S.players[pi].name} macht ${S.players[to].name} ein Tauschangebot.`);
     },
@@ -766,7 +770,7 @@
 
   // ---------- computer player ----------
   const round10 = (n) => Math.max(10, Math.round(n / 10) * 10);
-  const reserveOf = (lv) => (lv === 1 ? 300 : lv === 2 ? 200 : 150);
+  const turnsLeft = (S, pi) => (S.rules.limit ? Math.max(0, S.rules.limit - S.players[pi].turns) : 30);
   // would owning idx complete a colour set for pi? does an opponent own the rest of its group?
   function completes(S, pi, idx) {
     const f = BOARD[idx];
@@ -778,28 +782,118 @@
     const rest = GROUPS[f.g].m.filter((i) => i !== idx), o = S.props[rest[0]] && S.props[rest[0]].owner;
     return o != null && rest.every((i) => S.props[i] && S.props[i].owner === o);
   }
+
+  // The strongest level judges a position by what it will earn: rents of the turns that are left, weighted by how often a field is hit.
+  // HITS: landings per 1000 turns (measured with these rules and cards).
+  const HITS = [31, 31, 24, 25, 27, 34, 27, 27, 27, 26, 26, 26, 31, 27, 28, 33, 37, 33, 34, 35, 33, 37, 33, 32, 33, 36, 32, 32, 33, 30, 30, 30, 30, 32, 29, 29, 27, 26, 25, 30];
+  // a light copy of the table to try things on: cash, owner (-1 bank), mortgage and houses per field
+  function modelOf(S) {
+    return {
+      cash: S.players.map((p) => p.cash), cards: S.players.map((p) => p.cards.length), act: active(S), left: S.players.map((p, i) => turnsLeft(S, i)),
+      own: S.props.map((p) => (p ? p.owner : -1)), mort: S.props.map((p) => (p ? p.mort : 0)), houses: S.props.map((p) => (p ? p.houses : 0))
+    };
+  }
+  const groupRent = (m, h) => { let s = 0; for (const i of m) s += HITS[i] * (h ? BOARD[i].r[h] : BOARD[i].r[0] * 2); return s / 1000; };
+  // what q's property earns from one opponent in one turn, with the houses q can soon afford
+  function earning(M, q) {
+    let rent = 0, st = 0, ut = 0, stHit = 0, utHit = 0, budget = M.cash[q] - 100 + 25 * Math.min(10, M.left[q]);
+    const sets = [];
+    for (const g of GROUPS) {
+      let mine = 0, free = 0, mort = 0, house = 0;
+      for (const i of g.m) { if (M.own[i] === q) { mine++; mort += M.mort[i]; house += M.houses[i]; } else if (M.own[i] < 0) free++; }
+      if (!mine) continue;
+      if (mine === g.m.length) { sets.push({ g, mort, house }); continue; }
+      for (const i of g.m) if (M.own[i] === q && !M.mort[i]) rent += HITS[i] * BOARD[i].r[0] / 1000;
+      if (mine + free === g.m.length) rent += groupRent(g.m, 2) * (free === 1 ? 0.3 : 0.1) * Math.min(1, M.left[q] / 25); // may still become a set
+    }
+    sets.sort((x, y) => groupRent(y.g.m, 3) / (y.g.house * y.g.m.length) - groupRent(x.g.m, 3) / (x.g.house * x.g.m.length));
+    for (const s of sets) {
+      const n = s.g.m.length;
+      let h = s.house / n;
+      if (s.mort) budget -= s.mort * BOARD[s.g.m[0]].p * 0.55;
+      if (budget > 0 && M.left[q] > 1) { const add = Math.min(Math.max(0, 3 - h), budget / (s.g.house * n)); h += add; budget -= add * s.g.house * n; }
+      if (s.mort && budget < 0) { rent += groupRent(s.g.m, 0) * 0.3; continue; }
+      const lo = Math.floor(h), a = groupRent(s.g.m, lo);
+      rent += a + (h > lo ? (groupRent(s.g.m, lo + 1) - a) * (h - lo) : 0);
+    }
+    for (let i = 0; i < 40; i++) {
+      if (M.own[i] !== q || BOARD[i].k === "prop") continue;
+      if (BOARD[i].k === "station") { st++; if (!M.mort[i]) stHit += HITS[i]; } else { ut++; if (!M.mort[i]) utHit += HITS[i]; }
+    }
+    if (st) rent += stHit * 25 * 2 ** (st - 1) / 1000;
+    if (ut) rent += utHit * (ut > 1 ? 70 : 28) / 1000;
+    return rent;
+  }
+  // how well `pi` stands against the others, in money: own future wealth minus that of the rivals (the best one counts most)
+  function standing(M, pi) {
+    const e = M.cash.map(() => 0), w = M.cash.map(() => 0);
+    let all = 0;
+    for (const q of M.act) { e[q] = earning(M, q); all += e[q]; }
+    for (const q of M.act) {
+      w[q] = M.cash[q] + M.cards[q] * 30;
+      for (let i = 0; i < 40; i++) if (M.own[i] === q) w[q] += (M.mort[i] ? BOARD[i].p * 0.45 : BOARD[i].p) + (M.houses[i] ? M.houses[i] * BOARD[i].h : 0);
+      const turns = Math.min(M.left[q] * 0.5, 15), threat = all - e[q];
+      w[q] += (e[q] * (M.act.length - 1) - threat) * turns;
+      const need = Math.min(500, 60 + threat * 12);
+      if (M.cash[q] < need) w[q] -= (need - M.cash[q]) * 0.6; // short of cash: houses go back at half price
+    }
+    let best = -Infinity, sum = 0;
+    for (const q of M.act) if (q !== pi) { best = Math.max(best, w[q]); sum += w[q]; }
+    return w[pi] - (best + sum / Math.max(1, M.act.length - 1)) / 2;
+  }
+  function tradeGain(S, pi, from, to, give, take) {
+    const M = modelOf(S), before = standing(M, pi);
+    M.cash[from] += take.cash - give.cash; M.cash[to] += give.cash - take.cash;
+    M.cards[from] += take.card - give.card; M.cards[to] += give.card - take.card;
+    for (const i of give.props) M.own[i] = to;
+    for (const i of take.props) M.own[i] = from;
+    return standing(M, pi) - before;
+  }
+  // the highest price at which having it is still better than leaving it to the strongest rival for that price
+  function worthTo(S, pi, idx, rivals) {
+    const M = modelOf(S), price = BOARD[idx].p, mine = M.cash[pi];
+    const at = (bid) => {
+      M.own[idx] = pi; M.cash[pi] = mine - bid;
+      const own = standing(M, pi);
+      M.cash[pi] = mine;
+      let lost = Infinity;
+      for (const r of rivals) {
+        const c = M.cash[r];
+        if (c < bid) continue;
+        M.own[idx] = r; M.cash[r] = c - bid;
+        lost = Math.min(lost, standing(M, pi));
+        M.cash[r] = c;
+      }
+      if (lost === Infinity) { M.own[idx] = -1; lost = standing(M, pi); }
+      return own - lost;
+    };
+    let bid = 0;
+    for (let b = round10(price * 0.4); b <= Math.min(mine, price * 4); b += round10(price * 0.1)) if (at(b) >= 0) bid = b; else break;
+    return bid;
+  }
+
   function botAuction(S, pi) {
-    const A = S.auction, me = S.players[pi], lv = S.level || 2, price = BOARD[A.idx].p;
-    let limit = price * (lv === 1 ? 0.75 : lv === 2 ? 1 : 1.15);
-    if (lv > 1 && completes(S, pi, A.idx)) limit = price * 1.7;
-    if (lv === 3 && blocks(S, A.idx)) limit = Math.max(limit, price * 1.4);
-    limit = Math.min(Math.floor(limit / 10) * 10, me.cash - 20);
+    const A = S.auction, me = S.players[pi], lv = lvOf(S, pi), price = BOARD[A.idx].p;
     const next = A.bid === 0 ? round10(price * 0.4) : A.bid + round10(price * 0.1);
+    let limit = price * (lv === 1 ? 0.75 : 1);
+    if (lv === 2 && completes(S, pi, A.idx)) limit = price * 1.7;
+    if (lv === 3) limit = worthTo(S, pi, A.idx, A.in.filter((i) => i !== pi));
+    limit = Math.min(Math.floor(limit / 10) * 10, me.cash - 20);
     return next <= limit && next <= me.cash ? { t: "bid", amount: next } : { t: "pass" };
   }
   function botBuy(S, pi) {
-    const me = S.players[pi], lv = S.level || 2, idx = S.buy, price = BOARD[idx].p;
-    const left = me.cash - price, reserve = lv === 1 ? 50 : lv === 2 ? 120 : 60;
+    const me = S.players[pi], lv = lvOf(S, pi), idx = S.buy, price = BOARD[idx].p;
+    const left = me.cash - price, reserve = lv === 1 ? 50 : lv === 2 ? 400 : 250; // cash beats one more street: what is left goes to the auction
     if (lv === 1 && Math.random() < 0.3) return { t: "decline" };
-    return left >= reserve || (completes(S, pi, idx) && left >= 10) ? { t: "buy" } : { t: "decline" };
+    return left >= reserve || (lv > 1 && !S.rules.auction && left >= 100) || (completes(S, pi, idx) && left >= 10) ? { t: "buy" } : { t: "decline" };
   }
+  const full = (S, pi, i) => BOARD[i].k === "prop" && ownsSet(S, pi, BOARD[i].g);
   function botDebt(S, pi) {
     const me = S.players[pi], need = S.debt.amount - me.cash, mine = ownedBy(S, pi);
     let potential = 0;
     for (const i of mine) { const pr = S.props[i]; if (!pr.mort) potential += mortgageValue(i); if (BOARD[i].k === "prop") potential += pr.houses * (BOARD[i].h / 2); }
     if (potential < need) return { t: "bankrupt" };
-    const full = (i) => BOARD[i].k === "prop" && ownsSet(S, pi, BOARD[i].g);
-    const mort = mine.filter((i) => !mortError(S, pi, i)).sort((x, y) => full(x) - full(y) || BOARD[x].p - BOARD[y].p);
+    const mort = mine.filter((i) => !mortError(S, pi, i)).sort((x, y) => full(S, pi, x) - full(S, pi, y) || BOARD[x].p - BOARD[y].p);
     if (mort.length) return { t: "mortgage", idx: mort[0] };
     const sell = mine.filter((i) => !sellError(S, pi, i)).sort((x, y) => BOARD[x].h - BOARD[y].h);
     if (sell.length) return { t: "sell", idx: sell[0] };
@@ -813,20 +907,39 @@
     }
     return v;
   }
-  function botTradeOk(S, pi) {
-    const T = S.trade, lv = S.level || 2;
-    if (tradeError(S, T.from, T.to, T.give, T.take)) return false;
-    const got = sideValue(S, pi, T.give, true);
-    let lose = sideValue(S, pi, T.take, false);
-    for (const i of T.take.props) {
+  // how a careful player reads an offer from the list prices: what comes in and what goes out
+  function tradeSides(S, pi, from, give, take) {
+    const got = sideValue(S, pi, give, true);
+    let lose = sideValue(S, pi, take, false);
+    for (const i of take.props) {
       if (BOARD[i].k !== "prop") continue;
       if (ownsSet(S, pi, BOARD[i].g)) lose += 400; // breaks our own set
-      else if (completes(S, T.from, i) || T.give.props.length === 0 && blocks(S, i)) lose += 300; // helps them to a set
+      else if (completes(S, from, i) || give.props.length === 0 && blocks(S, i)) lose += 300; // helps them to a set
     }
-    return got >= lose * (lv === 1 ? 0.9 : lv === 2 ? 1.15 : 1.3);
+    return { got, lose };
   }
+  function botTradeOk(S, pi) {
+    const T = S.trade, lv = lvOf(S, pi);
+    if (tradeError(S, T.from, T.to, T.give, T.take)) return false;
+    if (lv === 3) return tradeGain(S, pi, T.from, pi, T.give, T.take) > 0;
+    const { got, lose } = tradeSides(S, pi, T.from, T.give, T.take);
+    return got >= lose * (lv === 1 ? 0.9 : 1.15);
+  }
+  // money to keep: grows with the worst rent that waits on the next two throws
+  function safety(S, pi) {
+    let worst = 0, sum = 0;
+    for (let d = 2; d <= 14; d++) {
+      const i = (S.players[pi].pos + d) % 40, pr = S.props[i];
+      if (!pr || pr.owner === pi || pr.mort) continue;
+      const r = rentOf(S, i);
+      worst = Math.max(worst, r); sum += r;
+    }
+    return Math.max(active(S).length > 2 ? 100 : 300, Math.min(400, worst * 0.35 + sum * 0.05));
+  }
+  const rentOf = (S, i) => (BOARD[i].k === "util" ? 50 : rentFor(S, i));
   function botManage(S, pi) {
-    const me = S.players[pi], lv = S.level || 2, reserve = reserveOf(lv);
+    const me = S.players[pi], lv = lvOf(S, pi), reserve = lv === 1 ? 300 : lv === 2 ? 150 : safety(S, pi);
+    if (lv > 1) return planManage(S, pi, reserve, lv === 3);
     const mort = ownedBy(S, pi).filter((i) => S.props[i].mort && me.cash - unmortgageCost(i) >= reserve + 100).sort((x, y) => BOARD[y].p - BOARD[x].p);
     if (mort.length) return { t: "unmortgage", idx: mort[0] };
     const can = ownedBy(S, pi).filter((i) => BOARD[i].k === "prop" && !buildError(S, pi, i) && me.cash - BOARD[i].h >= reserve);
@@ -836,31 +949,87 @@
     }
     return null;
   }
-  // offer money for the one street that is missing to a colour set
+  // three houses first where they pay back fastest; `daring`: paid for with mortgages on single streets if need be
+  function planManage(S, pi, reserve, daring) {
+    const me = S.players[pi], mine = ownedBy(S, pi), left = turnsLeft(S, pi);
+    if (left < 1) return null;
+    const plans = GROUPS.map((g, k) => {
+      if (!ownsSet(S, pi, k)) return null;
+      const lv = levelsOf(S, k), lo = Math.min(...lv), n = g.m.length, to = lo < 3 ? 3 : lo + 1, mort = g.m.filter((i) => S.props[i].mort);
+      if (lo >= 5) return null;
+      return { k, lo, mort, roi: (groupRent(g.m, to) - groupRent(g.m, lo)) / ((to - lo) * g.house * n) };
+    }).filter(Boolean).sort((x, y) => (y.lo < 3) - (x.lo < 3) || y.roi - x.roi);
+    for (const p of plans) {
+      const m = GROUPS[p.k].m, first = p.mort[0] != null ? p.mort[0] : m.slice().reverse().find((i) => S.props[i].houses === p.lo);
+      const cost = p.mort.length ? unmortgageCost(first) : BOARD[first].h;
+      if (!p.mort.length && (p.lo < 4 ? S.houses < 1 : S.hotels < 1)) continue;
+      if (me.cash - cost >= reserve) return p.mort.length ? { t: "unmortgage", idx: first } : { t: "build", idx: first };
+      if (!daring || p.lo >= 3 || left < 4) continue;
+      const spare = mine.filter((i) => !mortError(S, pi, i) && !full(S, pi, i)).sort((x, y) => rentOf(S, x) * HITS[x] / BOARD[x].p - rentOf(S, y) * HITS[y] / BOARD[y].p);
+      if (spare.length && me.cash + spare.reduce((n, i) => n + mortgageValue(i), 0) - cost >= reserve) return { t: "mortgage", idx: spare[0] };
+    }
+    if (daring && plans.some((p) => p.lo < 3) && left >= 4) return null; // the houses come first
+    const mort = mine.filter((i) => S.props[i].mort && me.cash - unmortgageCost(i) >= reserve + 100 && rentOf(S, i) * HITS[i] / 1000 * (active(S).length - 1) * left > BOARD[i].p * 0.05)
+      .sort((x, y) => BOARD[y].p - BOARD[x].p);
+    return mort.length ? { t: "unmortgage", idx: mort[0] } : null;
+  }
+  // offer money for the one street that is missing to a colour set, as long as there is time to earn it back and money left to build
   function botTrade(S, pi) {
     const me = S.players[pi];
+    if (turnsLeft(S, pi) < 18) return null;
     for (let idx = 0; idx < 40; idx++) {
       const pr = S.props[idx];
       if (BOARD[idx].k !== "prop" || !pr || pr.owner === pi || pr.mort || !completes(S, pi, idx) || S.refused.includes(`${pi}:${idx}`)) continue;
-      const amount = round10((BOARD[idx].p + 300) * 1.25);
-      if (me.cash - amount >= 100) return { t: "trade", to: pr.owner, give: { cash: amount }, take: { props: [idx] } };
+      const amount = round10((BOARD[idx].p + 300) * 1.15 + 5);
+      if (me.cash - amount >= BOARD[idx].h * 4) return { t: "trade", to: pr.owner, give: { cash: amount }, take: { props: [idx] } };
     }
     return null;
+  }
+  // The strongest level looks for the deal that helps it most and that the other one can still like (list prices): money, or a street for a street.
+  function proTrade(S, pi) {
+    const me = S.players[pi], free = (i) => !tradeError(S, pi, S.props[i].owner === pi ? others(S, pi)[0] : S.props[i].owner, { cash: 0, props: S.props[i].owner === pi ? [i] : [], card: 0 }, { cash: 0, props: S.props[i].owner === pi ? [] : [i], card: 0 });
+    if (me.asked === S.turn || turnsLeft(S, pi) < 3) return null;
+    let best = null;
+    for (const to of others(S, pi)) {
+      const theirs = ownedBy(S, to).filter(free), mine = ownedBy(S, pi).filter(free), wants = [];
+      for (const g of GROUPS) {
+        const miss = g.m.filter((i) => !S.props[i] || S.props[i].owner !== pi);
+        if (miss.length && miss.length < 3 && miss.length <= g.m.length - 1 && miss.every((i) => theirs.includes(i))) wants.push(miss);
+      }
+      for (const props of wants) {
+        if (S.refused.includes(`${pi}:${props.join(",")}`)) continue;
+        for (const give of [[], ...mine.filter((i) => BOARD[i].k !== "prop" || !props.some((j) => BOARD[j].g === BOARD[i].g)).map((i) => [i])]) {
+          const A = { cash: 0, props: give, card: 0 }, B = { cash: 0, props, card: 0 }, { got, lose } = tradeSides(S, to, pi, A, B);
+          const gap = lose * 1.2 - got;
+          if (gap > 0) A.cash = round10(gap + 5); else if (gap < -40) B.cash = Math.min(S.players[to].cash, Math.floor(-gap / 1.2 / 10) * 10);
+          if (A.cash > me.cash - 50) continue;
+          const gain = tradeGain(S, pi, pi, to, A, B);
+          if (gain > 200 && (!best || gain > best.gain)) best = { gain, m: { t: "trade", to, give: A, take: B } };
+        }
+      }
+    }
+    return best && best.m;
   }
   // The computer's next move for `pi` when it is that player's turn to act (also in auctions and trade offers), or null.
   function botMove(S, pi) {
     if (S.phase !== "play" || actorOf(S) !== pi) return null;
-    const me = S.players[pi], lv = S.level || 2;
+    const me = S.players[pi], lv = lvOf(S, pi);
     if (S.trade) return { t: botTradeOk(S, pi) ? "accept" : "reject" };
     if (S.auction) return botAuction(S, pi);
     if (S.step === "buy") return botBuy(S, pi);
     if (S.step === "debt") return botDebt(S, pi);
     if (me.jail > 0 && S.step === "roll") {
-      if (me.cards.length) return { t: "useCard" };
       const free = S.props.filter((p, i) => ownable(i) && !p).length;
-      if (me.cash >= JAIL_FEE + 300 && ((lv === 3 && free >= 6) || (lv === 2 && me.jail >= 2 && free >= 6))) return { t: "payJail" };
+      if (lv === 3) { // out while there is something to buy, later it is the safest place on the board
+        let danger = 0;
+        for (let i = 0; i < 40; i++) if (S.props[i] && S.props[i].owner !== pi && !S.props[i].mort) danger += rentOf(S, i) * HITS[i] / 1000;
+        if (free >= 3 && danger < 45) { if (me.cards.length) return { t: "useCard" }; if (me.cash >= JAIL_FEE + 150) return { t: "payJail" }; }
+      } else {
+        if (me.cards.length) return { t: "useCard" };
+        if (lv === 2 && me.cash >= JAIL_FEE + 300 && me.jail >= 2 && free >= 6) return { t: "payJail" };
+      }
     }
-    const m = botManage(S, pi) || (lv > 1 && S.step === "roll" && me.jail === 0 ? botTrade(S, pi) : null);
+    const m = (lv === 3 ? proTrade(S, pi) : null) || botManage(S, pi) || (lv === 2 && S.step === "roll" && me.jail === 0 ? botTrade(S, pi) : null);
     if (m) return m;
     return S.step === "roll" ? { t: "roll" } : { t: "end" };
   }
@@ -877,7 +1046,7 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, cur: S.cur, actor: actorOf(S), step: S.step, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, level: S.level || 2,
+      me, phase: S.phase, cur: S.cur, actor: actorOf(S), step: S.step, turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, level: S.level == null ? 2 : S.level,
       rules: { ...S.rules }, dice: S.dice.slice(), doubles: S.doubles, pot: S.pot, houses: S.houses, hotels: S.hotels, buy: S.buy,
       props: S.props.map((p) => p && { ...p }), auction: clone(S.auction), trade: clone(S.trade), debt: clone(S.debt),
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, cash: p.cash, pos: p.pos, jail: p.jail, cards: p.cards.slice(), out: p.out, turns: p.turns })),

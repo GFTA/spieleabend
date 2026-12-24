@@ -790,3 +790,64 @@ test("the view's actor is whoever has to act, also in an auction and with an ope
   S.auction = null; S.step = "after"; S.trade = { from: 0, to: 1, give: {}, take: {} };
   assert.strictEqual(Game.view(S, 0).actor, 1);
 });
+
+// The same dice and choices every time, so these games come out the same on every run.
+function seeded(fn) {
+  const real = Math.random; let s = 20261224;
+  Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = real; }
+}
+// one seat plays level x, all others level y: the share of games that seat wins
+const duel = (n, games, x, y, limit = 40) => seeded(() => {
+  let won = 0;
+  for (let g = 0; g < games; g++) {
+    const S = Game.newGame(names.slice(0, n).map((name) => ({ name, bot: true })), 1, { limit }, 2), seat = g % n;
+    for (let k = 0; k < 9000 && S.phase === "play"; k++) {
+      const who = Game.actorOf(S);
+      S.level = who === seat ? x : y;
+      const r = Game.act(S, who, Game.botMove(S, who));
+      assert.ok(r.ok, r.error);
+    }
+    if (S.last && S.last.winners.includes(seat)) won++;
+  }
+  return won / games;
+});
+
+test("the levels are in order: Profi beats Normal beats Leicht, for two and for four, with and without a limit", () => {
+  const p2 = duel(2, 400, 3, 2), p4 = duel(4, 200, 3, 2), n2 = duel(2, 500, 2, 1), n4 = duel(4, 200, 2, 1), free = duel(2, 150, 3, 2, 0);
+  assert.ok(p2 > 0.55, `profi against normal: ${p2}`);
+  assert.ok(p4 > 0.35, `profi against three normal: ${p4}`);
+  assert.ok(n2 > 0.52, `normal against easy: ${n2}`);
+  assert.ok(n4 > 0.5, `normal against three easy: ${n4}`);
+  assert.ok(free > 0.53, `profi against normal without a limit: ${free}`);
+});
+
+test("the profi does not overpay for the last street of a colour shortly before the limit", () => {
+  const S = setup(2, { limit: 40 }, 3);
+  giveGroup(S, 0, 7); give(S, 1, GROUPS[7].m[0]);
+  S.players.forEach((p) => { p.cash = 2000; p.turns = 39; });
+  assert.notStrictEqual(Game.botMove(S, 0).t, "trade");
+  S.trade = { from: 1, to: 0, give: { cash: 400, props: [], card: 0 }, take: { cash: 0, props: [GROUPS[7].m[1]], card: 0 } };
+  S.players.forEach((p) => { p.turns = 5; });
+  assert.strictEqual(Game.botMove(S, 0).t, "reject", "the list price is not enough for a street that makes the other one a set");
+});
+
+test("level 0 (random): every computer gets its own strength for the whole game", () => {
+  assert.strictEqual(Game.LEVELS[0], "Zufällig");
+  for (const good of [0, "0"]) assert.strictEqual(Game.normLevel(good), 0);
+  for (const bad of [null, undefined, "", " ", [], {}, false, 4, -1, 1.5, "constructor"]) assert.strictEqual(Game.normLevel(bad), 2);
+  const seen = new Set();
+  for (let g = 0; g < 40; g++) {
+    const S = Game.newGame(names.slice(0, 3).map((name) => ({ name, bot: true })), 1, { limit: 20 }, 0);
+    assert.strictEqual(S.level, 0);
+    assert.strictEqual(Game.view(S, 0).level, 0);
+    for (const p of S.players) { assert.ok([1, 2, 3].includes(p.lvl)); seen.add(p.lvl); }
+    if (g < 2) {
+      const was = S.players.map((p) => p.lvl).join();
+      for (let k = 0; k < 9000 && S.phase === "play"; k++) { const who = Game.actorOf(S); assert.ok(Game.act(S, who, Game.botMove(S, who)).ok); }
+      assert.strictEqual(S.players.map((p) => p.lvl).join(), was);
+    }
+  }
+  assert.strictEqual(seen.size, 3);
+  assert.ok(setup(2).players.every((p) => p.lvl === undefined), "only drawn when it is needed");
+});

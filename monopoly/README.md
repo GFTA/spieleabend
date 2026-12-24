@@ -14,7 +14,7 @@ Monopoly für 2–6 Spieler (Mensch oder Computer), lokal oder online im Raum. D
 - Keine 10 % Gebühr beim Tausch hypothekarisch belasteter Grundstücke.
 - „Alle zahlen“-Karten: Wer nicht zahlen kann, gibt ab, was er hat.
 - Auf ein Tauschangebot kann man mit einem Gegenangebot antworten. Computer machen selbst keine Gegenangebote.
-- Computer bieten nur Tausche an, die ihnen die letzte Straße einer Farbgruppe bringen. Gebäude in einer Gruppe blockieren Tausche.
+- Computer bieten nur Tausche an, die ihnen die fehlenden Straßen einer Farbgruppe bringen (höchstens ein Angebot pro Zug). Gebäude in einer Gruppe blockieren Tausche.
 - Nur Computer mit „Ohne Limit“ können ewig weiterspielen, deshalb gilt standardmäßig das Zuglimit.
 
 ## Weiterspielen
