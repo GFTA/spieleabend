@@ -36,7 +36,8 @@
 .phaselist{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:3px;font-size:14px}
 .phaselist li::marker{font-weight:800;color:var(--muted)}
 /* ---------- cards ---------- */
-.card{--cw:58px;--cc:var(--surface);position:relative;flex:none;display:block;width:var(--cw);aspect-ratio:2/3;border:0;padding:0;border-radius:calc(var(--cw)*.14);
+:root{--cw:58px} /* the hand, the slots, the groups and the piles set their own width, times --cs (the size from the settings) */
+.card{--cc:var(--surface);position:relative;flex:none;display:block;width:var(--cw);aspect-ratio:2/3;border:0;padding:0;border-radius:calc(var(--cw)*.14);
   background:var(--face-frame,#fff);box-shadow:0 2px 6px rgba(0,0,0,.35);color:var(--cc);font-family:var(--display);line-height:1;overflow:hidden;user-select:none;-webkit-user-select:none}
 .card::before{content:"";position:absolute;inset:calc(var(--cw)*.06);border-radius:calc(var(--cw)*.1);background:var(--cc)}
 .card .num{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cw)*.52);color:#fff;text-shadow:calc(var(--cw)*.03) calc(var(--cw)*.03) 0 rgba(0,0,0,.35)}
@@ -119,7 +120,7 @@
 .mrow .who{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800}
 .mrow .who small{color:var(--muted);font-weight:700}
 .mgroups{display:flex;flex-wrap:wrap;gap:8px}
-.meld{--cw:calc(clamp(36px,9.5vw,48px) * var(--cs));display:flex;align-items:center;padding:6px 8px;border:0;border-radius:12px;background:var(--surface);transition:box-shadow .2s,transform .2s}
+.meld{--cw:calc(clamp(46px,14vw,58px) * var(--cs));display:flex;align-items:center;padding:6px 8px;border:0;border-radius:12px;background:var(--surface);transition:box-shadow .2s,transform .2s}
 .meld{flex-wrap:wrap;gap:4px}
 .meld .card{box-shadow:0 2px 5px rgba(0,0,0,.35)}
 .meld .mlabel{font-size:11px;font-weight:800;color:var(--muted);margin-left:8px;white-space:nowrap}
@@ -134,7 +135,7 @@
 .zhead .tag.done{background:var(--green);color:#fff}
 .zhead small{color:var(--muted);font-weight:700}
 .zgroups{display:flex;flex-wrap:wrap;gap:10px}
-.slotgroup{--cw:calc(clamp(40px,10.5vw,54px) * var(--cs));flex:1 1 auto;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(0,0,0,.14);box-shadow:inset 0 0 0 2px var(--line);transition:box-shadow .2s,background .2s,transform .15s;cursor:pointer}
+.slotgroup{--cw:min(11.6vw,calc(clamp(42px,11.5vw,58px) * var(--cs)));flex:1 1 auto;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:rgba(0,0,0,.14);box-shadow:inset 0 0 0 2px var(--line);transition:box-shadow .2s,background .2s,transform .15s;cursor:pointer}
 .slotgroup .glabel{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;color:var(--muted)}
 .slotgroup.ok{box-shadow:inset 0 0 0 2px var(--green)}
 .slotgroup.ok .glabel{color:var(--green)}
@@ -262,7 +263,6 @@
   #game[data-land="side"] .lastmove{grid-area:2/1;align-self:start;width:0;min-width:100%;margin:0;font-size:12px;text-align:center}
   #game[data-land="side"] .myzone{grid-area:1/2;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:7px 10px;border-radius:14px;max-width:none}
   #game[data-land="side"] .myzone:has(>.mgroups){display:flex}
-  #game[data-land="side"] :is(.meld,.slots,.hand) .card{--cw:inherit}
   #game[data-land="side"] .zhead{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
   #game[data-land="side"] .zhead .tag{padding:2px 7px}
   #game[data-land="side"] .zhead small{overflow:hidden;text-overflow:ellipsis;font-size:12px}

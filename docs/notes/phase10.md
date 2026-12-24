@@ -26,6 +26,7 @@ Stufen 1–3, 0 = Zufällig (jeder Sitz hat `lvl`, gelesen über `lvOf`). Standa
 - Handy quer: eigenes Raster statt der Spalte rechts (Spieler oben, Stapel links, Felder und Gruppen daneben, Hand flach unten). „Phase 3“ wird am schmalen Schild zu „P3“ (`.xl`).
 
 ## Fallen
+- Kartenbreite `--cw` nie an `.card` selbst setzen: Hand, Felder, Gruppen und Stapel geben sie vor (mal `--cs`, die Größe aus den Einstellungen). Handy quer hat feste Größen.
 - `level` 0 ist gültig: nie `level || 2` für die Einstellung, sondern `== null` prüfen.
 - Gelegte Karten liegen immer nebeneinander (Umbruch), nicht gestapelt: Wunsch aus dem Playtest.
 - Zum Neustart der Runde im Menü wird `phaseAtStart` zurückgesetzt.
