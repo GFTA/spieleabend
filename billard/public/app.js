@@ -288,6 +288,7 @@
     if (!V) return;
     draw(now, ms);
     const back = Object.keys(born).some((n) => now - born[n] < 500);
+    if (raf) return; // somebody asked for the next picture already: never two loops side by side
     if (film || back || (aim && aim.at && canAim()) || (far && far.moving)) raf = requestAnimationFrame(frame); else lastT = 0;
   }
   function draw(now, ms) {
@@ -534,7 +535,8 @@
 
   function renderGame() {
     if (V.phase !== "roundEnd") peek = false;
-    $("#plates").innerHTML = V.players.map((_, i) => plateHTML(i)).join("");
+    const plates = V.players.map((_, i) => plateHTML(i)).join("");
+    if (renderGame.plates !== plates) { renderGame.plates = plates; $("#plates").innerHTML = plates; } // untouched avatars are not drawn anew
     $("#roundInfo").innerHTML = `${G.KINDS[V.kind]}${V.goal === 1 ? "" : ` · bis ${V.goal} Siege`}`;
     prepareAim();
     renderDock();
@@ -543,7 +545,7 @@
 
     // turn change feedback
     const play = canAim(), key = `${V.rid}:${V.turn}`;
-    Spieleabend.mine(play);
+    // no Spieleabend.mine() here: its glow over the whole screen edge would light up and go out again after every single shot
     if (play && lastTurn !== key && lastTurn !== null) { buzz([40, 60, 40]); if (lastCur !== V.cur) sfx("turn"); }
     if (!busy()) { lastTurn = key; lastCur = V.cur; }
 
