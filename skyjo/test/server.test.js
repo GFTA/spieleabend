@@ -70,8 +70,10 @@ test("rooms, ready-up, a full game against the computer, a spectator over WebSoc
   a.send({ t: "settings", target: 150, level: "constructor" });
   const set = await a.next((m) => m.t === "room" && m.target === 150);
   assert.strictEqual(set.level, 2);
-  a.send({ t: "settings", target: 50 });
-  await a.next((m) => m.t === "room" && m.target === 50);
+  a.send({ t: "settings", level: 0 }); // "Zufällig" is a real level, not "nothing chosen"
+  await a.next((m) => m.t === "room" && m.level === 0);
+  a.send({ t: "settings", target: 50, level: 2 });
+  await a.next((m) => m.t === "room" && m.target === 50 && m.level === 2);
   b.send({ t: "ready", on: true });
   await a.next((m) => m.t === "room" && m.members[1].ready);
   a.send({ t: "start" });

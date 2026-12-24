@@ -11,7 +11,7 @@ Zuschauer. Warteraum, Reaktionen, Avatare und Tisch-Designs kommen aus `../share
 - **Rundenende**: hat jemand alle Karten offen, ist jeder andere noch einmal dran. Dann zählt jeder seine Karten. Wer die Runde beendet hat, aber nicht die wenigsten Punkte hat (auch bei Gleichstand), bekommt seine Punkte doppelt, nur wenn sie positiv sind.
 - **Spielende**: erreicht jemand die Grenze (50, 100 oder 150 Punkte), endet das Spiel, die wenigsten Gesamtpunkte gewinnen.
 - **Bedienung**: Stapel antippen oder die Karte ziehen (Maus und Finger), dann eine Rasterkarte antippen oder die Karte aus der Hand darauf ziehen. Tasten: `D` ziehen, `A` Ablage nehmen oder die Handkarte ablegen.
-- **Computer**: Leicht, Normal und Profi. Alle rechnen mit dem Durchschnitt der noch unbekannten Karten; Normal und Profi bauen gezielt Spalten und zerstören keine Paare ohne Grund, Profi bewertet Paare höher.
+- **Computer**: Leicht, Normal, Profi und Zufällig (jeder Gegner bekommt seine eigene Stärke). Alle rechnen mit dem Durchschnitt der noch unbekannten Karten; Normal und Profi bauen gezielt Spalten und zerstören keine Paare ohne Grund. Profi rechnet jede Möglichkeit bis zum Ende der Runde hoch und beendet sie erst, wenn er wahrscheinlich vorne liegt.
 
 ## Abweichungen von den Originalregeln
 

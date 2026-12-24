@@ -184,7 +184,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .mytotal{display:block}
   .arena{gap:8px;padding:8px 12px;justify-content:space-evenly}
   .table{padding-block:12px}
-  .who small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .who small{min-height:2.6em}
   .who>div{min-width:0;flex:1}
   #discardBtn{display:none} /* the glowing pile itself is the button */
   #game .lastmove{flex:none}
@@ -233,6 +233,40 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 }
 .keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
 .keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
+/* ---------- a phone on its side: piles and the others left, the own twelve cards on the right over the full height ---------- */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  :root{--cw:calc(54px * min(var(--cs),1.1));--mw:min(calc((100dvh - 240px) / 4.4),calc((58vw - 100px) / 13.2))}
+  #game[data-land="side"]:not([hidden]){--landw:min(330px,42%)}
+  #game[data-land="side"]>.topbar .plates,#game[data-land="side"] #discardBtn{display:none}
+  #game[data-land="side"] .mytotal{display:block;font-size:20px}
+  #game[data-land="side"]>.arena{gap:6px;justify-content:space-evenly}
+  #game[data-land="side"] .table{padding:10px 18px 12px;border-radius:18px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+  #game[data-land="side"] .opps:not(:has(>:nth-child(3))){--mw:min(calc((100dvh - 240px) / 4.4),36px)}
+  #game[data-land="side"] .opp{gap:4px;padding:5px 8px 6px}
+  #game[data-land="side"]>.dock{padding:8px 10px;gap:8px}
+  #game[data-land="side"]>.dock #myGrid{--w:min(calc((100dvh - 134px) / 4.4),68px);min-width:0}
+  #game[data-land="side"]>.dock .who{min-height:42px;gap:8px}
+  #game[data-land="side"]>.dock .who>div{flex:1;min-width:0}
+  #game[data-land="side"]>.dock .who b{font-size:15px}
+  #game[data-land="side"]>.dock .who small{font-size:12px;line-height:1.2;margin-top:1px;white-space:normal}
+  /* from five players on the piles stand in a column at the left edge, so two rows of the others fit */
+  #game[data-land="side"]>.arena:has(.opps.many){display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;align-content:safe center;align-items:center;gap:6px 10px}
+  #game[data-land="side"] .opps.many{--mw:min(calc((58vw - 180px) / 13.2),26px);grid-area:1/2/3/3;gap:6px;align-self:center}
+  #game[data-land="side"] .arena:has(.opps.many) .table{flex-direction:column;align-items:center;width:auto;gap:9px;padding:9px;--w:46px}
+  #game[data-land="side"] .opps.many .opp{width:auto;min-width:calc(var(--mw) * 4.24 + 14px);gap:3px;padding:4px 7px 5px}
+  #game[data-land="side"] .opps.many .oname{max-width:calc(var(--mw) * 4.24 + 12px);gap:2px;font-size:11px;letter-spacing:-.02em}
+  #game[data-land="side"] .opps.many .oname .av-i{margin-right:0}
+  #game[data-land="side"] .opps.many .osum{font-size:11px;line-height:1.25;padding:0;white-space:nowrap}
+  #game[data-land="side"] .arena:has(.opps.many) .pbox:has(>#held){position:static;transform:none}
+  #game[data-land="side"] .arena:has(.opps.many) .lastmove{grid-area:2/1;width:0;min-width:100%;font-size:11.5px}
+}
+@media (max-height:520px) and (min-width:760px) and (orientation:landscape){#game[data-land="side"] .opps.many:has(>:nth-child(7)){--mw:calc((58vw - 200px) / 17.6)}}
+@media (max-height:520px) and (min-width:560px) and (max-width:759px) and (orientation:landscape){#game[data-land="side"]>.dock .wav{display:none}}
+/* small grids: only the numbers, the sum sign says which one is the total */
+.osum .sg{display:none}
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){.opps.many:has(>:nth-child(7)) .osum .wd{display:none}.opps.many:has(>:nth-child(7)) .osum .sg{display:inline}}
+@media (max-height:520px) and (min-width:560px) and (max-width:759px) and (orientation:landscape){.opps.many .osum .wd{display:none}.opps.many .osum .sg{display:inline}}
+/* ---------- end: on its side */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -267,7 +301,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <div class="plates" id="plates"></div>

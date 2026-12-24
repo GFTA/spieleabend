@@ -21,7 +21,7 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const TARGETS = { 50: "Kurz: 50", 100: "Normal: 100", 150: "Lang: 150" };
   // how many of each card are in the deck
   const COUNTS = { "-2": 5, "-1": 10, "0": 15 };
@@ -29,7 +29,9 @@
   const DECK_SIZE = Object.keys(COUNTS).reduce((n, k) => n + COUNTS[k], 0);
 
   const normTarget = (n) => (TARGETS[+n] ? +n : 100);
-  const normLevel = (n) => (LEVELS[+n] ? +n : 2);
+  const normLevel = (n) => (Object.prototype.hasOwnProperty.call(LEVELS, String(n)) ? +n : 2);
+  // level 0 = random: every computer player got its own strength when the game started
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2;
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
   const isSlot = (i) => Number.isInteger(i) && i >= 0 && i < SLOTS;
@@ -57,6 +59,7 @@
       target: normTarget(target), level: normLevel(level),
       round: 0, starter: 0, ender: -1, first: true, log: [], last: null
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3);
     S.starter = rand(S.players.length);
     startRound(S);
     return S;
@@ -330,7 +333,7 @@
     if (!gone(p, x) && !gone(p, y) && p.up[x] && p.up[y] && p.cards[x] === v && p.cards[y] === v) return cur + 2 * v; // the column goes away
     if (level >= 2) {
       const same = others.filter((k) => !gone(p, k) && p.up[k] && p.cards[k] === v).length;
-      if (same === 1 && v >= 1) g += level === 3 ? 2.5 : 1.5; // a pair in the making
+      if (same === 1 && v >= 1) g += 1.5; // a pair in the making
       // do not break up a pair for nothing
       if (p.up[i] && others.some((k) => !gone(p, k) && p.up[k] && p.cards[k] === p.cards[i])) g -= 3;
     }
@@ -360,9 +363,113 @@
     return d[rand(d.length)];
   }
 
+  // ---------- the profi: expected values ----------
+  // It weighs every choice by the points its grid will probably still have at the end of the round, from what everybody
+  // can see: open cards, the discard pile and so how many of each card are still out. Hidden cards stay unknown, its own too.
+  // pivot: cards above it get replaced in time (rep per turn, by a card worth `into`); looks: cards seen per turn for the third
+  // of a column; single: a lone card as the start of a column; swing/sd: what an opponent still improves and how unsure that is;
+  // pat: every turn after turn `late` costs that much, otherwise nobody would dare to end a round.
+  const W = { pivot: 4.5, rep: 0.8, into: 2, looks: 1.5, single: 0.25, swing: 2.5, sd: 3.7, pat: 1.5, late: 8 };
+  const HIDDEN = 99, GONE = 98;
+  const phi = (x) => 1 / (1 + Math.exp(-1.7 * x)); // close enough to the normal distribution
+  function proMind(S, pi) {
+    const left = new Array(15).fill(0), me = S.players[pi], foes = S.players.filter((p, i) => i !== pi); // left[v + 2]: cards still out
+    for (let v = -2; v <= 12; v++) left[v + 2] = COUNTS[v];
+    const seen = (v) => { if (left[v + 2] > 0) left[v + 2]--; };
+    for (const p of S.players) for (let i = 0; i < SLOTS; i++) if (!gone(p, i) && p.up[i]) seen(p.cards[i]);
+    for (const v of S.disc) seen(v);
+    if (S.held) seen(S.held.v);
+    let n = 0, sum = 0;
+    for (let v = -2; v <= 12; v++) { n += left[v + 2]; sum += left[v + 2] * v; }
+    const mean = n ? sum / n : 5, odds = left.map((k) => (n ? k / n : 1 / 15));
+    const alone = left.map((k, i) => (i > 2 ? W.single * (i - 2) * Math.min(1, odds[i] * 14) * 0.5 : 0));
+    const foeDown = Math.min(...foes.map((p) => downSlots(p).length)), last = S.ender >= 0;
+    const pairs = []; // pairs[T][v + 2]: chance to find the third card within T turns
+    const pairOdds = (T) => pairs[T] || (pairs[T] = odds.map((q) => 1 - Math.pow(1 - Math.min(0.9, q * W.looks), T)));
+    const grid = []; // my cards
+    for (let i = 0; i < SLOTS; i++) grid.push(gone(me, i) ? GONE : me.up[i] ? me.cards[i] : HIDDEN);
+
+    // expected points of my grid at the end of the round
+    function worth(down) {
+      let bad = down, s = 0;
+      for (let i = 0; i < SLOTS; i++) if (grid[i] > W.pivot && grid[i] < GONE) bad++;
+      const T = last ? 0 : Math.min(foeDown, down + 1), third = pairOdds(T); // the turns left: until somebody has no hidden card any more
+      const fr = bad ? Math.min(0.95, (T * W.rep) / bad) : 0, unknown = mean + (W.into - mean) * fr, start = Math.min(1, T / 10);
+      const f = (c) => (c === HIDDEN ? unknown : c > W.pivot ? c + (W.into - c) * fr : c);
+      for (let c = 0; c < SLOTS; c += ROWS) {
+        const a = grid[c], b = grid[c + 1], d = grid[c + 2];
+        if (a === GONE || (a !== HIDDEN && a === b && a === d)) continue; // cleared
+        let val = f(a) + f(b) + f(d), v = HIDDEN, rest = 0;
+        if (a === b) { v = a; rest = d; } else if (a === d) { v = a; rest = b; } else if (b === d) { v = b; rest = a; }
+        if (v !== HIDDEN) { if (v > 0) val = Math.min(val, (1 - third[v + 2]) * (2 * v + f(rest))); }
+        else val -= ((a < GONE ? alone[a + 2] : 0) + (b < GONE ? alone[b + 2] : 0) + (d < GONE ? alone[d + 2] : 0)) * start;
+        s += val;
+      }
+      return s;
+    }
+    // what the round costs me when I end it with this sum: the others still get one turn, and it is doubled if one of them is not above me
+    function ending(s) {
+      if (s <= 0) return s;
+      let clear = 1;
+      for (const p of foes) {
+        const d = downSlots(p).length;
+        clear *= phi((openSum(p) + d * mean - W.swing - s) / (W.sd * Math.sqrt(d + 0.6)));
+      }
+      return s * (2 - clear);
+    }
+    // the cost (lower is better) of having this grid when my turn is over
+    function cost() {
+      let down = 0;
+      for (let i = 0; i < SLOTS; i++) if (grid[i] === HIDDEN) down++;
+      if (last || down) return worth(down) + (last ? 0 : Math.max(0, me.moves - W.late) * W.pat);
+      let s = 0;
+      for (let c = 0; c < SLOTS; c += ROWS) if (grid[c] !== GONE && !(grid[c] === grid[c + 1] && grid[c] === grid[c + 2])) s += grid[c] + grid[c + 1] + grid[c + 2];
+      return ending(s);
+    }
+    // slots that differ in nothing (the same card with the same two others in its column) are weighed once
+    const spots = [], known = new Set();
+    for (let i = 0; i < SLOTS; i++) {
+      if (grid[i] === GONE) continue;
+      const c0 = colOf(i) * ROWS, x = grid[c0 + ((i + 1) % ROWS)], y = grid[c0 + ((i + 2) % ROWS)];
+      const key = (grid[i] + 2) * 1e6 + (Math.min(x, y) + 2) * 1e3 + Math.max(x, y);
+      if (!known.has(key)) { known.add(key); spots.push(i); }
+    }
+    const withCard = (i, v) => { const old = grid[i]; grid[i] = v; const c = cost(); grid[i] = old; return c; };
+    function place(v) { // the best slot for a card
+      let best = { c: Infinity, i: -1 };
+      for (const i of spots) { const c = withCard(i, v); if (c < best.c) best = { c, i }; }
+      return best;
+    }
+    function turnOver() { // the best hidden card to turn (after throwing a card away)
+      let best = { c: Infinity, i: -1 };
+      for (const i of spots) {
+        if (grid[i] !== HIDDEN) continue;
+        let c = 0;
+        for (let v = -2; v <= 12; v++) if (odds[v + 2]) c += odds[v + 2] * withCard(i, v);
+        if (c < best.c) best = { c, i };
+      }
+      return best;
+    }
+    return { odds, place, turnOver };
+  }
+  function proMove(S, pi) {
+    const M = proMind(S, pi);
+    if (S.step === "flip") return { t: "flip", i: M.turnOver().i };
+    const flip = M.turnOver();
+    if (S.step === "place") {
+      const b = M.place(S.held.v);
+      return S.held.from === "deck" && flip.i >= 0 && flip.c < b.c ? { t: "discard" } : { t: "swap", i: b.i };
+    }
+    const top = S.disc[S.disc.length - 1];
+    if (top === undefined) return { t: "draw" };
+    let draw = 0;
+    for (let v = -2; v <= 12; v++) if (M.odds[v + 2]) draw += M.odds[v + 2] * Math.min(M.place(v).c, flip.c);
+    return M.place(top).c < draw ? { t: "take" } : { t: "draw" };
+  }
+
   function botMove(S, pi) {
     if (S.phase !== "play" || S.cur !== pi) return null;
-    const p = S.players[pi], level = S.level || 2;
+    const p = S.players[pi], level = lvOf(S, pi);
     if (S.step === "setup") {
       const d = downSlots(p);
       if (!d.length) return null;
@@ -372,10 +479,11 @@
       const from = fresh.length ? fresh : d;
       return { t: "flip", i: from[rand(from.length)] };
     }
+    if (level === 3) return proMove(S, pi);
     const mean = unseenMean(S);
     if (S.step === "pick") {
       const top = S.disc[S.disc.length - 1];
-      const need = level === 1 ? 4 : level === 2 ? 2.5 : 2;
+      const need = level === 1 ? 4 : 2.5;
       if (top !== undefined && bestSlot(p, top, mean, level).gain >= need && !(level === 1 && Math.random() < 0.25)) return { t: "take" };
       return { t: "draw" };
     }
@@ -404,7 +512,7 @@
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     return {
-      me, phase: S.phase, step: S.step, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, target: S.target, level: S.level || 2,
+      me, phase: S.phase, step: S.step, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid, target: S.target, level: S.level == null ? 2 : S.level,
       held: S.held ? { v: S.held.v, from: S.held.from } : null,
       deckN: S.deck ? S.deck.length : 0, disc: S.disc ? S.disc.slice(-3) : [], discN: S.disc ? S.disc.length : 0,
       ender: S.ender,

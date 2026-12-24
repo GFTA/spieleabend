@@ -23,7 +23,7 @@
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
   const TARGETS = Object.entries(G.TARGETS).map(([v, name]) => [+v, name]);
-  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
 
   let mode = null;        // "local" | "online" | null
   let L = null;           // local engine state
@@ -39,7 +39,7 @@
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "skyjo.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
   let targetLocal = G.normTarget(store.get(K.target) || 100);
-  let levelLocal = G.normLevel(store.get(K.level) || 2);
+  let levelLocal = G.normLevel(store.get(K.level));
   let lastTurn = null, confettiFor = null;
 
   // ---------- helpers ----------
@@ -257,7 +257,7 @@
     const away = members && members[i] && !members[i].online;
     const cls = ["opp", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pulse && pulse.pi === i ? "pulse" : ""].join(" ");
     return `<div class="${cls}" data-seat="${i}"><div class="oname"><i class="av-i" aria-hidden="true">${p.avatar}</i><span>${V.ender === i ? "🏁 " : ""}${esc(p.name)}</span></div>` +
-      `<div class="grid mgrid mini">${gridHTML(p, { fresh: closing(i) })}</div><div class="osum">offen <b>${p.open}</b>${anyTotal() ? ` · gesamt <b>${p.total}</b>` : ""}</div></div>`;
+      `<div class="grid mgrid mini">${gridHTML(p, { fresh: closing(i) })}</div><div class="osum"><span class="wd">offen </span><b>${p.open}</b>${anyTotal() ? ` · <span class="wd">gesamt </span><span class="sg">Σ </span><b>${p.total}</b>` : ""}</div></div>`;
   }
 
   function renderGame() {
@@ -501,7 +501,7 @@
     early: (V) => ({ part: Math.max((V.round - (V.phase === "roundEnd" ? 0 : 1)) * 0.1, ...V.players.map((p) => p.total / V.target)) + (V.phase === "play" ? Math.min(0.08, V.turn / V.players.length / 100) : 0), score: V.players.map((p) => p.total + (V.phase === "play" ? p.open : 0)), low: true, show: (i) => V.players[i].total + (V.phase === "play" ? V.players[i].open : 0) + " Punkte" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
-      for (const [id, list, cur] of [["#targetOnline", TARGETS, R.target], ["#levelOnline", LEVELS, R.level || 2]]) {
+      for (const [id, list, cur] of [["#targetOnline", TARGETS, R.target], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
         const el = $(id), k = cur + ":" + host;
         if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = segHTML(list, cur); for (const b of el.children) b.disabled = !host; }
       }

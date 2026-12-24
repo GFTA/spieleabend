@@ -14,12 +14,15 @@ Kartenspiel reihum, 2 bis 8 Spieler, wenigste Punkte gewinnen. Ziel 50/100/150 (
 Verdeckte Werte verlassen den Server nie: `view().players[].st` ist ein Text aus `u|d|x` pro Slot, `cards` nur bei offenen Karten. Die gehaltene Karte `held` sehen alle.
 
 ## Computer
-`gainOf`/`bestSlot` rechnen mit dem Mittel der ungesehenen Karten (`unseenMean`), Paare zählen ab Stufe 2. Pausen pro Schritt in `BOT_PAUSE` (`botPlan`).
+Stufe 1 und 2: `gainOf`/`bestSlot` rechnen mit dem Mittel der ungesehenen Karten (`unseenMean`), Paare zählen ab Stufe 2. Stufe 3 (`proMind`/`proMove`): erwartete Punkte des ganzen Rasters am Rundenende (`worth`), Beenden mit Verdopplungsrisiko (`ending`), Ziehen oder Nehmen über alle möglichen Karten. Ohne die steigenden Kosten fürs Warten (`W.pat`, `W.late`) beendet unter lauter Profis niemand mehr die Runde (Test). Stufe 0 = Zufällig (`lvOf`, `players[i].lvl`).
+Gemessen (Dezember 2026): Profi gegen Normal 77 % zu zweit, 49 % zu viert.
+ Pausen pro Schritt in `BOT_PAUSE` (`botPlan`).
 
 ## Client
 - `gridHTML`, `slotRect`, `handleEvents` mit `Cards.flights`; `fl.run()` am Ende von `renderGame` nicht vergessen, sonst fliegt nichts.
 - Abgeräumte Spalten rücken zusammen, der Rest bleibt mittig.
 - `closing()` = letzte Runde läuft (Anzeige).
+- Handy quer: ab fünf Spielern (`.opps.many`) stehen die Stapel als Spalte links, unter kleinen Rastern „offen · Σ gesamt“ (`.wd`, `.sg`).
 
 ## Fallen
 - Kein Weiterspielen (Rangfolge steht durch Punkte fest). „Aufgeben“ beendet das ganze Spiel, nicht nur die Runde.

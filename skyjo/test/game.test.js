@@ -274,20 +274,72 @@ test("the computer always makes a legal move and finishes rounds and games", () 
   }
 });
 
-test("the profi computer beats the leichte one clearly", () => {
-  let hard = 0, easy = 0;
-  for (let g = 0; g < 60; g++) {
-    const S = Game.newGame([{ name: "easy", bot: true }, { name: "hard", bot: true }], 100, 2);
-    while (true) {
-      // each seat plays with its own strength
-      let n = 0;
-      while (S.phase === "play" && n++ < 5000) { S.level = S.cur === 0 ? 1 : 3; Game.act(S, S.cur, Game.botMove(S, S.cur)); }
-      if (S.last.over) break;
-      Game.act(S, 0, { t: "next" });
+// The same shuffles and throws every time, so these games come out the same on every run.
+function seeded(fn) {
+  const real = Math.random; let s = 20261224;
+  Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = real; }
+}
+// one seat plays level x, all others level y: the share of games that seat wins
+const duel = (n, games, x, y) => seeded(() => {
+  let won = 0;
+  for (let g = 0; g < games; g++) {
+    const S = bots(n), seat = g % n;
+    for (let k = 0; k < 20000 && !(S.phase === "roundEnd" && S.last.over); k++) {
+      if (S.phase === "roundEnd") { Game.act(S, 0, { t: "next" }); continue; }
+      S.level = S.cur === seat ? x : y;
+      assert.ok(Game.act(S, S.cur, Game.botMove(S, S.cur)).ok);
     }
-    if (S.last.winners.includes(1) && !S.last.winners.includes(0)) hard++; else if (S.last.winners.includes(0) && !S.last.winners.includes(1)) easy++;
+    if (S.last.winners.includes(seat)) won += 1 / S.last.winners.length;
   }
-  assert.ok(hard > easy * 1.5, `profi ${hard} : leicht ${easy}`);
+  return won / games;
+});
+
+test("the levels are in order: Profi beats Normal beats Leicht, for two and for four", () => {
+  const p2 = duel(2, 160, 3, 2), p4 = duel(4, 160, 3, 2), e2 = duel(2, 100, 2, 1);
+  assert.ok(p2 > 0.62, `profi against normal: ${p2}`);
+  assert.ok(p4 > 0.33, `profi against three normal: ${p4}`);
+  assert.ok(e2 > 0.6, `normal against easy: ${e2}`);
+});
+
+test("only profis at the table: rounds still come to an end", () => {
+  for (const n of [2, 4, 8]) for (let g = 0; g < 6; g++) {
+    const S = bots(n, 3);
+    assert.ok(playOut(S) < 60 * n * 3, `${n} players`);
+    assert.strictEqual(S.phase, "roundEnd");
+  }
+});
+
+test("the profi never looks at hidden cards", () => {
+  for (let g = 0; g < 60; g++) {
+    const S = bots(3, 3);
+    for (let k = 0; k < 20 + g; k++) Game.act(S, S.cur, Game.botMove(S, S.cur));
+    if (S.phase !== "play" || S.step === "setup") continue;
+    const T = JSON.parse(JSON.stringify(S));
+    T.deck.reverse();
+    for (const p of T.players) p.cards = p.cards.map((v, i) => (v !== null && !p.up[i] ? 12 : v));
+    assert.deepStrictEqual(Game.botMove(T, T.cur), Game.botMove(S, S.cur));
+  }
+});
+
+test("level 0 (random): every computer gets its own strength for the whole game", () => {
+  assert.strictEqual(Game.LEVELS[0], "Zufällig");
+  assert.strictEqual(Game.normLevel(0), 0);
+  assert.strictEqual(Game.normLevel("0"), 0);
+  for (const bad of [null, undefined, "", " ", [], {}, false, 4, -1, "constructor"]) assert.strictEqual(Game.normLevel(bad), 2);
+  const seen = new Set();
+  for (let g = 0; g < 40; g++) {
+    const S = bots(3, 0);
+    assert.strictEqual(S.level, 0);
+    assert.strictEqual(Game.view(S, 0).level, 0);
+    for (const p of S.players) { assert.ok([1, 2, 3].includes(p.lvl)); seen.add(p.lvl); }
+    if (g < 5) { const was = S.players.map((p) => p.lvl).join(); playOut(S); assert.strictEqual(S.phase, "roundEnd"); assert.strictEqual(S.players.map((p) => p.lvl).join(), was); }
+  }
+  assert.strictEqual(seen.size, 3);
+  const T = bots(3, 3);
+  assert.ok(T.players.every((p) => p.lvl === undefined), "only level 0 rolls strengths (scripted tutorials stay the same)");
+  delete T.level;
+  assert.strictEqual(Game.view(T, 0).level, 2, "old saved games count as normal");
 });
 
 test("the engine is fast: 100 bot-only games take well under a second or two", () => {
