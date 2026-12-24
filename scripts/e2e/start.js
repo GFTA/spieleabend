@@ -46,8 +46,8 @@ let bad = 0; const ok = (name, v, extra) => { if (!v) bad++; console.log(`${v ? 
   ok("a guest has no - and +", (await q(B, "#addBot", 'getComputedStyle(e).visibility')) === "hidden");
 
   // ===== away
-  await fr(C).evaluate(() => { const t = Date.now; Date.now = () => t() + 3 * 60000; });
-  ok("nothing touched for two minutes: grey for the others", await seatIs(A, "Cleo", /away/));
+  await fr(C).evaluate(() => { const t = Date.now; Date.now = () => t() + 6 * 60000; });
+  ok("nothing touched for five minutes: grey for the others", await seatIs(A, "Cleo", /away/));
   await shot(A, "lobby-pc"); await shot(B, "lobby-guest");
   await C.p.mouse.move(100, 300); await C.p.mouse.move(120, 320);
   ok("back at the first touch", !!(await until(async () => !/away/.test((await seat(A, "Cleo"))[1]))));

@@ -49,9 +49,15 @@ const goHome = async (p) => { const f = p.frames().find((x) => x.parentFrame() &
   if (homeLink) { await homeLink.evaluate((a) => a.click()); ok("home link in the game closes the frame", !!(await until(() => !frameOf(A) && A.p.$("#gameFrame").then((x) => !x), 8000)), String(frameUrl(A))); }
   else ok("home link exists in the game", false);
   ok("A still in the party after leaving the frame", !!(await A.p.$(".pcode")));
-  ok("A sees 'Zurück ins Spiel'", !!(await until(() => A.p.$('[data-p="resume"]'), 8000)));
-  await A.p.click('[data-p="resume"]');
-  ok("resume reopens the same room", !!(await until(() => frameUrl(A) === "/g/maedn/", 10000)));
+  // the host left, so the room is closed and everybody comes back along; a guest who leaves can go back in
+  ok("the host left: Ben comes back along", !!(await until(() => !frameOf(B), 10000)), String(frameUrl(B)));
+  await launch("maedn");
+  ok("a new round: Ben is pulled in again", !!(await until(() => frameUrl(B) === "/g/maedn/", 15000)), String(frameUrl(B)));
+  await until(() => frameUrl(A) === "/g/maedn/", 15000);
+  await goHome(B.p);
+  ok("a guest who left sees 'Zurück ins Spiel'", !!(await until(() => B.p.$('[data-p="resume"]'), 8000)));
+  await B.p.click('[data-p="resume"]');
+  ok("resume reopens the same room", !!(await until(() => frameUrl(B) === "/g/maedn/", 10000)));
   await goHome(A.p);
   ok("the game's way home closes the frame", !!(await until(() => A.p.$("#gameFrame").then((x) => !x), 5000)));
 
