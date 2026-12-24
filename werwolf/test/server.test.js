@@ -43,6 +43,8 @@ test("a whole game over WebSockets: secrets stay secret, the room's chat is clos
   const { code } = await a.next((m) => m.t === "joined");
   b.send({ t: "join", code, name: "Ben", avatar: Game.AVATARS[5] });
   await b.next((m) => m.t === "joined");
+  a.send({ t: "settings", level: 0 }); // "Zufällig"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", mode: 9, tempo: 1, level: 3 });
   await a.next((m) => m.t === "room" && m.mode === 2 && m.tempo === 1 && m.level === 3);
   a.send({ t: "settings", mode: 1 });

@@ -12,7 +12,7 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno", "Clara Code", "Mini Max", "Diodo", "Kabel Kai", "Luna Loop", "Script Sepp", "Mega Mia", "Funk Fritz"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = ""; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const MODES = { 1: "Einsteiger", 2: "Klassisch", 3: "Chaos" };
   const TEMPOS = { 1: "Schnell", 2: "Normal", 3: "Lang" };
   const SECS = { 1: { night: 25, day: 45, vote: 20 }, 2: { night: 35, day: 80, vote: 30 }, 3: { night: 50, day: 180, vote: 45 } };
@@ -55,6 +55,7 @@
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const norm = (table, d) => (n) => ((typeof n === "number" || typeof n === "string") && own(table, n) ? +n : d);
   const normMode = norm(MODES, 2), normTempo = norm(TEMPOS, 2), normLevel = norm(LEVELS, 2);
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2; // 0 = random: every seat got its own strength
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -98,6 +99,7 @@
       players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0 })),
       mode: normMode(opts.mode), tempo: normTempo(opts.tempo), level: normLevel(opts.level), round: 0, last: null, want: typeof opts.role === "string" && own(ROLES, opts.role) ? opts.role : null
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3); // only then: a scripted tutorial must not see another draw
     startRound(S);
     return S;
   }
@@ -495,7 +497,7 @@
     return s;
   }
   const NOISE = { 1: 16, 2: 9, 3: 4 };
-  function ranked(S, me, list) { return list.map((i) => ({ i, s: suspicion(S, me, i) + Math.random() * NOISE[S.level] })).sort((a, b) => b.s - a.s); }
+  function ranked(S, me, list) { return list.map((i) => ({ i, s: suspicion(S, me, i) + Math.random() * NOISE[lvOf(S, me)] })).sort((a, b) => b.s - a.s); }
   const pick = (a) => a[rand(a.length)];
   function botSkill(S, pi) {
     const p = S.players[pi];
@@ -505,11 +507,11 @@
       const claimed = s.targets.filter((i) => S.claims.some((c) => c.by === i && Math.abs(c.w) === 3)); // says to be a seer
       if (s.k === "bite") {
         const votes = Object.entries(S.sel.bite || {}).filter(([w]) => +w !== pi).map(([, v]) => v).filter((v) => s.targets.includes(v)); // follow the pack
-        return go(votes.length ? votes[0] : claimed.length && S.level > 1 ? pick(claimed) : pick(s.targets));
+        return go(votes.length ? votes[0] : claimed.length && lvOf(S, pi) > 1 ? pick(claimed) : pick(s.targets));
       }
       if (["see", "auras"].includes(s.k)) { const fresh = s.targets.filter((i) => !p.know[i]); return go(pick(fresh.length ? fresh : s.targets)); }
       if (["wsee", "mark", "hex", "stab"].includes(s.k)) return go(pick(s.targets));
-      if (["heal", "guard"].includes(s.k)) return go(claimed.length && S.level > 1 ? pick(claimed) : pick(s.targets));
+      if (["heal", "guard"].includes(s.k)) return go(claimed.length && lvOf(S, pi) > 1 ? pick(claimed) : pick(s.targets));
       if (s.k === "potion") { if (Math.random() < 0.6) return go(claimed.length ? pick(claimed) : pick(s.targets)); continue; }
       if (s.k === "revive") return go(pick(s.targets));
       if (s.k === "jail") return go(r()[0].i);

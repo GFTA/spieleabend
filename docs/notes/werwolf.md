@@ -19,6 +19,7 @@
 
 ## Computer
 Nur Wissen des Platzes plus `S.claims` (aus dem Chat gelesen: `listen`, `mentions`, Wörter wie „verdächtig“, „sauber“). `steps` legt je Phase fest, wann sie was tun; `S.bc` zählt Schritte. `pass` ist nur für Computer.
+„Zufällig“ (`level` 0): jeder Platz würfelt bei `newGame` seine Stufe (`players[i].lvl`, `lvOf(S, pi)`), sie steht nicht in `view()`. `level` nie mit `||` ersetzen, sondern mit `== null` prüfen.
 
 ## Client
 Kacheln je Spieler (`tileHTML`), Neuigkeiten `renderNews`, Gespräch `renderTalk`, Dock mit Fähigkeiten `renderDock`. `resume()` für die Uhr.

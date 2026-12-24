@@ -22,7 +22,7 @@
   const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
-  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const MODES = [[1, "Einsteiger", "wenige Rollen"], [2, "Klassisch", "gemischt"], [3, "Chaos", "alles möglich"]];
   const TEMPOS = Object.entries(G.TEMPOS).map(([v, name]) => [+v, name, `${G.SECS[v].day} s reden`]);
 
@@ -422,7 +422,7 @@
     const over = V.phase === "roundEnd", order = V.players.map((_, i) => i).sort((a, b) => winners.includes(b) - winners.includes(a) || a - b);
     el.innerHTML = order.map((i) => {
       const p = V.players[i], what = [p.role ? role(p.role).name + (p.first ? ` (war ${role(p.first).name})` : "") : "", p.out ? "tot" : over ? "überlebt" : "lebt"].filter(Boolean).join(", ");
-      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${i === V.me ? " (du)" : ""}<small>${p.role ? role(p.role).icon + " " : ""}${what}</small></span><b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}<small>${p.role ? role(p.role).icon + " " : ""}${what}</small></span><b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
   }
   function renderRoundEnd() {
@@ -473,7 +473,7 @@
     early: (V) => ({ part: Math.max(0, V.day - 1) / 6, score: null }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
-      for (const [id, list, cur] of [["#modeOnline", MODES, R.mode], ["#tempoOnline", TEMPOS, R.tempo], ["#levelOnline", LEVELS, R.level || 2]]) {
+      for (const [id, list, cur] of [["#modeOnline", MODES, R.mode], ["#tempoOnline", TEMPOS, R.tempo], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
         const el = $(id), k = cur + ":" + host;
         if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = segHTML(list, cur); for (const b of el.children) b.disabled = !host; }
       }

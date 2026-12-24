@@ -9,7 +9,7 @@ Online“). Warteraum, Zuschauer, Avatare und Tisch-Designs kommen aus `../share
 - **Geheimnisse:** Was jemand wissen darf, entscheidet nur die Engine. `view()` filtert Rollen, Stimmen der Wölfe und Nachrichten (jede Nachricht trägt in `to`, wer sie lesen
   darf), `redact()` die Events. Neue Rollen brauchen einen Test in „nothing secret leaves the engine“.
 - **Chat:** Während der Partie ist der Raum-Chat gesperrt (`chatBlock` in `server.js`), sonst könnten Tote und Schlafende mitreden. Geredet wird mit `{t:"say"}` in den Kanälen Dorf, Wölfe, Gefängnis und Tote.
-- **Computer** benutzen nur, was ihr Platz weiß, dazu Beschuldigungen aus dem Chat („Nr. 3 ist ein Wolf“, „Anna ist unschuldig“), auch von Menschen.
+- **Computer** benutzen nur, was ihr Platz weiß, dazu Beschuldigungen aus dem Chat („Nr. 3 ist ein Wolf“, „Anna ist unschuldig“), auch von Menschen. Stufen: Leicht, Normal, Profi oder Zufällig (jeder bekommt eine eigene).
 
 Vereinfachungen: Bei einer Abstimmung entscheidet die einfache Mehrheit ab zwei Stimmen. Wolfsseher und Jungwolf stimmen beim Opfer normal mit. Nach 20 Tagen endet die Partie ohne Sieger.
 
