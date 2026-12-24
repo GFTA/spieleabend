@@ -6,8 +6,7 @@ Schiffe versenken. Zwei Spielarten:
 - **Jeder sein Handy**: Einer erstellt einen Raum, der Gegner scannt den QR-Code (oder
   gibt den 4-Buchstaben-Code ein). Wer später kommt oder wenn beide Plätze belegt sind,
   schaut zu. Braucht den kleinen Server unten.
-- **Ein Gerät für beide**: Beide spielen abwechselnd am selben Handy, Tablet oder
-  Rechner. Geht auch allein gegen den Computer und ohne Server als einzelne HTML-Datei.
+- **Einzelspieler**: allein gegen den Computer. Geht auch ohne Server als einzelne HTML-Datei.
 
 Wer dran ist, tippt auf eine Spalte, die Scheibe fällt bis ganz nach unten. Wer zuerst
 vier in einer Reihe hat (waagerecht, senkrecht oder schräg), gewinnt. Ist das Brett
@@ -19,15 +18,10 @@ voll, ist es unentschieden. In jeder Runde beginnt der andere.
   5 gewinnt, Tauschregel (nach dem ersten Zug darf der Zweite die Scheibe übernehmen,
   die Scheibe dreht sich um; der Computer eröffnet dann nicht in der Mitte), Zugzeit
   (15 Sekunden, sonst Zufallszug).
-- **Tipp**: Der Button zeigt das Feld, in das der Computer auf Profi-Stärke einwerfen
-  würde (oder dass sich das Übernehmen lohnt).
-- **Zug zurück** gegen den Computer: nimmt den eigenen Zug samt Antwort zurück, die
-  Scheiben lösen sich animiert auf.
 - **Computer-Gegner** in drei Stufen: Leicht, Normal und Profi. Er rechnet mit Minimax
   und Alpha-Beta-Suche mehrere Züge voraus.
 - **Wie bei den anderen Spielen**: Party-Einladung mit QR, Zuschauer mit „Mitspielen“,
-  Emoji-Reaktionen und Schnellnachrichten, Avatare, Tisch-Designs (Nacht, Filz, Ozean,
-  Hell) und Brettgröße, Bilanz auf dem Startbildschirm, Spielverlauf im Menü, Töne,
+  Emoji-Reaktionen und Schnellnachrichten, Avatare, Tisch-Designs und Brettgröße, Bilanz auf dem Startbildschirm, Spielverlauf im Menü, Töne,
   Vibration und Konfetti.
 - **Am Computer**: breites Layout, beim Überfahren zeigt eine halbdurchsichtige Scheibe,
   wo sie landet. Tasten: 1–9 (0 für Spalte 10) wirft ein, ←/→ und Enter, P für Pop Out,
