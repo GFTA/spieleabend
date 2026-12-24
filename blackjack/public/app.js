@@ -270,9 +270,10 @@
     return p.hands.map((h, k) => `<div class="hand${turn && V.hi === k ? " on" : turn && p.hands.length > 1 ? " idle" : ""}"><div class="cards">${h.cards.map((c, j) => cardHTML(c, `${i}:${k}:${j}`)).join("")}</div><span class="sum" data-s="${i}:${k}"></span>` +
       `<span class="stake">${chipsHTML(h.bet)}<span>${h.bet}${p.ins && !k ? ` +${p.ins}` : ""}</span></span></div>`).join("");
   }
+  const short = (p) => (p.bot ? p.name.split(" ").pop() : p.name); // computers go by the last word of their name, as in the waiting room
   function plateHTML(i) {
     const p = V.players[i], fly = flyups[i];
-    return `<span class="pav" aria-hidden="true">${p.avatar}</span><span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pchips">${p.out ? "weg" : `<i class="coin"></i>${p.chips}`}</span></span>` +
+    return `<span class="pav" aria-hidden="true">${p.avatar}</span><span class="pinfo"><span class="pname">${esc(short(p))}</span><span class="pchips">${p.out ? "weg" : `<i class="coin"></i>${p.chips}`}</span></span>` +
       ((V.phase === "bet" || V.phase === "insure") && p.ready && !p.out && !p.broke ? '<span class="ok" title="Fertig">✓</span>' : "") + (fly ? `<span class="flyup${fly < 0 ? " neg" : ""}">${fly > 0 ? "+" : "−"}${Math.abs(fly)}</span>` : "");
   }
   const plateCls = (i) => `plate${V.phase === "play" && V.cur === i && !dealing() ? " active" : ""}${awayOf(i) ? " away" : ""}`;
@@ -299,7 +300,7 @@
     // the others around the table, starting with whoever sits after me
     const n = V.players.length, seats = V.players.map((_, k) => (Math.max(0, V.me) + k) % n).filter((i) => i !== V.me);
     const box = $("#seats");
-    if (box.dataset.k !== seats.join()) { box.dataset.k = seats.join(); box._h = null; box.innerHTML = seats.map((i, j) => `<div class="seat" data-i="${i}" style="--a:${seats.length > 1 ? (((j * 2) / (seats.length - 1) - 1) ** 2).toFixed(2) : 0}"><div class="plate" data-seat="${i}"></div><div class="box" data-box="${i}"></div></div>`).join(""); }
+    if (box.dataset.k !== seats.join()) { box.dataset.k = seats.join(); box._h = null; box.innerHTML = seats.map((i, j) => `<div class="oseat" data-i="${i}" style="--a:${seats.length > 1 ? (((j * 2) / (seats.length - 1) - 1) ** 2).toFixed(2) : 0}"><div class="plate" data-seat="${i}"></div><div class="box" data-box="${i}"></div></div>`).join(""); }
     for (const i of seats) {
       const s = box.querySelector(`[data-i="${i}"]`), pl = s.firstElementChild, bx = s.lastElementChild;
       s.classList.toggle("gone", V.players[i].out || V.players[i].broke);

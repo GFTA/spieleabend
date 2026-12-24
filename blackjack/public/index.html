@@ -72,22 +72,22 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .sum.lose{background:#b3262c}
 .sum.bj{background:var(--accent);color:#231a05;box-shadow:0 0 16px rgba(242,194,48,.7);animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{from{transform:scale(.4)}}
-.seats{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:6px;width:100%}
-.seat{--cw:var(--ocw);flex:0 1 31%;min-width:0;max-width:132px;display:flex;flex-direction:column;align-items:center;gap:4px}
-.seat.gone{opacity:.5}
-.seat .box{min-height:calc(var(--ocw) * 1.4 + 22px)}
-.seat .sum{font-size:11px;padding:2px 7px;margin-top:-8px}
+.others{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:6px;width:100%}
+.oseat{--cw:var(--ocw);flex:0 1 31%;min-width:0;max-width:132px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.oseat.gone{opacity:.5}
+.oseat .box{min-height:calc(var(--ocw) * 1.4 + 22px)}
+.oseat .sum{font-size:11px;padding:2px 7px;margin-top:-8px}
 .box{display:flex;justify-content:center;align-items:flex-start;gap:clamp(4px,1.4vw,14px);width:100%}
 .hand{position:relative;display:flex;flex-direction:column;align-items:center;border-radius:12px;transition:opacity .2s}
 .hand.idle{opacity:.6}
 .hand.on::before{content:"";position:absolute;inset:-6px -8px;border-radius:14px;box-shadow:0 0 0 2.5px var(--accent),0 0 20px -2px var(--accent);animation:onturn 1.6s ease-in-out infinite}
 @keyframes onturn{50%{opacity:.45}}
-.seat .hand.on::before{inset:-4px -5px;border-radius:10px}
-.seat .box.n2,.seat .box.n3,.seat .box.n4{--cw:calc(var(--ocw) * .78)}
-.seat .box.n3,.seat .box.n4{flex-wrap:wrap}
+.oseat .hand.on::before{inset:-4px -5px;border-radius:10px}
+.oseat .box.n2,.oseat .box.n3,.oseat .box.n4{--cw:calc(var(--ocw) * .78)}
+.oseat .box.n3,.oseat .box.n4{flex-wrap:wrap}
 .stake{display:flex;align-items:center;justify-content:center;gap:5px;min-height:20px;margin-top:3px;font-weight:800;font-size:13px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.6)}
-.seat .stake{font-size:11.5px;min-height:16px;margin-top:1px}
-.seat .stake .chips{--chw:13px}
+.oseat .stake{font-size:11.5px;min-height:16px;margin-top:1px}
+.oseat .stake .chips{--chw:13px}
 /* a chip is a short cylinder: the element is its striped edge, ::after the top face */
 .chips{--chw:20px;display:flex;align-items:flex-end;justify-content:center;gap:calc(var(--chw) * .14)}
 .chipcol{display:flex;flex-direction:column-reverse;align-items:center}
@@ -106,14 +106,14 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .spot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:calc(var(--mcw) * 1.62);height:calc(var(--mcw) * 1.62);border:0;border-radius:50%;background:rgba(0,0,0,.14);color:#fff;font:800 17px var(--ui);font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.4);cursor:pointer}
 .spot .chips{--chw:30px}
 .spot.can{animation:cdpulse 1.6s ease-out infinite}
-.seat .spot{width:calc(var(--ocw) * 1.9);height:calc(var(--ocw) * 1.9);font-size:11.5px;gap:1px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3);cursor:default}
-.seat .spot .chips{--chw:15px}
+.oseat .spot{width:calc(var(--ocw) * 1.9);height:calc(var(--ocw) * 1.9);font-size:11.5px;gap:1px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3);cursor:default}
+.oseat .spot .chips{--chw:15px}
 .token{display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:var(--dc);box-shadow:inset 0 0 0 2.5px rgba(255,255,255,.9),inset 0 0 0 5px var(--dc),inset 0 0 0 6px rgba(255,255,255,.5)}
 /* ---------- players ---------- */
 .plate{position:relative;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 8px 4px 6px;border-radius:12px;background:var(--bg2);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s,opacity .2s}
 .plate.active{box-shadow:inset 0 0 0 2.5px var(--accent)}
 .plate.away{opacity:.55}
-.seat .plate{width:100%}
+.oseat .plate{width:100%}
 .plate .pav{font-size:20px;line-height:1;flex:none}
 .plate .pinfo{flex:1;min-width:0;display:flex;flex-direction:column}
 .plate .pname{font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -157,13 +157,13 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .dock{gap:6px;padding-top:6px}.acts .btn{padding-block:10px}.actbox>.row{gap:6px}.denom{width:46px;height:46px}
   .mine{min-height:42px}.mine .plate{padding-block:3px}
   .felt{padding-block:8px;gap:3px}
-  .seats:has(>:nth-child(4)){--ocw:calc(23px * var(--cs));gap:3px 6px}
-  .seats:has(>:nth-child(4)) .seat{gap:2px}
-  .seats:has(>:nth-child(4)) .plate{padding:1px 6px 1px 4px;gap:4px}
-  .seats:has(>:nth-child(4)) .pav{font-size:15px}
-  .seats:has(>:nth-child(4)) .plate .pname,.seats:has(>:nth-child(4)) .plate .pchips{font-size:11px;line-height:1.2}
-  .seats:has(>:nth-child(4)) .hand .stake{display:none}
-  .seats:has(>:nth-child(4)) .box{min-height:calc(var(--ocw) * 1.4 + 12px)}
+  .others:has(>:nth-child(4)){--ocw:calc(23px * var(--cs));gap:3px 6px}
+  .others:has(>:nth-child(4)) .oseat{gap:2px}
+  .others:has(>:nth-child(4)) .plate{padding:1px 6px 1px 4px;gap:4px}
+  .others:has(>:nth-child(4)) .pav{font-size:15px}
+  .others:has(>:nth-child(4)) .plate .pname,.others:has(>:nth-child(4)) .plate .pchips{font-size:11px;line-height:1.2}
+  .others:has(>:nth-child(4)) .hand .stake{display:none}
+  .others:has(>:nth-child(4)) .box{min-height:calc(var(--ocw) * 1.4 + 12px)}
 }
 /* ---------- overlays ---------- */
 .sheet{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;background:var(--bg2);border-radius:24px;padding:22px 18px;box-shadow:inset 0 0 0 1.5px var(--line),0 20px 60px rgba(0,0,0,.5);max-height:100%;overflow-y:auto}
@@ -206,7 +206,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .felt{border-radius:20px 20px 60px 60px;gap:2px;padding-block:6px}
   .dock{align-self:center;border-radius:18px;margin:4px 8px;box-shadow:inset 0 0 0 1.5px var(--line)}
   .denom{width:42px;height:42px}.denoms{gap:6px}
-  .seat{flex-basis:15%}
+  .oseat{flex-basis:15%}
   .mine .plate .pav{display:none}.mine .btn{padding:8px 9px}
 }
 @media (min-width:900px) and (min-height:600px){
@@ -219,14 +219,14 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .dealer .sum,.mybox .sum{font-size:clamp(17px,2.2vh,24px);padding:4px 16px}
   .print{width:min(42%,660px);margin:0}
   .shoe{right:5%;top:22px}.tray2{left:5%;top:22px}
-  .seats{gap:clamp(10px,1.4vw,26px);flex-wrap:nowrap}
-  .seat{flex:0 1 clamp(130px,13vw,210px);max-width:none;gap:8px;transform:translateY(calc(var(--a,0) * -5vh))} /* they sit in a bow around the table */
-  .seat .sum{font-size:clamp(13px,1.7vh,18px);padding:3px 10px}
-  .seat .stake{font-size:15px;min-height:22px}.seat .stake .chips{--chw:18px}
-  .seat .box{min-height:calc(var(--ocw) * 1.4 + 30px)}
+  .others{gap:clamp(10px,1.4vw,26px);flex-wrap:nowrap}
+  .oseat{flex:0 1 clamp(130px,13vw,210px);max-width:none;gap:8px;transform:translateY(calc(var(--a,0) * -5vh))} /* they sit in a bow around the table */
+  .oseat .sum{font-size:clamp(13px,1.7vh,18px);padding:3px 10px}
+  .oseat .stake{font-size:15px;min-height:22px}.oseat .stake .chips{--chw:18px}
+  .oseat .box{min-height:calc(var(--ocw) * 1.4 + 30px)}
   .plate{padding:7px 12px 7px 9px;gap:9px;border-radius:14px}
   .plate .pav{font-size:27px}.plate .pname{font-size:14px}.plate .pchips{font-size:17px}
-  .spot{font-size:22px}.spot .chips{--chw:42px}.seat .spot{font-size:15px}.seat .spot .chips{--chw:24px}
+  .spot{font-size:22px}.spot .chips{--chw:42px}.oseat .spot{font-size:15px}.oseat .spot .chips{--chw:24px}
   .stake{font-size:18px}.stake .chips{--chw:26px}
   .dock{align-self:center;width:min(100%,1180px);border-radius:22px;margin-bottom:16px;padding:12px 20px 16px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.1fr);gap:6px 26px;align-items:center}
   .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
@@ -241,10 +241,10 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .acts.four{grid-template-columns:repeat(4,1fr)}
   .dock .keys{display:block;text-align:center;min-height:18px}
 }
-@media (min-width:900px) and (min-height:600px) and (max-height:820px){.print{width:min(30%,420px)}.arena{padding-block:12px 14px}.dock{margin-bottom:10px;padding-block:8px 10px}.seats{margin-top:-4px}}
+@media (min-width:900px) and (min-height:600px) and (max-height:820px){.print{width:min(30%,420px)}.arena{padding-block:12px 14px}.dock{margin-bottom:10px;padding-block:8px 10px}.others{margin-top:-4px}}
 @media (min-width:900px) and (min-height:600px) and (max-height:700px){.print,.dock .keys{display:none!important}}
 @media (min-width:1700px) and (min-height:1150px){
-  .seat{flex-basis:clamp(210px,12.5vw,300px)}
+  .oseat{flex-basis:clamp(210px,12.5vw,300px)}
   .plate{padding:10px 16px 10px 12px}.plate .pav{font-size:36px}.plate .pname{font-size:18px}.plate .pchips{font-size:22px}
   .dock{width:min(100%,1500px)}.say b{font-size:26px}.mine .plate .pav{font-size:44px}.mine .plate .pname{font-size:18px}.mine .plate .pchips{font-size:28px}
   .denom{width:72px;height:72px;font-size:20px}.acts .btn{font-size:21px;padding-block:18px}
@@ -307,7 +307,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
         <div class="shoe" id="shoe" aria-hidden="true"><span class="card back"></span><span class="card back"></span><span class="card back"></span></div>
         <div class="dealer" id="dealer" aria-label="Dealer"></div>
         <svg class="print" viewBox="0 0 480 46" aria-hidden="true"><path id="bow" d="M10 6Q240 62 470 6" fill="none"/><text><textPath href="#bow" startOffset="50%">BLACKJACK ZAHLT 3:2 · DEALER STEHT BEI 17</textPath></text></svg>
-        <div class="seats" id="seats"></div>
+        <div class="others" id="seats"></div>
         <div class="mybox" id="myBox"></div>
       </div>
     </div>

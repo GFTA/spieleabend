@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1426">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Wizard">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Wizard</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="skins.css">
+<link rel="stylesheet" href="room-ui.css">
+<link rel="stylesheet" href="cards.css">
+<style>
+:root{--game-tint:#5865d6;--felt:#2c2a63;--felt2:#191740;--rim:#5a3d8f;--rim2:#2f1f52}
+/* table designs, the same as in the other games: the cloth is always dark enough for white print */
+:root[data-table="vulkan"],:root[data-table="sunset"]{--felt:#6b2422;--felt2:#3f1213}
+:root[data-table="schwarz"],:root[data-table="space"],:root[data-table="arcade"]{--felt:#1c1a3a;--felt2:#0d0c1f}
+:root[data-table="mint"],:root[data-table="felt"]{--felt:#17503c;--felt2:#0d3226}
+:root[data-table="ocean"],:root[data-table="aurora"]{--felt:#174a72;--felt2:#0c2b48}
+:root[data-table="blossom"]{--felt:#7d3a63;--felt2:#532341}
+:root[data-table="desert"]{--felt:#7d4a26;--felt2:#573015}
+/* The page itself never scrolls (iOS Safari would slide the whole page); only inner areas do. */
+/* ---------- buttons & fields ---------- */
+.btn{border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:16px;background:var(--surface);
+  box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-primary{background:var(--accent);color:#231a05;box-shadow:0 4px 0 #b78d12}
+.btn-ghost{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-danger{background:var(--red);color:#fff;box-shadow:0 4px 0 #9c1f23}
+.btn-danger:active{box-shadow:0 2px 0 #9c1f23;transform:translateY(2px)}
+.btn:disabled{opacity:.45;cursor:default}
+/* ---------- home ---------- */
+.screen{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 16px 32px;display:flex;flex-direction:column;gap:22px}
+h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01em;margin:10px 0 0;line-height:1;text-align:center}
+.row .btn{flex:1}
+.seg button small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.seg button:disabled{cursor:default}
+.seg button:disabled:not([aria-pressed="true"]){opacity:.5}
+/* ---------- cards: the width comes from --cw of the place they lie in ---------- */
+.card{position:relative;flex:none;display:grid;place-items:center;width:var(--cw);height:calc(var(--cw) * 1.45);border-radius:calc(var(--cw) * .13);border:0;padding:0;
+  background:radial-gradient(circle at 50% 42%,rgba(255,255,255,.28),transparent 62%),linear-gradient(160deg,var(--c1),var(--c2));color:#fff;font-family:var(--display);font-weight:400;line-height:1;
+  box-shadow:inset 0 0 0 calc(var(--cw) * .045) rgba(255,255,255,.9),0 2px 6px rgba(0,0,0,.45);-webkit-user-select:none;user-select:none}
+.card.q0{--c1:#e8434a;--c2:#a81824}.card.q1{--c1:#f0b41e;--c2:#b97a00}.card.q2{--c1:#2fae62;--c2:#0f6d38}.card.q3{--c1:#3b7fe8;--c2:#173f9c}
+.card.zz{--c1:#5a2f9e;--c2:#1d0f3f}.card.nn{--c1:#f7f1ff;--c2:#cfc3e6;color:#4a2f7a}
+.card b{font-weight:400;margin-top:calc(var(--cw) * .3);font-size:calc(var(--cw) * .54);letter-spacing:-.04em;text-shadow:0 calc(var(--cw) * .03) 0 rgba(0,0,0,.28)}
+.card.nn b,.card.zz b{text-shadow:none}
+.card .big{width:62%;margin-top:calc(var(--cw) * .14);height:auto;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
+.card .tl{position:absolute;left:9%;top:7%;display:flex;flex-direction:column;align-items:center;gap:calc(var(--cw) * .03);font:800 calc(var(--cw) * .27)/1 var(--ui);letter-spacing:-.05em}
+.card .tl svg{width:calc(var(--cw) * .2);height:calc(var(--cw) * .2)}
+.card svg{display:block;fill:currentColor}
+.card.back{background:var(--back-bg,radial-gradient(circle at 50% 50%,#ffd76a 0 7%,transparent 8%),repeating-conic-gradient(from 0deg at 50% 50%,#41308a 0 15deg,#33246f 15deg 30deg));box-shadow:inset 0 0 0 calc(var(--cw) * .06) #f4efff,0 2px 6px rgba(0,0,0,.45)}
+/* ---------- the table ---------- */
+#game{--tcw:calc(clamp(46px,14.5vw,68px) * var(--cs));--hcw:calc(clamp(54px,17vw,76px) * var(--cs))}
+.topbar{display:flex;align-items:center;gap:8px;padding:10px 16px 0}
+.roundinfo{flex:1;min-width:0;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
+.arena{flex:1;min-height:0;display:flex;padding:12px 14px 12px}
+.felt{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 8px;border-radius:30px;color:#fff;
+  background:radial-gradient(circle at 18% 30%,rgba(255,255,255,.5) 0 1px,transparent 1.6px),radial-gradient(circle at 82% 22%,rgba(255,255,255,.4) 0 1px,transparent 1.6px),radial-gradient(circle at 68% 74%,rgba(255,255,255,.35) 0 1.2px,transparent 1.8px),radial-gradient(circle at 28% 80%,rgba(255,255,255,.35) 0 1px,transparent 1.6px),radial-gradient(ellipse at 50% 35%,color-mix(in srgb,var(--felt) 82%,#fff),var(--felt) 48%,var(--felt2));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.1),inset 0 10px 40px rgba(0,0,0,.35),0 0 0 6px var(--rim),0 0 0 8px var(--rim2),0 14px 28px -6px rgba(0,0,0,.5)}
+/* players: name and score, and how many tricks of the announced ones they have */
+.others{flex:none;display:flex;justify-content:center;gap:6px;width:100%}
+.plate{position:relative;min-width:0;display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:13px;background:var(--bg2);color:var(--text);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s,opacity .2s}
+.plate.active{box-shadow:inset 0 0 0 2.5px var(--accent),0 0 18px -2px var(--accent)}
+.plate.away{opacity:.55}
+.plate .pav{font-size:24px;line-height:1;flex:none}
+.plate .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.plate .pname{font-size:12px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plate .pscore{font-size:12px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums}
+.bidpill{flex:none;min-width:2.5em;padding:3px 8px;border-radius:99px;background:var(--surface);font-weight:800;font-size:14px;line-height:1.2;text-align:center;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1.5px var(--line)}
+.bidpill.hit{background:#1f8a49;color:#fff;box-shadow:none}
+.bidpill.off{background:#b3262c;color:#fff;box-shadow:none}
+.bidpill.none{visibility:hidden}
+.bidpill.new{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes pop{from{transform:scale(.3)}}
+.others .plate{flex:0 1 150px}
+/* the middle: trump on the left, the trick, or what has to be decided */
+.mid{flex:1;min-height:0;width:100%;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;justify-items:center;position:relative}
+.trumpbox{--cw:calc(var(--tcw) * .72);position:absolute;left:4px;top:0;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:1}
+.trumpbox .slot{position:relative;width:var(--cw);height:calc(var(--cw) * 1.45);border-radius:calc(var(--cw) * .13)}
+.trumpbox .slot .card{position:absolute;inset:0}
+.trumpbox .slot .card.back{transform:translate(3px,3px)}
+.trumpbox span.tl2{font-size:11px;font-weight:800;letter-spacing:.04em;color:rgba(255,255,255,.8);display:flex;align-items:center;gap:4px;white-space:nowrap}
+.trumpbox .tl2 svg{width:15px;height:15px;fill:currentColor}
+.trumpbox .tl2.q0{color:#ff8a8f}.trumpbox .tl2.q1{color:#ffd34f}.trumpbox .tl2.q2{color:#6fe09b}.trumpbox .tl2.q3{color:#8fbcff}
+.said{position:absolute;right:8px;top:2px;text-align:right;font-size:11px;font-weight:800;color:rgba(255,255,255,.72);line-height:1.3;z-index:1}
+.said b{display:block;font-size:19px;color:#fff;font-variant-numeric:tabular-nums}
+.trick{--cw:var(--tcw);display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:10px clamp(6px,2.4vw,12px);max-width:100%;padding-top:calc(var(--tcw) * .5)}
+.trick .place{display:flex;flex-direction:column;align-items:center;gap:5px;width:var(--cw)}
+.trick .hole{position:relative;width:var(--cw);height:calc(var(--cw) * 1.45);border-radius:calc(var(--cw) * .13);box-shadow:inset 0 0 0 2px rgba(255,255,255,.17);transition:box-shadow .2s}
+.trick .place.now .hole{box-shadow:inset 0 0 0 2.5px var(--accent)}
+.trick .hole .card{position:absolute;inset:0}
+.trick .tn{max-width:100%;font-size:11px;font-weight:700;color:rgba(255,255,255,.8);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trick .won .card{animation:won 1s .5s ease-in-out both}
+@keyframes won{40%{transform:translateY(-14px) scale(1.12)}100%{transform:translateY(-8px) scale(1.06);box-shadow:inset 0 0 0 calc(var(--cw) * .045) #fff,0 0 0 4px var(--accent),0 0 30px var(--accent)}}
+.trick:has(.won) .place:not(.won){animation:lost .4s .5s both}
+@keyframes lost{to{opacity:.5}}
+.ask{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;max-width:560px;padding:calc(var(--tcw) * .55) 6px 0;animation:rise .3s ease-out}
+@keyframes rise{from{transform:translateY(14px);opacity:0}}
+.ask h3{margin:0;font:400 19px/1.2 var(--display);text-align:center;text-wrap:balance;max-width:210px}
+.nums{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.nums button{width:52px;height:52px;border:0;border-radius:15px;background:rgba(255,255,255,.94);color:#1d1538;font:400 22px/1 var(--display);box-shadow:0 4px 0 rgba(0,0,0,.35);cursor:pointer}
+.nums.many button{width:42px;height:42px;font-size:17px;border-radius:12px}
+.nums button:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+.nums button:disabled{opacity:.3;text-decoration:line-through}
+.nums button.sug{outline:3px solid var(--accent);outline-offset:2px}
+.nums.suits button{width:72px;height:88px;color:#fff;background:linear-gradient(160deg,var(--c1),var(--c2));display:grid;place-items:center;align-content:center;gap:6px;font:800 13px/1 var(--ui)}
+.nums.suits svg{width:34px;height:34px;fill:currentColor}
+.nums .q0{--c1:#e8434a;--c2:#a81824}.nums .q1{--c1:#f0b41e;--c2:#b97a00}.nums .q2{--c1:#2fae62;--c2:#0f6d38}.nums .q3{--c1:#3b7fe8;--c2:#173f9c}
+.sheetlet{width:100%;max-width:460px;display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:20px;background:var(--bg2);color:var(--text);box-shadow:0 12px 30px rgba(0,0,0,.45);animation:rise .3s ease-out;z-index:2}
+.sheetlet h3{margin:0 0 2px;font:400 18px/1.2 var(--display);text-align:center}
+.sline{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:var(--surface);font-variant-numeric:tabular-nums}
+.sline .pav{font-size:20px;line-height:1}.sline .pname{flex:1;min-width:0;font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sline .bt{font-size:13px;color:var(--muted);font-weight:700}
+.sline .pt{min-width:3.2em;text-align:right;font-weight:800;color:var(--red)}.sline .pt.good{color:var(--green)}
+.sline .to{min-width:2.8em;text-align:right;font-weight:800;font-size:16px}
+/* ---------- dock ---------- */
+.dock{position:relative;background:var(--bg2);border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--line);padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+.dock.myturn{box-shadow:0 -2px 0 var(--accent)}
+.clock{height:6px;border-radius:99px;background:var(--bg);overflow:hidden}
+.clock.off{visibility:hidden}
+.clock i{display:block;height:100%;width:100%;background:var(--accent);transform-origin:left}
+.clock.low i{background:var(--red)}
+.mine{display:flex;align-items:center;gap:12px;min-height:50px}
+.mine .plate{flex:0 1 auto;max-width:62%;padding:6px 10px}
+.mine .plate .pname{font-size:14px}.mine .plate .pscore{font-size:13px}.mine .plate .pav{font-size:28px}
+.mine .bidpill{font-size:18px;padding:4px 11px}
+.mine .say{flex:1;min-width:0}
+.say b{display:block;font-size:16px;font-weight:800;line-height:1.2}
+.say small{display:block;color:var(--muted);font-size:13px;line-height:1.3;margin-top:2px}
+.say small:empty{display:none}
+.mine .btn{flex:none;padding:10px 14px;font-size:14px}
+/* the hand: cards overlap as much as they have to (--st, one step, comes from app.js), a long hand lies in two rows */
+.hand{--cw:var(--hcw);display:flex;flex-direction:column;gap:6px;align-items:center;min-height:calc(var(--hcw) * 1.45 + 10px);padding-top:10px}
+.hand .hrow{display:flex;justify-content:center;min-height:calc(var(--cw) * 1.45)}
+.hand .hrow+.hrow{margin-top:calc(var(--cw) * -.62)}
+.hand .card{cursor:pointer;touch-action:none;transition:transform .14s,filter .14s}
+.hand .card+.card{margin-left:calc(var(--st) - var(--cw))}
+.hand.turn .card.no{filter:brightness(.55) saturate(.6)}
+.hand .card.sel{transform:translateY(-16px);z-index:2;box-shadow:inset 0 0 0 calc(var(--cw) * .045) #fff,0 0 0 3px var(--accent),0 6px 14px rgba(0,0,0,.4)}
+.hand[hidden]{display:none}
+/* the score pad */
+.padwrap{overflow:auto;max-height:60vh;border-radius:14px}
+.pad{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+.pad th{position:sticky;top:0;background:var(--bg2);padding:4px 3px;font-weight:800;font-size:11px;max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pad th i{display:block;font-style:normal;font-size:20px;line-height:1.1}
+.pad td{padding:5px 3px;text-align:center;border-top:1px solid var(--line);font-weight:800}
+.pad td:first-child{color:var(--muted);font-size:12px}
+.pad td small{display:block;font-weight:700;font-size:11px;color:var(--red)}
+.pad td.hit small{color:var(--green)}
+@media (max-width:899px) and (max-height:700px){
+  #game{--tcw:calc(44px * var(--cs));--hcw:calc(52px * var(--cs))}
+  .arena{padding-block:8px}.felt{padding-block:8px;gap:4px}.nums button{width:44px;height:44px}.nums.suits button{height:70px;width:62px}
+  .sline{padding:4px 10px}.sheetlet{padding:8px;gap:4px}
+}
+/* phones: with four or five others the plates stand upright */
+@media (max-width:699px){
+  .others:has(>:nth-child(3)) .plate{flex:1 1 0;max-width:110px;flex-direction:column;gap:2px;padding:5px 3px;text-align:center}
+  .others:has(>:nth-child(3)) .pinfo{width:100%;align-items:center}
+  .others:has(>:nth-child(3)) .pname{max-width:100%;font-size:11px}
+}
+/* ---------- overlays ---------- */
+.sheet{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;background:var(--bg2);border-radius:24px;padding:22px 18px;box-shadow:inset 0 0 0 1.5px var(--line),0 20px 60px rgba(0,0,0,.5);max-height:100%;overflow-y:auto}
+.scores{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.scores li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface);font-variant-numeric:tabular-nums}
+.scores li.win{box-shadow:inset 0 0 0 2px var(--accent)}
+.scores li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scores li small{color:var(--muted);font-size:12px;margin-left:6px}
+.scores b{font-weight:800;flex:none}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.toggle input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;margin:0;transition:background .2s;cursor:pointer}
+.toggle input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle span{display:flex;flex-direction:column;font-weight:800}
+.toggle small{font-weight:400;color:var(--muted);font-size:13px}
+#net{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;
+  padding:7px 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--red),0 6px 20px rgba(0,0,0,.4);color:var(--text);font-weight:700;font-size:12px;white-space:nowrap;pointer-events:none}
+#net::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink .8s steps(2) infinite}
+#reactBar{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 62px);right:16px;display:flex;gap:4px;padding:6px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line),0 12px 30px rgba(0,0,0,.5)}
+#reactBar button:active{background:var(--bg2)}
+#reactBar{flex-wrap:wrap;max-width:320px;justify-content:center}
+#reactBar .says{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}
+#reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
+.bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+/* avatars */
+.av-i{font-style:normal;margin-right:.3em}
+/* look: table design and size */
+.look .seg{grid-template-columns:repeat(4,1fr)}
+.look .seg.three{grid-template-columns:repeat(3,1fr)}
+.look .seg button{font-size:13px;white-space:nowrap;padding-inline:4px}
+.look .swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1.5px var(--line)}
+/* ---------- desktop ---------- */
+@media (hover:hover) and (pointer:fine){
+  .btn:not(:disabled):hover{filter:brightness(1.08)}
+}
+/* a phone on its side */
+@media (max-height:599px) and (orientation:landscape){
+  #game{--tcw:calc(38px * var(--cs));--hcw:calc(44px * var(--cs))}
+  .topbar{padding-top:4px}.arena{padding-block:6px}.felt{padding-block:6px;gap:2px;border-radius:20px}
+  .trick,.ask{padding-top:0}.trick .tn{display:none}.ask{gap:6px}.ask h3{font-size:15px}
+  .nums button,.nums.many button{width:36px;height:36px;font-size:15px}.nums.suits button{width:62px;height:52px;gap:2px}.nums.suits svg{width:22px;height:22px}
+  .others .plate{padding:2px 7px;flex-direction:row!important}.others .pav{font-size:18px}
+  .dock{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 14px;padding-block:4px 6px;align-items:center}.clock{grid-column:1/-1}
+  .mine{flex-direction:column;align-items:flex-start;gap:3px}.mine .plate{max-width:none}
+  .hand{min-height:0;padding-top:4px}
+}
+@media (min-width:900px) and (min-height:600px){
+  :root{--appw:100%}
+  #game{--tcw:calc(clamp(60px,min(12.5vh,8vw),150px) * var(--cs));--hcw:calc(clamp(64px,min(13vh,7.4vw),150px) * var(--cs))}
+  .topbar{padding:14px 24px 0}
+  .roundinfo{font-size:15px}
+  .arena{justify-content:center;padding:14px 60px 14px}
+  .felt{flex:0 1 min(1900px,170vh);padding:clamp(12px,2vh,26px) 28px;border-radius:44px;gap:0}
+  .others{gap:clamp(10px,1.4vw,26px)}
+  .others .plate{flex:0 1 clamp(170px,15vw,250px)}
+  .plate{padding:8px 12px;gap:10px;border-radius:16px}
+  .plate .pav{font-size:32px}.plate .pname{font-size:15px}.plate .pscore{font-size:14px}.bidpill{font-size:18px;padding:5px 12px}
+  .trumpbox{left:clamp(4px,3vw,60px);top:50%;transform:translateY(-50%);--cw:calc(var(--tcw) * .92);gap:8px}.trumpbox span.tl2{font-size:15px}.trumpbox .tl2 svg{width:20px;height:20px}
+  .said{right:clamp(8px,3vw,60px);top:50%;transform:translateY(-50%);font-size:14px;text-align:center}.said b{font-size:34px}
+  .trick{padding-top:0;gap:clamp(12px,1.6vw,26px);flex-wrap:nowrap}.trick .tn{font-size:14px}
+  .ask{padding-top:0;gap:20px;max-width:min(60%,820px)}.ask h3{font-size:clamp(20px,3vh,30px);max-width:none}
+  .nums{gap:12px}.nums button{width:66px;height:66px;font-size:28px}.nums.many button{width:56px;height:56px;font-size:23px}
+  .nums.suits button{width:110px;height:130px;font-size:17px}.nums.suits svg{width:54px;height:54px}
+  .sheetlet{padding:18px;gap:8px;max-width:560px}.sheetlet h3{font-size:22px}.sline{padding:9px 14px}.sline .pav{font-size:26px}.sline .pname{font-size:17px}.sline .bt{font-size:15px}.sline .pt,.sline .to{font-size:18px}
+  .dock{align-self:center;width:min(100%,1500px);border-radius:22px;margin-bottom:14px;padding:10px 22px 16px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;grid-template-columns:minmax(260px,auto) minmax(0,1fr);gap:4px 26px;align-items:center}
+  .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
+  .clock{grid-column:1/-1}
+  .mine{flex-direction:column;align-items:stretch;gap:12px;width:280px}
+  .mine .plate{max-width:none;padding:10px 14px}.mine .plate .pav{font-size:40px}.mine .plate .pname{font-size:18px}.mine .plate .pscore{font-size:15px}.mine .bidpill{font-size:24px;padding:6px 15px}
+  .mine .say{min-height:46px}.say b{font-size:20px}.say small{font-size:15px}
+  .hand .hrow+.hrow{margin-top:calc(var(--cw) * -.8)}
+  .hand .card:not(.no):hover{transform:translateY(-12px)}
+}
+@media (min-width:900px) and (min-height:600px) and (max-height:760px){#game{--tcw:calc(min(11vh,8vw) * var(--cs));--hcw:calc(min(12vh,7.4vw) * var(--cs))}.arena{padding-block:10px}.dock{margin-bottom:8px;padding-block:6px 10px}.sheetlet{padding:10px;gap:4px}.sline{padding:4px 12px}}
+.keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
+.keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== start ===== -->
+  <section id="home" class="screen" aria-label="Start">
+    <h1>Wizard</h1>
+    <template data-slot="scene"><svg viewBox="0 0 1200 420" aria-hidden="true"><g><path transform="translate(120 70) scale(2.2)" d="M12 2l3 6.6 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.200l1.5-7L2 9.400l7-.8z" fill="#ffd34f" opacity="0.35"/><path transform="translate(250 250) scale(1.5)" d="M12 2l3 6.6 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.200l1.5-7L2 9.400l7-.8z" fill="#ffd34f" opacity="0.3"/><path transform="translate(330 60) scale(1.2)" d="M12 2l3 6.6 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.200l1.5-7L2 9.400l7-.8z" fill="#ffd34f" opacity="0.35"/><path transform="translate(860 50) scale(1.6)" d="M12 2l3 6.6 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.200l1.5-7L2 9.400l7-.8z" fill="#ffd34f" opacity="0.35"/><path transform="translate(980 240) scale(2.3)" d="M12 2l3 6.6 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.200l1.5-7L2 9.400l7-.8z" fill="#ffd34f" opacity="0.3"/><path transform="translate(1090 90) scale(1.4)" d="M12 2l3 6.6 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.200l1.5-7L2 9.400l7-.8z" fill="#ffd34f" opacity="0.35"/></g><g opacity=".5"><g transform="translate(180 190) rotate(-18) scale(1)"><rect x="-65" y="-94" width="130" height="188" rx="17" fill="#2fae62"/><path d="M-65 20L65-60V77a17 17 0 0 1-17 17H-48a17 17 0 0 1-17-17z" fill="#0f6d38" opacity=".55"/><rect x="-60" y="-89" width="120" height="178" rx="13" fill="none" stroke="#fff" stroke-width="5"/><text y="26" font-size="74" fill="#fff" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">7</text><path transform="translate(-53 -82) scale(1.15)" d="M3.5 21C3 10 9 4 21 3c.5 11-5 17.5-13.5 16.200C9 15 12 12 15.5 9.5 9.5 11.5 5.5 15 3.5 21z" fill="#fff"/></g><g transform="translate(1020 190) rotate(18) scale(1)"><rect x="-65" y="-94" width="130" height="188" rx="17" fill="#f0b41e"/><path d="M-65 20L65-60V77a17 17 0 0 1-17 17H-48a17 17 0 0 1-17-17z" fill="#b97a00" opacity=".55"/><rect x="-60" y="-89" width="120" height="178" rx="13" fill="none" stroke="#fff" stroke-width="5"/><text y="26" font-size="74" fill="#fff" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">4</text><path transform="translate(-53 -82) scale(1.15)" d="M12 2l3 6.6 7 .8-5.2 4.8 1.5 7L12 17.6 5.7 21.200l1.5-7L2 9.400l7-.8z" fill="#fff"/></g></g><g transform="translate(476 226) rotate(-17) scale(1.3)"><rect x="-65" y="-94" width="130" height="188" rx="17" fill="#e8434a"/><path d="M-65 20L65-60V77a17 17 0 0 1-17 17H-48a17 17 0 0 1-17-17z" fill="#a81824" opacity=".55"/><rect x="-60" y="-89" width="120" height="178" rx="13" fill="none" stroke="#fff" stroke-width="5"/><text y="26" font-size="74" fill="#fff" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">13</text><path transform="translate(-53 -82) scale(1.15)" d="M12 1.5c1 4.2 6.5 6.3 6.5 12.300a6.5 6.5 0 0 1-13 0c0-3 1.9-4.3 2.2-7.3 1.9 1 2.9 2.3 3 4.2 1.4-2.3 2-5.5 1.3-9.200z" fill="#fff"/></g><g transform="translate(724 226) rotate(17) scale(1.3)"><rect x="-65" y="-94" width="130" height="188" rx="17" fill="#3b7fe8"/><path d="M-65 20L65-60V77a17 17 0 0 1-17 17H-48a17 17 0 0 1-17-17z" fill="#173f9c" opacity=".55"/><rect x="-60" y="-89" width="120" height="178" rx="13" fill="none" stroke="#fff" stroke-width="5"/><text y="26" font-size="74" fill="#fff" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">11</text><path transform="translate(-53 -82) scale(1.15)" d="M12 1.800c4.3 5.9 7 9 7 12.900a7 7 0 0 1-14 0c0-3.9 2.7-7 7-12.900z" fill="#fff"/></g><g transform="translate(600 206) rotate(0) scale(1.5)"><rect x="-65" y="-94" width="130" height="188" rx="17" fill="#5a2f9e"/><path d="M-65 20L65-60V77a17 17 0 0 1-17 17H-48a17 17 0 0 1-17-17z" fill="#1d0f3f" opacity=".55"/><rect x="-60" y="-89" width="120" height="178" rx="13" fill="none" stroke="#fff" stroke-width="5"/><g transform="translate(0 6) scale(3.5) translate(-12 -12)"><path d="M12.8 0c1.2 1.6 2.7 5.4 4.7 14H6.200C7.6 8.6 9.6 3 12.8 0z" fill="#ffd34f"/><path d="M1 16.500c5-3 17-3 22 0-1 3.6-21 3.6-22 0z" fill="#ffd34f"/><path d="M5.8 14c4 1.5 8 1.5 11.8 0l.4 2c-4 1.5-9 1.5-12.6 0z" fill="#e0393e"/></g><text x="-42" y="-54" font-size="30" fill="#ffd34f" text-anchor="middle" font-family="Bowlby One,Arial Black,sans-serif">Z</text></g></svg></template>
+    <template data-slot="settings">
+      <div class="label">Runden</div>
+      <div class="seg" id="roundsLocal" role="group" aria-label="Runden"></div>
+      <div class="label">Ansagen</div>
+      <div class="seg" id="ruleLocal" data-sum="Ansagen: {}" role="group" aria-label="Ansagen"></div>
+      <div class="label">Computer</div>
+      <div class="seg" id="levelLocal" role="group" aria-label="Computer"></div>
+    </template>
+  </section>
+
+  <!-- ===== lobby ===== -->
+  <section id="lobby" class="screen" hidden aria-label="Warteraum">
+    <template data-slot="settings">
+      <div class="panel">
+      <div class="label">Runden</div>
+      <div class="seg" id="roundsOnline" role="group" aria-label="Runden"></div>
+      <div class="label">Ansagen</div>
+      <div class="seg" id="ruleOnline" data-sum="Ansagen: {}" role="group" aria-label="Ansagen"></div>
+      <div class="label">Bedenkzeit</div>
+      <div class="seg" id="timeOnline" data-as="slider" data-sum="-" role="group" aria-label="Bedenkzeit"></div>
+      <div class="label">Computer</div>
+      <div class="seg" id="levelOnline" role="group" aria-label="Computer"></div>
+      </div>
+    </template>
+  </section>
+
+  <!-- ===== table ===== -->
+  <section id="game" hidden aria-label="Spieltisch">
+    <div class="topbar">
+      <div class="roundinfo" id="roundInfo"></div>
+      <button class="iconbtn" id="padBtn" type="button" aria-label="Punkteblock" title="Punkteblock">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M4 9h16M10 9v11.5M4 14.5h16"/></svg>
+      </button>
+      <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg>
+      </button>
+      <button class="iconbtn" id="menuBtn" type="button" aria-label="Menü">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+
+    <div class="arena" id="arena">
+      <div class="felt" id="felt">
+        <div class="others" id="seats"></div>
+        <div class="mid" id="mid">
+          <div class="trumpbox" id="trumpBox" aria-label="Trumpf"></div>
+          <div class="said" id="said"></div>
+          <div class="trick" id="trick"></div>
+          <div class="ask" id="ask" hidden></div>
+          <div class="sheetlet" id="roundScore" hidden></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dock" id="dock">
+      <div class="clock off" id="clock"><i></i></div>
+      <div class="mine">
+        <div class="plate" id="mePlate"></div>
+        <div class="say" aria-live="polite"><b id="whoName"></b><small id="whoHint"></small></div>
+        <button class="btn" id="resultBtn" type="button" hidden>Ergebnis zeigen</button>
+      </div>
+      <div class="hand" id="hand" aria-label="Deine Karten"></div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="roundEnd" hidden>
+  <div class="sheet">
+    <div class="label" id="reLabel"></div>
+    <h2 id="reTitle"></h2>
+    <p class="hint" id="reText"></p>
+    <ol class="scores" id="reScores"></ol>
+    <button class="btn btn-primary btn-block" id="reBtn" type="button"></button>
+    <p class="hint revotes" id="reVotes" hidden></p>
+    <button class="btn btn-block" id="reLook" type="button">Tisch ansehen</button>
+    <button class="btn btn-ghost btn-block" id="reBack" type="button"></button>
+  </div>
+</div>
+
+<div class="overlay" id="menu" hidden>
+  <template data-slot="rules">
+        <ul>
+          <li>In Runde 1 bekommt jeder <b>eine</b> Karte, in Runde 2 zwei und so weiter. Danach sagt jeder reihum an, <b>wie viele Stiche</b> er macht.</li>
+          <li>Genau getroffen: <b>20 Punkte</b> und <b>10 pro Stich</b>. Daneben: <b>10 Punkte Abzug</b> für jeden Stich zu viel oder zu wenig.</li>
+          <li>Die Farbe der ersten Karte muss <b>bedient</b> werden. Wer sie nicht hat, spielt, was er will. Die höchste Karte der Farbe gewinnt, <b>Trumpf</b> sticht jede andere Farbe.</li>
+          <li><b>Zauberer (Z)</b> gewinnen immer, bei mehreren der erste. <b>Narren (N)</b> verlieren immer. Beide darfst du jederzeit spielen, auch wenn du bedienen könntest.</li>
+          <li>Kommt als erste Karte ein Zauberer, muss niemand bedienen. Kommt ein Narr, bestimmt die nächste Karte die Farbe.</li>
+          <li>Der Trumpf wird nach dem Geben aufgedeckt. Ein Narr heißt: kein Trumpf. Bei einem Zauberer wählt der Geber. Liegt keine Karte mehr im Stapel, gibt es keinen Trumpf.</li>
+          <li>Hausregel „Darf nicht aufgehen“: Der Letzte darf nicht so ansagen, dass alle zusammen genau die Zahl der Stiche ergeben.</li>
+          <li>Karten antippen oder auf den Tisch ziehen. Der <b>Punkteblock</b> steht oben neben dem Menü.</li>
+        </ul>
+  </template>
+</div>
+
+<div id="reactBar" hidden>
+  <button type="button" data-e="👍">👍</button><button type="button" data-e="😂">😂</button><button type="button" data-e="😱">😱</button>
+  <button type="button" data-e="😡">😡</button><button type="button" data-e="🎉">🎉</button><button type="button" data-e="🙈">🙈</button>
+  <div class="says"><button type="button" data-e="Na warte!">Na warte!</button><button type="button" data-e="Glück gehabt!">Glück gehabt!</button>
+  <button type="button" data-e="Knapp daneben!">Knapp daneben!</button><button type="button" data-e="Gut gespielt!">Gut gespielt!</button></div>
+</div>
+<canvas id="confetti" hidden></canvas>
+
+<div id="net" hidden>Verbindung weg, verbinde neu …</div>
+<div id="toast" class="off" role="status" aria-live="polite"></div>
+
+<script src="avatars.js"></script>
+<script src="progress.js"></script>
+<script src="profile.js"></script>
+<script src="skins.js"></script>
+<script src="kit.js"></script>
+<script src="room-ui.js"></script>
+<script src="home-ui.js"></script>
+<script src="cards.js"></script>
+<script src="game.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
