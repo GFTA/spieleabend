@@ -19,7 +19,7 @@
   const VAL = [0, 1, 3, 3, 5, 9, 0];
 
   // table design and size (shared, kit.js), applied before anything is drawn
-  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
+  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: null });
 
   const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
