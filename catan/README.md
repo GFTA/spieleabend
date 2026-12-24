@@ -8,7 +8,7 @@ Das Grundspiel für 2–4 Personen: Sechseckbrett mit Häfen, Straßen, Siedlung
 Handelsstraße und Größte Rittermacht. Wer in seinem Zug die Siegpunkte (8, 10 oder 12) erreicht, gewinnt. Teile setzt man per
 Antippen eines leuchtenden Platzes oder zieht sie aufs Brett (Maus und Touch); der Räuber lässt sich ebenfalls ziehen.
 
-- `public/game.js`: Regeln, Brettaufbau (seedbar), Aufbauphase, Würfeln, 7er-Ablauf, Bank- und Spielerhandel, Entwicklungskarten, Wertung, Computer-Gegner (`botPlan`/`botMove`, drei Stärken) und `view`
+- `public/game.js`: Regeln, Brettaufbau (seedbar), Aufbauphase, Würfeln, 7er-Ablauf, Bank- und Spielerhandel, Entwicklungskarten, Wertung, Computer-Gegner (`botPlan`/`botMove`, drei Stärken oder zufällig) und `view`
 - `public/board.js`: SVG-Brett (Felder, Zahlen, Häfen, Teile, Räuber, Zielpunkte für Drag & Drop)
 - `public/fx.js`: Warteschlange für Würfel, Kartenflüge und Banner; der Zustand ist schon final, die Warteschlange taktet nur die Animation
 - `public/sheets.js`: Handeln, Karten, Abgeben, Wahl des Räuber-Opfers

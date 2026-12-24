@@ -11,13 +11,15 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const TARGETS = { 8: "8 Punkte", 10: "10 Punkte", 12: "12 Punkte" };
   const has = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   const normGoal = (n) => ([1, 2, 3].includes(+n) ? +n : 1);
   const normTarget = (n) => (has(TARGETS, +n) ? +n : 10);
-  const normLevel = (n) => (has(LEVELS, +n) ? +n : 2);
+  const normLevel = (n) => (/^[0-3]$/.test(n) ? +n : 2);
+  // level 0 = random: every computer player got its own strength when the game started
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2;
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
   const pick = (a) => a[rand(a.length)];
@@ -198,6 +200,7 @@
       round: 0, starter: 0, log: [], last: null, seq: 0, pace: 0
     };
     S.starter = rand(S.players.length);
+    if (S.level === 0) S.players.forEach((p) => { p.lvl = 1 + rand(3); });
     startRound(S);
     return S;
   }
@@ -749,7 +752,7 @@
     return s;
   }
   function botSettle(S, pi, setup) {
-    const lv = S.level || 2, list = spots(S, pi, "settlement", setup ? "setup" : null);
+    const lv = lvOf(S, pi), list = spots(S, pi, "settlement", setup ? "setup" : null);
     if (!list.length) return null;
     const second = setup && S.setupK >= S.players.length;
     const ranked = list.map((v) => ({ v, s: vertScore(S, pi, v, lv, second) + (lv === 1 ? Math.random() * 6 : Math.random() * 0.4) })).sort((a, b) => b.s - a.s);
@@ -757,7 +760,7 @@
   }
   // a road whose far end reaches the best free spot
   function botRoad(S, pi, setupV) {
-    const lv = S.level || 2, list = spots(S, pi, "road", setupV != null && setupV >= 0 ? setupV : null);
+    const lv = lvOf(S, pi), list = spots(S, pi, "road", setupV != null && setupV >= 0 ? setupV : null);
     if (!list.length) return null;
     let best = list[0], bs = -1;
     for (const e of list) {
@@ -773,7 +776,7 @@
     return best;
   }
   function botRobber(S, pi) {
-    const lv = S.level || 2;
+    const lv = lvOf(S, pi);
     let bestHex = -1, bs = -1e9;
     for (let h = 0; h < HEX_N; h++) {
       if (h === S.robber) continue;
@@ -794,7 +797,7 @@
   }
   // what the computer is saving for: the cheapest thing that is possible at all
   function botGoal(S, pi) {
-    const P = S.players[pi], lv = S.level || 2;
+    const P = S.players[pi], lv = lvOf(S, pi);
     const goals = [];
     if (P.left.city > 0 && spots(S, pi, "city").length) goals.push({ k: "city", cost: COST.city, w: 0 });
     if (P.left.settlement > 0 && spots(S, pi, "settlement").length) goals.push({ k: "settlement", cost: COST.settlement, w: 0.5 });
@@ -826,7 +829,7 @@
     if (missing.length !== 1 || !spare.length) return null;
     const want = missing[0];
     const g = spare.sort((x, y) => P.hand[y] - P.hand[x])[0];
-    if (!S.players.some((p, i) => i !== pi && p.hand[want] > 0)) return null;
+    if (!S.players.some((p, i) => i !== pi && !p.fin && total(p.hand) > 0)) return null;
     return { t: "offer", give: { ...emptyHand(), [g]: 1 }, want: { ...emptyHand(), [want]: 1 }, to: null };
   }
   function botBankTrade(S, pi, goal) {
@@ -840,7 +843,7 @@
     return null;
   }
   function botAnswer(S, pi) {
-    const T = S.trade, P = S.players[pi], lv = S.level || 2;
+    const T = S.trade, P = S.players[pi], lv = lvOf(S, pi);
     if (!canPay(P.hand, T.want) || lv === 1 && Math.random() < 0.5) return { t: "decline" };
     const goal = botGoal(S, pi);
     // good for us: we get something we miss and give something we do not need
@@ -858,12 +861,12 @@
     return goodOnes.length ? { t: "confirm", with: goodOnes[0] } : { t: "cancel" };
   }
   function botMain(S, pi) {
-    const P = S.players[pi], lv = S.level || 2;
+    const P = S.players[pi], lv = lvOf(S, pi);
     // development cards first: they cost nothing
     const playable = (k) => !S.devPlayed && P.devs.some((d) => d.k === k && d.t !== S.turn);
     if (playable("mono") && lv >= 2) {
-      const best = RES.map((r) => ({ r, n: S.players.reduce((n, p, i) => n + (i === pi ? 0 : p.hand[r]), 0) })).sort((a, b) => b.n - a.n)[0];
-      if (best.n >= 3) return { t: "play", card: "mono", res: best.r };
+      const best = RES.map((r) => ({ r, n: S.players.reduce((n, p, i) => n + (i === pi ? 0 : guess(S, i, r)), 0) })).sort((a, b) => b.n - a.n)[0];
+      if (best.n >= 2.5) return { t: "play", card: "mono", res: best.r };
     }
     if (playable("yop")) {
       const g = botGoal(S, pi);
@@ -901,23 +904,287 @@
     }
     return { t: "end" };
   }
+  // ---------- the strongest level: every option is judged by how many rounds it takes to the target points ----------
+  // It only uses what its player can see: the board, the number of cards of the others, its own hand and cards.
+  const NO_CARDS = [0, 0, 0, 0, 0], cards = (h) => RES.map((r) => h[r] || 0);
+  const C_ROAD = cards(COST.road), C_SETTLE = cards(COST.settlement), C_CITY = cards(COST.city), C_DEV = cards(COST.dev);
+  const plus = (a, b, k) => a.map((n, i) => n + (k == null ? 1 : k) * b[i]);
+  // cards per round and bank rates of pi, with an extra building on vertex `v` (a city step if there is one already)
+  function economy(S, pi, v, v2) {
+    const rate = [0, 0, 0, 0, 0], port = [4, 4, 4, 4, 4], n = Math.max(2, alive(S).length);
+    const add = (x, k) => { for (const h of GEO.verts[x].h) { const H = S.hexes[h], r = RES.indexOf(H.res); if (r >= 0) rate[r] += (k * n * pips(H.num) * (h === S.robber ? 0.6 : 1)) / 36; } };
+    for (let x = 0; x < VERT_N; x++) { const b = S.vert[x]; if (b && b.o === pi) add(x, b.c ? 2 : 1); }
+    if (v != null) add(v, 1);
+    if (v2 != null) add(v2, 1);
+    GEO.ports.forEach((p, i) => {
+      if (!p.v.some((x) => x === v || x === v2 || (S.vert[x] && S.vert[x].o === pi))) return;
+      const t = S.ports[i];
+      if (t === "any") for (let r = 0; r < 5; r++) port[r] = Math.min(port[r], 3); else port[RES.indexOf(t)] = 2;
+    });
+    return { rate, port };
+  }
+  // rounds until the hand pays for `cost`, swapping what is left over with the bank (0 = right now)
+  function roundsFor(hand, cost, eco) {
+    let spare = 0, lack = 0;
+    for (let r = 0; r < 5; r++) { const d = hand[r] - cost[r]; if (d < 0) lack -= d; else spare += Math.floor(d / eco.port[r]); }
+    if (lack <= spare) return 0;
+    for (let t = 0.25; t < 40; t += t < 8 ? 0.25 : 1) {
+      spare = 0; lack = 0;
+      for (let r = 0; r < 5; r++) { const d = hand[r] + eco.rate[r] * t - cost[r]; if (d < 0) lack -= d; else spare += d / eco.port[r]; }
+      if (lack <= spare) return t + 0.25;
+    }
+    return 40;
+  }
+  // rounds one more point takes from an empty hand: the measure for how good a position earns
+  function pace(eco) {
+    const a = roundsFor(NO_CARDS, C_CITY, eco), b = roundsFor(NO_CARDS, plus(C_SETTLE, C_ROAD, 1.3), eco), c = roundsFor(NO_CARDS, C_DEV, eco) * 2.6;
+    return (a + b + c) / 6 + Math.min(a, b, c) / 2;
+  }
+  // free places for a settlement and the roads that lead there from the own network, at most `max` of them
+  function reach(S, pi, max) {
+    const dist = new Array(VERT_N).fill(99), via = {}, q = [];
+    for (let e = 0; e < EDGE_N; e++) if (S.edge[e] === pi) for (const v of [GEO.edges[e].a, GEO.edges[e].b]) if (dist[v]) { dist[v] = 0; q.push(v); }
+    for (let v = 0; v < VERT_N; v++) if (S.vert[v] && S.vert[v].o === pi && dist[v]) { dist[v] = 0; q.push(v); }
+    for (let k = 0; k < q.length; k++) {
+      const v = q[k];
+      if (dist[v] >= max || (S.vert[v] && S.vert[v].o !== pi)) continue; // a foreign building ends the road
+      for (const e of GEO.verts[v].e) {
+        if (S.edge[e] !== -1) continue;
+        const w = GEO.edges[e].a === v ? GEO.edges[e].b : GEO.edges[e].a;
+        if (dist[w] <= dist[v] + 1) continue;
+        dist[w] = dist[v] + 1; via[w] = { e, from: v }; q.push(w);
+      }
+    }
+    const out = [];
+    for (let v = 0; v < VERT_N; v++) {
+      if (dist[v] > max || !settleOk(S, pi, v, true)) continue;
+      const roads = [];
+      for (let w = v; dist[w] > 0; w = via[w].from) roads.unshift(via[w].e);
+      out.push({ v, roads });
+    }
+    return out;
+  }
+  // roads that take over the longest road, or null
+  function roadPlan(S, pi) {
+    if (S.lr === pi) return null;
+    const goal = Math.max(5, S.lr >= 0 ? S.players[S.lr].len + 1 : 5), miss = goal - S.players[pi].len;
+    if (miss > 4 || miss > S.players[pi].left.road) return null;
+    const probe = { vert: S.vert, edge: S.edge.slice() }, roads = [];
+    for (let k = 0; k < miss; k++) {
+      let best = null;
+      for (const e of spots(probe, pi, "road")) { probe.edge[e] = pi; const len = roadLength(probe, pi); probe.edge[e] = -1; if (!best || len > best.len) best = { e, len }; }
+      if (!best || best.len < S.players[pi].len + k + 1) return null;
+      probe.edge[best.e] = pi; roads.push(best.e);
+    }
+    return roads;
+  }
+  // Everything worth saving for: cost, points it brings and what it does to the income; `wins` = rounds to the target when it comes next.
+  function options(S, pi) {
+    const P = S.players[pi], hand = cards(P.hand), eco = economy(S, pi), left = Math.max(1, S.target - vpOf(S, pi, true)), out = [];
+    const push = (o) => {
+      o.vp = Math.min(o.vp, left);
+      o.eco = o.v != null ? economy(S, pi, o.v) : eco;
+      o.pace = pace(o.eco);
+      o.t = roundsFor(hand, o.cost, eco);
+      o.wins = o.t + (left - o.vp) * o.pace + (o.risk || 0);
+      out.push(o);
+    };
+    if (P.left.city > 0) for (const v of spots(S, pi, "city")) push({ k: "city", v, cost: C_CITY, vp: 1 });
+    if (P.left.settlement > 0) {
+      const rivals = alive(S).filter((i) => i !== pi).map((i) => reach(S, i, 2));
+      for (const { v, roads } of reach(S, pi, 3)) {
+        if (roads.length > P.left.road) continue;
+        const near = Math.min(9, ...rivals.map((l) => { const x = l.find((y) => y.v === v); return x ? x.roads.length : 9; }));
+        push({ k: "settlement", v, roads, cost: plus(C_SETTLE, C_ROAD, roads.length), vp: 1, risk: roads.length && near <= roads.length ? 1.5 : 0 });
+      }
+    }
+    const roads = roadPlan(S, pi);
+    if (roads) push({ k: "road", roads, cost: plus(NO_CARDS, C_ROAD, roads.length), vp: 2, risk: 1 });
+    if (S.deck.length) {
+      const own = P.devs.filter((d) => d.k === "knight").length, miss = Math.max(3, S.la >= 0 && S.la !== pi ? S.players[S.la].knights + 1 : 3) - P.knights - own;
+      push({ k: "dev", cost: C_DEV, vp: 0.28 + (S.la === pi || miss <= 0 ? 0.05 : 2.2 / (miss + 0.5)) });
+    }
+    return out.sort((x, y) => x.wins - y.wins);
+  }
+  const stepOf = (S, pi, o) => (o.k === "dev" ? { t: "buyDev" } : o.roads && o.roads.length ? { t: "build", k: "road", id: o.roads[0] } : { t: "build", k: o.k, id: o.v });
+  const stepCost = (o) => (o.k === "dev" ? C_DEV : o.roads && o.roads.length ? C_ROAD : o.k === "city" ? C_CITY : C_SETTLE);
+  const pays = (hand, cost) => hand.every((n, r) => n >= cost[r]);
+
+  // the best pair of start places: the first one is judged with what will probably be left for the second
+  function proSettle(S, pi) {
+    const list = spots(S, pi, "settlement", "setup"), second = S.setupK >= S.players.length;
+    const rough = list.map((v) => ({ v, s: vertPips(S, v) })).sort((a, b) => b.s - a.s);
+    const value = (v, v2) => -pace(economy(S, pi, v, v2)) + 0.05 * (vertPips(S, v) + (v2 != null ? vertPips(S, v2) : 0));
+    let best = null;
+    for (const { v } of rough.slice(0, second ? 25 : 12)) {
+      let s;
+      if (second) s = value(v, null);
+      else {
+        const later = 2 * (S.players.length - 1 - S.setupK), pairs = [];
+        for (const { v: w } of rough.slice(0, 18)) if (w !== v && !GEO.verts[v].n.includes(w)) pairs.push(value(v, w));
+        pairs.sort((a, b) => b - a);
+        s = pairs.length ? pairs[Math.min(later, pairs.length - 1)] : value(v, null);
+      }
+      if (!best || s > best.s) best = { v, s };
+    }
+    return best ? best.v : null;
+  }
+  // the start road points to the best place that nobody else will take first
+  function proSetupRoad(S, pi, from) {
+    const probe = { ...S, edge: S.edge.slice() };
+    let best = null;
+    for (const e of spots(S, pi, "road", from)) {
+      const E = GEO.edges[e], far = E.a === from ? E.b : E.a;
+      probe.edge[e] = pi;
+      let s = 0;
+      if (!S.vert[far]) for (const { v, roads } of reach(probe, pi, 2)) {
+        if (!GEO.verts[far].n.includes(v) && !GEO.verts[far].n.some((n) => GEO.verts[n].n.includes(v))) continue;
+        s = Math.max(s, (20 - Math.min(20, pace(economy(S, pi, v)))) * (roads.length > 1 ? 0.75 : 1));
+      }
+      probe.edge[e] = -1;
+      if (!best || s > best.s) best = { e, s };
+    }
+    return best ? best.e : null;
+  }
+  // how dangerous a rival is
+  const threat = (S, i) => { const vp = vpOf(S, i, false) + S.players[i].devs.length * 0.2; return 1 + vp / 5 + (vp >= S.target - 3 ? 1 : 0); };
+  function proRobber(S, pi) {
+    let best = null;
+    for (let h = 0; h < HEX_N; h++) {
+      if (h === S.robber) continue;
+      const p = pips(S.hexes[h].num);
+      let s = Math.random() * 0.2;
+      for (const v of GEO.hexes[h].v) { const b = S.vert[v]; if (b) s += b.o === pi ? -p * (b.c ? 2 : 1) * 3 : S.players[b.o].fin ? 0 : p * (b.c ? 2 : 1) * threat(S, b.o); }
+      const from = victimsAt(S, h, pi).filter((o) => total(S.players[o].hand) > 0).sort((x, y) => threat(S, y) * Math.min(4, total(S.players[y].hand)) - threat(S, x) * Math.min(4, total(S.players[x].hand)));
+      if (from.length) s += 3 * threat(S, from[0]);
+      if (!best || s > best.s) best = { s, hex: h, victim: from[0] };
+    }
+    return { t: "robber", hex: best.hex, victim: best.victim };
+  }
+  function proDiscard(S, pi) {
+    const o = options(S, pi)[0], eco = economy(S, pi), h = cards(S.players[pi].hand), out = emptyHand();
+    for (let i = 0; i < S.disc[pi]; i++) {
+      let best = null;
+      for (let r = 0; r < 5; r++) { if (!h[r]) continue; h[r]--; const s = (o ? roundsFor(h, o.cost, eco) : 0) - h[r] * 0.05; h[r]++; if (!best || s < best.s) best = { r, s }; }
+      h[best.r]--; out[RES[best.r]]++;
+    }
+    return out;
+  }
+  // how many of a resource the others probably hold: their number of cards, spread the way their fields pay
+  function guess(S, i, res) {
+    const n = total(S.players[i].hand);
+    if (!n) return 0;
+    const { rate } = economy(S, i), sum = rate.reduce((a, b) => a + b, 0) + 1;
+    return (n * (rate[RES.indexOf(res)] + 0.2)) / sum;
+  }
+  const leads = (S, i, pi) => vpOf(S, i, false) >= S.target - 2 || (S.players.length > 2 && vpOf(S, i, false) >= vpOf(S, pi, true) + 3);
+  function proAnswer(S, pi) {
+    const T = S.trade, P = S.players[pi];
+    if (T.from === pi) { // everybody answered: the weakest friend gets the deal
+      const ok = T.acc.filter((i) => !leads(S, i, pi)).sort((x, y) => vpOf(S, x, false) - vpOf(S, y, false));
+      return ok.length ? { t: "confirm", with: ok[0] } : { t: "cancel" };
+    }
+    if (!canPay(P.hand, T.want) || leads(S, T.from, pi)) return { t: "decline" };
+    const eco = economy(S, pi), o = options(S, pi)[0], h = cards(P.hand), after = plus(plus(h, cards(T.give)), cards(T.want), -1);
+    return { t: o && roundsFor(after, o.cost, eco) < roundsFor(h, o.cost, eco) - 0.5 ? "accept" : "decline" };
+  }
+  // one card for one card: the swap that brings the goal closest
+  function proOffer(S, pi, o, eco) {
+    if (S.offers >= 3 || !S.players.some((p, i) => i !== pi && !p.fin && total(p.hand) > 0 && !leads(S, i, pi))) return null;
+    const h = cards(S.players[pi].hand), now = roundsFor(h, o.cost, eco), list = [];
+    for (let w = 0; w < 5; w++) {
+      if (h[w] >= o.cost[w]) continue;
+      for (let g = 0; g < 5; g++) {
+        if (g === w || h[g] <= o.cost[g]) continue;
+        h[w]++; h[g]--;
+        const t = roundsFor(h, o.cost, eco);
+        h[w]--; h[g]++;
+        if (t < now - 0.2) list.push({ g, w, s: t - (h[g] - o.cost[g]) * 0.1 });
+      }
+    }
+    list.sort((x, y) => x.s - y.s);
+    const x = list[S.offers];
+    return x ? { t: "offer", give: { ...emptyHand(), [RES[x.g]]: 1 }, want: { ...emptyHand(), [RES[x.w]]: 1 }, to: null } : null;
+  }
+  function proBank(S, h, cost, eco) {
+    let g = -1, w = -1;
+    for (let r = 0; r < 5; r++) {
+      const d = h[r] - cost[r];
+      if (d < 0 && S.bank[RES[r]] > 0 && (w < 0 || d < h[w] - cost[w])) w = r;
+      if (d >= eco.port[r] && (g < 0 || d / eco.port[r] > (h[g] - cost[g]) / eco.port[g])) g = r;
+    }
+    return g >= 0 && w >= 0 ? { t: "bank", give: RES[g], get: RES[w] } : null;
+  }
+  // knights: against the robber on the own fields, for the army, or simply for the stolen card
+  function proKnight(S, pi) {
+    const P = S.players[pi], ready = P.devs.filter((d) => d.k === "knight" && d.t !== S.turn).length;
+    if (S.devPlayed || !ready) return false;
+    if (victimsAt(S, S.robber, -1).includes(pi)) return true;
+    const need = Math.max(3, S.la >= 0 && S.la !== pi ? S.players[S.la].knights + 1 : 3) - P.knights;
+    return (S.la !== pi && need <= ready + 1) || ready > 1 || S.la === pi;
+  }
+  function proMain(S, pi) {
+    const P = S.players[pi], h = cards(P.hand), eco = economy(S, pi), all = options(S, pi), best = all[0];
+    const holds = (k) => !S.devPlayed && P.devs.some((d) => d.k === k && d.t !== S.turn);
+    if (holds("road") && P.left.road > 0) {
+      const o = all.find((x) => x.roads && x.roads.length) || null, probe = { ...S, edge: S.edge.slice() }, list = [];
+      for (let i = 0; i < Math.min(2, P.left.road); i++) {
+        const e = o && o.roads[i] != null && roadOk(probe, pi, o.roads[i], null) ? o.roads[i] : botRoad(probe, pi, null);
+        if (e == null) break;
+        list.push(e); probe.edge[e] = pi;
+      }
+      if (list.length) return { t: "play", card: "road", edges: list };
+    }
+    if (best) {
+      const lack = []; best.cost.forEach((n, r) => { for (let i = h[r]; i < n; i++) lack.push(RES[r]); });
+      if (holds("yop") && lack.length && lack.length <= 2) {
+        while (lack.length < 2) lack.push(best.cost[4] ? "ore" : "wheat");
+        if (lack.every((r) => S.bank[r] >= 2)) return { t: "play", card: "yop", res: lack };
+      }
+      if (holds("mono")) {
+        const list = RES.map((r, k) => ({ r, n: S.players.reduce((n, p, i) => n + (i === pi || p.fin ? 0 : guess(S, i, r)), 0) + (h[k] < best.cost[k] ? 0.7 : 0) })).sort((a, b) => b.n - a.n);
+        if (list[0].n >= 2.5) return { t: "play", card: "mono", res: list[0].r };
+      }
+    }
+    if (proKnight(S, pi)) return { t: "play", card: "knight" };
+    if (!best) return { t: "end" };
+    if (pays(h, stepCost(best)) && (best.t === 0 ? pays(h, best.cost) : best.roads && best.roads.length)) return stepOf(S, pi, best);
+    const offer = proOffer(S, pi, best, eco);
+    if (offer) return offer;
+    if (best.t === 0 && S.bankN < 8) { const b = proBank(S, h, best.cost, eco); if (b) return b; }
+    // something else on the side, as long as the main goal gains more than it waits
+    const left = S.target - vpOf(S, pi, true);
+    let side = null;
+    for (const o of all) {
+      if (o === best || !pays(h, o.cost)) continue;
+      const wins = roundsFor(plus(h, o.cost, -1), best.cost, o.eco) + Math.max(0, left - o.vp - best.vp) * Math.min(o.pace, best.pace);
+      if (wins < best.wins - (best.risk || 0) + 0.2 && (!side || wins < side.wins)) side = { wins, o };
+    }
+    if (side) return stepOf(S, pi, side.o);
+    // too many cards are an invitation for the seven: swap towards the goal
+    if (total(P.hand) > HAND_LIMIT && S.bankN < 4) { const b = proBank(S, h, best.cost, eco); if (b) return b; }
+    return { t: "end" };
+  }
+
   // The computer's next move for `pi` when it has to act (also discards, answers to offers), or null.
   function botMove(S, pi) {
     if (!Number.isInteger(pi) || S.phase !== "play" || !actors(S).includes(pi)) return null;
+    const pro = lvOf(S, pi) === 3;
     switch (S.step) {
-      case "settle": { const v = botSettle(S, pi, true); return v == null ? null : { t: "build", k: "settlement", id: v }; }
-      case "sroad": { const e = botRoad(S, pi, S.setupV); return e == null ? null : { t: "build", k: "road", id: e }; }
-      case "discard": return { t: "discard", res: botDiscard(S, pi) };
-      case "robber": return botRobber(S, pi);
+      case "settle": { const v = pro ? proSettle(S, pi) : botSettle(S, pi, true); return v == null ? null : { t: "build", k: "settlement", id: v }; }
+      case "sroad": { const e = pro ? proSetupRoad(S, pi, S.setupV) : botRoad(S, pi, S.setupV); return e == null ? null : { t: "build", k: "road", id: e }; }
+      case "discard": return { t: "discard", res: pro ? proDiscard(S, pi) : botDiscard(S, pi) };
+      case "robber": return pro ? proRobber(S, pi) : botRobber(S, pi);
       default: break;
     }
-    if (S.trade) return botTrade(S, pi);
+    if (S.trade) return pro ? proAnswer(S, pi) : botTrade(S, pi);
     if (S.step === "roll") {
       const P = S.players[pi];
-      if (!S.devPlayed && P.devs.some((d) => d.k === "knight" && d.t !== S.turn) && (S.level || 2) >= 2 && victimsAt(S, S.robber, -1).includes(pi)) return { t: "play", card: "knight" };
+      if (pro) return proKnight(S, pi) ? { t: "play", card: "knight" } : { t: "roll" };
+      if (!S.devPlayed && P.devs.some((d) => d.k === "knight" && d.t !== S.turn) && lvOf(S, pi) >= 2 && victimsAt(S, S.robber, -1).includes(pi)) return { t: "play", card: "knight" };
       return { t: "roll" };
     }
-    return botMain(S, pi);
+    return pro ? proMain(S, pi) : botMain(S, pi);
   }
   // When and who: the server and the single-player page both ask this, `key` changes whenever the plan does.
   function botPlan(S) {
@@ -932,7 +1199,7 @@
     const me = S.players[pi] ? pi : -1, over = S.phase === "roundEnd";
     const T = S.trade;
     return {
-      me, phase: S.phase, step: S.step, cur: S.cur, actor: actorOf(S), turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, target: S.target, level: S.level || 2,
+      me, phase: S.phase, step: S.step, cur: S.cur, actor: actorOf(S), turn: S.turn, round: S.round, rid: S.uid, goal: S.goal, target: S.target, level: S.level == null ? 2 : S.level,
       hexes: S.hexes.map((h) => ({ res: h.res, num: h.num })), ports: S.ports.slice(), vert: S.vert.map((b) => b && { o: b.o, c: b.c }), edge: S.edge.slice(),
       robber: S.robber, dice: S.dice ? S.dice.slice() : null, bank: { ...S.bank }, deck: S.deck.length, devPlayed: S.devPlayed, setupV: S.setupV,
       lr: S.lr, la: S.la, disc: { ...S.disc },

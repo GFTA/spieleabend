@@ -14,7 +14,7 @@ module.exports = require("../shared/room-server.js")({
   reactions: ["👍", "😂", "😱", "😡", "🎉", "🙈", "Na warte!", "Glück gehabt!", "Knapp daneben!", "Gut gespielt!"],
 
   newRoom: (msg) => ({ goal: Game.normGoal(msg.goal), target: Game.normTarget(msg.target), level: Game.normLevel(msg.level) }),
-  roomFields: (room) => ({ goal: room.goal, target: room.target, level: room.level || 2 }),
+  roomFields: (room) => ({ goal: room.goal, target: room.target, level: room.level == null ? 2 : room.level }),
   settings(room, msg) { // the host changes these in the waiting room
     if (msg.goal != null) room.goal = Game.normGoal(msg.goal);
     if (msg.target != null) room.target = Game.normTarget(msg.target);

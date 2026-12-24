@@ -15,7 +15,11 @@
 Fremde Hände nur als Anzahl, Siegpunktkarten erst am Ende (`vpCards`). `steal` nennt den Rohstoff nicht.
 
 ## Computer
-`botMove` je Schritt, `botGoal` wählt das nächste Bauziel. Pausen nach der Länge der Animationen (`S.pace`, `paceOf`), Schlüssel `S.seq`.
+`botMove` je Schritt, `botGoal` wählt das nächste Bauziel (Leicht, Normal). Stufe je Sitz über `lvOf`; 0 = Zufällig, `player.lvl` wird nur dann in `newGame` gewürfelt.
+- Profi (`pro…`): `options` listet Stadt, Siedlung samt Straßen (`reach`), längste Straße (`roadPlan`) und Entwicklungskarte; `wins` = Runden bis zum Ziel (`roundsFor` mit Bankkursen, `pace` = Runden pro Punkt). Startplätze paarweise (`proSettle`), Handel nie mit Führenden (`leads`), Räuber nach `threat`.
+- Alle Stufen kennen von fremden Händen nur die Kartenzahl (`guess` schätzt fürs Monopol), ein Test tauscht die verdeckten Karten aus.
+- Gemessen: Profi gegen Normal 67 % zu zweit, 50 % zu viert; Normal gegen Leicht 80 % / 52 %.
+- Pausen nach der Länge der Animationen (`S.pace`, `paceOf`), Schlüssel `S.seq`.
 
 ## Client
 - `board.js` SVG-Brett und Zielpunkte (`spots`, `nearest`, `hot`), `fx.js` Warteschlange für Animationen (der Zustand ist schon endgültig), `sheets.js` Handeln/Karten/Abgeben/Opfer, `app.js` Tisch und Dock.

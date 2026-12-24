@@ -124,6 +124,8 @@ test("rooms, ready-up, a full game, a spectator and a computer opponent over Web
   a.send({ t: "bot" });
   const withBot = await a.next((m) => m.t === "room" && m.members.length === 2 && m.members[1].bot);
   assert.strictEqual(withBot.members[1].name, Game.BOT_NAMES[0]);
+  a.send({ t: "settings", level: 0 }); // "Zufällig" is a real level, not "nothing chosen"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", level: 1 });
   a.send({ t: "start" });
   v = (await a.next((m) => m.t === "room" && m.view)).view;

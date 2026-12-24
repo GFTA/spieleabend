@@ -24,7 +24,7 @@
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
   const TARGETS = Object.entries(G.TARGETS).map(([v, name]) => [+v, name]);
-  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const GOALS = [[1, "Eine Runde"], [2, "Bis 2 Siege"], [3, "Bis 3 Siege"]];
 
   let mode = null;        // "local" | "online" | null
@@ -41,7 +41,7 @@
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "catan.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
   let goalLocal = G.normGoal(store.get(K.goal) || 1), targetLocal = G.normTarget(store.get(K.target) || 10);
-  let levelLocal = G.normLevel(store.get(K.level) || 2);
+  let levelLocal = G.normLevel(store.get(K.level));
   let confettiFor = null, wasMine = false, lastRound = null, aimKey = "", tradeEnd = 0, tradeKey = "";
 
   // ---------- helpers ----------
@@ -562,7 +562,7 @@
     early: (V) => ({ part: Math.max(0, ...V.players.map((p) => (p.vp - 2) / (V.target - 2))), score: V.players.map((p) => p.vp), show: (i) => V.players[i].vp + " Punkte" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
-      for (const [id, list, cur] of [["#targetOnline", TARGETS, R.target], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
+      for (const [id, list, cur] of [["#targetOnline", TARGETS, R.target], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
         const el = $(id), k = cur + ":" + host;
         if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = segHTML(list, cur); for (const b of el.children) b.disabled = !host; }
       }
