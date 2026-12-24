@@ -424,3 +424,18 @@ test("the view has a history for the menu, without the word that is on", () => {
   Game.act(S, other(S), { t: "guess", text: word });
   assert.deepStrictEqual(Game.view(S, 0).log, [`${name}: ${word} (1 von 1 erraten)`]);
 });
+
+test("a close guess is told only to the one who made it", () => {
+  const S = start(three()), a = other(S, 0), b = other(S, 1);
+  S.word = { text: "Katze", alias: ["Katze"], d: 1 };
+  const e = Game.act(S, a, { t: "guess", text: "Tatze" }).events[0];
+  assert.strictEqual(e.close, true);
+  assert.strictEqual(Game.redact(e, a).close, true);
+  assert.ok(Game.view(S, a).feed.some((f) => f.close));
+  for (const pi of [b, S.cur, -1]) {
+    assert.deepStrictEqual(Game.redact(e, pi), { t: "guess", pi: a });
+    const line = Game.view(S, pi).feed[0];
+    assert.strictEqual(line.text, "Tatze"); // the guess itself stays public
+    assert.strictEqual(line.close, false);
+  }
+});

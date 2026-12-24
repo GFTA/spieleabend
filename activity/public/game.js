@@ -413,6 +413,7 @@
 
   // ---------- what a player sees ----------
   // Only whoever is on sees the word before it is solved; pi only marks who "me" is.
+  // That a guess was close is only told to who made it, the others read just the guess.
   function view(S, pi) {
     const me = S.players[pi] ? pi : -1;
     const playing = S.phase === "prep" || S.phase === "play";
@@ -424,15 +425,18 @@
       word: showWord ? S.word.text : null, d: showWord ? S.word.d : 0,
       pattern: playing && S.word && S.phase === "play" ? pattern(S) : null, swapped: !!S.swapped, hints: S.hints || 0,
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, solved: playing && S.solved[i] != null ? S.solved[i] : null })),
-      feed: playing ? S.feed.slice() : [], dn: S.dn || 0,
+      feed: playing ? S.feed.map((f) => (f.close && f.pi !== me ? Object.assign({}, f, { close: false }) : f)) : [], dn: S.dn || 0,
       lastTurn: S.phase === "reveal" ? S.lastTurn : null, hist: S.hist.slice(), last: S.last,
       log: S.hist.slice(-12).map((h) => `${S.players[h.pi].name}: ${h.word} (${h.solvers.length} von ${S.players.length - 1} erraten)`)
     };
   }
 
+  // what an event tells viewer pi: that a guess was close is only for the one who made it
+  const redact = (e, pi) => (e.t === "guess" && e.pi !== pi ? { t: e.t, pi: e.pi } : e);
+
   return {
     MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, GOALS, TIMES, TIME_LABELS, MODES, MODE_BIT, WORDS, PALETTE, WIDTHS, EMOJI_GROUPS, MAX_EMOJIS,
     PREP_MS, CANVAS_W, CANVAS_H, normGoal, normTime, normLevel, normModes, modeList, norm, match,
-    newGame, resume, act, tick, nextDeadline, draw, drawFull, botPlan, botMove, view
+    newGame, resume, act, tick, nextDeadline, draw, drawFull, botPlan, botMove, view, redact
   };
 });

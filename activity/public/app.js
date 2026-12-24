@@ -81,7 +81,7 @@
     for (const ev of events || []) {
       if (ev.t === "turn") { if (ev.pi === v.me) { toast("Du bist dran!"); buzz([40, 60, 40]); sfx("turn"); } }
       else if (ev.t === "go") sfx("go");
-      else if (ev.t === "guess") sfx(ev.close ? "close" : "guess");
+      else if (ev.t === "guess") sfx(ev.close && ev.pi === v.me ? "close" : "guess");
       else if (ev.t === "solve") { pulse = ev.pi; sfx("solve"); if (ev.pi === v.me) buzz(30); }
       else if (ev.t === "hint") sfx("hint");
       else if (ev.t === "reveal") sfx("reveal");
