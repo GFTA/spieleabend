@@ -256,7 +256,7 @@ test("empty stack ends the round with final scoring", () => {
   assert.strictEqual(S.phase, "roundEnd");
   assert.ok(S.last.winners.length >= 1);
   assert.ok(S.last.over);
-  assert.strictEqual(Object.keys(S.board).length, 72);
+  assert.strictEqual(Object.keys(S.board).length + S.discarded.length, 72);
 });
 
 test("bots make legal moves and finish at all levels", () => {
@@ -287,7 +287,7 @@ test("botPlan paces place and meeple separately at 2–4s, independent of bot co
 test("fuzz: 200 random games keep invariants", () => {
   for (let g = 0; g < 200; g++) {
     const n = 2 + (g % 4);
-    const S = bots(n, 1 + (g % 3));
+    const S = bots(n, g % 7 === 0 ? 3 : 1 + ((g >> 2) % 2)); // Profi thinks longest: every seventh game is enough
     let guard = 0;
     while (S.phase !== "roundEnd" && guard++ < 8000) {
       const a = Game.botMove(S, S.cur);
@@ -439,7 +439,7 @@ test("meadows: bots finish a full game with meadows on", () => {
     assert.ok(Game.act(S, S.cur, a).ok);
   }
   assert.strictEqual(S.phase, "roundEnd");
-  assert.strictEqual(Object.keys(S.board).length, 72);
+  assert.strictEqual(Object.keys(S.board).length + S.discarded.length, 72); // (a tile that fits nowhere is put aside)
   S.players.forEach((p) => assert.ok(p.score >= 0));
 });
 
@@ -629,8 +629,8 @@ test("bot level 3 averages more points than level 1 over many games", () => {
     }
     return sum / n;
   };
-  const a1 = avg(1, 100);
-  const a3 = avg(3, 100);
+  const a1 = avg(1, 60);
+  const a3 = avg(3, 12);
   assert.ok(a3 > a1, "level3 avg " + a3.toFixed(2) + " should beat level1 avg " + a1.toFixed(2));
 });
 
@@ -733,4 +733,44 @@ test("the host's skip: the computer plays the move, no tile gets lost", () => {
     assert.strictEqual(S.cur, (who + 1) % 3);
     assert.strictEqual(S.phase, "place");
   }
+});
+
+test("random strength (level 0): every seat rolls its own, it stays secret, and the computer plays like it", () => {
+  const mk = (level) => Game.newGame(Array.from({ length: 3 }, (_, i) => ({ name: "R" + i, bot: true })), 1, level), rolled = new Set();
+  for (let k = 0; k < 40; k++) {
+    const S = mk(0);
+    S.players.forEach((p) => { assert.ok([1, 2, 3].includes(p.lvl)); rolled.add(p.lvl); });
+    assert.strictEqual(Game.view(S, 0).level, 0);
+    assert.ok(!JSON.stringify(Game.view(S, 0)).includes('"lvl"'));
+  }
+  assert.strictEqual(rolled.size, 3);
+  assert.ok(mk(2).players.every((p) => p.lvl === undefined), "a fixed strength is not rolled");
+  assert.strictEqual(Game.normLevel("0"), 0); assert.strictEqual(Game.normLevel(null), 2); assert.strictEqual(Game.normLevel(""), 2);
+  // the same position and the same luck: seat pi with lvl x decides like level x, whatever the other seats are
+  const think = (S, pi, level, lvl) => {
+    const T = JSON.parse(JSON.stringify(S)), real = Math.random; let s = 4711;
+    T.level = level; T.players.forEach((p, i) => { p.lvl = i === pi ? lvl : 1 + (lvl % 3); });
+    Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    try { return Game.botMove(T, pi); } finally { Math.random = real; }
+  };
+  const S = mk(2);
+  for (let k = 0; k < 40 && S.phase !== "roundEnd"; k++) {
+    const pi = S.cur;
+    for (const lv of [1, 2, 3]) assert.deepStrictEqual(think(S, pi, 0, lv), think(S, pi, lv, 1 + (lv % 3)));
+    assert.ok(Game.act(S, pi, Game.botMove(S, pi)).ok);
+  }
+});
+
+test("Profi beats Normal in most games of two (seeded, so the result never changes by luck)", () => {
+  const real = Math.random; let s = 7, won = 0;
+  Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  try {
+    for (let g = 0; g < 12; g++) { // both seats and both starts take turns
+      const pro = g % 2, S = bots(2, 0, { meadows: true });
+      S.level = 0; S.players[pro].lvl = 3; S.players[1 - pro].lvl = 2;
+      while (S.phase !== "roundEnd") assert.ok(Game.act(S, S.cur, Game.botMove(S, S.cur)).ok);
+      if (S.last.winners.length === 1 && S.last.winners[0] === pro) won++;
+    }
+  } finally { Math.random = real; }
+  assert.ok(won > 6, `Profi won ${won} of 12`); // measured over many games: 84 %
 });

@@ -13,13 +13,14 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const GOALS = { 1: "Eine Runde", 2: "Bis 2 Siege", 3: "Bis 3 Siege" };
   const COLORS = ["#e0393e", "#3b82f6", "#22c55e", "#eab308", "#a855f7"];
 
   const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
   const normGoal = (n) => (own(GOALS, String(+n)) ? +n : 1);
-  const normLevel = (n) => (own(LEVELS, String(+n)) ? +n : 2);
+  const normLevel = (n) => (n != null && n !== "" && own(LEVELS, String(+n)) ? +n : 2);
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2; // 0 = Zufällig: jeder Platz hat seine eigene Stufe
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
@@ -629,6 +630,7 @@
       cur: 0, turn: 0,
       lastPlace: null
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3); // nur dann würfeln, sonst ändert sich das Tutorial
     startRound(S);
     return S;
   }
@@ -761,37 +763,9 @@
     return ufParent(S, nid);
   }
 
-  function meadowFarmerValue(S, type, f, x, y, r) {
-    // >0 nur wenn fertige/fast fertige Städte an der Wiese
-    let v = 0;
-    for (const ci of (f.cities || [])) {
-      const cf = type.feats[ci];
-      if (!cf || cf.k !== "C" || !cf.e) continue;
-      let open = cf.e.length;
-      for (const lei of cf.e) {
-        if (peekNeighborRoot(S, x, y, rotEdge(lei, r)) != null) open--;
-      }
-      if (open <= 0) v += 3;
-      else if (open <= 2) v += 1;
-    }
-    for (const lei of (f.e || [])) {
-      const root = peekNeighborRoot(S, x, y, rotEdge(lei, r));
-      if (root == null) continue;
-      const c = S.comp[root];
-      if (!c || c.kind !== "F") continue;
-      for (const ck of Object.keys(c.cities || {})) {
-        if (isCityComplete(S, ck)) { v += 2; continue; }
-        const parts = ck.split(",");
-        const cr = componentOf(S, +parts[0], +parts[1], +parts[2]);
-        if (cr && S.comp[cr] && S.comp[cr].open <= 2) v += 1;
-      }
-    }
-    return v;
-  }
-
-  function botScoreMove(S, move, feat, pi, level) {
-    // Stufe 2: gierige Heuristik. Stufe 3: eigene Fertigstellung / Gegner blocken, Bauern selektiv.
-    let s = level >= 3 ? 0 : rand(3);
+  function botScoreMove(S, move, feat, pi) {
+    // Stufe 2: gierige Heuristik (Stufe 3 siehe proPlace)
+    let s = rand(3);
     const type = TYPES[S.current];
     const { x, y, r } = move;
     if (type.feats.some((f) => f.k === "C" && f.s)) s += 2;
@@ -801,7 +775,7 @@
     type.feats.forEach((f, fi) => {
       if (f.k !== "R" && f.k !== "C") return;
       const edges = f.e || [];
-      let connects = 0, touchOwn = 0, touchOpp = 0, touchFree = 0, minOpen = 99;
+      let connects = 0, touchOwn = 0, touchFree = 0;
       const seen = Object.create(null);
       for (const lei of edges) {
         const root = peekNeighborRoot(S, x, y, rotEdge(lei, r));
@@ -811,7 +785,6 @@
         seen[root] = true;
         const c = S.comp[root];
         if (!c || c.kind !== f.k) continue;
-        if (c.open < minOpen) minOpen = c.open;
         let own = 0, opp = 0;
         for (const pj of Object.keys(c.meeples)) {
           if ((c.meeples[pj] || 0) <= 0) continue;
@@ -819,26 +792,16 @@
           else opp += c.meeples[pj];
         }
         if (own > 0) touchOwn++;
-        else if (opp > 0) touchOpp++;
-        else touchFree++;
+        else if (opp <= 0) touchFree++;
       }
       // grob: alle Kanten treffen Nachbarn → Merkmal wird oft fertig
       const likelyClose = edges.length > 0 && connects >= edges.length;
-      if (level >= 3) {
-        if (touchOwn > 0) s += likelyClose ? 14 : 5;
-        if (touchOpp > 0 && likelyClose) {
-          if (feat === fi) s += 6; // mitbesetzen / Mehrheit
-          else s -= 12; // Gegner nicht fertigmachen
-        }
-        if (touchFree > 0 && (likelyClose || minOpen <= 2)) s += feat === fi ? 7 : 2;
-      } else {
-        if (touchOwn > 0) s += 3;
-        if (touchFree > 0 && likelyClose) s += 2;
-      }
+      if (touchOwn > 0) s += 3;
+      if (touchFree > 0 && likelyClose) s += 2;
     });
 
     // Kloster: eigene Füllung + Nachbar-Klöster
-    if (type.feats.some((f) => f.k === "K")) s += cloisterDone(S, x, y) * (level >= 3 ? 1.5 : 0.6);
+    if (type.feats.some((f) => f.k === "K")) s += cloisterDone(S, x, y) * 0.6;
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
       if (!dx && !dy) continue;
       const np = S.board[keyXY(x + dx, y + dy)];
@@ -850,25 +813,102 @@
       const c = S.comp[root];
       if (!c) continue;
       const mine = (c.meeples[pi] || 0) > 0;
-      if (mine) s += level >= 3 ? 4 : 1.5;
-      else if (level >= 3 && Object.keys(c.meeples).some((pj) => c.meeples[pj] > 0 && +pj !== pi)) s += 0.5;
+      if (mine) s += 1.5;
     }
 
     if (feat != null) {
       const f = type.feats[feat];
-      if (f.k === "C") s += level >= 3 ? 4 : 3;
+      if (f.k === "C") s += 3;
       else if (f.k === "K") s += 5;
-      else if (f.k === "R") s += level >= 3 ? 2 : 1;
-      else if (f.k === "F") {
-        if (level >= 3) {
-          const mv = meadowFarmerValue(S, type, f, x, y, r);
-          s += mv > 0 ? mv + 1 : -6;
-        } else s += 0.5;
-      }
-    } else if (level >= 3) {
-      s += 0.2; // gelegentlich sparen ok
+      else if (f.k === "R") s += 1;
+      else if (f.k === "F") s += 0.5;
     }
     return s;
+  }
+
+  // ---- Profi: jede Stelle samt Figur probeweise legen und die Lage danach bewerten ----
+  const HAND = [0, 4, 7, 9.5, 11.5, 13, 14, 14.5]; // was Figuren in der Hand wert sind: die letzte am meisten
+  // Kopie zum Probieren an (x, y): Brett und Verbindungen lesen durch (Schreiben bleibt in der Kopie), kopiert werden nur die Merkmale nebenan
+  function copyBoard(S, x, y) {
+    const T = { board: Object.create(S.board), uf: Object.create(S.uf), comp: Object.assign(Object.create(null), S.comp), stack: S.stack, players: S.players };
+    for (let ei = 0; ei < 12; ei++) {
+      const k = peekNeighborRoot(T, x, y, ei), c = k == null ? null : S.comp[k];
+      if (!c || T.comp[k] !== c) continue;
+      T.comp[k] = { kind: c.kind, shields: c.shields, open: c.open, scored: c.scored, tiles: Object.assign(Object.create(null), c.tiles), meeples: Object.assign(Object.create(null), c.meeples), cities: Object.assign(Object.create(null), c.cities) };
+    }
+    return T;
+  }
+  function held(T, extra) {
+    if (!T.held) T.held = Object.keys(T.comp).filter((k) => { const c = T.comp[k]; if (!c.scored) for (const pi in c.meeples) if (c.meeples[pi] > 0) return true; return false; });
+    return extra == null || T.held.includes(extra) ? T.held : T.held.concat(extra);
+  }
+  // Wert der Lage für pi: erwartete Punkte aller besetzten Merkmale plus freie Figuren, gegen den besten Gegner gerechnet.
+  // extra = Merkmal, auf das pi seine Figur gerade setzt.
+  function lookout(T, pi, extra) {
+    const left = T.stack.length, n = T.players.length;
+    const late = Math.min(1, left / (6 * n)); // gegen Ende wird immer weniger fertig
+    const close = (sides) => (sides <= 0 ? 1 : late * [0.8, 0.55, 0.3, 0.15][Math.min(sides, 4) - 1]);
+    const val = T.players.map((p) => p.score), hand = T.players.map((p) => p.meeples);
+    if (extra != null) hand[pi]--;
+    for (const root of held(T, extra)) {
+      const c = T.comp[root];
+      const tiles = Object.keys(c.tiles).length;
+      let pts = 0, back = 0;
+      if (c.kind === "R") { back = close(c.open); pts = tiles + back; }
+      else if (c.kind === "C") { back = close(Math.ceil(c.open / 3)); pts = (tiles + c.shields) * (1 + back) + (c.open > 0 ? back : 0); }
+      else if (c.kind === "K") {
+        const [x, y] = Object.keys(c.tiles)[0].split(",").map(Number), near = cloisterDone(T, x, y);
+        back = near === 8 ? 1 : late * near / 9;
+        pts = 1 + near + (8 - near) * 0.65 * late;
+      } else {
+        const seen = new Set();
+        for (const ck of Object.keys(c.cities)) {
+          const [x, y, fi] = ck.split(",").map(Number), cr = componentOf(T, x, y, fi);
+          if (cr == null || seen.has(cr) || !T.comp[cr]) continue;
+          seen.add(cr);
+          pts += 3 * close(Math.ceil(T.comp[cr].open / 3));
+        }
+      }
+      let best = 0; const count = T.players.map((_, i) => (c.meeples[i] || 0) + (root === extra && i === pi ? 1 : 0));
+      for (const k of count) best = Math.max(best, k);
+      count.forEach((k, i) => { if (k && k === best) val[i] += pts; hand[i] += k * back; });
+    }
+    const worth = val.map((v, i) => {
+      const h = Math.max(0, Math.min(MEEPLES, hand[i])), lo = Math.floor(h);
+      return v + late * (HAND[lo] + (HAND[Math.min(MEEPLES, lo + 1)] - HAND[lo]) * (h - lo));
+    });
+    let rival = -Infinity;
+    worth.forEach((v, i) => { if (i !== pi) rival = Math.max(rival, v); });
+    return worth[pi] - (n > 1 ? rival * (n > 2 ? 0.5 : 0.9) : 0);
+  }
+  // freie Merkmale des Plättchens bei (x, y), auf die pi setzen darf, dazu null = keine Figur
+  function spotsFor(T, pi, x, y, meadows) {
+    const out = [null];
+    if (T.players[pi].meeples > 0) TYPES[T.board[keyXY(x, y)].id].feats.forEach((f, fi) => {
+      if (f.k === "F" && !meadows) return;
+      const root = componentOf(T, x, y, fi);
+      if (root != null && featureFree(T, root)) out.push(fi);
+    });
+    return out;
+  }
+  function bestSpot(T, pi, x, y, meadows) { // T: Kopie, nie der Spielstand selbst (held merkt sich etwas)
+    let best = { v: -Infinity, feat: null };
+    for (const feat of spotsFor(T, pi, x, y, meadows)) {
+      const v = lookout(T, pi, feat == null ? null : componentOf(T, x, y, feat));
+      if (v > best.v) best = { v, feat };
+    }
+    return best;
+  }
+  function proPlace(S, pi, places) {
+    let best = null, bestV = -Infinity;
+    for (const m of places) {
+      const T = copyBoard(S, m.x, m.y);
+      T.board[keyXY(m.x, m.y)] = { id: S.current, x: m.x, y: m.y, r: m.r, m: null, featRoots: [] };
+      linkTile(T, m.x, m.y, S.current, m.r);
+      const v = bestSpot(T, pi, m.x, m.y, S.meadows).v;
+      if (v > bestV) { bestV = v; best = m; }
+    }
+    return Object.assign({ t: "place" }, best);
   }
 
   const botMove = (S, pi) => (S.players[pi] && S.players[pi].bot ? think(S, pi) : null);
@@ -877,8 +917,9 @@
     if (S.phase === "place" && S.cur === pi) {
       const places = legalPlaces(S);
       if (!places.length) return null;
-      const level = S.level || 2;
+      const level = lvOf(S, pi);
       if (level === 1) return Object.assign({ t: "place" }, places[rand(places.length)]);
+      if (level === 3) return proPlace(S, pi, places);
       let best = null, bestS = -1e9;
       for (const m of places) {
         const feats = [null];
@@ -886,7 +927,7 @@
           if (f.k === "R" || f.k === "C" || f.k === "K" || (f.k === "F" && S.meadows)) feats.push(fi);
         });
         for (const feat of feats) {
-          const sc = botScoreMove(S, m, feat, pi, level) + (level >= 3 ? 0 : rand(2));
+          const sc = botScoreMove(S, m, feat, pi) + rand(2);
           if (sc > bestS) { bestS = sc; best = Object.assign({ t: "place" }, m, { _feat: feat }); }
         }
       }
@@ -896,38 +937,20 @@
     }
     if (S.phase === "meeple" && S.cur === pi) {
       const legal = legalMeeples(S);
-      const level = S.level || 2;
+      const level = lvOf(S, pi);
       if (!legal.length || S.players[pi].meeples <= 0) return { t: "meeple", feature: null };
       if (level === 1) {
         if (Math.random() < 0.4) return { t: "meeple", feature: null };
         return { t: "meeple", feature: legal[rand(legal.length)] };
       }
-      let prefer = S._botFeat;
+      if (level === 3) return { t: "meeple", feature: bestSpot(Object.assign({}, S), pi, S.lastPlace.x, S.lastPlace.y, S.meadows).feat };
+      const prefer = S._botFeat;
       S._botFeat = null;
-      if (prefer != null && legal.includes(prefer)) {
-        // Stufe 3: Bauern nur bei guter Wiese
-        if (level >= 3 && S.lastPlace) {
-          const { x, y } = S.lastPlace;
-          const type = TYPES[S.board[keyXY(x, y)].id];
-          const f = type.feats[prefer];
-          if (f && f.k === "F" && meadowFarmerValue(S, type, f, x, y, S.lastPlace.r) <= 0) {
-            prefer = null;
-          } else return { t: "meeple", feature: prefer };
-        } else return { t: "meeple", feature: prefer };
-      }
+      if (prefer != null && legal.includes(prefer)) return { t: "meeple", feature: prefer };
       const { x, y } = S.lastPlace;
       const type = TYPES[S.board[keyXY(x, y)].id];
-      const scored = legal.map((fi) => {
-        const f = type.feats[fi];
-        let sc = { K: 4, C: 3, R: 2, F: 1 }[f.k] || 0;
-        if (level >= 3 && f.k === "F") {
-          const mv = meadowFarmerValue(S, type, f, x, y, S.lastPlace.r);
-          sc = mv > 0 ? 1 + mv : -9;
-        }
-        return { fi, sc };
-      }).sort((a, b) => b.sc - a.sc);
-      if (level === 2 && Math.random() < 0.25) return { t: "meeple", feature: null };
-      if (level >= 3 && scored[0].sc < 0) return { t: "meeple", feature: null };
+      const scored = legal.map((fi) => ({ fi, sc: { K: 4, C: 3, R: 2, F: 1 }[type.feats[fi].k] || 0 })).sort((a, b) => b.sc - a.sc);
+      if (Math.random() < 0.25) return { t: "meeple", feature: null };
       return { t: "meeple", feature: scored[0].fi };
     }
     return null;
@@ -954,7 +977,7 @@
     }
     return {
       me, phase: S.phase, cur: S.cur, turn: S.turn, round: S.round, rid: S.uid,
-      goal: S.goal, level: S.level || 2,
+      goal: S.goal, level: S.level == null ? 2 : S.level,
       stackLeft: S.stack.length,
       current: S.current,
       board,

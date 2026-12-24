@@ -10,7 +10,10 @@
 - Phase heißt hier `place`/`meeple`, **nicht** `play`.
 
 ## Computer
-`think` (auch für Übersprungene), bewertet Platz und Figur zusammen (`botScoreMove`), merkt die Figur in `S._botFeat`. `botPlan` 2 bis 4 s, liest `BOT_MS` direkt aus der Umgebung.
+`think` (auch für Übersprungene). Leicht zufällig, Normal bewertet Platz und Figur zusammen (`botScoreMove`) und merkt die Figur in `S._botFeat`. `botPlan` 2 bis 4 s, liest `BOT_MS` direkt aus der Umgebung.
+- Profi (`proPlace`): legt das Plättchen an jeder Stelle samt jeder möglichen Figur (`bestSpot`) probeweise in eine Kopie (`copyBoard`: liest durch, kopiert nur die Merkmale nebenan) und bewertet die Lage mit `lookout` (erwartete Punkte aller besetzten Merkmale plus Wert der freien Figuren, gegen den besten Gegner gerechnet). Kennt nur die Zahl der restlichen Plättchen, nicht ihre Reihenfolge.
+- Gemessen gegen Normal: 84 % Siege zu zweit, 64 % zu viert (gleich stark wären 50 % und 25 %). Eine ganze Partie mit Profis rechnet etwa eine halbe Sekunde, deshalb in Tests nur wenige.
+- „Zufällig“ (`level` 0): jeder Platz würfelt bei `newGame` seine Stufe (`players[i].lvl`, `lvOf(S, pi)`), sie steht nicht in `view()`. `level` nie mit `||` ersetzen, sondern mit `== null` prüfen.
 
 ## Client
 - `public/tiles.js` (`CarcTiles`) zeichnet jedes Plättchen aus seinen Merkmalen als SVG.

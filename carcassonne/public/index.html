@@ -186,6 +186,18 @@ body.dragging .spotg.dim{opacity:1}
 }
 /* the table in the middle of the screen, not beside the player list */
 @media (min-width:1500px) and (min-height:600px){:root{--railr:264px}}
+/* a phone on its side: tile, text and figures stand in a grid, so that the text gets the whole line */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"] .topbar .plates{padding:6px 5px 0 0}
+  #game[data-land="side"] .plate{gap:6px;padding:4px 6px 8px}
+  #game[data-land="side"] .plate .pav{font-size:19px}
+  #game[data-land="side"] .plate .pname{font-size:13px}
+  #game[data-land="side"] .plate .pscore{font-size:19px}
+  #game[data-land="side"] .who{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center}
+  #game[data-land="side"] .who>.dock-tile{grid-row:1/3}
+  #game[data-land="side"] .who small{font-size:12px}
+  #game[data-land="side"] .stock{justify-self:start}
+}
 </style>
 </head>
 <body>
@@ -216,7 +228,7 @@ body.dragging .spotg.dim{opacity:1}
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <button class="iconbtn" id="menuBtn" type="button" aria-label="Menü">☰</button>
       <div class="plates rail" id="plates"></div>

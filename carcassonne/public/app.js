@@ -17,7 +17,7 @@
   const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe", onChange: () => { if (V) { drawBoard(); camSync(true); } } });
   const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
-  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const GOALS = Object.entries(G.GOALS).map(([v, name]) => [+v, name]);
 
   let mode = null, L = null, R = null, watching = false, V = null, peek = false, inflight = false;
@@ -25,7 +25,7 @@
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "carcassonne.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, min: 1, onChange: () => renderHome() });
   let goalLocal = G.normGoal(store.get(K.goal) || 1);
-  let levelLocal = G.normLevel(store.get(K.level) || 2);
+  let levelLocal = G.normLevel(store.get(K.level));
   let lastTurn = null, confettiFor = null;
   let preview = null; // {x,y,r}
   let flashTile = null, flashMeeple = null, scorePulse = null;
@@ -304,7 +304,7 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const cls = ["plate", (V.phase === "place" || V.phase === "meeple") && V.cur === i ? "active" : "", away ? "away" : "", scorePulse && scorePulse.pi === i ? "pulse" : ""].join(" ");
-    const tag = p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
+    const tag = p.bot ? "" : away ? "offline" : mode === "online" && i === V.me ? "du" : "";
     return `<div class="${cls}" data-seat="${i}" style="--pc:${p.color}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${MEEPLE_ICON(p.color)} ${p.meeples}${tag ? `<span class="ptag"> · ${tag}</span>` : ""}</span></span>` +
       `<span class="pscore">${p.score}</span>` +
@@ -596,7 +596,7 @@
 
   function scoreList(el, winners) {
     el.innerHTML = V.players.map((p, i) => {
-      const you = i === V.me ? " (du)" : "";
+      const you = mode === "online" && i === V.me ? " (du)" : "";
       return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.score} Punkte · ${p.meeples} ♟</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
@@ -648,7 +648,7 @@
     id: "carcassonne",
     early: (V) => ({ part: V.board.length / (V.board.length + V.stackLeft + 1), score: V.players.map((p) => p.score), show: (i) => V.players[i].score + " Punkte" }),
     renderSettings(host) {
-      for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
+      for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
         const el = $(id); if (!el) continue;
         const k = cur + ":" + host;
         if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = segHTML(list, cur); for (const b of el.children) b.disabled = !host; }

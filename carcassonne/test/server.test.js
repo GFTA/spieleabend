@@ -47,6 +47,8 @@ test("info, create, bot opponent, start, place+meeple, view has no stack", async
   a.send({ t: "bot" });
   const withBot = await a.next((m) => m.t === "room" && m.members.length === 2 && m.members[1].bot);
   assert.strictEqual(withBot.members[1].name, Game.BOT_NAMES[0]);
+  a.send({ t: "settings", level: 0 }); // "Zufällig"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", level: 1 });
   a.send({ t: "start" });
   let room = await a.next((m) => m.t === "room" && m.view);
