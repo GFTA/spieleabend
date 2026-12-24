@@ -162,6 +162,16 @@
 /* waiting room: ready up, watch a running game, rematch status */
 /* waiting room actions in one row: main buttons, then small icon buttons */
 /* in-game menu: one bottom row (continue, leave, start page), host actions folded */
+/* a phone on its side: the board over the full height, the name tags of the 6 and 8 player board and the last move at the foot of the column beside it */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]{--landw:min(330px,42vw)}
+  #game[data-land="side"] :is(.lastmove,.pstrip){position:fixed;z-index:2;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:var(--landw);max-width:none}
+  #game[data-land="side"] .pstrip{--cell:23px;bottom:calc(34px + env(safe-area-inset-bottom,0px))}
+  #game[data-land="side"] .pstrip .badge:not(.on){background:rgba(255,255,255,.78)}
+  #game[data-land="side"] .arena{overflow:visible}
+  #game[data-land="side"] .binfo small{font-size:11px}
+  #game[data-land="side"]>.dock{max-height:calc(100% - 34px)}
+}
 </style>
 <!-- ARTIFACT-HEAD-END -->
 </head>
@@ -197,7 +207,7 @@
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>

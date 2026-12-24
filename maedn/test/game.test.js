@@ -408,3 +408,39 @@ test("whoever is home cannot give up any more, except in a team; a skip is an ev
   T.players[0].done = true;
   assert.ok(G.act(T, 0, { t: "giveup" }).ok && T.phase === "roundEnd");
 });
+
+// The same shuffles and throws every time, so these games come out the same on every run.
+function seeded(fn) {
+  const real = Math.random; let s = 20261224;
+  Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = real; }
+}
+// one seat plays level x, all others level y: the share of games that seat wins
+const duel = (n, games, x, y, rules) => seeded(() => {
+  let won = 0;
+  for (let g = 0; g < games; g++) {
+    const S = G.newGame(names(n).map((p) => ({ ...p, bot: true })), 1, rules, 2), seat = g % n;
+    for (let k = 0; k < 50000 && S.phase === "play"; k++) { S.level = S.cur === seat ? x : y; G.act(S, S.cur, G.botMove(S, S.cur)); }
+    if (S.last.winners.includes(seat)) won++;
+  }
+  return won / games;
+});
+
+test("the levels are in order: Profi beats Normal beats Leicht, for two and for four", () => {
+  const p2 = duel(2, 800, 3, 2, null), p4 = duel(4, 600, 3, 2, null), e2 = duel(2, 300, 2, 1, null);
+  assert.ok(p2 > 0.53, `profi against normal: ${p2}`);
+  assert.ok(p4 > 0.265, `profi against three normal: ${p4}`);
+  assert.ok(e2 > 0.57, `normal against easy: ${e2}`);
+});
+
+test("the profi keeps out of reach and hits the piece that has come furthest", () => {
+  const S = game(2);
+  // the opponent (start field 20) stands on field 9; my piece could stop right in front of it or go on with the other one
+  setup(S, [[8, 30, -1, 43], [29, -1, -1, -1]]);
+  S.level = 3; S.need = "move"; S.dice = 2;
+  assert.deepStrictEqual(G.botMove(S, 0), { t: "move", k: 1 });
+  const T = game(2);
+  setup(T, [[2, 22, -1, 43], [25, 5, -1, -1]]); // field 5 (25 steps gone) or field 25 (5 steps gone)
+  T.level = 3; T.need = "move"; T.dice = 3;
+  assert.deepStrictEqual(G.botMove(T, 0), { t: "move", k: 0 });
+});

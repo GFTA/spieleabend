@@ -32,7 +32,8 @@ ab (es liegt auf einem der Arme vor dir), sonst würde ein Spiel mit vielen Leut
   markiert am Zielring jedes möglichen Zugs, ob die Figur dort sicher steht, bedroht ist,
   schlägt oder ins Ziel kommt.
 - **Computer-Gegner** in drei Stufen. Er wägt jeden Zug ab: rauswerfen, rauskommen,
-  ins Ziel ziehen, und ab „Normal“ auch, wie gefährdet eine Figur danach steht.
+  ins Ziel ziehen, und ab „Normal“ auch, wie gefährdet eine Figur danach steht. Der Profi
+  bewertet nach jedem Zug das ganze Brett: alle Figuren, ihre Gefahr und wie weit die anderen sind.
 - **Online**: Wer mitten im Spiel den Raum verlässt, wird vom Computer ersetzt, das Spiel
   läuft weiter. Wer aufgibt, landet auf dem letzten Platz.
 - **Wie bei den anderen Spielen**: Party-Einladung mit QR, Zuschauer mit „Mitspielen“,

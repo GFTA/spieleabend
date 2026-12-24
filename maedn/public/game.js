@@ -378,6 +378,7 @@
   }
   function score(S, pi, m, level) {
     const o = owner(S, pi), HOME = trk(S), TRACK = HOME;
+    if (level === 3) return proScore(S, pi, m);
     let s = (m.to - Math.max(m.from, 0)) * 0.6;
     if (m.from === -1) s += 45;
     if (m.hit) s += 35 + S.players[m.hit.pi].pieces[m.hit.k] * 0.8;
@@ -385,13 +386,65 @@
     if (m.to >= HOME) s += (m.to - HOME) * 3;
     if (m.from === 0 && S.players[o].pieces.includes(-1)) s += 10; // free the start field
     if (level >= 2) {
-      const w = level === 3 ? 22 : 6;
-      s -= danger(S, o, m.to, m.hit) * w;
-      if (m.from >= 0 && m.from < TRACK) s += danger(S, o, m.from) * (level === 3 ? 18 : 4);
-      if (level === 3 && m.to < TRACK && m.to > TRACK - 7) s += 4; // close to home
+      s -= danger(S, o, m.to, m.hit) * 6;
+      if (m.from >= 0 && m.from < TRACK) s += danger(S, o, m.from) * 4;
     }
     return s;
   }
+  // ---------- the profi: values the whole board after a move ----------
+  // Steps a piece is worth (out of the yard counts extra), minus what it would lose times the chance to be hit before the next own turn.
+  const W = { out: 12, goal: 14, deep: 2, fear: 1, hope: 0.6, block: 6, lead: 0.5, foe: 0.8 };
+  const SIX = 1 / 6;
+  // the chance that somebody of `foes` hits field `f` with the next turn (a 6 throws again, so up to 12 fields count)
+  function risk(S, foes, f) {
+    const R = ring(S), T = trk(S);
+    let safe = 1;
+    for (const i of foes) {
+      const P = S.players[i], start = P.seat * perArm(S.arms || 4);
+      let p = 0;
+      const yard = P.pieces.includes(-1), all = stuck(S, i);
+      for (const r of P.pieces) {
+        if (r < 0 || r >= T) continue;
+        const d = (f - abs(S, i, r) + R) % R;
+        if (d < 1 || r + d >= T) continue;
+        if (d <= 6) p += SIX; else if (d <= 12) p += SIX * SIX;
+      }
+      if (yard && !P.pieces.includes(0)) { // out of the yard: onto the start field itself, or on from there with the throw after the 6
+        const d = (f - start + R) % R, six = (all && S.rules.three ? 0.42 : SIX) * (S.rules.easyOut ? 1.8 : 1);
+        if (d === 0) p += six; else if (d <= 6) p += six * SIX;
+      }
+      safe *= 1 - Math.min(0.9, p);
+    }
+    return 1 - safe;
+  }
+  // what the pieces of player o are worth, in steps
+  function wealth(S, o, foes, w) {
+    const T = trk(S), P = S.players[o];
+    if (P.out) return 0;
+    let s = 0;
+    const yard = P.pieces.includes(-1);
+    for (const r of P.pieces) {
+      if (r < 0) continue;
+      if (r >= T) { s += W.out + T + W.goal + (r - T) * W.deep; continue; }
+      let v = W.out + r;
+      if (r === 0 && yard) v -= W.block;
+      if (!(S.rules.safeStart && r === 0)) v -= risk(S, foes, abs(S, o, r)) * (W.out + r) * w;
+      s += v;
+    }
+    return s;
+  }
+  function proScore(S, pi, m) {
+    const o = owner(S, pi), q = partner(S, o), N = Object.assign({}, S, { players: S.players.map((p) => Object.assign({}, p, { pieces: p.pieces.slice() })) });
+    N.players[o].pieces[m.k] = m.to;
+    if (m.hit) N.players[m.hit.pi].pieces[m.hit.k] = -1;
+    const mine = N.players.map((p, i) => i).filter((i) => i === o || i === q), foes = N.players.map((p, i) => i).filter((i) => i !== o && i !== q && !N.players[i].out);
+    let s = 0;
+    for (const i of mine) s += wealth(N, i, foes, W.fear);
+    // the opponents: the further one is, the more it hurts to help or to spare it
+    const rich = foes.map((i) => wealth(N, i, mine, W.hope)), sum = rich.reduce((a, b) => a + b, 0), top = Math.max(0, ...rich);
+    return s - W.foe * (sum * (1 - W.lead) / Math.max(1, foes.length) + top * W.lead);
+  }
+
   function pickMove(S, pi, level) {
     const ms = legalMoves(S, pi, S.dice);
     if (!ms.length) return null;

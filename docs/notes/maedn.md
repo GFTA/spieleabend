@@ -12,13 +12,14 @@
 - Weiterspielen: nur bei `goal` 1 ohne Teams; `S.playedOn`.
 
 ## Computer
-`score()` bewertet jeden Zug (Schlagen, Ziel, Gefahr über `danger`), Stufe 1 zu 40 % Zufall. 0 = Zufällig (`lvOf`). `view().tip` und `moves[].risk/flee` für die Anzeige.
+`score()` bewertet jeden Zug (Schlagen, Ziel, Gefahr über `danger`), Stufe 1 zu 40 % Zufall. Stufe 3 und der Tipp nehmen `proScore`: Wert des ganzen Bretts nach dem Zug (`wealth` in Schritten, `risk` = Chance, bis zum nächsten eigenen Zug geschlagen zu werden, der Führende zählt am meisten). Gemessen: Profi gegen Normal 59 % zu zweit, 30 % zu viert (viel Glück im Spiel). 0 = Zufällig (`lvOf`). `view().tip` und `moves[].risk/flee` für die Anzeige.
 
 ## Client
 - Geometrie nur in `public/board.js` (`MaednBoard.geometry(arms)`, ohne DOM, eigener Test). Die Engine kennt nur Feldnummern.
 - `animateMove` läuft Feld für Feld (Web Animations, keine CSS-Klassen), Rauswurf fliegt ins Haus. `spinDie`/`renderDie` für den Würfel.
 - Namensschilder: am PC neben dem Brett (`alignBadges`, `placeBadges`), am Handy darunter. Eigene Skin-Regel für `.badge[data-seat]`.
 - Tipp auf den Würfel führt den einzigen möglichen Zug aus (`tapDie`).
+- Handy quer: Brett über die volle Höhe; `#pstrip` und `#lastMove` stehen `position:fixed` rechts unten und zählen in `layoutBoard` nicht mit (`offsetParent` ist `null`).
 
 ## Fallen
 - Alte Spielstände ohne `arms`/`track` zählen als 40er-Brett.

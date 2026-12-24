@@ -406,7 +406,7 @@
     const side = desktop.matches && W0 - SIDEW >= 440;
     placeBadges(side);
     arena.classList.toggle("side", side);
-    const H = arena.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - $("#lastMove").offsetHeight - (strip.hidden ? 0 : strip.offsetHeight + 10) - 10 - 4;
+    const H = arena.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - ($("#lastMove").offsetParent ? $("#lastMove").offsetHeight + 10 : 0) - (strip.offsetParent ? strip.offsetHeight + 10 : 0) - 4; // on a phone on its side both stand beside the board (fixed)
     const cs = parseFloat(LOOK.get().size) || 1, bw = geo.w + 0.5, bh = geo.h + 0.5;
     const W = W0 - (side ? SIDEW : 0);
     const fit = Math.min(W / bw, H / bh, desktop.matches ? 104 : 64);
