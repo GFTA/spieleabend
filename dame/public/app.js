@@ -530,7 +530,7 @@
     if ($("#game").hidden || !a.clientWidth) return;
     const cs = getComputedStyle(a);
     const w = a.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const h = a.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - $("#lastMove").offsetHeight - 14;
+    const h = a.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - ($("#lastMove").offsetParent ? $("#lastMove").offsetHeight + 14 : 0); // on a phone on its side it stands beside the board (fixed)
     boardEl.style.setProperty("--cell", Math.max(22, Math.floor(Math.min(w, h) / 8.7)) + "px");
   }
   if (window.ResizeObserver) new ResizeObserver(layoutBoard).observe($("#arena")); else addEventListener("resize", layoutBoard);

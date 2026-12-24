@@ -15,6 +15,7 @@ Iterative Tiefensuche mit Knotenbudget 2500/20000/100000, Zufall unter fast glei
 ## Client
 - `resolve`/`candsFor`: Teilwege beim Antippen oder Ziehen, Mehrfachsprung Feld für Feld oder direkt aufs Endfeld.
 - `runAnim` spielt den Weg ab (`hop`), geschlagene Steine fliegen per `Spieleabend.toss`. `syncPieces` gleicht danach ab.
+- Handy quer: Brett über die volle Höhe; `#lastMove` steht `position:fixed` rechts unten und zählt in `layoutBoard` nicht mit (`offsetParent` ist `null`).
 
 ## Fallen
 - `view().legal` enthält die Züge dessen, der dran ist, auch für den Zuschauer (alles ist öffentlich).
