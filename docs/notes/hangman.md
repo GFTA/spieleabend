@@ -17,6 +17,7 @@ Nutzt nur die Maske: häufige Buchstaben, ab einem Anteil aufgedeckter Buchstabe
 
 ## Client
 `gallowsHTML` (Galgen je Fehler, SVG), `wordHTML`, Tastatur im Dock, `guess()` auch über echte Tasten.
+- Handy quer: Galgen und Wort links, Tastatur zu acht je Reihe rechts, beim Lösen (`#solve`) ist sie ausgeblendet.
 
 ## Fallen
 - `cur` ist in `choose` der Wortgeber.

@@ -145,6 +145,23 @@
 
 .wrong{font-size:20px;gap:10px}
 .wrong .cnt{font-size:14px}
+/* a phone on its side: gallows and word on the left, the letters beside them, eight in a row */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]{--landw:min(350px,46vw)}
+  #game[data-land="side"] .topbar .plates{padding:6px 5px 0 0}
+  #game[data-land="side"] .plate{gap:6px}
+  #game[data-land="side"] .plate .pinfo{padding-right:4px}
+  #game[data-land="side"] .gallows{width:min(200px,36vh);height:min(220px,40vh);max-height:none}
+  #game[data-land="side"] .word{--slot-w:clamp(22px,calc((100vw - var(--landw) - 60px) / var(--n) - 5px),44px)}
+  #game[data-land="side"] .dock{gap:7px}
+  #game[data-land="side"] .who .wav{font-size:22px}
+  #game[data-land="side"] .who small{display:none}
+  #game[data-land="side"] .kbd{grid-template-columns:repeat(8,1fr)}
+  #game[data-land="side"] .kbd button{height:36px}
+  #game[data-land="side"] .dock:has(.solve:not([hidden])) .kbd{display:none}
+  #game[data-land="side"] .choose{max-width:none;gap:8px;padding:12px 14px}
+  #game[data-land="side"] .choose .hint:not(input){font-size:12px;margin:0}
+}
 </style>
 </head>
 <body>
@@ -182,7 +199,7 @@
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <div class="plates rail" id="plates"></div>
