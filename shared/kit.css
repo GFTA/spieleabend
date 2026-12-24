@@ -93,7 +93,9 @@ li>span.on.off{background:var(--muted);opacity:.5}
 .toggle input:disabled{cursor:default}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 14px);transform:translateX(-50%);z-index:60;width:max-content;max-width:calc(100% - 32px);
   background:#fff;color:#1a1426;font-weight:600;padding:12px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);text-align:center;transition:opacity .2s,transform .2s}
-#toast.off{opacity:0;transform:translate(-50%,-10px);pointer-events:none}
+#toast.off{opacity:0;transform:translate(-50%,-10px)}
+#toast{pointer-events:none} /* a message never takes the tap for what lies under it ("Nochmal tippen …") */
+body:has(:is(#home,#lobby):not([hidden])) #toast{top:calc(env(safe-area-inset-top,0px) + 66px)} /* below the buttons of the start screen and the waiting room */
 @keyframes blink{50%{opacity:.4}}
 #reactBar button{border:0;background:transparent;font-size:28px;width:46px;height:46px;border-radius:12px;line-height:1}
 .avc{position:relative;display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--avc,transparent);line-height:1;font-size:21px;flex:none}
