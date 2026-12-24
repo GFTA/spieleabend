@@ -396,7 +396,7 @@
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
     const away = members && members[i] && !members[i].online;
     const stake = G.staked(p), fly = flyups[i];
-    const meta = stake ? `Einsatz ${stake}` : p.streak > 1 ? `${p.streak}× in Folge` : p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
+    const meta = stake ? `Einsatz ${stake}` : p.streak > 1 ? `${p.streak}× in Folge` : p.bot ? "" : away ? "offline" : mode === "online" && i === V.me ? "du" : "";
     return `<div class="plate${away ? " away" : ""}" data-seat="${i}" style="--pc:${pcol(i)}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${meta || ""}</span></span>` +
       `<span class="pscore">${p.chips}</span>` +
@@ -514,7 +514,7 @@
 
   function scoreList(box, winners) {
     box.innerHTML = V.players.map((p, i) => [p, i]).sort((a, b) => b[0].chips - a[0].chips).map(([p, i]) =>
-      `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${i === V.me ? " (du)" : ""}<small>${p.best > 1 ? `beste Serie ${p.best}×` : ""}</small></span><b>${p.chips}</b></li>`).join("");
+      `<li class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}<small>${p.best > 1 ? `beste Serie ${p.best}×` : ""}</small></span><b>${p.chips}</b></li>`).join("");
   }
   function renderRoundEnd() {
     const last = V.last, w = last.winners;

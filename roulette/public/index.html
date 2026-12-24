@@ -58,6 +58,13 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .plate .ok{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:var(--green);color:#fff;font-size:12px;font-weight:900}
 .plate .flyup{position:absolute;right:8px;top:2px;font-weight:900;font-size:15px;color:var(--green);animation:flyup 2.4s ease-out forwards;pointer-events:none}
 .plate .flyup.neg{color:var(--red)}
+@media (max-width:560px){ /* phones: "Einsatz 2000" beside the chips */
+  .topbar .plates{padding-right:6px}
+  .plate{gap:5px;padding:7px 6px}
+  .plate .pav{font-size:19px}
+  .plate .pmeta{font-size:11px}
+  .plate .pscore{font-size:15px}
+}
 @keyframes flyup{0%{opacity:0;transform:translateY(12px)}15%{opacity:1}75%{opacity:1}100%{opacity:0;transform:translateY(-18px)}}
 .arena{position:relative;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px 10px}
 .wheelbox{flex:none;position:relative;width:min(46vw,190px);aspect-ratio:1;transition:width .5s cubic-bezier(.2,.8,.2,1)}
