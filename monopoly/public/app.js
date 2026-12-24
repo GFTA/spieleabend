@@ -18,7 +18,7 @@
   const store = Spieleabend.store;
   const BOARD = G.BOARD, GROUPS = G.GROUPS;
 
-  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
+  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: null });
   const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
   const GOALS = [[1, "Eine Runde"], [2, "Bis 2 Siege"], [3, "Bis 3 Siege"]];
