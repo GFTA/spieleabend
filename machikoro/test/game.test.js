@@ -390,3 +390,67 @@ test("the income names every building the roll woke up, with its owner, coins an
   assert.deepStrictEqual(hits, [{ pi: 2, id: "cafe", n: 3, from: 0 }, { pi: 1, id: "cafe", n: 0, from: 0 }, { pi: 0, id: "bakery", n: 2 }]);
   assert.strictEqual(S.players[0].coins, 2);
 });
+
+// The same dice and choices every time, so these games come out the same on every run.
+function seeded(fn) {
+  const real = Math.random; let s = 20261224;
+  Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = real; }
+}
+// one seat plays level x, all others level y: the share of games that seat wins
+const duel = (n, games, x, y) => seeded(() => {
+  let won = 0;
+  for (let g = 0; g < games; g++) {
+    const S = bots(n), seat = g % n;
+    for (let k = 0; k < 9000 && S.phase === "play"; k++) {
+      const who = S.cur;
+      S.level = who === seat ? x : y;
+      const r = Game.act(S, who, Game.botMove(S, who));
+      assert.ok(r.ok, r.error);
+    }
+    if (S.last && S.last.winners.includes(seat)) won++;
+  }
+  return won / games;
+});
+
+test("the levels are in order: Profi beats Normal beats Leicht, for two and for four", () => {
+  const p2 = duel(2, 60, 3, 2), p4 = duel(4, 24, 3, 2), n2 = duel(2, 200, 2, 1), n4 = duel(4, 200, 2, 1);
+  assert.ok(p2 > 0.6, `profi against normal: ${p2}`);
+  assert.ok(p4 > 0.4, `profi against three normal: ${p4}`);
+  assert.ok(n2 > 0.7, `normal against easy: ${n2}`);
+  assert.ok(n4 > 0.4, `normal against three easy: ${n4}`);
+});
+
+test("the profi takes the number of dice that pays more, and the last landmark as soon as it can", () => {
+  const S = bots(2, 3), pi = S.cur, p = S.players[pi];
+  p.lm.station = true; p.cards = { convenience: 4, wheat: 1 };
+  assert.deepStrictEqual(Game.botMove(S, pi), { t: "roll", dice: 1 });
+  p.cards = { ranch: 3, cheese: 3 };
+  assert.deepStrictEqual(Game.botMove(S, pi), { t: "roll", dice: 2 });
+  p.lm.tower = true; S.step = "reroll"; S.diceN = 2; S.dice = [6, 6];
+  assert.strictEqual(Game.botMove(S, pi).t, "reroll");
+  S.dice = [3, 4];
+  assert.strictEqual(Game.botMove(S, pi).t, "keep");
+  S.step = "build"; p.lm.mall = true; p.coins = 16;
+  assert.deepStrictEqual(Game.botMove(S, pi), { t: "landmark", id: "park" });
+});
+
+test("level 0 (random): every computer gets its own strength for the whole game", () => {
+  assert.strictEqual(Game.LEVELS[0], "Zufällig");
+  for (const good of [0, "0"]) assert.strictEqual(Game.normLevel(good), 0);
+  for (const bad of [null, undefined, "", " ", [], {}, false, 4, -1, 1.5, "constructor"]) assert.strictEqual(Game.normLevel(bad), 2);
+  const seen = new Set();
+  for (let g = 0; g < 40; g++) {
+    const S = bots(3, 0);
+    assert.strictEqual(S.level, 0);
+    assert.strictEqual(Game.view(S, 0).level, 0);
+    for (const p of S.players) { assert.ok([1, 2, 3].includes(p.lvl)); seen.add(p.lvl); }
+    if (g < 2) {
+      const was = S.players.map((p) => p.lvl).join();
+      for (let k = 0; k < 9000 && S.phase === "play"; k++) { const who = S.cur; assert.ok(Game.act(S, who, Game.botMove(S, who)).ok); }
+      assert.strictEqual(S.players.map((p) => p.lvl).join(), was);
+    }
+  }
+  assert.strictEqual(seen.size, 3);
+  assert.ok(bots(2).players.every((p) => p.lvl === undefined), "only drawn when it is needed");
+});

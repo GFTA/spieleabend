@@ -267,6 +267,60 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .shelf.lm .card .nm{min-height:1.5em}
   .city:first-child .city-head .hint{display:none}
 }
+/* ---------- a phone on its side: market and towns left, everybody's coins, the dock and the last roll in a column on the right ---------- */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]:not([hidden]){--landw:clamp(230px,30vw,290px);position:relative}
+  #game[data-land="side"]>.topbar .plates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;overflow:visible}
+  #game[data-land="side"]>.topbar .plates>*{min-width:0;max-width:none;padding:4px 7px}
+  #game[data-land="side"] .plate{gap:1px 7px}
+  #game[data-land="side"] .plate .pav{grid-row:1/3}
+  #game[data-land="side"] .plate .pname{font-size:12px;letter-spacing:-.03em}
+  #game[data-land="side"] .plate .pscore{grid-column:2;font-size:14px}
+  #game[data-land="side"] .plate .pscore .coins{gap:3px}
+  #game[data-land="side"] .plate .pips{gap:2px}
+  #game[data-land="side"] .plate .pips i{width:5px;height:5px}
+  #game[data-land="side"]>.arena{padding:4px 0;gap:8px}
+  #game[data-land="side"] .board{max-width:none;gap:8px}
+  #game[data-land="side"] .board>.lastmove,#game[data-land="side"] .panel-box h3{display:none}
+  #game[data-land="side"] .panel-box{padding:8px 6px 6px}
+  /* five cards of the market side by side, on longer phones eight, so the own town stands right below */
+  #game[data-land="side"] .shelf{grid-template-columns:repeat(5,minmax(0,1fr));gap:7px 5px}
+  #game[data-land="side"] .shelf.lm{grid-template-columns:repeat(4,minmax(0,1fr));max-width:none}
+  #game[data-land="side"] .shelf.mini{grid-template-columns:repeat(auto-fill,minmax(50px,1fr))}
+  #game[data-land="side"] .card .nm{font-size:9.5px;letter-spacing:-.02em;min-height:2.2em}
+  #game[data-land="side"] .card .nm i{position:absolute;left:4px;top:-17px;font-size:12px;line-height:14px}
+  #game[data-land="side"] .card .pic{aspect-ratio:1/.46}
+  #game[data-land="side"] .card .top{min-height:19px}
+  #game[data-land="side"] .card .foot{min-height:26px;padding:5px 2px 3px;gap:1px}
+  #game[data-land="side"] .card .foot::before{height:5px}
+  #game[data-land="side"] .card .cost{width:19px;height:19px;font-size:12px}
+  #game[data-land="side"] .card .eff b{font-size:10px;letter-spacing:-.03em;white-space:nowrap}
+  #game[data-land="side"] .shelf.lm .card .pic{aspect-ratio:1/.42}
+  #game[data-land="side"] .shelf.lm .card .top{min-height:4px}
+  #game[data-land="side"] .shelf.lm .card .nm{min-height:1.5em}
+  /* the last roll below the dock; an opened card takes its place */
+  #game[data-land="side"] .ticker{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:8px;width:var(--landw);min-height:52px;padding:4px 8px}
+  #game[data-land="side"]:has(#pick:not([hidden])) .ticker{visibility:hidden}
+  #game[data-land="side"]>.dock{max-height:calc(100% - 66px);padding:8px 10px;gap:7px}
+  #game[data-land="side"]:has(#pick:not([hidden]))>.dock{max-height:calc(100% - 8px)}
+  #game[data-land="side"] .dock .wav{display:none}
+  #game[data-land="side"] .dock .d6{--ds:50px}
+  #game[data-land="side"] .who b{font-size:15px}
+  #game[data-land="side"] .who small{font-size:12px}
+  #game[data-land="side"] .acts .btn{min-width:84px;font-size:14px;padding:9px 6px}
+  #game[data-land="side"] .dock:has(#pick:not([hidden])) .who small,#game[data-land="side"] .pick .card{display:none}
+  #game[data-land="side"] .pick{padding:5px 10px 7px}
+  #game[data-land="side"]:has(#pick:not([hidden]))>.dock{gap:5px;padding:6px 10px}
+  #game[data-land="side"] .pick .pi em{font-size:11.5px;letter-spacing:0;text-transform:none}
+  #game[data-land="side"] .dock:has(#pick:not([hidden])) .d6:disabled{--ds:30px}
+  #game[data-land="side"] .pick .pi p{margin-right:-44px;font-size:12.5px;line-height:1.3}
+  #game[data-land="side"] .pick .btn{align-self:stretch;justify-content:center;margin:4px -44px 0 0;padding:9px 12px}
+}
+@media (max-height:520px) and (min-width:760px) and (orientation:landscape){
+  #game[data-land="side"] #market{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 4px}
+  #game[data-land="side"] .city:first-child .shelf:not(.lm){grid-template-columns:repeat(8,minmax(0,1fr));gap:8px 4px}
+}
+/* ---------- end: on its side */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -299,7 +353,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     </template>
   </section>
 
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <div class="plates rail" id="plates"></div>

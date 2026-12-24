@@ -20,7 +20,7 @@
   const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
-  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const GOALS = [[1, "Eine Runde"], [2, "Bis 2 Siege"], [3, "Bis 3 Siege"]];
 
   let mode = null;
@@ -41,9 +41,9 @@
   let server = null;
   let serverState = "checking";
   const webHost = /^https?:$/.test(location.protocol);
-  const HOME = window.HomeUI({ key: "machikoro.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, min: 0, onChange: () => renderHome() });
+  const HOME = window.HomeUI({ key: "machikoro.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, min: 0, start: 1, onChange: () => renderHome() });
   let goalLocal = G.normGoal(store.get(K.goal) || 1);
-  let levelLocal = G.normLevel(store.get(K.level) || 2);
+  let levelLocal = G.normLevel(store.get(K.level));
   let lastTurn = null, confettiFor = null, botKey = null;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -636,7 +636,7 @@
     id: "machikoro",
     early: (V) => ({ part: Math.max(Math.min(0.5, V.turn / V.players.length / 30), ...V.players.map((p) => p.landmarks / Object.keys(G.LANDMARKS).length)), score: V.players.map((p) => p.landmarks * 1000 + p.coins), show: (i) => `${V.players[i].landmarks} Großprojekte · ${V.players[i].coins} 🪙` }),
     renderSettings(host) {
-      for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
+      for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
         const el = $(id), k = cur + ":" + host;
         if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = segHTML(list, cur); for (const b of el.children) b.disabled = !host; }
       }

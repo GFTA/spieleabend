@@ -11,7 +11,7 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
 
   // Establishments: color blue=anyone, green=own turn, red=opponent's turn (take), purple=own turn major.
   // icon: grain/cow/gear/bread/cup/fruit/tower — Shopping Mall boosts bread+cup; factories count icons.
@@ -46,7 +46,9 @@
   const START_COINS = 3;
 
   const normGoal = (n) => ([1, 2, 3].includes(+n) ? +n : 1);
-  const normLevel = (n) => (LEVELS[+n] ? +n : 2);
+  const normLevel = (n) => (/^[0-3]$/.test(n) ? +n : 2);
+  // level 0 = random: every computer player got its own strength when the game started
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2;
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
   const rollDie = () => 1 + rand(6);
@@ -97,6 +99,7 @@
       round: 0, starter: rand(list.length), log: [], last: null, market: emptyMarket(),
       seq: 0
     };
+    if (S.level === 0) S.players.forEach((p) => { p.lvl = 1 + rand(3); });
     startRound(S);
     return S;
   }
@@ -508,39 +511,175 @@
   }
 
   // ---------- computer player ----------
+  // The chances of every total with one and with two dice.
+  const ONE = [0, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0].map((n) => n / 6);
+  const TWO = [0, 0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1].map((n) => n / 36);
+  const OWN_CARDS = CARD_ORDER.filter((id) => CARDS[id].color === "green" || CARDS[id].color === "blue");
+  // what one building of p brings when its number comes up (red and purple excluded)
+  function yieldOf(p, id) {
+    switch (id) {
+      case "bakery": return 1 + mallBonus(p, "bread");
+      case "convenience": return 3 + mallBonus(p, "bread");
+      case "mine": return 5;
+      case "apple": return 3;
+      case "cheese": return 3 * countIcon(p, "cow");
+      case "furniture": return 3 * countIcon(p, "gear");
+      case "fruit": return 2 * countIcon(p, "grain");
+      default: return 1;
+    }
+  }
+  const redOf = (p, t) => (t === 3 ? cardCount(p, "cafe") * (1 + mallBonus(p, "cup")) : t === 9 || t === 10 ? cardCount(p, "family") * (2 + mallBonus(p, "cup")) : 0);
+  // What seat `a` gets when it rolls each total itself. cash(i): how many coins player i is expected to have.
+  function rollGains(ps, a, cash) {
+    const p = ps[a], out = Array(13).fill(0);
+    for (const id of OWN_CARDS) {
+      const n = cardCount(p, id);
+      if (n) { const y = n * yieldOf(p, id); for (const t of CARDS[id].rolls) out[t] += y; }
+    }
+    ps.forEach((o, i) => {
+      if (i === a) return;
+      if (cardCount(p, "stadium")) out[6] += Math.min(2, cash(i));
+      for (const t of [3, 9, 10]) out[t] -= Math.min(redOf(o, t), cash(a));
+    });
+    if (cardCount(p, "tv")) out[6] += Math.min(5, Math.max(...ps.map((o, i) => (i === a ? 0 : cash(i)))));
+    if (cardCount(p, "business")) out[6] += 2;
+    return out;
+  }
+  // the average of a roll; with the radio tower everything below the average is rolled again
+  function meanOf(gain, odds, again) {
+    let m = 0;
+    for (let t = 1; t < odds.length; t++) m += odds[t] * gain[t];
+    if (!again) return m;
+    let r = 0;
+    for (let t = 1; t < odds.length; t++) r += odds[t] * Math.max(gain[t], m);
+    return r;
+  }
+  const wantsTwo = (p, gain) => canRollTwo(p) && meanOf(gain, TWO, has(p, "tower")) * (has(p, "park") ? 7 / 6 : 1) > meanOf(gain, ONE, has(p, "tower"));
+
+  // Expected coins per round for every player: the own roll plus what blue and red buildings bring on everybody else's.
+  function incomes(ps, cash) {
+    const got = ps.map(() => 0);
+    ps.forEach((p, a) => {
+      if (p.fin) return;
+      const gain = rollGains(ps, a, cash), two = wantsTwo(p, gain), odds = two ? TWO : ONE, extra = two && has(p, "park") ? 7 / 6 : 1;
+      got[a] += meanOf(gain, odds, has(p, "tower")) * extra;
+      ps.forEach((o, i) => {
+        if (i === a) return;
+        for (const id of OWN_CARDS) if (CARDS[id].color === "blue" && cardCount(o, id)) got[i] += cardCount(o, id) * yieldOf(o, id) * odds[CARDS[id].rolls[0]] * extra;
+        for (const t of [3, 9, 10]) if (odds[t]) got[i] += Math.min(redOf(o, t), cash(a)) * odds[t] * extra;
+        if (cardCount(p, "stadium")) got[i] -= Math.min(2, cash(i)) * odds[6] * extra;
+        if (cardCount(p, "tv")) got[i] -= Math.min(5, cash(i)) * odds[6] * extra / (ps.length - 1);
+      });
+    });
+    return got;
+  }
+  // rounds until each player can have all landmarks at the present income
+  function roundsLeft(ps) {
+    const cash = (i) => Math.max(3, ps[i].coins), inc = incomes(ps, cash);
+    return ps.map((p, i) => {
+      let need = -p.coins, n = 0;
+      for (const id of LANDMARK_ORDER) if (!has(p, id)) { need += LANDMARKS[id].cost; n++; }
+      return Math.max(n, need / Math.max(0.3, inc[i]) + (need > 0 ? 0.5 : 0));
+    });
+  }
+  // lower is better: the own way to the end, and a little of how far the best rival still has to go
+  function raceOf(ps, pi) {
+    const r = roundsLeft(ps);
+    let rival = Infinity;
+    r.forEach((x, i) => { if (i !== pi && !ps[i].fin) rival = Math.min(rival, x); });
+    return r[pi] - 0.3 * Math.min(rival, 60);
+  }
+  const lite = (p) => ({ coins: p.coins, cards: { ...p.cards }, lm: { ...p.lm }, fin: p.fin });
+  // the city after building `id` (a landmark or a card)
+  function withBuilt(p, id) {
+    const q = lite(p);
+    if (own(LANDMARKS, id)) { q.lm[id] = true; q.coins -= LANDMARKS[id].cost; } else { q.cards[id] = (q.cards[id] || 0) + 1; q.coins -= CARDS[id].cost; }
+    return q;
+  }
+  // The strongest level: try everything it can build now, each time together with the best thing to build after it.
+  function proBuild(S, pi) {
+    const ps = S.players.map(lite), me = ps[pi], aff = affordable(S, pi);
+    const next = CARD_ORDER.filter((id) => S.market[id]).concat(LANDMARK_ORDER);
+    let best = null;
+    for (const id of [null, ...aff.landmarks, ...aff.cards]) {
+      const q = id ? withBuilt(me, id) : me;
+      ps[pi] = q;
+      if (id && landmarksDone(q) >= 4) return { t: "landmark", id };
+      let v = raceOf(ps, pi), w = v;
+      for (const b of next) {
+        if (own(LANDMARKS, b) ? has(q, b) : CARDS[b].color === "purple" && cardCount(q, b)) continue;
+        if (landmarksDone(q) === 3 && own(LANDMARKS, b)) continue;
+        ps[pi] = withBuilt(q, b);
+        w = Math.min(w, raceOf(ps, pi));
+      }
+      v = v * 0.5 + w * 0.5;
+      if (!best || v < best.v - 1e-9) best = { v, id };
+    }
+    return !best.id ? { t: "pass" } : { t: own(LANDMARKS, best.id) ? "landmark" : "buy", id: best.id };
+  }
+  // swap a building for one of somebody else's when that shortens the way to the end
+  function proTrade(S, pi) {
+    const ps = S.players.map(lite), me = ps[pi];
+    let best = { v: raceOf(ps, pi) - 0.05, m: { t: "trade", skip: true } };
+    for (let i = 0; i < ps.length; i++) {
+      if (i === pi) continue;
+      const o = ps[i];
+      for (const mine of tradeableCards(me)) for (const their of tradeableCards(o)) {
+        if (mine === their) continue;
+        const a = lite(me), b = lite(o);
+        a.cards[mine]--; a.cards[their] = (a.cards[their] || 0) + 1;
+        b.cards[their]--; b.cards[mine] = (b.cards[mine] || 0) + 1;
+        ps[pi] = a; ps[i] = b;
+        const v = raceOf(ps, pi);
+        if (v < best.v) best = { v, m: { t: "trade", from: mine, with: i, their } };
+      }
+      ps[i] = o;
+    }
+    ps[pi] = me;
+    return best.m;
+  }
+  // the coins this very roll would bring (what the others get counts a little against it)
+  function rollNow(S, pi) {
+    const ps = S.players, gain = rollGains(ps, pi, (i) => ps[i].coins);
+    ps.forEach((o, i) => {
+      if (i === pi || o.fin) return;
+      for (const id of OWN_CARDS) if (CARDS[id].color === "blue" && cardCount(o, id)) for (const t of CARDS[id].rolls) gain[t] -= cardCount(o, id) * yieldOf(o, id) * 0.4 / (ps.length - 1);
+      for (const t of [3, 9, 10]) gain[t] -= Math.min(redOf(o, t), ps[pi].coins) * 0.4 / (ps.length - 1);
+    });
+    return gain;
+  }
+
   function botMove(S, pi) {
     if (S.phase !== "play" || S.cur !== pi) return null;
-    const p = S.players[pi], level = S.level || 2;
+    const p = S.players[pi], level = lvOf(S, pi);
 
     if (S.step === "roll") {
-      // Prefer 2 dice once station is built and we have some high cards / landmarks mid-game
-      if (canRollTwo(p)) {
-        const wantTwo = level === 1 ? Math.random() < 0.4
-          : landmarksDone(p) >= 1 || p.coins >= 6 || cardCount(p, "fruit") || cardCount(p, "cheese") || cardCount(p, "mine");
-        return { t: "roll", dice: wantTwo ? 2 : 1 };
-      }
-      return { t: "roll", dice: 1 };
+      if (!canRollTwo(p)) return { t: "roll", dice: 1 };
+      if (level === 1) return { t: "roll", dice: Math.random() < 0.4 ? 2 : 1 };
+      return { t: "roll", dice: wantsTwo(p, level === 3 ? rollNow(S, pi) : rollGains(S.players, pi, (i) => S.players[i].coins)) ? 2 : 1 };
     }
 
     if (S.step === "reroll") {
       const total = S.dice.reduce((a, b) => a + b, 0);
-      // Reroll junk rolls (1 alone, or low totals that help nobody we care about)
-      if (total <= 2 || (level === 3 && total <= 3 && Math.random() < 0.5)) return { t: "reroll" };
-      return { t: "keep" };
+      if (level === 1) return { t: total <= 2 ? "reroll" : "keep" };
+      const gain = level === 3 ? rollNow(S, pi) : rollGains(S.players, pi, (i) => S.players[i].coins);
+      const extra = level === 3 && S.doubles && !S.extra && has(p, "park") ? meanOf(gain, TWO, true) : 0; // a double is another turn
+      return { t: gain[total] + extra < meanOf(gain, S.diceN === 2 ? TWO : ONE) - 1e-9 ? "reroll" : "keep" };
     }
 
     if (S.step === "tv") {
-      // Steal from the richest opponent
-      let best = -1, bestCoins = -1;
+      const left = level === 3 ? roundsLeft(S.players) : null;
+      let best = -1, most = -Infinity;
       S.players.forEach((o, i) => {
         if (i === pi) return;
-        if (o.coins > bestCoins) { bestCoins = o.coins; best = i; }
+        const v = level === 3 ? Math.min(5, o.coins) - (o.fin ? 3 : 0) - Math.min(left[i], 40) * 0.15 : o.coins; // the richest, the pro prefers the one who is closest to the end
+        if (v > most) { most = v; best = i; }
       });
-      if (best < 0) best = (pi + 1) % S.players.length;
       return { t: "tv", target: best };
     }
 
     if (S.step === "trade") {
+      if (level === 3) return proTrade(S, pi);
       if (level === 1 && Math.random() < 0.5) return { t: "trade", skip: true };
       // Try to steal a useful card (mine/apple/fruit/cheese) giving a weak one
       const mine = tradeableCards(p);
@@ -563,6 +702,7 @@
     }
 
     if (S.step === "build") {
+      if (level === 3) return proBuild(S, pi);
       const aff = affordable(S, pi);
       // Always take a landmark we can afford if it finishes us or we have spare money
       const finishers = aff.landmarks.filter((id) => landmarksDone(p) === 3);
@@ -572,8 +712,8 @@
         // Prioritize landmarks in order when we can afford them and have a bit of buffer
         for (const id of LANDMARK_ORDER) {
           if (aff.landmarks.includes(id)) {
-            // Buy station early; mall when we have bread/cup; park/tower when rich; the pro takes whatever it can afford
-            if (id === "station" || level === 3) return { t: "landmark", id };
+            // The station once there are a few buildings that earn; mall when we have bread/cup; park/tower when rich
+            if (id === "station" && Object.values(p.cards).reduce((n, x) => n + x, 0) >= 5) return { t: "landmark", id };
             if (id === "mall" && (countIcon(p, "bread") + countIcon(p, "cup") >= 2 || p.coins >= 14)) return { t: "landmark", id };
             if (id === "park" && p.coins >= 18) return { t: "landmark", id };
             if (id === "tower") return { t: "landmark", id };
@@ -587,9 +727,10 @@
       const scored = aff.cards.map((id) => {
         const c = CARDS[id];
         let s = 10 - c.cost;
+        if (level > 1 && !canRollTwo(p) && c.rolls[0] > 6) s -= 8; // one die never gets there
         if (c.color === "red") {
           const rich = S.players.some((o, i) => i !== pi && o.coins >= 4);
-          s += rich ? 6 : 1;
+          s += rich && level === 1 ? 6 : 1;
         }
         if (id === "cheese" && countIcon(p, "cow") >= 2) s += 8;
         if (id === "furniture" && countIcon(p, "gear") >= 2) s += 8;
@@ -631,7 +772,7 @@
     const aff = (S.phase === "play" && S.step === "build" && me === S.cur) ? affordable(S, me) : { cards: [], landmarks: [] };
     return {
       me, phase: S.phase, cur: S.cur, step: S.step, turn: S.turn, round: S.round, rid: S.uid,
-      goal: S.goal, level: S.level || 2, seq: S.seq,
+      goal: S.goal, level: S.level == null ? 2 : S.level, seq: S.seq,
       dice: S.dice.slice(),
       income: S.income ? { total: S.income.total, lines: S.income.lines.slice(), hits: (S.income.hits || []).map((h) => Object.assign({}, h)) } : null,
       market: Object.assign({}, S.market),

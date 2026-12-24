@@ -10,7 +10,11 @@ Städtebau mit Würfeln, 2 bis 4 Spieler, Ziel 1 bis 3 Siege. Wer alle vier Wahr
 - Weiterspielen: Fertige (`fin`) würfeln nicht mehr, ihre Karten wirken aber weiter.
 
 ## Computer
-`botMove` je Schritt, `botPlan` mit Pausen je Schritt plus Zeit zum Ansehen des Einkommens.
+`botMove` je Schritt, `botPlan` mit Pausen je Schritt plus Zeit zum Ansehen des Einkommens. Stufe je Sitz über `lvOf`; 0 = Zufällig, `player.lvl` wird nur dann in `newGame` gewürfelt.
+- Profi: `incomes` (erwartete Münzen pro Runde aller Spieler) → `roundsLeft` (Runden bis alle Wahrzeichen bezahlt sind) → `raceOf`. `proBuild` probiert jeden Kauf samt bestem Folgekauf, `proTrade` jeden Tausch. Würfelzahl und Neuwurf nach Erwartungswert (`rollNow`, `meanOf`), Sender auf den, der dem Ziel am nächsten ist.
+- Normal: Würfelzahl und Neuwurf nach eigenem Erwartungswert, Bahnhof erst ab 5 Gebäuden, vorher nichts über 6.
+- Gemessen: Profi gegen Normal 70 % zu zweit und zu viert, Normal gegen Leicht 86 % / 51 %.
+- Neue Karte: `yieldOf`/`rollGains`/`redOf` mitpflegen, sie bilden `resolveIncome` nach. Einzelspieler startet mit 1 Gegner (`start: 1`), 0 bleibt wählbar.
 
 ## Client
 - Gebäude-Zeichnungen in `public/art.js` (SVG).

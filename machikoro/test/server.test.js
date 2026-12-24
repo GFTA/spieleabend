@@ -51,6 +51,8 @@ test("rooms, ready-up, a full game, a spectator and a computer opponent over Web
   assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.strictEqual(lobby.goal, 1);
 
+  a.send({ t: "settings", level: 0 }); // "Zufällig" is a real level, not "nothing chosen"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", level: 2 });
   await a.next((m) => m.t === "room" && m.level === 2);
   a.send({ t: "settings", level: 1 });
