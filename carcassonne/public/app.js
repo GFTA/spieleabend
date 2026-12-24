@@ -14,7 +14,7 @@
   const K = { local: "carcassonne.v1", online: "carcassonne.online", me: "carcassonne.me", goal: "carcassonne.goal", level: "carcassonne.level",
     sound: "carcassonne.sound", avatar: "carcassonne.avatar", look: "carcassonne.look" };
   const store = Spieleabend.store;
-  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe", onChange: () => { if (V) { drawBoard(); camSync(true); } } });
+  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: null, onChange: () => { if (V) { drawBoard(); camSync(true); } } });
   const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
   const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
