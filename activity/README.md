@@ -12,7 +12,7 @@ und Tempo, wer darstellt, bekommt Punkte für jeden Rater. Nach 50 % und 75 % de
 - `public/game.js`: Regeln, Wortlisten (drei Schwierigkeiten je Spielart), Raten (`match`), Computer-Tipps (`botPlan`/`botMove`), Zeichen-Ops (`draw`), `view`
 - `server.js`: Raum-Einstellungen und die Zeichen-Nachrichten: Striche gehen nicht durch den normalen Zustand, die Person am Zug schickt kleine Pakete (`draw`), der Server prüft sie und gibt sie an alle anderen weiter (`drawsync` holt die ganze Zeichnung nach)
 - `public/app.js`: Tisch, Zeichenfläche (Pointer Events, logische Koordinaten 1000×750), Uhr und Computer im Einzelspielermodus
-- Computer-Gegner raten nur mit und stellen nie etwas dar; allein ist man dreimal pro Durchgang dran
+- Computer-Gegner (Leicht, Normal, Profi oder Zufällig: jeder eine eigene Stufe) raten nur mit und stellen nie etwas dar; allein ist man dreimal pro Durchgang dran
 - `test/`: Regeln, Wortgeheimnis, Zeichen-Weitergabe, feindliche Eingaben, ein Durchlauf über WebSockets
 
 ## Starten

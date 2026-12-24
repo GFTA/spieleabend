@@ -50,6 +50,8 @@ test("rooms, a full game with drawing, guessing and hints, a spectator and a com
   assert.strictEqual(lobby.modes, 1);
   assert.strictEqual(lobby.time, 1);
 
+  a.send({ t: "settings", level: 0 }); // "Zufällig"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", modes: 6, time: 2, goal: 2 });
   await a.next((m) => m.t === "room" && m.modes === 6 && m.time === 2 && m.goal === 2);
   a.send({ t: "settings", modes: 99, goal: 1 }); // out of range: back to all modes

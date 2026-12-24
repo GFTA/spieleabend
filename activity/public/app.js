@@ -27,7 +27,7 @@
   const ICON = { draw: "✏️", explain: "🗣️", emoji: "😎" };
   const VERB = { draw: ["zeichnest", "zeichnet"], explain: ["erklärst", "erklärt"], emoji: ["baust Emojis", "baut Emojis"] };
   const MODE_LIST = Object.entries(G.MODES).map(([k, name]) => [G.MODE_BIT[k], `${ICON[k]} ${name}`]);
-  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const TIMES = Object.entries(G.TIME_LABELS).map(([v, name]) => [+v, name, `${G.TIMES[v] / 1000} s`]);
   const GOALS = [[1, "Kurz", "1 Durchgang"], [2, "Mittel", "2 Durchgänge"], [3, "Lang", "3 Durchgänge"]];
 
@@ -43,7 +43,7 @@
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "activity.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
   let goalLocal = G.normGoal(store.get(K.goal) || 1), modesLocal = G.normModes(store.get(K.modes) || 7), timeLocal = G.normTime(store.get(K.time) || 2);
-  let levelLocal = G.normLevel(store.get(K.level) || 2);
+  let levelLocal = G.normLevel(store.get(K.level));
   let confettiFor = null;
   let turnKey = null, feedSeen = -1, prevPat = "", endAt = 0, lastSec = -1;
 
@@ -187,7 +187,7 @@
     const playing = V.phase === "prep" || V.phase === "play";
     const on = playing && V.cur === i;
     const cls = ["plate", on ? "active" : "", away ? "away" : "", pulse === i ? "pulse" : ""].join(" ");
-    let tag = p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
+    let tag = p.bot ? "" : away ? "offline" : mode === "online" && i === V.me ? "du" : "";
     if (on) tag = VERB[V.mode][1];
     else if (playing && p.solved != null) tag = `+${p.solved}`;
     return `<div class="${cls}" data-seat="${i}">${playing && p.solved != null ? '<span class="tick">✓</span>' : ""}<span class="pav" aria-hidden="true">${p.avatar}</span>` +
@@ -528,7 +528,7 @@
   function scoreList(el, winners) {
     const order = V.players.map((p, i) => i).sort((a, b) => V.players[b].score - V.players[a].score);
     el.innerHTML = order.map((i) => {
-      const p = V.players[i], you = i === V.me ? " (du)" : "";
+      const p = V.players[i], you = mode === "online" && i === V.me ? " (du)" : "";
       return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.score} Punkte</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
@@ -594,7 +594,7 @@
     early: (V) => ({ part: (V.turn - 1) / V.turns, score: V.players.map((p) => p.score), show: (i) => V.players[i].score + " Punkte" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
-      for (const [id, html, cur] of [["#modesOnline", togglesHTML, R.modes], ["#timeOnline", (c) => segHTML(TIMES, c), R.time], ["#goalOnline", (c) => segHTML(GOALS, c), R.goal], ["#levelOnline", (c) => segHTML(LEVELS, c), R.level || 2]]) {
+      for (const [id, html, cur] of [["#modesOnline", togglesHTML, R.modes], ["#timeOnline", (c) => segHTML(TIMES, c), R.time], ["#goalOnline", (c) => segHTML(GOALS, c), R.goal], ["#levelOnline", (c) => segHTML(LEVELS, c), R.level == null ? 2 : R.level]]) {
         const el = $(id), k = cur + ":" + host;
         if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = html(cur); for (const b of el.children) b.disabled = !host; }
       }

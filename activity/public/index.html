@@ -121,7 +121,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .secs.low{color:var(--red);animation:secspop 1s ease-in-out infinite}
 @keyframes secspop{50%{transform:scale(1.18)}}
 .wordline{min-height:1.2em;text-align:center;font-family:var(--display);font-size:min(clamp(34px,11vw,72px),calc(110vw / var(--n,1)));line-height:1.12;padding:6px 0}
-.wordline .wd{display:inline-block;white-space:nowrap}
+.wordline .wd{display:inline-block;width:auto;height:auto;border-radius:0;background:none;white-space:nowrap} /* a word of the term, not the pen width button .wd */
 .wordline.pat{letter-spacing:.12em}
 .wordline .l{display:inline-block;min-width:.6em}
 .wordline .gap{display:inline-block;width:.5em}
@@ -210,6 +210,61 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 }
 .wordline:not(.pat) .l{min-width:0}
 .emgrid{-webkit-mask:linear-gradient(#000 82%,transparent);mask:linear-gradient(#000 82%,transparent);padding-bottom:30px}
+/* a phone on its side: the picture on the left as big as it can be; .arena and .stage step aside, so that everything else is a row of the column beside it */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]{--landw:clamp(256px,calc(100vw - 36px - var(--landh) * 1.3333),340px);column-gap:12px;row-gap:5px}
+  #game[data-land="side"] :is(.arena,.stage){display:contents}
+  #game[data-land="side"] :is(.canvaswrap,.card,.picks,.emojistage){grid-area:1/1/-1/2;align-self:center;justify-self:center}
+  #game[data-land="side"] .canvaswrap{width:min(100%,calc(var(--landh) * 1.3333));border-radius:14px}
+  #game[data-land="side"] .card{width:100%;min-height:0;padding:20px 18px;gap:8px}
+  #game[data-land="side"] .card .big{font-size:64px}
+  #game[data-land="side"] .card .bigw{font-size:24px}
+  #game[data-land="side"] .card .help{font-size:15px}
+  #game[data-land="side"] .chipbar{gap:8px}
+  #game[data-land="side"] .chip{padding:4px 10px;font-size:13px}
+  #game[data-land="side"] .timer{height:16px}
+  #game[data-land="side"] .secs{font-size:24px}
+  #game[data-land="side"] .wordline{min-height:0;padding:0;line-height:1.2}
+  #game[data-land="side"] .wordsub{min-height:1.3em;font-size:12px}
+  #game[data-land="side"] .wordsub:empty{display:none}
+  #game[data-land="side"] .feed{max-height:none;overflow-y:auto}
+  #game[data-land="side"] .feed div{padding:4px 9px;font-size:13px}
+  #game[data-land="side"] .who .wav{font-size:22px}
+  #game[data-land="side"] .who b{font-size:15px}
+  #game[data-land="side"] .who small{font-size:12px;margin-top:1px}
+  #game[data-land="side"] .guessform{gap:6px}
+  #game[data-land="side"] .guessform .btn{padding:10px 12px;font-size:14px}
+  #game[data-land="side"]{grid-template-rows:repeat(5,auto) minmax(0,1fr) auto}
+  #game[data-land="side"]>.topbar{grid-area:1/2;padding-bottom:0}
+  #game[data-land="side"]>.topbar .plates{padding:5px 5px 0 0}
+  #game[data-land="side"]>.topbar .plate{padding:3px 7px}
+  #game[data-land="side"] .chipbar{grid-area:2/2}
+  #game[data-land="side"] .wordline{grid-area:3/2;font-size:min(26px,calc(var(--landw) * 1.3 / var(--n,1)))}
+  #game[data-land="side"] .wordsub{grid-area:4/2}
+  #game[data-land="side"] .feed{grid-area:6/2;align-self:stretch}
+  #game[data-land="side"]>.dock{grid-area:7/2;max-height:none;margin-bottom:6px;padding:8px 10px;gap:6px}
+  #game[data-land="side"] .dock.myturn .who small{display:none}
+  #game[data-land="side"] .dock:has(.tools:not([hidden]),.emojipad:not([hidden])) .who{display:none}
+  #game[data-land="side"]:has(.tools:not([hidden])) .wordsub{display:none}
+  #game[data-land="side"] .tools{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:6px 3px}
+  #game[data-land="side"] .tools .sep{display:none}
+  #game[data-land="side"] .sw{grid-column:span 2;width:min(30px,100%);height:auto;aspect-ratio:1;justify-self:center}
+  #game[data-land="side"] .tools .wd{grid-column:span 2;width:auto}
+  #game[data-land="side"] .tools .tool{grid-column:span 5;padding:0;font-size:13px}
+  #game[data-land="side"] .acts{flex-wrap:wrap}
+  #game[data-land="side"] .acts .btn{padding:9px 6px;font-size:14px}
+  #game[data-land="side"] #goBtn{order:-1;flex-basis:100%}
+  #game[data-land="side"] .emojistage{width:100%;aspect-ratio:auto;height:100%;min-height:0;max-height:none}
+  #game[data-land="side"] .emojistage .em{font-size:min(11cqw,26cqh)}
+  #game[data-land="side"] .emojistage[data-n="1"] .em{font-size:min(34cqw,76cqh)}
+  #game[data-land="side"] .emojistage:is([data-n="2"],[data-n="3"]) .em{font-size:min(26cqw,70cqh)}
+  #game[data-land="side"] .emojistage:is([data-n="4"],[data-n="5"],[data-n="6"],[data-n="7"],[data-n="8"]) .em{font-size:min(19cqw,38cqh)}
+  #game[data-land="side"]:has(.emojipad:not([hidden])) .emojistage{height:calc(var(--landh) - 196px);align-self:start;margin-top:6px}
+  #game[data-land="side"] .dock:has(.emojipad:not([hidden])){display:contents}
+  #game[data-land="side"] .dock:has(.emojipad:not([hidden])) .acts{grid-area:7/2;margin-bottom:6px}
+  #game[data-land="side"] .emojipad{grid-area:1/1/-1/2;align-self:end;margin-bottom:6px;gap:5px}
+  #game[data-land="side"] .emgrid{max-height:104px}
+}
 </style>
 </head>
 <body>
@@ -248,7 +303,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <div class="plates rail" id="plates"></div>

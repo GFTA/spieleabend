@@ -17,9 +17,12 @@ Wort nur für Darsteller und Löser. „Nah dran“ (`close`) erfährt nur, wer 
 
 ## Computer
 Raten nur, Plan `S.bots` beim Start. Falsche Tipps kommen aus derselben Spielart, aber nicht mit gleicher Wortform.
+„Zufällig“ (`level` 0): jeder Platz würfelt bei `newGame` seine Stufe (`players[i].lvl`, `lvOf(S, pi)`), sie steht nicht in `view()`. `level` nie mit `||` ersetzen, sondern mit `== null` prüfen.
 
 ## Client
 `renderGame` je Spielart, `buildEmojiPad`/`renderEmojiStage`, `queue`/`flush` bündeln Striche alle 100 ms, `resume()` für die Uhr.
+- Handy quer: `.arena` und `.stage` sind `display:contents`, alles außer Bild/Karte/Emojis steht rechts. Beim Emoji-Bauen auch das Dock, damit das Emoji-Feld links unter der Reihe steht.
+- `.wd` heißt der Knopf für die Strichdicke **und** ein Wort im Begriff (`.wordline .wd` setzt die Knopf-Regeln zurück).
 
 ## Fallen
 - `view().word` prüft `pi === S.cur`: Zuschauer haben −1.
