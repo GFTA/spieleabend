@@ -446,7 +446,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   </section>
   <section class="prefs" aria-label="Einstellungen">
     <div class="label">Einstellungen</div>
-    <div class="prow2"><span>Design<small id="tableName"></small></span><div class="seg" id="tables" role="group" aria-label="Design wählen"></div></div>
+    <div class="prow2"><span>Design <small id="tableName"></small></span><div class="seg" id="tables" role="group" aria-label="Design wählen"></div></div>
     <div class="prow2" id="sizeRow" hidden><span>Größe</span><div class="seg" id="sizeSeg" role="group" aria-label="Größe des Spiels"></div></div>
     <label class="prow" for="pfSound"><span>Ton</span><input type="checkbox" id="pfSound" role="switch"></label>
     <label class="prow rng" for="pfVol"><span>Lautstärke</span><input type="range" id="pfVol" min="0" max="100" step="5"></label>
@@ -657,7 +657,12 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
   });
   // back from the profile page: the party gets the new name, avatar and look (a name taken there is reported, the old one stays)
   let told = false;
-  addEventListener("storage", (e) => { if (e.key === "spieleabend.look" || e.key === "spieleabend.profile") { told = false; loadMe(); renderMe(); tellParty(); } }); // changed in another tab
+  addEventListener("storage", (e) => { // changed in another tab or in the game in the frame
+    if (e.key !== "spieleabend.look" && e.key !== "spieleabend.profile") return;
+    told = false; loadMe(); renderMe(); tellParty();
+    const t = P.prefs().table; if (t && TABLES.some((x) => x[0] === t)) table = t;
+    applyPrefs(); renderPrefsBar(); applyTable();
+  });
   function tellParty() {
     if (told || !party || !saved) return;
     told = true;
