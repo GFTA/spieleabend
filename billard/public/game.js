@@ -16,7 +16,7 @@
   const BOT_AVATAR = ""; // the robot (avatars.js BOT)
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const KINDS = { 8: "8-Ball", 9: "9-Ball" };
-  const AIDS = { 0: "Aus", 1: "Kurz", 2: "Lang" };
+  const AIDS = { 0: "Minimal", 1: "Kurz", 2: "Lang" };
   const GROUPS = { v: "die Vollen", h: "die Halben" };
   const INTRO = 1100; // the others see the cue swing before the balls roll
 

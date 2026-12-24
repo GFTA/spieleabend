@@ -189,8 +189,9 @@
       const A = sc.aim;
       if (A) {
         const s = toScreen(A.x, A.y), h = A.hit, e = toScreen(h.x, h.y), soft = "rgba(255,255,255,.85)";
-        // off: only the cue points; short: up to the ball, whose own way is just a stub; long: that way up to the cushion, and the way of the white
-        if (A.line) {
+        // minimal: a tiny stub that shows where the white starts to; short: up to the ball, whose own way is just a stub; long: that way up to the cushion, and the way of the white
+        if (!A.line) { const d = Math.min(R * 4.5, Math.max(R, Math.hypot(h.x - A.x, h.y - A.y))); line(toScreen(A.x + A.dx * R, A.y + A.dy * R), toScreen(A.x + A.dx * d, A.y + A.dy * d), thin, "rgba(255,255,255,.6)"); }
+        else {
           line(s, e, thin, soft);
           ctx.lineWidth = thin; ctx.strokeStyle = A.bad ? "#ff6b61" : soft; ctx.beginPath(); ctx.arc(e[0], e[1], r, 0, 7); ctx.stroke();
           if (A.bad) line([e[0] - r * 0.55, e[1] - r * 0.55], [e[0] + r * 0.55, e[1] + r * 0.55], thin * 1.3, "#ff6b61");

@@ -61,6 +61,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .mb{flex:0 1 auto;width:var(--mb);min-width:0;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85) 0 9%,transparent 22%),var(--b);box-shadow:0 0 0 .75px rgba(255,255,255,.45)}
 .mb.st{background:radial-gradient(circle at 34% 28%,#fff 0 9%,transparent 22%),linear-gradient(#fff 27%,var(--b) 27% 73%,#fff 73%)}
 .arena{position:relative;flex:1;min-height:0;overflow:hidden}
+.in-sidebars .arena{margin-right:56px} /* beside the start page's sidebars: its tab at the right edge must not lie on the power bar */
 #table{position:absolute;inset:0;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
 #table.aiming{cursor:crosshair}
 #table.grab{cursor:grab}

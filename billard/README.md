@@ -7,7 +7,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 - **Stoßen**: Queue am Rand herunterziehen und loslassen. Mit der Maus auch auf dem Tisch: halten, zurückziehen, loslassen. Zurückschieben oder Esc bricht ab.
 - **Effet**: Tipp auf die weiße Kugel in der Leiste, dann den Treffpunkt wählen (Nachläufer, Rückläufer, Seite).
 - **Live**: Die anderen sehen beim Zielen den Queue mitlaufen, jeder Stoß läuft bei allen als derselbe Film.
-- **Ziellinie**: Aus, Kurz oder Lang. Computer: Leicht, Normal, Profi, Zufällig.
+- **Ziellinie**: Minimal (nur ein kleiner Strich an der Weißen), Kurz oder Lang. Computer: Leicht, Normal, Profi, Zufällig.
 
 ## Physik
 
