@@ -16,10 +16,10 @@
   const DT = 1 / 240;
   const G = 9.81;
   const MU_SLIDE = 0.2;     // cloth against a slipping ball
-  const MU_ROLL = 0.0135;   // rolling resistance
+  const MU_ROLL = 0.024;    // rolling resistance
   const SPIN_DECAY = 0.45;  // how fast side spin dies on the cloth (surface speed per second)
   const E_BALL = 0.96;      // bounce of two balls
-  const E_RAIL = 0.8;       // bounce of a cushion
+  const E_RAIL = 0.75;      // bounce of a cushion
   const MU_RAIL = 0.2;      // grip of a cushion (side spin bites here)
   const V_MIN = 0.22, V_MAX = 9;
   const MAX_T = 25;         // no shot runs longer than this

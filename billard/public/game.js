@@ -324,7 +324,7 @@
     const options = [[1, 0], [1.35, -0.6], [1.2, 0.5]];
     outer: for (const [f, sy] of options) for (const { c, B, at } of tries.slice(0, 5)) {
       if (sims++ >= k.sims) break outer;
-      const v = Math.min(6, (0.75 + 1.1 * c.d2 + 0.55 * c.d1) / Math.max(0.35, c.cut) * f), p = P.powerOf(v);
+      const v = Math.min(6, (0.92 + 1.34 * c.d2 + 0.67 * c.d1) / Math.max(0.35, c.cut) * f), p = P.powerOf(v);
       const o = P.run(B, { dx: c.dx, dy: c.dy, p, sx: 0, sy }), score = rate(S, side, o) + Math.min(3, c.ease) * 1.5;
       if (!best || score > best.score) best = { score, m: [c.dx, c.dy, p, 0, sy, at] };
     }
@@ -336,12 +336,12 @@
       const dx = B[n][0] - w[0], dy = B[n][1] - w[1], l = Math.sqrt(dx * dx + dy * dy) || 1;
       for (const e of [0, 0.6, -0.6]) { // full, or half a ball to the side
         const ex = dx - dy / l * e * P.R * 2, ey = dy + dx / l * e * P.R * 2, el = Math.sqrt(ex * ex + ey * ey), h = P.aim(B, w[0], w[1], ex / el, ey / el);
-        if (h.hit === n) legal.push([ex / el, ey / el, 0.3 + 0.12 * l]);
+        if (h.hit === n) legal.push([ex / el, ey / el, 0.35 + 0.14 * l]);
       }
     }
     if (legal.length < 2) for (let i = 0; i < N; i++) {
       const dx = Math.cos(off + i / N * 6.2832), dy = Math.sin(off + i / N * 6.2832);
-      if (aims.includes(P.run(B, { dx, dy, p: 0.45, sx: 0, sy: 0 }, true).first)) legal.push([dx, dy, 0.45]);
+      if (aims.includes(P.run(B, { dx, dy, p: 0.52, sx: 0, sy: 0 }, true).first)) legal.push([dx, dy, 0.52]);
     }
     shuffle(legal);
     for (const [dx, dy, p] of legal.slice(0, Math.max(2, k.sims >> 1))) {

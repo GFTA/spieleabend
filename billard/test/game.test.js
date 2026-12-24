@@ -36,8 +36,10 @@ test("straight shots stay straight, a full hit hands the speed over", () => {
 
 test("follow runs after, draw comes back", () => {
   const end = (sy) => P.run([[0.6, 0.3], [0.9, 0.3]], { dx: 1, dy: 0, p: 0.25, sx: 0, sy }).balls[0][0];
-  assert.ok(end(-1) < 0.78, "draw " + end(-1));
-  assert.ok(end(1) > 0.95, "follow " + end(1));
+  const contact = 0.9 - 2 * R;
+  assert.ok(end(-1) < contact - 0.03, "draw " + end(-1));
+  assert.ok(end(1) > contact + 0.1, "follow " + end(1));
+  assert.ok(end(-1) < end(0) && end(0) < end(1), "and nothing in between is mixed up");
 });
 
 test("side spin turns the white away at the cushion, to the side it was hit on", () => {
