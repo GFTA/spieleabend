@@ -49,6 +49,8 @@ test("rooms, a full game with choosing, drawing, guessing and hints, a spectator
   assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.deepStrictEqual([lobby.rounds, lobby.time, lobby.words, lobby.hints], [1, 45, 4, 3]);
 
+  a.send({ t: "settings", level: 0 }); // "Zufällig"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", rounds: 2, time: 120, words: 2, hints: 0 });
   await a.next((m) => m.t === "room" && m.rounds === 2 && m.time === 120 && m.words === 2 && m.hints === 0);
   a.send({ t: "settings", rounds: 99, time: 7, words: "x", hints: -1 }); // out of range: back to the defaults

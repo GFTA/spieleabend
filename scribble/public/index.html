@@ -235,6 +235,58 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 @media (max-width:899px){.sw{width:30px;height:30px}}
+/* a phone on its side: the picture on the left as big as it can be; .arena and .stage step aside, so that everything else is a row of the column beside it */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]{--landw:clamp(256px,calc(100vw - 36px - var(--landh) * 1.3333),340px);column-gap:12px;row-gap:5px}
+  #game[data-land="side"] :is(.arena,.stage){display:contents}
+  #game[data-land="side"] :is(.canvaswrap,.card,.picks,.emojistage){grid-area:1/1/-1/2;align-self:center;justify-self:center}
+  #game[data-land="side"] .canvaswrap{width:min(100%,calc(var(--landh) * 1.3333));border-radius:14px}
+  #game[data-land="side"] .card{width:100%;min-height:0;padding:20px 18px;gap:8px}
+  #game[data-land="side"] .card .big{font-size:64px}
+  #game[data-land="side"] .card .bigw{font-size:24px}
+  #game[data-land="side"] .card .help{font-size:15px}
+  #game[data-land="side"] .chipbar{gap:8px}
+  #game[data-land="side"] .chip{padding:4px 10px;font-size:13px}
+  #game[data-land="side"] .timer{height:16px}
+  #game[data-land="side"] .secs{font-size:24px}
+  #game[data-land="side"] .wordline{min-height:0;padding:0;line-height:1.2}
+  #game[data-land="side"] .wordsub{min-height:1.3em;font-size:12px}
+  #game[data-land="side"] .wordsub:empty{display:none}
+  #game[data-land="side"] .feed{max-height:none;overflow-y:auto}
+  #game[data-land="side"] .feed div{padding:4px 9px;font-size:13px}
+  #game[data-land="side"] .who .wav{font-size:22px}
+  #game[data-land="side"] .who b{font-size:15px}
+  #game[data-land="side"] .who small{font-size:12px;margin-top:1px}
+  #game[data-land="side"] .guessform{gap:6px}
+  #game[data-land="side"] .guessform .btn{padding:10px 12px;font-size:14px}
+  #game[data-land="side"]{grid-template-columns:minmax(0,1fr) var(--landw);grid-template-rows:repeat(6,auto) minmax(0,1fr);grid-template-areas:none}
+  #game[data-land="side"]>.topbar{grid-area:1/2;padding:6px 0 0}
+  #game[data-land="side"]>.plates{grid-area:2/2;min-width:0;display:flex;flex-direction:row;gap:6px;padding:6px 5px 0 6px;overflow:auto hidden;scrollbar-width:none}
+  #game[data-land="side"]>.plates .plate{flex:none;min-width:100px;max-width:180px;padding:3px 7px}
+  #game[data-land="side"] .plate .pav{font-size:22px}
+  #game[data-land="side"] .plate .pname{font-size:13px}
+  #game[data-land="side"] .plate .pmeta{font-size:11px}
+  #game[data-land="side"] .plate .pscore{font-size:16px}
+  #game[data-land="side"] :is(.rank,.tool .lbl),#game[data-land="side"] .dock.myturn :is(.who,#giveBtn){display:none}
+  #game[data-land="side"] .chipbar{grid-area:3/2}
+  #game[data-land="side"] .wordline{grid-area:4/2;font-size:24px}
+  #game[data-land="side"] .wordline .cnt{font-size:12px}
+  #game[data-land="side"] .wordsub{grid-area:5/2}
+  #game[data-land="side"]:has(.tools:not([hidden])) .wordsub{display:none}
+  #game[data-land="side"] .tools{grid-area:6/2;gap:6px 8px}
+  #game[data-land="side"] .swgrid{width:100%;grid-template-columns:repeat(9,1fr)}
+  #game[data-land="side"] .sw{width:auto;height:26px;border-radius:9px}
+  #game[data-land="side"] .wd{width:34px;height:34px}
+  #game[data-land="side"] .tool{padding:0 9px;font-size:13px}
+  #game[data-land="side"]>.dock{grid-area:7/2;align-self:stretch;min-height:0;max-height:none;margin-bottom:6px;padding:8px 10px;gap:6px;overflow:hidden}
+  #game[data-land="side"] .dock .feed,#game[data-land="side"] .dock .feed:empty{display:flex;flex:1 1 0;max-height:none}
+  #game[data-land="side"] .dock.myturn{padding:5px 8px}
+  #game[data-land="side"] .dock.myturn:not(:has(.feed>*,#resultBtn:not([hidden]))){visibility:hidden}
+  #game[data-land="side"] .picks{gap:8px;align-content:center}
+  #game[data-land="side"] .picks{max-width:340px}
+  #game[data-land="side"] .picks button{flex:1 1 100%;max-width:none;padding:10px;font-size:20px}
+  #game[data-land="side"] .picks button small{margin-top:3px}
+}
 </style>
 </head>
 <body>
@@ -277,7 +329,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="plates" id="plates" aria-label="Spieler"></div>
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>

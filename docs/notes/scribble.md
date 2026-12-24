@@ -16,9 +16,11 @@ Wort nur für Zeichner und Löser, sonst `pattern`. „Nah dran“ nur für den 
 
 ## Computer
 Zeichnen nie. Beim Wortstart wird ein Plan `S.bots` gewürfelt (Zeitpunkt + Text), falsche Tipps haben dieselbe Form wie das Wort.
+„Zufällig“ (`level` 0): jeder Platz würfelt bei `newGame` seine Stufe (`players[i].lvl`, `lvOf(S, pi)`), sie steht nicht in `view()`. `level` nie mit `||` ersetzen, sondern mit `== null` prüfen.
 
 ## Client
 Links Spieler, Mitte Zeichenfläche mit Werkzeugen, rechts Chat; am Handy untereinander. Eingabefeld behält nach dem Senden den Fokus (Wunsch). `resume()` verschiebt Uhren beim Fortsetzen (`savedAt`).
+- Handy quer: `.arena` und `.stage` sind `display:contents`, links das Bild, alles andere als Zeilen rechts.
 
 ## Fallen
 - Klasse `.on` gehört `kit.css` (grüner Online-Punkt): eigene Zustände `.active` nennen.

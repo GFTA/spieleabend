@@ -12,7 +12,7 @@ schreibt nur noch mit den anderen Ratern und dem Zeichner (verraten gilt nicht).
 
 Einstellbar (Host im Warteraum, allein auf der Startseite): **Runden** (jeder zeichnet einmal pro Runde), **Zeit zum Raten**
 (30–180 s), **Wörter zur Auswahl** (1–5), **Hinweise** (0–5 Buchstaben, gleichmäßig über die Zeit verteilt, nie mehr als die Hälfte
-des Wortes) und die Stärke der Computer-Gegner. 2–10 Spieler plus Zuschauer. Computer-Gegner raten nur mit, sie zeichnen nie.
+des Wortes) und die Stärke der Computer-Gegner (Leicht, Normal, Profi oder Zufällig: jeder eine eigene Stufe). 2–10 Spieler plus Zuschauer. Computer-Gegner raten nur mit, sie zeichnen nie.
 
 - `public/game.js`: Regeln, Wortlisten (drei Schwierigkeiten), Raten (`match`), Punkte, Hinweise, Zeichen-Ops (`draw`: Strich, Füllen, Zurück, Löschen), Computer-Tipps (`botPlan`/`botMove`), `view`
 - `server.js`: Raum-Einstellungen und die Zeichen-Nachrichten: Striche gehen nicht durch den normalen Zustand, die Person am Zug schickt kleine Pakete (`draw`), der Server prüft sie und gibt sie an alle anderen weiter (`drawsync` holt die ganze Zeichnung nach)

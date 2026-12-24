@@ -13,7 +13,7 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno", "Clara Code", "Mini Max"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   // settings: rounds (everybody draws once per round), seconds to guess, words to pick from, letters revealed
   const ROUNDS = [1, 2, 3, 4, 5, 6, 8, 10];
   const TIMES = [30, 45, 60, 80, 100, 120, 150, 180];
@@ -41,6 +41,7 @@
   const normWords = (n) => (WORD_CHOICES.includes(+n) ? +n : DEFAULTS.words);
   const normHints = (n) => (n != null && n !== "" && HINTS.includes(+n) ? +n : DEFAULTS.hints);
   const normLevel = (n) => (Object.prototype.hasOwnProperty.call(LEVELS, n) ? +n : DEFAULTS.level);
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2; // 0 = random: every seat got its own strength
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -120,6 +121,7 @@
       rounds: normRounds(opts.rounds), time: normTime(opts.time), words: normWords(opts.words), hintCount: normHints(opts.hints), level: normLevel(opts.level),
       round: 0, starter: 0, last: null, used: []
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3); // only then: a scripted tutorial must not see another draw
     S.starter = rand(S.players.length);
     startRound(S);
     return S;
@@ -175,13 +177,13 @@
     S.hintOrder = shuffle(idx);
     S.maxHints = Math.min(S.hintCount, Math.floor(idx.length / 2));
     // when the computers guess: a plan made now, played by botPlan/botMove
-    const base = { 1: 0.5, 2: 0.78, 3: 0.95 }[S.level] * (1.08 - 0.13 * S.word.d);
-    const early = { 1: 0.35, 2: 0.22, 3: 0.12 }[S.level];
+    const ease = 1.08 - 0.13 * S.word.d;
     S.bots = {};
     const shape = (w) => Array.from(w, (ch) => (isLetter(ch) ? "_" : ch)).join("");
     const pool = WORDS.flat().map((w) => w.split("|")[0]).filter((w) => w !== S.word.text && shape(w) === shape(S.word.text));
     S.players.forEach((p, i) => {
       if (!p.bot || i === S.cur) return;
+      const lv = lvOf(S, i), base = { 1: 0.5, 2: 0.78, 3: 0.95 }[lv] * ease, early = { 1: 0.35, 2: 0.22, 3: 0.12 }[lv];
       const q = [];
       const wrongs = pool.length && Math.random() < 0.55 ? 1 + rand(3) : 0;
       for (let k = 0; k < wrongs; k++) q.push({ at: Math.round(total * (0.08 + Math.random() * 0.6)), text: pool[rand(pool.length)], ok: false });
@@ -405,7 +407,7 @@
     const feed = playing || S.phase === "reveal" ? (S.feed || []).filter((f) => (f.priv ? inCircle || S.phase === "reveal" : f.close ? f.pi === me : true)): [];
     return {
       me, phase: S.phase, cur: S.cur, turn: S.turn, turns: S.turns, rid: S.uid, round: S.round,
-      cycle: S.turns ? Math.min(S.rounds, Math.floor(Math.max(0, S.turn - 1) / S.perRound) + 1) : 1, rounds: S.rounds, time: S.time, words: S.words, hints: S.hintCount, level: S.level || 2,
+      cycle: S.turns ? Math.min(S.rounds, Math.floor(Math.max(0, S.turn - 1) / S.perRound) + 1) : 1, rounds: S.rounds, time: S.time, words: S.words, hints: S.hintCount, level: S.level == null ? 2 : S.level,
       left: S.until && S.phase !== "roundEnd" ? Math.max(0, S.until - Date.now()) : 0, total: S.phase === "play" ? S.total : S.phase === "choose" ? PICK_MS : REVEAL_MS,
       cands: S.phase === "choose" && me === S.cur ? S.cands.map((w) => ({ text: w.text, d: w.d })) : null,
       word: showWord ? S.word.text : null,

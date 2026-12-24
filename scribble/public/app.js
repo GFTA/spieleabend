@@ -24,7 +24,7 @@
   const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
-  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const list = (arr, unit) => arr.map((v) => [v, String(v), unit || ""]);
   const ROUNDS = list(G.ROUNDS), TIMES = list(G.TIMES), WORDS = list(G.WORD_CHOICES), HINTS = list(G.HINTS);
 
@@ -184,7 +184,7 @@
     const playing = V.phase === "choose" || V.phase === "play";
     const on = playing && V.cur === i;
     const cls = ["plate", on ? "active" : "", away ? "away" : "", pulse === i ? "pulse" : ""].join(" ");
-    let tag = p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
+    let tag = p.bot ? "" : away ? "offline" : mode === "online" && i === V.me ? "du" : "";
     if (on) tag = V.phase === "choose" ? "wählt ein Wort" : "zeichnet";
     else if (playing && p.solved != null) tag = `+${p.solved}`;
     const rank = 1 + V.players.filter((q) => q.score > p.score).length;
@@ -542,7 +542,7 @@
   function scoreList(el, winners) {
     const order = V.players.map((p, i) => i).sort((a, b) => V.players[b].score - V.players[a].score);
     el.innerHTML = order.map((i) => {
-      const p = V.players[i], you = i === V.me ? " (du)" : "";
+      const p = V.players[i], you = mode === "online" && i === V.me ? " (du)" : "";
       return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.score} Punkte</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
     }).join("");
@@ -607,7 +607,7 @@
     early: (V) => ({ part: (V.turn - 1) / V.turns, score: V.players.map((p) => p.score), show: (i) => V.players[i].score + " Punkte" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
-      for (const [id, html, cur] of [["#roundsOnline", (c) => segHTML(ROUNDS, c), R.rounds], ["#timeOnline", (c) => segHTML(TIMES, c), R.time], ["#wordsOnline", (c) => segHTML(WORDS, c), R.words], ["#hintsOnline", (c) => segHTML(HINTS, c), R.hints], ["#levelOnline", (c) => segHTML(LEVELS, c), R.level || 2]]) {
+      for (const [id, html, cur] of [["#roundsOnline", (c) => segHTML(ROUNDS, c), R.rounds], ["#timeOnline", (c) => segHTML(TIMES, c), R.time], ["#wordsOnline", (c) => segHTML(WORDS, c), R.words], ["#hintsOnline", (c) => segHTML(HINTS, c), R.hints], ["#levelOnline", (c) => segHTML(LEVELS, c), R.level == null ? 2 : R.level]]) {
         const el = $(id), k = cur + ":" + host;
         if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = html(cur); for (const b of el.children) b.disabled = !host; }
       }
