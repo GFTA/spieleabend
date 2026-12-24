@@ -54,6 +54,6 @@ In die Notiz gehört nur, was man dem Index nicht ansieht: warum, in welcher Rei
 - `S.uid` einmalig je Runde, im View `rid`. `last = {winners, over, …}`; `over` = ganzes Spiel vorbei.
 - Aktionen `next`, `skip` (nur Host), `giveup`; `timeout` nur vom Server.
 - Weiterspielen (`canPlayOn`/`playOn`): Skip-Bo, Rummikub, Uno, Mensch ärgere dich nicht, Sudoku, Catan, Machi Koro, Monopoly.
-- `redact` für verdeckte Event-Infos: Uno, Phase 10, Sudoku, Scribble, Werwolf. Die übrigen lassen Geheimes in Events ganz weg.
+- `redact` für verdeckte Event-Infos: Uno, Phase 10, Sudoku, Scribble, Activity, Werwolf. Die übrigen lassen Geheimes in Events ganz weg.
 - Ältere Bauart (Einstellungen über `rules`/`goal`/`botLevel`, Stufen als Text, Computer-Tempo in `server.js` **und** `app.js`): Uno, Kniffel, Würfelpoker, teilweise Poker.
 - Stufe 0 = „Zufällig“ (nie `level || 2` schreiben): Phase 10, Mensch ärgere dich nicht, Vier gewinnt, Dame, Schach, Schiffe, Hangman, Billard.

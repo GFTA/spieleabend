@@ -31,7 +31,6 @@ Ob ein Computer UNO vergisst, entscheidet `BOT_UNO` einmal pro Fenster: online i
 - Der lokale Mensch ist `localViewer()`, nicht fest Sitz 0. `doAct(a, actor)` hat einen zweiten Parameter.
 
 ## Fallen
-- README nennt noch einen Tipp-Knopf (H) und vier Tisch-Designs: beides veraltet.
 - Eigene Nachrichten `rules`, `goal`, `botLevel` statt `settings`; `newGame(names, goal, rules)` nimmt nur Namen, `bot`/`avatar` setzt `server.js` danach.
 - Container heißt `pass-uno`, `/info` hat zusätzlich `/pass-uno-server`, Speicher-Schlüssel beginnen mit `passuno.`.
 - Aufgeben heißt hier `surrender`, nicht `giveup`.

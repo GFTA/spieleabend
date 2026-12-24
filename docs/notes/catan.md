@@ -24,5 +24,5 @@ Fremde Hände nur als Anzahl, Siegpunktkarten erst am Ende (`vpCards`). `steal` 
 ## Fallen
 - SVG-Trefferflächen brauchen `rgba(0,0,0,.01)`; `transparent` ist nicht klickbar.
 - `cleanHand` für alles, was Rohstoffe vom Client enthält.
-- README nennt bei Angeboten `turnClock`, tatsächlich läuft die Frist über `tick`/`nextDeadline`.
+- Die Frist für Angebote läuft über `tick`/`nextDeadline`, nicht über die Zug-Uhr des Servers.
 - Neue Ereignisse brauchen einen Handler in `fx.js` und eine Dauer in `paceOf`.

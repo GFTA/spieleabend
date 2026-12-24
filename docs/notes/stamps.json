@@ -1,8 +1,8 @@
 {
  "activity": {
   "activity/server.js": "93e578013702",
-  "activity/public/app.js": "5ab07c03ae50",
-  "activity/public/game.js": "f35505cbf96b",
+  "activity/public/app.js": "4332f6d7e4fc",
+  "activity/public/game.js": "bb2337b5adbd",
   "activity/public/index.html": "461b4261e930",
   "activity/public/tour.js": "a95afd91fc49"
  },

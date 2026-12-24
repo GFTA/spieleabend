@@ -4,7 +4,7 @@
 
 ## Regeln im Code
 - `S.grid[c + r * cols]`, Reihe 0 ist **unten**, −1 leer, sonst Spieler. `lines()` findet Reihen, `need(S)` = 4 oder 5.
-- Aktionen `drop {col}`, `pop {col}` (Hausregel popout), `swap` (Tauschregel `pie`, nur direkt nach dem ersten Zug), `giveup`. `undo` und `suggest` gibt es nur noch in der Engine: Tipp und „Zug zurück“ sind aus der Oberfläche entfernt (Wunsch), die README nennt sie noch.
+- Aktionen `drop {col}`, `pop {col}` (Hausregel popout), `swap` (Tauschregel `pie`, nur direkt nach dem ersten Zug), `giveup`. `undo` und `suggest` gibt es nur noch in der Engine: Tipp und „Zug zurück“ sind aus der Oberfläche entfernt (Wunsch).
 - `S.hist` ist die Zugliste, `rebuild(S)` stellt das Brett daraus wieder her.
 - Pop Out: entstehen zwei Reihen, gewinnt der Ziehende. Uhr 15 s → Zufallszug.
 
@@ -18,4 +18,3 @@ Brett als HTML-Raster (`boardHTML`, `layoutBoard`), Zielen mit Ziehen/Antippen (
 - Die Dock-Leiste hat konstante Höhe, das Brett darf nie springen.
 - `level` 0 = Zufällig, nicht mit `||` ersetzen.
 - `early` liefert `score: null` (kein Zwischenstand).
-- README erwähnt noch „Ein Gerät für beide“: veraltet.

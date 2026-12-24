@@ -13,7 +13,7 @@
 Wie Scribble, aber ohne Farbeimer: `handlers.draw`/`drawsync`, `S.dn` für Lücken.
 
 ## Geheim
-Wort nur für Darsteller und Löser. „Nah dran“ (`close`) sehen hier **alle** (kein `redact`), anders als in Scribble.
+Wort nur für Darsteller und Löser. „Nah dran“ (`close`) erfährt nur, wer getippt hat (`view().feed` und `redact`, wie in Scribble); der Tipp selbst ist für alle lesbar.
 
 ## Computer
 Raten nur, Plan `S.bots` beim Start. Falsche Tipps kommen aus derselben Spielart, aber nicht mit gleicher Wortform.

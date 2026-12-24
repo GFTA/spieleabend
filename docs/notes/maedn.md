@@ -23,4 +23,3 @@
 ## Fallen
 - Alte Spielstände ohne `arms`/`track` zählen als 40er-Brett.
 - `level` 0 ist gültig (Zufällig), mit `== null` prüfen.
-- README beschreibt noch „Ein Gerät für alle“: das gibt es nicht mehr.
