@@ -40,6 +40,9 @@ Das ist der Bauplan für jedes neue Spiel in diesem Repo. Arbeitsanweisung für 
 | Codenames | [`codenames/`](codenames/) | Zwei Teams, 25 Wörter, Hinweise von den Chefs; 4–10 Spieler plus Zuschauer, Computer als Chef und Ermittler · Port 8114 |
 | Werwolf | [`werwolf/`](werwolf/) | Geheime Rollen, Nacht und Tag, 18 Rollen wie bei Wolvesville; 5–16 Spieler plus Zuschauer, Computer spielen mit · Port 8115 |
 | Billard | [`billard/`](billard/) | 8-Ball und 9-Ball von oben mit echter Physik (Effet, Banden, rollende Kugeln), 2–4 Spieler oder Teams plus Zuschauer, Computer-Gegner · Port 8116 |
+| Blackjack | [`blackjack/`](blackjack/) | Gegen den Dealer auf 21, Verdoppeln, Teilen, Versicherung, Chips zum Ziehen; 2–7 Spieler plus Zuschauer oder allein, Computer-Gegner · Port 8117 |
+| Wizard | [`wizard/`](wizard/) | Stiche ansagen und genau treffen, Zauberer und Narren, Ziehen per Drag & Drop; 3–6 Spieler plus Zuschauer, Computer-Gegner in drei Stufen · Port 8118 |
+| Imposter | [`imposter/`](imposter/) | Geheimes Wort, Hinweise, Abstimmung, auch Undercover mit ähnlichem Wort; 3–10 Spieler plus Zuschauer, Computer spielen mit · Port 8119 |
 
 Alle Spiele auf einen Blick: **https://games.cool-kidz.net** (Ordner [`start/`](start/)).
 

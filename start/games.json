@@ -270,5 +270,35 @@
     "url": "/g/billard/",
     "max": 4,
     "status": "http://billard:8080/info"
+  },
+  {
+    "id": "blackjack",
+    "name": "Blackjack",
+    "title": "Blackjack",
+    "desc": "Gegen den Dealer auf 21: setzen, ziehen, verdoppeln, teilen. Allein oder mit Freunden an einem Tisch.",
+    "players": "2–7 Spieler",
+    "url": "/g/blackjack/",
+    "max": 7,
+    "status": "http://blackjack:8080/info"
+  },
+  {
+    "id": "wizard",
+    "name": "Wizard",
+    "title": "Wizard",
+    "desc": "Sag voraus, wie viele Stiche du machst, und triff genau. Zauberer stechen alles, Narren nichts.",
+    "players": "3–6 Spieler",
+    "url": "/g/wizard/",
+    "max": 6,
+    "status": "http://wizard:8080/info"
+  },
+  {
+    "id": "imposter",
+    "name": "Imposter",
+    "title": "Imposter",
+    "desc": "Alle kennen das geheime Wort, nur einer nicht. Hinweise geben, Lügner entlarven, abstimmen.",
+    "players": "3–10 Spieler",
+    "url": "/g/imposter/",
+    "max": 10,
+    "status": "http://imposter:8080/info"
   }
 ]
