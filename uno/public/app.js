@@ -704,19 +704,20 @@
 
   function scoreList(el, winner) {
     const played = V.last && V.last.played && winner >= 0;
-    const ranked = V.players.map((p, i) => ({ ...p, i })).sort((a, b) => (played ? a.fin - b.fin : b.score - a.score));
+    const ranked = V.players.map((p, i) => ({ ...p, i })).sort((a, b) => (played ? a.fin - b.fin : a.score - b.score || (b.i === winner) - (a.i === winner))), add = winner >= 0 && !played && V.last && V.last.add; // the fewest points lead
     el.innerHTML = ranked.map((p) =>
-      `<li data-seat="${p.i}" class="${p.i === winner ? "win" : ""}"><span>${avi(p.avatar || (p.bot ? window.SAAvatars.BOT : ""))}${esc(p.name)}${p.i === V.me && mode === "online" ? " (du)" : ""}</span><b>${played ? MEDAL(p.fin) : `${p.score} Pkt.`}</b></li>`).join("");
+      `<li data-seat="${p.i}" class="${p.i === winner && V.last.over ? "win" : ""}"><span>${avi(p.avatar || (p.bot ? window.SAAvatars.BOT : ""))}${esc(p.name)}${p.i === V.me && mode === "online" ? " (du)" : ""}</span><b>${played ? MEDAL(p.fin) : `${add && add[p.i] && V.goal ? `<small class="plus">+${add[p.i]}</small> ` : ""}${p.score} Pkt.`}</b></li>`).join("");
   }
 
   function histHTML() {
     const h = (V.history || []).slice().reverse();
     if (!h.length) return "";
-    return `<tr><th>Runde</th><th>Sieger</th><th>Punkte</th></tr>` + h.map((r) => {
+    return `<tr><th>Runde</th><th>Sieger</th><th>Punkte dazu</th></tr>` + h.map((r) => {
       const p = V.players[r.winner] || { name: "?" };
-      return `<tr><td>${r.round}</td><td>${p.avatar || (p.bot ? window.SAAvatars.BOT : "")} ${esc(p.name)}</td><td>+${r.pts}</td></tr>`;
+      return `<tr><td>${r.round}</td><td>${p.avatar || (p.bot ? window.SAAvatars.BOT : "")} ${esc(p.name)}</td><td>${(r.add || []).map((n, i) => [n, i]).filter(([n, i]) => n && V.players[i]).sort((x, y) => x[0] - y[0]).map(([n, i]) => `${esc(V.players[i].name)} +${n}`).join(", ")}</td></tr>`;
     }).join("");
   }
+  const overGoal = () => { const l = V.players.map((p, i) => i).filter((i) => V.players[i].score >= V.goal); return l.length > 1 ? "haben" : l[0] === V.me ? "hast" : "hat"; };
   function renderRoundEnd() {
     $("#reHist").innerHTML = histHTML();
     $("#reHistWrap").hidden = (V.history || []).length < 2;
@@ -724,7 +725,7 @@
     const winnerName = last.winner === V.me ? "Du gewinnst" : `${w.name} gewinnt`;
     $("#reLabel").textContent = last.over ? "Spiel vorbei" : `Runde ${V.round} vorbei`;
     $("#reTitle").textContent = `${winnerName} ${last.over ? "das Spiel" : "die Runde"}!`;
-    $("#reText").textContent = (last.played ? "Die Plätze sind ausgespielt. " : "") + `${last.pts} Punkte aus den Karten der anderen.` + (V.goal > 0 && !last.over ? ` Gespielt wird bis ${V.goal}.` : "");
+    $("#reText").textContent = (last.played ? "Die Plätze sind ausgespielt. " : "") + (!V.goal ? "" : last.over ? `${V.players.filter((p) => p.score >= V.goal).map((p) => (V.players.indexOf(p) === V.me ? "Du" : p.name)).join(", ").replace(/, ([^,]*)$/, " und $1")} ${overGoal()} ${V.goal} erreicht. Die wenigsten Punkte gewinnen.` : `Jeder bekommt die Punkte seiner Restkarten. Wer ${V.goal} erreicht, verliert.`);
     scoreList($("#reScores"), last.winner);
     $("#reAwards").innerHTML = (last.awards || []).map((w) => `<li><span class="ic">${w.icon}</span><span><b>${w.title}: ${esc(V.players[w.pi].name)}${w.pi === V.me && mode === "online" ? " (du)" : ""}</b><small>${w.text}</small></span></li>`).join("");
     UI.roundEndFooter({ over: last.over, next: "Nächste Runde", playOn: playOnLocal });
@@ -787,7 +788,7 @@
     bubble: (pi, text) => bubble(pi, text),
     toast, render: () => render(), maxPlayers: 10,
     id: "uno",
-    early: (V) => ({ part: V.goal ? Math.max(V.round * 0.05, ...V.players.map((p) => p.score / V.goal)) : 1 - Math.min(...V.players.map((p) => p.count)) / 8, score: V.players.map((p) => (V.goal ? p.score : p.count)), low: !V.goal, show: (i) => (V.goal ? V.players[i].score + " Punkte" : V.players[i].count + " Karten") }),
+    early: (V) => ({ part: V.goal ? Math.max(V.round * 0.05, ...V.players.map((p) => p.score / V.goal)) : 1 - Math.min(...V.players.map((p) => p.count)) / 8, score: V.players.map((p) => (V.goal ? p.score : p.count)), low: true, show: (i) => (V.goal ? V.players[i].score + " Punkte" : V.players[i].count + " Karten") }),
     // goal, computer strength and house rules; the host picks, everyone sees it
     renderSettings(host) {
       $("#levelLobbyBox").hidden = !R.members.some((m) => m.bot);

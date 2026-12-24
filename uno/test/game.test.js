@@ -320,14 +320,15 @@ test("drawing an unplayable card ends the turn, a playable one can be played or 
   assert.strictEqual(S.cur, 2);
 });
 
-test("round end scores the other hands and view hides foreign cards", () => {
+test("round end: everybody gets the points of the own cards, and view hides foreign cards", () => {
   const S = rig(2);
   S.cur = 0; S.discard = [card("b", "5", 900)]; S.color = "b"; S.uno = true;
   S.players[0].hand = [card("b", "1", 901)];
   S.players[1].hand = [card("r", "7", 902), card("w", "wild", 903), card("g", "skip", 904)];
   G.act(S, 0, { t: "play", id: 901 });
   assert.strictEqual(S.phase, "roundEnd");
-  assert.strictEqual(S.players[0].score, 77);
+  assert.deepStrictEqual(S.players.map((p) => p.score), [0, 77]);
+  assert.deepStrictEqual(S.last.add, [0, 77]);
   const v = G.view(S, 1);
   assert.strictEqual(v.hand.length, 3);
   assert.deepStrictEqual(v.players.map((p) => p.count), [0, 3]);
@@ -659,4 +660,31 @@ test("the profi: a way to empty the hand in one go is taken, cards of the others
     for (let k = 0; k < 60 && Q.phase !== "roundEnd"; k++) { const t = performance.now(), a = G.suggest(G.view(Q, Q.cur), "hard"); worst = Math.max(worst, performance.now() - t); assert.ok(G.act(Q, Q.cur, a).ok); }
   }
   assert.ok(worst < 150, `slowest decision ${worst} ms`); // usually below 30
+});
+
+test("running tally: whoever reaches the goal ends the game, the fewest points win", () => {
+  const end = (scores, goal, hands) => { // seat 0 lays its last card
+    const S = rig(scores.length); S.goal = goal;
+    S.cur = 0; S.discard = [card("b", "5", 900)]; S.color = "b"; S.uno = true;
+    S.players.forEach((p, i) => { p.score = scores[i]; p.hand = i ? hands[i] : [card("b", "1", 901)]; });
+    assert.ok(G.act(S, 0, { t: "play", id: 901 }).ok);
+    return S;
+  };
+  const wild = (n, id) => Array.from({ length: n }, (_, i) => card("w", "wild", id + i));
+  let S = end([100, 100, 100], 500, [null, wild(1, 910), wild(2, 920)]);
+  assert.deepStrictEqual([S.last.over, S.last.winner, S.players.map((p) => p.score)], [false, 0, [100, 150, 200]]);
+  assert.strictEqual(S.history[0].winner, 0);
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.deepStrictEqual(S.players.map((p) => p.score), [100, 150, 200], "the points stay for the next round");
+  S = end([400, 460, 100], 500, [null, wild(1, 910), wild(1, 920)]); // 1 is over 500; 0 won the round, but 2 has the fewest points
+  assert.deepStrictEqual([S.last.over, S.last.winner, S.last.first], [true, 2, 0]);
+  assert.ok(!G.canPlayOn(S), "the points already say who is where");
+  assert.ok(G.act(S, 0, { t: "next" }).ok);
+  assert.deepStrictEqual(S.players.map((p) => p.score), [0, 0, 0], "a new game starts at zero");
+  S = end([150, 460, 100], 500, [null, wild(1, 910), wild(1, 920)]);
+  assert.strictEqual(S.last.winner, 0, "a tie goes to the winner of the round");
+  // a game saved when the winner still collected the points
+  S = rig(2); S.goal = 500; delete S.low; S.players[0].score = 300; S.cur = 0; S.phase = "play";
+  G.act(S, 0, { t: "draw" });
+  assert.deepStrictEqual([S.low, S.players[0].score], [true, 0]);
 });

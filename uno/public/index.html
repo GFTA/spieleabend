@@ -255,6 +255,7 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
   .hand{--cw:calc(52px * var(--cs))}
   .status{min-height:32px}
 }
+.scores .plus{margin-right:5px;font-size:13px;font-weight:700;color:var(--red)}
 #unoFlash small{display:block;font-size:.2em;color:#fff;text-shadow:2px 2px 0 #1b1325}
 @keyframes boom{0%{transform:scale(.3) rotate(-12deg);opacity:0}30%{transform:scale(1.1) rotate(-6deg);opacity:1}100%{transform:scale(1.4) rotate(-4deg);opacity:0}}
 /* wide desktop: bigger piles, hand and opponents */
@@ -427,9 +428,9 @@ body.myturn:has(#game:not([hidden]))::after{display:none}
           <li>Karte antippen hebt sie an, nochmal antippen legt sie. Am Computer: Karte anklicken oder ziehen, <b>D</b> zieht vom Stapel, <b>U</b> ruft UNO, <b>Esc</b> schließt Fenster.</li>
           <li><b>Computer-Gegner</b>: Online fügt der Host sie im Warteraum hinzu. Im Einzelspieler wählst du, wie viele mitspielen. Fällt online jemand aus, kann der Host ihn durch den Computer ersetzen lassen, bis er zurück ist.</li>
           <li><b>Sortieren</b> ordnet deine Hand nach Farbe oder nach Zahl.</li>
-          <li>Über das Menü kannst du eine Runde aufgeben. Deine Karten zählen dann für den Sieger, in der nächsten Runde bist du wieder dabei.</li>
+          <li>Über das Menü kannst du eine Runde aufgeben. Deine Restkarten bekommst du trotzdem als Punkte, in der nächsten Runde bist du wieder dabei.</li>
           <li>Hausregeln legt der Host im Warteraum fest. Welche gelten, steht oben in diesem Menü.</li>
-          <li>Wer zuerst keine Karten mehr hat, gewinnt die Runde. Punkte: Zahlen = Augenwert, Aussetzen/Richtungswechsel/+2 = 20, Farbwahl/+4 = 50.</li>
+          <li>Wer zuerst keine Karten mehr hat, gewinnt die Runde. Alle anderen bekommen die Punkte ihrer Restkarten: Zahlen = Augenwert, Aussetzen/Richtungswechsel/+2 = 20, Farbwahl/+4 = 50. Die Punkte zählen hoch: Erreicht jemand 500 (oder 250), hat er verloren, und wer dann die wenigsten Punkte hat, gewinnt.</li>
         </ul>
   </template>
   <template data-slot="history"><div class="histwrap"><table class="hist" id="menuHist"></table></div></template>

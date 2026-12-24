@@ -5,11 +5,11 @@ Kartenspiel reihum, 2 bis 10 Spieler. Ältestes Spiel im Repo, darum weicht eini
 ## Regeln im Code
 - Deck 108 Karten (`buildDeck`), Chaos-Modus 140. Karte = `{id, c: r|y|g|b|w, v: "0".."9"|skip|rev|d2|wild|d4}`. Startkarte ist immer eine Zahl.
 - Hausregeln `RULES`: stack, skipAfterDraw, drawUntil, sevenZero, jumpIn, challenge, chaos, turnTimer (nur online). `rulesOf(S)` lesen, nie `S.rules` direkt (alte Spielstände).
-- Ziel `goal`: 500, 250 oder 0 (= eine Runde). Punkte = Wert der Restkarten aller anderen.
+- Ziel `goal`: 500, 250 oder 0 (= eine Runde). Jeder bekommt die Punkte seiner **eigenen** Restkarten (`last.add`), wer `goal` erreicht, beendet das Spiel, die wenigsten Punkte gewinnen (ausdrücklicher Wunsch, Mattels zweite Zählweise). `last.winner` = Sieger des Spiels, sonst der Runde; `last.first` = wer zuerst fertig war. `S.low` fehlt bei Spielständen mit der alten Zählung, die fangen bei 0 an.
 - Strafkarten bleiben als `S.pending` liegen, bis der Nächste selbst zieht (`takePending`) oder stapelt. Zu zweit wirkt „rev“ wie Aussetzen.
 - +4 anzweifeln: `S.d4` merkt sich Spieler, alte Farbe und ob er sie hatte, gültig nur für genau diesen Zug (`d.turn === S.turn`) und nicht gestapelt.
 - UNO: bei 1 Karte öffnet `S.unoWaits` ein Fenster (`UNO_MS` 3 s + `UNO_GRACE` 0,7 s). Abgelaufen → `tick()` gibt 2 Strafkarten. Rufen geht auch außerhalb des eigenen Zugs.
-- Weiterspielen (`canPlayOn`/`playOn`): Fertige bekommen `out` **und** `fin` (Platz); wer aufgibt, hat nur `out` und steht in `S.quits`. Rest-Rangfolge in `endPlaces`.
+- Weiterspielen (`canPlayOn`/`playOn`), nur bei `goal` 0: Fertige bekommen `out` **und** `fin` (Platz); wer aufgibt, hat nur `out` und steht in `S.quits`. Rest-Rangfolge in `endPlaces`.
 
 ## Ablauf
 `S.phase`: `play` → (gezogene Karte passt) `drawn` → `play` … → `roundEnd`. `S.turn` zählt jeden Zug, auch Reinwerfen (`jump`).

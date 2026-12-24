@@ -12,6 +12,8 @@ vom verdeckten Stapel zur Hand ziehen (oder antippen), um eine Karte aufzunehmen
 
 Regeln: Aussetzen, Richtungswechsel (zu zweit = Aussetzen), +2, Farbwahl, +4,
 gezogene Karte direkt legen oder behalten, Punktezählung bis 500 / 250 / eine Runde.
+Gezählt wird nach Mattels zweiter offizieller Zählweise: Jeder schreibt die Punkte seiner Restkarten auf. Wer zuerst 500
+(250) erreicht, hat verloren, die wenigsten Punkte gewinnen.
 2–10 Spieler. Wer die vorletzte Karte legt, bekommt einen großen **UNO!**-Knopf und hat
 3 Sekunden Zeit, sonst gibt es 2 Strafkarten. Im **Chaos-Modus** sind alle Sonderkarten
 doppelt im Stapel (140 statt 108 Karten).
@@ -126,4 +128,4 @@ den privaten Spieleabend.
 
 ## Weiterspielen
 
-Am Spielende kann abgestimmt werden, die Plätze auszuspielen. Wer fertig ist, scheidet aus der Runde aus (Punkte bleiben wie sie waren), die anderen spielen weiter, bis nur einer übrig ist. Wer dabei aufgibt, wird Letzter.
+Nur bei „Eine Runde“ (sonst steht die Reihenfolge durch die Punkte fest): Am Spielende kann abgestimmt werden, die Plätze auszuspielen. Wer fertig ist, scheidet aus der Runde aus (Punkte bleiben wie sie waren), die anderen spielen weiter, bis nur einer übrig ist. Wer dabei aufgibt, wird Letzter.

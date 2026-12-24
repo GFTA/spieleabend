@@ -148,7 +148,7 @@
       players: names.map((name) => ({ name, hand: [], score: 0 })),
       deck: [], discard: [], cur: 0, dir: 1, color: "r",
       phase: "play", drawnId: null, unoWaits: [], pending: 0, rules: normRules(rules),
-      goal: goal || 0, round: 0, turn: 0,
+      goal: goal || 0, low: true, round: 0, turn: 0,
       starter: Math.floor(Math.random() * names.length),
       log: [], last: null
     };
@@ -229,9 +229,9 @@
     return out;
   }
 
-  // Play on: after the win the others play out the places. The winner stays first (the points stay as they were), the rest play until one is left.
+  // Play on (only when one round is the whole game, otherwise the points already say who is where): the others play out the places. The winner stays first (the points stay as they were), the rest play until one is left.
   const handPts = (p) => p.hand.reduce((n, c) => n + points(c), 0);
-  const canPlayOn = (S) => S.phase === "roundEnd" && !!S.last && !!S.last.over && !S.last.played && (S.places || []).length === 1 &&
+  const canPlayOn = (S) => !S.goal && S.phase === "roundEnd" && !!S.last && !!S.last.over && !S.last.played && (S.places || []).length === 1 &&
     S.players.filter((p) => !p.out && !p.fin).length >= 2;
   function playOn(S) {
     if (!canPlayOn(S)) return { ok: false, error: "Weiterspielen geht gerade nicht.", events: [] };
@@ -269,15 +269,17 @@
       log(S, `${S.players[v].name} zieht noch ${S.pending} Karten.`);
       S.pending = 0;
     }
-    let pts = 0;
-    S.players.forEach((p, i) => { if (i !== wi) p.hand.forEach((c) => { pts += points(c); }); });
-    S.players[wi].score += pts;
-    const over = S.goal > 0 ? S.players[wi].score >= S.goal : true;
-    S.last = { winner: wi, pts, over, awards: awardsOf(S, wi) };
-    (S.history = S.history || []).push({ round: S.round, winner: wi, pts });
+    // Mattel's running tally: everybody writes down the cards left in the own hand. Once somebody has reached the goal the game is over,
+    // and the fewest points win (a tie goes to the winner of the round, then to the one with the cheaper hand)
+    const add = S.players.map((p, i) => (i === wi ? 0 : handPts(p)));
+    S.players.forEach((p, i) => { p.score += add[i]; });
+    const over = S.goal > 0 ? S.players.some((p) => p.score >= S.goal) : true;
+    const winner = over && S.goal > 0 ? S.players.map((_, i) => i).sort((x, y) => S.players[x].score - S.players[y].score || (y === wi) - (x === wi) || add[x] - add[y])[0] : wi;
+    S.last = { winner, first: wi, add, over, awards: awardsOf(S, wi) }; // winner: of the game when it is over, else of the round; first: who got rid of the cards
+    (S.history = S.history || []).push({ round: S.round, winner: wi, add });
     S.phase = "roundEnd";
     S.unoWaits = [];
-    log(S, over ? `${S.players[wi].name} gewinnt das Spiel!` : `${S.players[wi].name} gewinnt die Runde (+${pts}).`);
+    log(S, over && S.goal > 0 ? `${S.players[winner].name} gewinnt das Spiel mit ${S.players[winner].score} Punkten!` : `${S.players[wi].name} gewinnt ${over ? "das Spiel" : "die Runde"}!`);
   }
 
   function unoPenalty(S, pi, events) {
@@ -325,6 +327,7 @@
       log(S, `${S.players[pi].name} ruft UNO!`);
       return { ok: true, events: [{ t: "uno", pi }] };
     }
+    if (!S.low) { S.low = true; S.history = []; S.players.forEach((p) => { p.score = 0; }); } // a game saved while the winner still collected the points: start counting anew
     events = tick(S);
 
     if (a.t === "next") {
@@ -341,7 +344,7 @@
       return { ok: true, events };
     }
 
-    if (a.t === "surrender") { // give up this round; the cards stay and count for the winner
+    if (a.t === "surrender") { // give up this round; the cards stay and count
       const q = S.players[pi];
       if (!q || q.out || S.phase === "roundEnd") return fail("Das geht gerade nicht.");
       q.out = true; (S.quits = S.quits || []).push(pi);
@@ -666,7 +669,6 @@
     let live = moves.map((m, i) => i), steps = 0, deals = 0;
     // sum and sq: how much better than the rule of thumb (move 0) with the same cards
     const sum = moves.map(() => 0), sq = moves.map(() => 0), dealt = seats.map(() => new Uint8Array(200));
-    const g = v.goal > 0 ? 0.6 : 0; // several rounds: the points count too
     while (steps < MAX_STEPS && deals < MAX_DEALS) {
       deals++;
       M.at = M.mixed = 0;
@@ -691,11 +693,11 @@
         if (!mv && v.phase !== "drawn") give(me, 1);
         const w = playOut(R, mv ? me : (((me + v.dir) % n) + n) % n, v.dir, COLORS.indexOf(v.color), small(v.top), v.pending || 0, mv ? mv.k : -1, mv ? mv.q : 0, 80 + 20 * n);
         steps += M.steps + 2;
-        let u = 1 / n;
-        if (w >= 0) {
-          let pts = 0;
-          if (g) for (let s = 0; s < n; s++) if (s !== w) for (let x = 0; x < M.len[s]; x++) pts += smallPts(M.hand[s][x]);
-          u = w === me ? 1 + (g * Math.min(250, pts)) / 100 : (-g * Math.min(250, pts)) / 100 / (n - 1);
+        let u = w === me ? 1 : w < 0 ? 1 / n : 0;
+        if (v.goal > 0) { // several rounds: only the points decide, the own cards against me, those of the others for me
+          let mineP = 0, rest = 0;
+          for (let s = 0; s < n; s++) { let p = 0; for (let x = 0; x < M.len[s]; x++) p += smallPts(M.hand[s][x]); if (s === me) mineP = p; else rest += p; }
+          u = (Math.min(150, rest / (n - 1)) - Math.min(150, mineP)) / 100;
         }
         if (m === 0) base = u;
         sum[m] += u - base; sq[m] += (u - base) * (u - base);
