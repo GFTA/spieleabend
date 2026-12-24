@@ -189,18 +189,16 @@
       const A = sc.aim;
       if (A) {
         const s = toScreen(A.x, A.y), h = A.hit, e = toScreen(h.x, h.y), soft = "rgba(255,255,255,.85)";
-        const away = dist(A, h), SHORT = 0.3;
-        // off: only the cue points; short: a stub that says the direction, not where it ends
-        if (A.line === 1 && away > SHORT) line(s, toScreen(A.x + A.dx * SHORT, A.y + A.dy * SHORT), thin, soft);
-        else if (A.line) {
+        // off: only the cue points; short: up to the ball, whose own way is just a stub; long: that way up to the cushion, and the way of the white
+        if (A.line) {
           line(s, e, thin, soft);
           ctx.lineWidth = thin; ctx.strokeStyle = A.bad ? "#ff6b61" : soft; ctx.beginPath(); ctx.arc(e[0], e[1], r, 0, 7); ctx.stroke();
           if (A.bad) line([e[0] - r * 0.55, e[1] - r * 0.55], [e[0] + r * 0.55, e[1] + r * 0.55], thin * 1.3, "#ff6b61");
           else if (h.hit) {
             const long = A.line === 2, bx = h.x + h.ox * 2 * R, by = h.y + h.oy * 2 * R;
-            const far = long ? (() => { const w = P.aim([null], bx, by, h.ox, h.oy); return Math.hypot(w.x - bx, w.y - by); })() : R + 0.05 * h.cut;
+            const far = long ? (() => { const w = P.aim([null], bx, by, h.ox, h.oy); return Math.hypot(w.x - bx, w.y - by); })() : R + 0.02 + 0.02 * h.cut;
             line(toScreen(bx + h.ox * R, by + h.oy * R), toScreen(bx + h.ox * Math.max(R, far), by + h.oy * Math.max(R, far)), thin, soft);
-            if (h.cx || h.cy) { const l = (long ? 0.3 : 0.04) * Math.sqrt(Math.max(0, 1 - h.cut * h.cut)) + R; line(toScreen(h.x + h.cx * R, h.y + h.cy * R), toScreen(h.x + h.cx * l, h.y + h.cy * l), thin, "rgba(255,255,255,.45)"); }
+            if (long && (h.cx || h.cy)) { const l = 0.3 * Math.sqrt(Math.max(0, 1 - h.cut * h.cut)) + R; line(toScreen(h.x + h.cx * R, h.y + h.cy * R), toScreen(h.x + h.cx * l, h.y + h.cy * l), thin, "rgba(255,255,255,.45)"); }
           }
         }
       }
@@ -217,7 +215,6 @@
       }
       if (sc.cue) cue(sc.cue);
     }
-    const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
     function cue(c) {
       const [x, y] = toScreen(c.x, c.y), [x2, y2] = toScreen(c.x - c.dx, c.y - c.dy), a = Math.atan2(y2 - y, x2 - x), u = k, from = (R + 0.014 + c.pull * 0.3) * u, L = 1.35 * u;
