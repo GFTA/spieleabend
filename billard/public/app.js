@@ -334,9 +334,9 @@
   function layoutTable() {
     const a = $("#arena"), w = a.clientWidth, h = a.clientHeight;
     if ($("#game").hidden || !w || !h) return;
-    const big = w > 760, pw = power.offsetWidth || 44, gap = big ? 18 : 8;
+    const big = w > 760 && h > 460, pw = power.offsetWidth || 44, gap = big ? 18 : 8;
     // the table and the power bar are one block in the middle
-    const box = T.layout(w, h, { right: pw + gap, left: big ? pw + gap : 0, pad: big ? 14 : 8 });
+    const box = T.layout(w, h, { right: pw + gap, left: big ? pw + gap : 0, pad: big ? 14 : h < 460 ? 5 : 8 });
     if (layoutTable.up !== box.up) { layoutTable.up = box.up; if (!film) ori.length = 0; }
     const ph = Math.min(box.h, big ? 620 : 560);
     power.style.left = Math.min(w - pw - 6, box.x + box.w + gap) + "px"; power.style.top = box.y + (box.h - ph) / 2 + "px"; power.style.height = ph + "px";
