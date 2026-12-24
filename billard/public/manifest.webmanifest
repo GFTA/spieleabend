@@ -1,0 +1,17 @@
+{
+  "name": "Billard",
+  "short_name": "Billard",
+  "description": "8-Ball und 9-Ball von oben, mit echter Physik: zielen, Queue zurückziehen, Effet geben. Allein, zu zweit oder im Team.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#1a1426",
+  "theme_color": "#1a1426",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

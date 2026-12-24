@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a1426">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Billard">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Billard</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="skins.css">
+<link rel="stylesheet" href="room-ui.css">
+<style>
+:root{--game-tint:#e08a2e;--cloth:#1c7d63;--cloth2:#0f4f40;--cushion:#25946f;--wood:#7a4526;--wood2:#43240f}
+/* table designs: cloth, cushion and wood; "Nacht" is the default without an attribute */
+:root[data-table="vulkan"],:root[data-table="sunset"]{--cloth:#a63a35;--cloth2:#66201f;--cushion:#bd4a40;--wood:#4b2a24;--wood2:#261310}
+:root[data-table="schwarz"],:root[data-table="space"]{--cloth:#3a4152;--cloth2:#20242f;--cushion:#495268;--wood:#2b2b33;--wood2:#131317}
+:root[data-table="arcade"],:root[data-table="cherry"]{--cloth:#6a35a8;--cloth2:#3b1a68;--cushion:#7e47bf;--wood:#2a1d4a;--wood2:#150d29}
+:root[data-table="felt"]{--cloth:#1f8a48;--cloth2:#11562c;--cushion:#2a9f57;--wood:#7a4526;--wood2:#43240f}
+:root[data-table="ocean"],:root[data-table="aurora"]{--cloth:#2068b4;--cloth2:#123f73;--cushion:#2c7bcc;--wood:#5a3a26;--wood2:#2f1c10}
+:root[data-table="mint"],:root[data-table="light"]{--cloth:#2f9477;--cloth2:#1f6d57;--cushion:#3aa788;--wood:#b98a5a;--wood2:#8a6038}
+:root[data-table="desert"]{--cloth:#b98a45;--cloth2:#8d6529;--cushion:#c99a53;--wood:#7a4a26;--wood2:#4b2a12}
+:root[data-table="blossom"]{--cloth:#c05c86;--cloth2:#8f3b61;--cushion:#d06f98;--wood:#9a6a55;--wood2:#6b4334}
+/* The page itself never scrolls (iOS Safari would slide the whole page); only inner areas do. */
+/* ---------- buttons & fields ---------- */
+.btn{border:0;border-radius:14px;padding:14px 20px;font-weight:800;font-size:16px;background:var(--surface);
+  box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-primary{background:var(--accent);color:#231a05;box-shadow:0 4px 0 #b78d12}
+.btn-ghost{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn-danger{background:var(--red);color:#fff;box-shadow:0 4px 0 #9c1f23}
+.btn-danger:active{box-shadow:0 2px 0 #9c1f23;transform:translateY(2px)}
+.btn:disabled{opacity:.45;cursor:default}
+/* ---------- home ---------- */
+.screen{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:24px 16px 32px;display:flex;flex-direction:column;gap:22px}
+h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01em;margin:10px 0 0;line-height:1;text-align:center}
+.row .btn{flex:1}
+.seg button small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.seg button:disabled{cursor:default}
+.seg button:disabled:not([aria-pressed="true"]){opacity:.5}
+/* ---------- game ---------- */
+.roundinfo{display:none;flex:none;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.04em;white-space:nowrap}
+.plates{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.plate{position:relative;min-width:0;display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .2s,background .2s}
+.plate.active{background:var(--surface);box-shadow:inset 0 0 0 2.5px var(--accent)}
+.plate.away,.plate.outp{opacity:.5}
+.plate .pav{font-size:26px;line-height:1;flex:none}
+.plate .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.plate .pname{font-size:14px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plate .pmeta{display:flex;align-items:center;gap:2px;height:12px;font-size:12px;line-height:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.plate .pwins{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--surface);box-shadow:0 0 0 2px var(--bg);font-variant-numeric:tabular-nums}
+.plate.active .pwins{background:var(--accent);color:#231a05}
+/* small balls: what a side still has to pot */
+.mb{flex:none;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75) 0 12%,transparent 34%),var(--b);box-shadow:0 1px 2px rgba(0,0,0,.4);transition:opacity .4s,transform .4s}
+.mb.st{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75) 0 12%,transparent 34%),linear-gradient(#f7f3e6 24%,var(--b) 24% 76%,#f7f3e6 76%)}
+.mb.gone{opacity:.16;transform:scale(.7);box-shadow:none}
+.mb.b8{margin-left:2px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.arena{position:relative;flex:1;min-height:0;overflow:hidden}
+#table{position:absolute;inset:0;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
+#table.aiming{cursor:crosshair}
+#table.grab{cursor:grab}
+/* how hard: pull the cue down and let go */
+.power{position:absolute;width:44px;border-radius:22px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);touch-action:none;cursor:grab;overflow:hidden;transition:opacity .25s}
+.power.off{opacity:.35;cursor:default}
+.power .fill{position:absolute;left:0;right:0;top:0;height:calc(var(--p,0) * 100%);background:linear-gradient(#2fa35b,#f2c230 55%,#e0393e);background-size:100% var(--ph,400px);opacity:.85}
+.power .stick{position:absolute;left:50%;top:10px;bottom:10px;width:9px;margin-left:-4.5px;border-radius:4px 4px 6px 6px;transform:translateY(calc(var(--p,0) * 88%));
+  background:linear-gradient(90deg,rgba(255,255,255,.35),transparent 45%,rgba(0,0,0,.3)),linear-gradient(#3f7fc0 0 6px,#f4f1ea 6px 16px,#d9ae6d 16px 58%,#e8c15a 58% 60%,#5a1a20 60%)}
+.power .pull{position:absolute;left:50%;bottom:16px;width:20px;height:20px;margin-left:-10px;color:#fff;opacity:.9;transition:opacity .2s;filter:drop-shadow(0 1px 2px #000)}
+.power.set .pull,.power.off .pull{opacity:0}
+.dock{position:relative;background:var(--bg2);border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--line);padding:8px 14px 10px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 12px;transition:box-shadow .2s,background .2s}
+.who{min-width:0;display:flex;align-items:center;gap:10px;min-height:52px}
+.who .wav{font-size:28px;line-height:1;flex:none}
+.who>div{min-width:0}
+.who b{display:block;font-size:16px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.who small{color:var(--muted);font-size:13px;line-height:1.25;min-height:2.5em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.cueball{flex:none;position:relative;width:48px;height:48px;border:0;padding:0;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff,#ece6d4 60%,#b9b19b);box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.cueball::after{content:"";position:absolute;left:50%;top:50%;width:22%;height:22%;margin:-11%;border-radius:50%;background:#d63031;transform:translate(calc(var(--sx,0) * 140%),calc(var(--sy,0) * -140%))}
+.cueball:disabled{opacity:.4}
+.wheel{grid-column:1/-1;position:relative;height:34px;border-radius:12px;touch-action:none;cursor:ew-resize;overflow:hidden;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);transition:opacity .25s}
+.wheel::before{content:"";position:absolute;inset:8px 0;background:repeating-linear-gradient(90deg,var(--muted) 0 2px,transparent 2px 12px);background-position:var(--wx,0) 0;opacity:.75}
+.wheel::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--surface),transparent 30% 70%,var(--surface))}
+.wheel.off{opacity:.4}
+#resultBtn{grid-column:1/-1;padding:11px}
+.lastmove{display:none}
+#spinPop{position:fixed;inset:0;z-index:19;display:grid;place-items:center;background:rgba(0,0,0,.45);touch-action:none}
+#spinPop .cueball{width:min(62vw,240px);height:min(62vw,240px);cursor:pointer}
+#spinPop .cueball::before{content:"";position:absolute;inset:17%;border-radius:50%;border:2px dashed rgba(0,0,0,.18)}
+/* phones on their side: the dock stands beside the table */
+@media (max-height:520px) and (orientation:landscape){
+  #game{display:grid;grid-template-columns:minmax(0,1fr) 190px;grid-template-rows:auto minmax(0,1fr)}
+  .topbar{grid-column:1/-1;padding-top:6px}
+  .dock{border-radius:18px 0 0 0;align-content:center;grid-template-columns:minmax(0,1fr)}
+  .who b,.who small{white-space:normal}
+  .who small{-webkit-line-clamp:4}
+  .dock .cueball{justify-self:center}
+}
+@media (max-width:560px){.topbar{padding-top:6px;gap:6px}}
+/* ---------- overlays ---------- */
+.sheet{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;background:var(--bg2);border-radius:24px;padding:22px 18px;box-shadow:inset 0 0 0 1.5px var(--line),0 20px 60px rgba(0,0,0,.5);max-height:100%;overflow-y:auto}
+.scores{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.scores li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface);font-variant-numeric:tabular-nums}
+.scores li.win{box-shadow:inset 0 0 0 2px var(--accent)}
+.scores li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scores li small{color:var(--muted);font-size:12px;margin-left:6px}
+.scores b{font-weight:800;flex:none}
+.toggle{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--bg2);box-shadow:inset 0 0 0 1.5px var(--line);cursor:pointer}
+.toggle input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;margin:0;transition:background .2s;cursor:pointer}
+.toggle input::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}
+.toggle span{display:flex;flex-direction:column;font-weight:800}
+.toggle small{font-weight:400;color:var(--muted);font-size:13px}
+#net{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 8px);transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:8px;
+  padding:7px 12px;border-radius:999px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--red),0 6px 20px rgba(0,0,0,.4);color:var(--text);font-weight:700;font-size:12px;white-space:nowrap;pointer-events:none}
+#net::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:blink .8s steps(2) infinite}
+#reactBar{position:fixed;z-index:45;top:calc(env(safe-area-inset-top,0px) + 62px);right:16px;display:flex;gap:4px;padding:6px;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line),0 12px 30px rgba(0,0,0,.5)}
+#reactBar button:active{background:var(--bg2)}
+#reactBar{flex-wrap:wrap;max-width:320px;justify-content:center}
+#reactBar .says{display:grid;grid-template-columns:1fr 1fr;gap:4px;width:100%}
+#reactBar .says button{width:auto;height:auto;font-size:14px;font-weight:700;padding:9px 8px;background:var(--bg2)}
+.bubble.say{font-size:16px;font-weight:800;white-space:nowrap;background:#fff;color:#1a1426;padding:6px 10px;border-radius:12px;filter:none;box-shadow:0 6px 16px rgba(0,0,0,.4)}
+/* avatars */
+.avgrid button{border:0;background:transparent;font-size:26px;aspect-ratio:1;border-radius:10px;padding:0;min-width:0}
+.avgrid button[aria-pressed="true"]{background:var(--surface);box-shadow:inset 0 0 0 2px var(--accent)}
+.prow .avbtn:disabled{opacity:1}
+.av-i{font-style:normal;margin-right:.3em}
+/* look: table design and size */
+.look .seg{grid-template-columns:repeat(4,1fr)}
+.look .seg.three{grid-template-columns:repeat(3,1fr)}
+.look .seg button{font-size:13px;white-space:nowrap;padding-inline:4px}
+.look .swatch{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px;box-shadow:0 0 0 1.5px var(--line)}
+/* ---------- desktop ---------- */
+@media (hover:hover) and (pointer:fine){
+  .btn:not(:disabled):hover{filter:brightness(1.08)}
+  .wheel{display:none} /* the mouse aims finely enough, and there are the arrow keys */
+}
+@media (min-width:900px) and (min-height:600px){
+  #app{max-width:none}
+  .topbar{padding:14px 20px 4px;gap:12px}
+  .roundinfo{display:block}
+  .plates{display:flex;justify-content:center}
+  .plates .plate{flex:0 1 260px;padding:8px 14px}
+  .plate .pav{font-size:30px}
+  .plate .pname{font-size:15px}
+  .mb{width:15px;height:15px}
+  .plate .pmeta{height:15px;line-height:15px}
+  .power{width:52px;border-radius:26px}
+  .dock{align-self:center;width:min(1100px,calc(100% - 40px));grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:10px 24px 12px;gap:8px 24px}
+  .who b{font-size:19px}
+  .who small{font-size:14px;min-height:1.25em}
+  .cueball{width:60px;height:60px}
+  .keys{display:block!important;text-align:right}
+  #resultBtn{grid-column:3;justify-self:end}
+}
+.keys{display:none;font-size:12px;color:var(--muted);line-height:1.5}
+.keys kbd{font:inherit;font-weight:800;color:var(--text);background:var(--surface);border-radius:5px;padding:0 5px;box-shadow:inset 0 0 0 1px var(--line)}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ===== start ===== -->
+  <section id="home" class="screen" aria-label="Start">
+    <h1>Billard</h1>
+        <template data-slot="scene"><svg viewBox="0 0 1200 420" aria-hidden="true"><g opacity=".45"><g transform="translate(150 130)"><ellipse cx="11" cy="14" rx="46" ry="44" fill="#00000055"/><circle r="46" fill="#f7f3e6"/><path d="M-38.1 -25.8H38.1A46 46 0 0 1 38.1 25.8H-38.1A46 46 0 0 1 -38.1 -25.8z" fill="#f5c518"/><circle r="21" fill="#fbfaf4"/><text y="9" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="28" text-anchor="middle" fill="#17131f">9</text><ellipse cx="-16" cy="-21" rx="11" ry="6" fill="#fff" opacity=".7" transform="rotate(-35 -16 -21)"/></g><g transform="translate(255 320)"><ellipse cx="9" cy="12" rx="38" ry="36" fill="#00000055"/><circle r="38" fill="#d92b2f"/><circle r="17" fill="#fbfaf4"/><text y="7" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="23" text-anchor="middle" fill="#17131f">3</text><ellipse cx="-13" cy="-17" rx="9" ry="5" fill="#fff" opacity=".7" transform="rotate(-35 -13 -17)"/></g><g transform="translate(1060 300)"><ellipse cx="11" cy="14" rx="46" ry="44" fill="#00000055"/><circle r="46" fill="#f7f3e6"/><path d="M-38.1 -25.8H38.1A46 46 0 0 1 38.1 25.8H-38.1A46 46 0 0 1 -38.1 -25.8z" fill="#6a35a0"/><circle r="21" fill="#fbfaf4"/><text y="9" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="23" text-anchor="middle" fill="#17131f">12</text><ellipse cx="-16" cy="-21" rx="11" ry="6" fill="#fff" opacity=".7" transform="rotate(-35 -16 -21)"/></g><g transform="translate(955 95)"><ellipse cx="9" cy="11" rx="36" ry="34" fill="#00000055"/><circle r="36" fill="#15834c"/><circle r="16" fill="#fbfaf4"/><text y="7" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="22" text-anchor="middle" fill="#17131f">6</text><ellipse cx="-12" cy="-16" rx="8" ry="5" fill="#fff" opacity=".7" transform="rotate(-35 -12 -16)"/></g></g><rect x="330" y="26" width="540" height="368" rx="34" fill="#6b3d22" stroke="#00000040" stroke-width="3"/><rect x="358" y="54" width="484" height="312" rx="10" fill="#1c7d63"/><path d="M394 54h412l-12 16H406zM394 366h412l-12-16H406zM358 90v240l16-12V102zM842 90v240l-16-12V102z" fill="#25946f"/><g fill="#0b0a0e"><circle cx="364" cy="60" r="25"/><circle cx="836" cy="60" r="25"/><circle cx="364" cy="360" r="25"/><circle cx="836" cy="360" r="25"/></g><path d="M500 210H620" stroke="#fff" stroke-width="4" stroke-dasharray="3 13" stroke-linecap="round"/><g transform="translate(648 210)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#f5c518"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="12" text-anchor="middle" fill="#17131f">1</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(683 189)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#f7f3e6"/><path d="M-16.6 -11.2H16.6A20 20 0 0 1 16.6 11.2H-16.6A20 20 0 0 1 -16.6 -11.2z" fill="#d92b2f"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="10" text-anchor="middle" fill="#17131f">11</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(683 230)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#f27a1a"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="12" text-anchor="middle" fill="#17131f">5</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(718 169)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#15834c"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="12" text-anchor="middle" fill="#17131f">6</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(718 210)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#18181d"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="12" text-anchor="middle" fill="#17131f">8</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(718 250)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#f7f3e6"/><path d="M-16.6 -11.2H16.6A20 20 0 0 1 16.6 11.2H-16.6A20 20 0 0 1 -16.6 -11.2z" fill="#f27a1a"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="10" text-anchor="middle" fill="#17131f">13</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(753 148)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#f7f3e6"/><path d="M-16.6 -11.2H16.6A20 20 0 0 1 16.6 11.2H-16.6A20 20 0 0 1 -16.6 -11.2z" fill="#15834c"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="10" text-anchor="middle" fill="#17131f">14</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(753 189)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#d92b2f"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="12" text-anchor="middle" fill="#17131f">3</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(753 230)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#f7f3e6"/><path d="M-16.6 -11.2H16.6A20 20 0 0 1 16.6 11.2H-16.6A20 20 0 0 1 -16.6 -11.2z" fill="#f5c518"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="12" text-anchor="middle" fill="#17131f">9</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(753 271)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#6a35a0"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="12" text-anchor="middle" fill="#17131f">4</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(788 128)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#1f55c4"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="12" text-anchor="middle" fill="#17131f">2</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(788 169)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#f7f3e6"/><path d="M-16.6 -11.2H16.6A20 20 0 0 1 16.6 11.2H-16.6A20 20 0 0 1 -16.6 -11.2z" fill="#8a2432"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="10" text-anchor="middle" fill="#17131f">15</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(788 210)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#f7f3e6"/><path d="M-16.6 -11.2H16.6A20 20 0 0 1 16.6 11.2H-16.6A20 20 0 0 1 -16.6 -11.2z" fill="#1f55c4"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="10" text-anchor="middle" fill="#17131f">10</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(788 250)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#8a2432"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="12" text-anchor="middle" fill="#17131f">7</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(788 291)"><ellipse cx="5" cy="6" rx="20" ry="19" fill="#00000055"/><circle r="20" fill="#f7f3e6"/><path d="M-16.6 -11.2H16.6A20 20 0 0 1 16.6 11.2H-16.6A20 20 0 0 1 -16.6 -11.2z" fill="#6a35a0"/><circle r="9" fill="#fbfaf4"/><text y="4" font-family="Figtree,Arial,sans-serif" font-weight="800" font-size="10" text-anchor="middle" fill="#17131f">12</text><ellipse cx="-7" cy="-9" rx="4" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -9)"/></g><g transform="translate(478 210)"><ellipse cx="5" cy="7" rx="22" ry="21" fill="#00000055"/><circle r="22" fill="#f7f3e6"/><ellipse cx="-7" cy="-10" rx="5" ry="3" fill="#fff" opacity=".7" transform="rotate(-35 -7 -10)"/></g><g transform="rotate(4 478 210)"><path d="M448 205L60 194v32L448 215z" fill="#d9ae6d"/><path d="M250 199.500L60 194v32l190-5.500z" fill="#5a1a20"/><path d="M448 205l-16-.5v11l16-.5z" fill="#f4f1ea"/><rect x="446" y="205" width="6" height="10" rx="2" fill="#3f7fc0"/></g></svg></template>
+    <template data-slot="settings">
+      <div class="label">Spielart</div>
+      <div class="seg two" id="kindLocal" role="group" aria-label="Spielart"></div>
+      <div class="label">Gespielt wird</div>
+      <div class="seg" id="goalLocal" data-as="stepper" role="group" aria-label="Spielziel"></div>
+      <div class="label">Ziellinie</div>
+      <div class="seg" id="aidLocal" data-sum="-" role="group" aria-label="Länge der Ziellinie"></div>
+      <div class="label">Computer</div>
+      <div class="seg four" id="levelLocal" role="group" aria-label="Stärke des Computer-Gegners"></div>
+    </template>
+  </section>
+
+  <!-- ===== lobby ===== -->
+  <section id="lobby" class="screen" hidden aria-label="Warteraum">
+    <template data-slot="settings">
+      <div class="panel">
+      <div class="label">Spielart</div>
+      <div class="seg two" id="kindOnline" role="group" aria-label="Spielart"></div>
+      <div class="label">Gespielt wird</div>
+      <div class="seg" id="goalOnline" data-as="stepper" role="group" aria-label="Spielziel"></div>
+      <div class="label">Ziellinie</div>
+      <div class="seg" id="aidOnline" data-sum="-" role="group" aria-label="Länge der Ziellinie"></div>
+      <div class="label">Computer</div>
+      <div class="seg four" id="levelOnline" role="group" aria-label="Stärke des Computer-Gegners"></div>
+      </div>
+    </template>
+  </section>
+
+  <!-- ===== table ===== -->
+  <section id="game" hidden aria-label="Spieltisch">
+    <div class="topbar">
+      <div class="roundinfo" id="roundInfo"></div>
+      <div class="plates" id="plates"></div>
+      <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5c1.8 2 5.2 2 7 0"/><path d="M9 9.5h.01M15 9.5h.01" stroke-width="3"/></svg>
+      </button>
+      <button class="iconbtn" id="menuBtn" type="button" aria-label="Menü">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+
+    <div class="arena" id="arena">
+      <canvas id="table" aria-label="Billardtisch"></canvas>
+      <div class="power" id="power" role="slider" aria-label="Kraft: nach unten ziehen und loslassen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <span class="fill"></span><span class="stick"></span>
+        <svg class="pull" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l7 7 7-7M5 13l7 7 7-7"/></svg>
+      </div>
+    </div>
+
+    <div class="dock" id="dock">
+      <div class="who"><span class="wav" id="whoAv"></span><div><b id="whoName"></b><small id="whoHint" aria-live="polite"></small></div></div>
+      <button class="cueball" id="spinBtn" type="button" aria-label="Effet: wo die Weiße getroffen wird" title="Effet"></button>
+      <div class="wheel" id="wheel" aria-label="Fein zielen: seitlich wischen"></div>
+      <button class="btn" id="resultBtn" type="button" hidden>Ergebnis zeigen</button>
+      <div class="keys" id="keys"></div>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="roundEnd" hidden>
+  <div class="sheet">
+    <div class="label" id="reLabel"></div>
+    <h2 id="reTitle"></h2>
+    <p class="hint" id="reText"></p>
+    <ol class="scores" id="reScores"></ol>
+    <button class="btn btn-primary btn-block" id="reBtn" type="button"></button>
+    <p class="hint revotes" id="reVotes" hidden></p>
+    <button class="btn btn-block" id="reLook" type="button">Tisch ansehen</button>
+    <button class="btn btn-ghost btn-block" id="reBack" type="button"></button>
+  </div>
+</div>
+
+<div class="overlay" id="menu" hidden>
+  <template data-slot="rules">
+        <ul>
+          <li><b>Zielen:</b> am Handy über den Tisch wischen (oder aufs Ziel tippen), fein mit dem Rädchen unten. Am PC mit der Maus zeigen.</li>
+          <li><b>Stoßen:</b> den Queue am Rand nach unten ziehen und loslassen. Am PC auch: Maustaste halten, zurückziehen, loslassen. Ganz zurückschieben bricht ab.</li>
+          <li><b>Effet:</b> auf die weiße Kugel unten tippen und den Treffpunkt wählen. Oben läuft sie nach, unten kommt sie zurück, seitlich dreht sie an der Bande weg.</li>
+          <li><b>8-Ball:</b> Die erste versenkte Kugel nach dem Anstoß bestimmt, wer die <b>Vollen</b> (1–7) und wer die <b>Halben</b> (9–15) spielt. Sind alle eigenen weg, gewinnt die <b>8</b>. Fällt sie zu früh oder bei einem Foul, ist die Runde verloren.</li>
+          <li><b>9-Ball:</b> Die Weiße muss immer zuerst die <b>niedrigste</b> Kugel treffen. Wer dabei die <b>9</b> versenkt, gewinnt, egal wann.</li>
+          <li>Wer regelgerecht versenkt, bleibt dran.</li>
+          <li><b>Foul:</b> Die Weiße fällt, keine oder die falsche Kugel zuerst getroffen, oder danach weder Bande noch Tasche. Der Nächste legt die Weiße hin, wo er will.</li>
+          <li>Zu dritt und zu viert ist 8-Ball ein Teamspiel, die Teams stoßen abwechselnd.</li>
+          <li>Tasten: <b>← →</b> zielen (mit <b>Umschalt</b> fein), <b>↑ ↓</b> Kraft, <b>Leertaste</b> stoßen, <b>W A S D</b> Effet, <b>Q</b> Mitte.</li>
+        </ul>
+  </template>
+</div>
+
+<div id="spinPop" hidden><div class="cueball" id="spinBall"></div></div>
+
+<div id="reactBar" hidden>
+  <button type="button" data-e="👍">👍</button><button type="button" data-e="😂">😂</button><button type="button" data-e="😱">😱</button>
+  <button type="button" data-e="😡">😡</button><button type="button" data-e="🎉">🎉</button><button type="button" data-e="🙈">🙈</button>
+  <div class="says"><button type="button" data-e="Na warte!">Na warte!</button><button type="button" data-e="Glück gehabt!">Glück gehabt!</button>
+  <button type="button" data-e="Knapp daneben!">Knapp daneben!</button><button type="button" data-e="Gut gespielt!">Gut gespielt!</button></div>
+</div>
+<canvas id="confetti" hidden></canvas>
+
+<div id="net" hidden>Verbindung weg, verbinde neu …</div>
+<div id="toast" class="off" role="status" aria-live="polite"></div>
+
+<script src="avatars.js"></script>
+<script src="progress.js"></script>
+<script src="profile.js"></script>
+<script src="skins.js"></script>
+<script src="kit.js"></script>
+<script src="room-ui.js"></script>
+<script src="home-ui.js"></script>
+<script src="physics.js"></script>
+<script src="game.js"></script>
+<script src="table.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

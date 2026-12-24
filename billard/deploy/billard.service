@@ -1,0 +1,21 @@
+# systemd unit for running Billard without Docker.
+# Copy ~/spieleabend/billard to /opt/billard, run `npm ci --omit=dev` there, then:
+#   sudo cp ~/spieleabend/billard/deploy/billard.service /etc/systemd/system/
+#   sudo systemctl enable --now billard
+[Unit]
+Description=Billard game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/billard
+ExecStart=/usr/bin/node server.js
+Environment=PORT=8116
+Environment=DATA_DIR=/var/lib/billard
+StateDirectory=billard
+DynamicUser=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

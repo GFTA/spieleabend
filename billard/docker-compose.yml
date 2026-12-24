@@ -1,0 +1,25 @@
+services:
+  billard:
+    build:
+      context: ..
+      dockerfile: billard/Dockerfile
+      args:
+        GAME: billard
+    image: billard:latest
+    container_name: billard
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    environment:
+      PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
+    ports:
+      - "${BILLARD_PORT:-8116}:8080"
+    volumes:
+      - billard-data:/data
+
+volumes:
+  billard-data:
