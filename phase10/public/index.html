@@ -245,6 +245,67 @@
 }
 
 @media (max-width:899px){.myzone .zacts{position:sticky;bottom:0;z-index:3;background:var(--bg2);padding-block:6px}}
+/* ---------- a phone on its side: players on top, piles left, phase fields and laid groups beside them, the hand in a flat row at the bottom ---------- */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]:not([hidden]){--cs:1;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  #game[data-land="side"]>.topbar{grid-area:1/1;flex-wrap:nowrap;padding:4px 0 0}
+  #game[data-land="side"]>.topbar .roundinfo{display:none}
+  #game[data-land="side"]>.topbar .plates{order:0;flex:1 1 0;padding:7px 8px 0 0}
+  #game[data-land="side"]>.topbar .plates>*{padding:3px 8px;min-width:108px;gap:6px}
+  #game[data-land="side"] .plate .pav{font-size:20px}
+  #game[data-land="side"] .plate .pname{font-size:12.5px}
+  #game[data-land="side"] .plate .pinfo{gap:0}
+  #game[data-land="side"]>.arena{grid-area:2/1;display:grid;grid-template-columns:max-content minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start;gap:7px 14px;padding:7px 0}
+  #game[data-land="side"] .board{display:contents}
+  #game[data-land="side"] .piles{grid-area:1/1;align-self:start;position:sticky;top:0;gap:22px;padding:2px 4px 18px 2px}
+  #game[data-land="side"] .pile{--pw:clamp(54px,8.4vw,72px)}
+  #game[data-land="side"] .lastmove{grid-area:2/1;align-self:start;width:0;min-width:100%;margin:0;font-size:12px;text-align:center}
+  #game[data-land="side"] .myzone{grid-area:1/2;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;padding:7px 10px;border-radius:14px;max-width:none}
+  #game[data-land="side"] .myzone:has(>.mgroups){display:flex}
+  #game[data-land="side"] :is(.meld,.slots,.hand) .card{--cw:inherit}
+  #game[data-land="side"] .zhead{flex-wrap:nowrap;white-space:nowrap;overflow:hidden}
+  #game[data-land="side"] .zhead .tag{padding:2px 7px}
+  #game[data-land="side"] .zhead small{overflow:hidden;text-overflow:ellipsis;font-size:12px}
+  #game[data-land="side"] .zhead:has(~.zgroups) small{display:none} /* the dock says it too */
+  #game[data-land="side"] .zgroups{flex-wrap:nowrap;gap:8px}
+  #game[data-land="side"] .slotgroup{--cw:clamp(28px,4.4vw,40px);min-width:0;padding:6px;gap:4px}
+  #game[data-land="side"] .slots{flex-wrap:nowrap;gap:4px}
+  #game[data-land="side"] .slotgroup .glabel{white-space:nowrap;font-size:11.5px}
+  #game[data-land="side"] .zacts{grid-area:1/2/3/3;position:static;flex-direction:column;flex-wrap:nowrap;justify-content:center;gap:6px;padding:0;width:134px}
+  #game[data-land="side"] .zacts .btn{flex:none;padding:8px 4px;font-size:13px}
+  #game[data-land="side"] .melds{grid-area:2/2;max-width:none;gap:7px;align-content:start}
+  #game[data-land="side"] .melds:empty{display:none}
+  #game[data-land="side"] .mrow{flex:1 1 230px;max-width:none;padding:6px 10px;gap:4px;border-radius:14px}
+  #game[data-land="side"] .mrow .who{font-size:12px}
+  #game[data-land="side"] .mgroups{gap:6px}
+  #game[data-land="side"] .meld{--cw:clamp(26px,3.7vw,34px);padding:4px 6px;gap:3px}
+  #game[data-land="side"] .meld .mlabel{margin-left:4px}
+  /* the hand beside what to do */
+  #game[data-land="side"]>.dock{grid-area:3/1;align-self:end;max-height:none;overflow:visible;display:grid;grid-template-columns:minmax(0,1fr) clamp(206px,29vw,270px);grid-template-rows:1fr auto auto;gap:4px 12px;margin:0 0 6px;padding:4px 10px 6px;border-radius:16px}
+  #game[data-land="side"]>.dock .hand{grid-area:1/1/4/2;--cw:clamp(50px,7.6vw,62px);padding:14px 2px 2px;min-height:calc(var(--cw) * 1.5 + 16px)}
+  #game[data-land="side"]>.dock .who{grid-area:1/2;align-self:center;padding-top:4px}
+  #game[data-land="side"]>.dock .who .wav{display:none}
+  #game[data-land="side"]>.dock .who b{font-size:15px}
+  #game[data-land="side"]>.dock .who small{font-size:11.5px;line-height:1.25;margin-top:1px}
+  #game[data-land="side"]>.dock .clock{grid-area:2/2}
+  #game[data-land="side"]>.dock:has(.clock:not([hidden])) .who small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  #game[data-land="side"]>.dock .acts{grid-area:3/2;flex-wrap:nowrap;gap:6px}
+  #game[data-land="side"]>.dock .acts .btn{flex:1 1 auto;padding:8px 5px;font-size:13px}
+  #game[data-land="side"] .sorttoggle .st{min-width:29px;padding:0 4px}
+}
+@media (max-height:520px) and (min-width:560px) and (max-width:759px) and (orientation:landscape){
+  #game[data-land="side"] .zacts{width:100px}
+  #game[data-land="side"] .zacts .btn{padding:7px 3px;font-size:12px;line-height:1.15}
+}
+/* phase and cards in hand never end in dots: the badge only covers the name, and where it gets tight "Phase 3" becomes "P3" */
+.plate .pinfo{padding-right:0}
+.plate .pname{padding-right:10px}
+@media (max-width:560px){
+  .plates:has(>:nth-child(2):last-child) .pinfo{container-type:inline-size}
+  .plate .pmeta{letter-spacing:-.01em}
+}
+@container (max-width:97px){.plate .pmeta .xl{display:none}}
+/* ---------- end: on its side */
 </style>
 </head>
 <body>
@@ -279,7 +340,7 @@
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <aside class="ladder" id="ladder" aria-label="Phasen"></aside>
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>

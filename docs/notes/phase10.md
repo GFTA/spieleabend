@@ -23,6 +23,7 @@ Stufen 1–3, 0 = Zufällig (jeder Sitz hat `lvl`, gelesen über `lvOf`). Standa
 - Animation: `snap()` vor, `animate(ev, before, V)` nach dem Neuzeichnen, Karten fliegen von alter zu neuer Position; `dealIn()` beim Austeilen.
 - Phasenleiter links ab 1100 px, sonst Fenster (`#ladderPick`); Platzfarben über `seatColor`.
 - Ziele beim Ziehen: `dropTargets` (Felder, Ablage, Gruppen, Joker darin).
+- Handy quer: eigenes Raster statt der Spalte rechts (Spieler oben, Stapel links, Felder und Gruppen daneben, Hand flach unten). „Phase 3“ wird am schmalen Schild zu „P3“ (`.xl`).
 
 ## Fallen
 - `level` 0 ist gültig: nie `level || 2` für die Einstellung, sondern `== null` prüfen.

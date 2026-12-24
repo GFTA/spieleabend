@@ -445,7 +445,7 @@
     const tag = away ? " · offline" : "";
     return `<div class="${cls}" data-seat="${i}" style="--pc:${seatColor(i)}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}</span>` +
-      `<span class="pmeta">Phase ${phaseOf(i)}${p.laid ? ' <b class="ok">✓</b>' : ""} · ${p.count} 🂠${tag}</span></span>` +
+      `<span class="pmeta">P<span class="xl">hase </span>${phaseOf(i)}${p.laid ? ' <b class="ok">✓</b>' : ""} · ${p.count} 🂠${tag}</span></span>` +
       `<span class="pwins" title="Strafpunkte">${p.score}</span>${p.skipped ? '<span class="stamp">SETZT AUS</span>' : ""}</div>`;
   }
 
