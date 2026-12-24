@@ -15,7 +15,7 @@ gezogene Karte direkt legen oder behalten, Punktezählung bis 500 / 250 / eine R
 2–10 Spieler. Wer die vorletzte Karte legt, bekommt einen großen **UNO!**-Knopf und hat
 3 Sekunden Zeit, sonst gibt es 2 Strafkarten. Im **Chaos-Modus** sind alle Sonderkarten
 doppelt im Stapel (140 statt 108 Karten).
-Wer eine +2 oder +4 abbekommt, zieht automatisch und spielt danach normal weiter.
+Wer eine +2 oder +4 abbekommt, zieht die Karten selbst vom Stapel und spielt danach normal weiter.
 Online gibt es **Emoji-Reaktionen**, dazu Töne, Vibration und Konfetti für den Sieger
 (im Menü abschaltbar).
 
@@ -26,15 +26,14 @@ Reinwerfen · +4 anzweifeln · Chaos-Modus · Zugzeit 30 Sekunden (nur online).
 **Computer-Gegner**: online fügt der Host sie im Warteraum hinzu, im Einzelspieler wählst du,
 wie viele mitspielen.
 Fällt online jemand aus, kann der Host den Computer für ihn spielen lassen; kommt er
-zurück, bekommt er seinen Platz wieder. Außerdem: **Tipp**-Knopf, Hand nach Farbe oder
-Zahl sortieren, Runde aufgeben, Tastenkürzel am Computer (D ziehen, U UNO, H Tipp,
+zurück, bekommt er seinen Platz wieder. Außerdem: Hand nach Farbe oder
+Zahl sortieren, Runde aufgeben, Tastenkürzel am Computer (D ziehen, U UNO,
 S sortieren, Esc schließen).
 
-**Anpassen**: Avatar für jeden Spieler, vier Tisch-Designs (Nacht, Filz, Ozean, Hell) und
-drei Kartengrößen, Stärke der Computer-Gegner (Einfach vergisst auch mal UNO). Gegner-Karten
+**Anpassen**: Avatar für jeden Spieler, Tisch-Designs und drei Kartengrößen, Stärke der Computer-Gegner (Einfach vergisst auch mal UNO). Gegner-Karten
 fliegen sichtbar vom Platz auf den Stapel, die Punkte jeder Runde stehen im Spielverlauf,
-und online gibt es neben Emojis auch kurze Sprüche. Ein kleiner Streifen unter dem
-Ablagestapel zeigt die zuletzt gelegten Karten, am Rundenende gibt es Auszeichnungen
+und online gibt es neben Emojis auch kurze Sprüche. Auf der
+Ablage liegen die letzten drei Karten aufgefächert, am Rundenende gibt es Auszeichnungen
 (Kartensammler, Sonderkarten-Fan, Glatter Sieg). Bei „+4 anzweifeln“ entscheidet der
 Nachbar, ob er der +4 glaubt: hatte der Spieler die Farbe noch, zieht er selbst 4,
 sonst zieht der Zweifler 6.
