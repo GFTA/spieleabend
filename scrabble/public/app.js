@@ -26,7 +26,7 @@
 
   const CHECKS = [[2, "Mit Zusammensetzungen"], [1, "Streng"], [0, "Aus"]];
   const CHECK_HINT = { 2: "Wörter aus dem Wörterbuch und zusammengesetzte Wörter (Arbeitszimmer).", 1: "Nur Wörter, die im Wörterbuch stehen.", 0: "Alles ist erlaubt, nichts wird geprüft." };
-  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const GOALS = [[1, "Eine Runde"], [2, "Bis 2 Siege"], [3, "Bis 3 Siege"]];
 
   let mode = null;        // "local" | "online" | null
@@ -44,7 +44,7 @@
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "scrabble.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
   let goalLocal = G.normGoal(store.get(K.goal) || 1), checkLocal = G.normCheck(store.get(K.check) == null ? 2 : store.get(K.check));
-  let levelLocal = G.normLevel(store.get(K.level) || 2);
+  let levelLocal = G.normLevel(store.get(K.level));
   let lastTurn = null, confettiFor = null;
 
   // my move on the table, not sent yet: tiles taken from the rack and laid on cells
@@ -202,7 +202,7 @@
     const away = members && members[i] && !members[i].online;
     const pl = pulse && pulse.pi === i;
     const cls = ["plate", V.phase === "play" && V.cur === i ? "active" : "", away ? "away" : "", pl ? "pulse" : ""].join(" ");
-    const tag = p.bot ? "" : away ? "offline" : i === V.me ? "du" : "";
+    const tag = p.bot ? "" : away ? "offline" : mode === "online" && i === V.me ? "du" : "";
     return `<div class="${cls}" data-seat="${i}"><span class="pav" aria-hidden="true">${p.avatar}</span>` +
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${tag ? tag + " · " : ""}${p.tiles} Plättchen</span></span>` +
       `<span class="pscore">${p.score}</span>` +
@@ -458,7 +458,7 @@
 
   function scoreList(el, winners) {
     el.innerHTML = V.players.map((p, i) => {
-      const you = i === V.me ? " (du)" : "";
+      const you = mode === "online" && i === V.me ? " (du)" : "";
       const left = V.last && V.last.left && V.last.left[i] && V.last.left[i].length ? ` · übrig: ${V.last.left[i].map((l) => (l === "?" ? "Joker" : l)).join(" ")}` : "";
       return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.score} Punkte${left}</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
@@ -520,7 +520,7 @@
     early: (V) => ({ part: V.tiles.length / (V.tiles.length + V.bag + V.players.reduce((n, p) => n + p.tiles, 0)), score: V.players.map((p) => p.score), show: (i) => V.players[i].score + " Punkte" }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
-      for (const [id, list, cur] of [["#checkOnline", CHECKS, R.check == null ? 2 : R.check], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
+      for (const [id, list, cur] of [["#checkOnline", CHECKS, R.check == null ? 2 : R.check], ["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
         const el = $(id), k = cur + ":" + host;
         if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = segHTML(list, cur); for (const b of el.children) b.disabled = !host; }
       }

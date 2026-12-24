@@ -14,9 +14,11 @@
 
 ## Computer
 `generate` (Appel/Jacobson: Anker, Kreuzprüfung, Eingrenzen im sortierten Feld), Auswahl je Stufe. Tests vergleichen mit Brute Force.
+„Zufällig“ (`level` 0): jeder Platz würfelt bei `newGame` seine Stufe (`players[i].lvl`, `lvOf(S, pi)`), sie steht nicht in `view()`. `level` nie mit `||` ersetzen, sondern mit `== null` prüfen.
 
 ## Client
 - Gelegt wird zuerst nur lokal (`placeTile`, `recall`), Vorschau mit Punkten und Wörterbuch-Haken (`preview`), dann `sendPlay`. `Cards.dnd` für Plättchen, Joker-Auswahl `askBlank`, Tauschen `paintSwap`, fremde Plättchen `startFlights`.
+- Handy quer: `.arena` ist `display:contents`, Brett links über die volle Höhe, Ständer, Knöpfe, Beutel und letzter Zug rechts. Am niedrigen Handy hochkant fällt die Zeile „Du bist dran“ weg, damit das Brett die Breite nutzt.
 
 ## Fallen
 - Browser-Test: `scripts/e2e/run scrabble.js`. Der Servertest war schon einmal wacklig (zufällige Züge).

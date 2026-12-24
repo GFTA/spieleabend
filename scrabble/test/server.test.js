@@ -56,6 +56,8 @@ test("rooms, ready-up, a game with real moves, hidden racks, a spectator and a c
   assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.strictEqual(lobby.check, 1);
 
+  a.send({ t: "settings", level: 0 }); // "Zufällig"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", check: 0 });
   await a.next((m) => m.t === "room" && m.check === 0);
   a.send({ t: "settings", check: 1 });

@@ -1,6 +1,6 @@
 # Scrabble
 
-Wörter legen auf dem 15×15-Brett: 102 deutsche Buchstabenplättchen (zwei Joker), Prämienfelder, Bingo-Bonus, Wörterbuch-Prüfung und Computer-Gegner in drei Stärken.
+Wörter legen auf dem 15×15-Brett: 102 deutsche Buchstabenplättchen (zwei Joker), Prämienfelder, Bingo-Bonus, Wörterbuch-Prüfung und Computer-Gegner in drei Stärken (oder zufällig gemischt).
 2–4 Spieler plus Zuschauer, online (Raum-Code, Party) oder allein gegen den Computer. Warteraum, Chat, Avatare und Tisch-Designs kommen aus `../shared/`,
 siehe [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 
@@ -23,7 +23,7 @@ Der Docker-Build übernimmt `public/` samt `words.txt`. Der Server liest sie bei
 - Tauschen nur bei mindestens 7 Plättchen im Beutel, Aussetzen immer. **Sechs Züge in Folge ohne Punkte** beenden die Runde, übrige Plättchen zählen minus.
   Wer zuerst alle Plättchen los ist (Beutel leer), bekommt die Restwerte der anderen, die sie verlieren.
 - Spielziel: eine Runde oder bis 2 / 3 Siege; Gleichstand heißt mehrere Sieger. Aufgeben gibt den Sieg dem besten Gegner.
-- Der Computer erzeugt alle legalen Züge (Anker, Kreuzprüfung, Wortliste als sortiertes Feld) und wählt je nach Stufe: Leicht kurze Wörter, Normal ein gutes, Profi das beste.
+- Der Computer erzeugt alle legalen Züge (Anker, Kreuzprüfung, Wortliste als sortiertes Feld) und wählt je nach Stufe: Leicht kurze Wörter, Normal ein gutes, Profi das beste. „Zufällig“ gibt jedem Computer eine eigene Stufe.
 
 ## Dateien
 

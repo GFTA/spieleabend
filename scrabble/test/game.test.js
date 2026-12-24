@@ -317,3 +317,30 @@ test("between rounds nobody is current: seat 0 starts the next round (single pla
   assert.ok(G.act(S, 0, { t: "next" }).ok);
   assert.strictEqual(S.round, 2);
 });
+
+test("random strength (level 0): every seat rolls its own, it stays secret, and the computer plays like it", () => {
+  withSmall();
+  const mk = (level) => G.newGame(Array.from({ length: 3 }, (_, i) => ({ name: "R" + i, bot: true })), 1, 1, level), rolled = new Set();
+  for (let k = 0; k < 40; k++) {
+    const S = mk(0);
+    S.players.forEach((p) => { assert.ok([1, 2, 3].includes(p.lvl)); rolled.add(p.lvl); });
+    assert.strictEqual(G.view(S, 0).level, 0);
+    assert.ok(!JSON.stringify(G.view(S, 0)).includes('"lvl"'));
+  }
+  assert.strictEqual(rolled.size, 3);
+  assert.ok(mk(2).players.every((p) => p.lvl === undefined), "a fixed strength is not rolled");
+  assert.strictEqual(G.normLevel("0"), 0); assert.strictEqual(G.normLevel(null), 2); assert.strictEqual(G.normLevel(""), 2);
+  // the same position and the same luck: seat pi with lvl x decides like level x, whatever the other seats are
+  const think = (S, pi, level, lvl) => {
+    const T = JSON.parse(JSON.stringify(S)), real = Math.random; let s = 4711;
+    T.level = level; T.players.forEach((p, i) => { p.lvl = i === pi ? lvl : 1 + (lvl % 3); });
+    Math.random = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    try { return G.botMove(T, pi); } finally { Math.random = real; }
+  };
+  const S = mk(2);
+  for (let k = 0; k < 15 && S.phase !== "roundEnd"; k++) {
+    const pi = S.cur;
+    for (const lv of [1, 2, 3]) assert.deepStrictEqual(think(S, pi, 0, lv), think(S, pi, lv, 1 + (lv % 3)));
+    assert.ok(G.act(S, pi, G.botMove(S, pi)).ok);
+  }
+});

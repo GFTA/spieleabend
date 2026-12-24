@@ -22,7 +22,7 @@ module.exports = require("../shared/room-server.js")({
   reactions: ["👍", "😂", "😱", "😡", "🎉", "🙈", "Na warte!", "Glück gehabt!", "Knapp daneben!", "Gut gespielt!"],
 
   newRoom: (msg) => ({ goal: Game.normGoal(msg.goal), check: Game.normCheck(msg.check), level: Game.normLevel(msg.level) }),
-  roomFields: (room) => ({ goal: room.goal, check: room.check == null ? 2 : room.check, level: room.level || 2, words: Game.hasWords() }),
+  roomFields: (room) => ({ goal: room.goal, check: room.check == null ? 2 : room.check, level: room.level == null ? 2 : room.level, words: Game.hasWords() }),
   settings(room, msg) { // the host changes these in the waiting room
     if (msg.goal != null) room.goal = Game.normGoal(msg.goal);
     if (msg.check != null) room.check = Game.normCheck(msg.check);

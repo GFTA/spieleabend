@@ -11,7 +11,7 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const CHECKS = { 2: "Mit Zusammensetzungen", 1: "Streng", 0: "Aus" };
   const N = 15, MID = 7, RACK = 7, BINGO = 50, SCORELESS_END = 6;
 
@@ -43,6 +43,7 @@
   const normGoal = (n) => ([1, 2, 3].includes(+n) ? +n : 1);
   const normCheck = (n) => (own(CHECKS, String(n)) ? +n : 2);
   const normLevel = (n) => (own(LEVELS, String(n)) ? +n : 2);
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2; // 0 = random: every seat got its own strength
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
 
@@ -155,6 +156,7 @@
       goal: normGoal(goal), check: normCheck(check), level: normLevel(level),
       round: 0, starter: 0, log: [], last: null
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3); // only then: a scripted tutorial must not see another draw
     S.starter = rand(S.players.length);
     startRound(S);
     return S;
@@ -402,7 +404,7 @@
   // The computer's choice: level 1 plays short words, level 2 a good one, level 3 the best. Nothing to play: swap tiles, else pass.
   function botMove(S, pi) {
     if (S.phase !== "play" || S.cur !== pi) return null;
-    const P = S.players[pi], level = S.level || 2;
+    const P = S.players[pi], level = lvOf(S, pi);
     const cands = [];
     for (const placed of generate(S, P.rack)) {
       const ev = evaluate(S.board, placed, 0);
@@ -429,7 +431,7 @@
     const tiles = [];
     S.board.forEach((c, i) => { if (c) tiles.push([i, c.l, c.p, c.b ? 1 : 0]); });
     return {
-      me, phase: S.phase, cur: S.cur, turn: S.turn, rid: S.uid, round: S.round, goal: S.goal, check: S.check, level: S.level || 2,
+      me, phase: S.phase, cur: S.cur, turn: S.turn, rid: S.uid, round: S.round, goal: S.goal, check: S.check, level: S.level == null ? 2 : S.level,
       bag: S.bag.length, tiles, rack: me >= 0 ? S.players[me].rack.slice() : [], lastMove: S.lastMove || null,
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, score: p.score, moves: p.moves || 0, tiles: p.rack.length })),
       log: S.log.slice(), last: S.last, nextStarter: S.starter % S.players.length
