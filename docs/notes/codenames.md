@@ -1,0 +1,25 @@
+# Codenames
+
+Zwei Teams, 4 bis 10 Spieler (`minPlayers` 4, Computer zählen mit). Wer den Attentäter aufdeckt, verliert.
+
+## Regeln im Code
+- `LINKS` (Text „Hinweis: Wort,Wort,…“) ist Wortliste **und** Wissen der Computer. Daraus `TAGS`, `OF`, `WORDS`. Neue Wörter in mehrere Zeilen eintragen, höchstens etwa 12 Buchstaben.
+- Phasen `setup` (Teams und Chef: `side {team, chief}`, `shuffle`, `go`) → `clue {text, n}` (n −1 = beliebig viele) → `guess` (`mark {i}` = Vorschlag, `pick {i}` = aufdecken, `stop`) → …
+- `S.key`: 0/1 Team, 2 neutral, 3 Attentäter; 9 zu 8 Wörter. Nach `n + 1` richtigen ist Schluss.
+- `clueError`: ein Wort, nicht (Teil von) einem Wort auf dem Tisch.
+- Einzelspieler `quick: true` mit `role` guess/chief, ohne `setup`. Revanche: Chef wandert (`rotate`).
+- `time` 0 = ohne Uhr; nach richtigem Wort beginnt sie neu.
+
+## Geheim
+`view().key` nur für Chefs und am Ende; `open` zeigt nur aufgedeckte Farben. Das Protokoll wird erst im View zu Text.
+
+## Computer
+`botClue` (`clueIdeas`, nie auf den Attentäter), `ranking`/`fit` zum Raten. Mit Menschen im Team schlagen Computer nur vor (`mark`). Menschlicher Chef mit Computern sieht passende Vorschläge.
+
+## Client
+Handy und PC haben eigene Aufteilung; `buildBoard` baut einmal, `renderBoard` ändert nur Zustände. `banner` für Teamwechsel. `resume()` für die Uhr.
+
+## Fallen
+- `S.cur` ist beim Raten nur der erste Ermittler, raten darf das ganze Team. Wer wartet, sagt `waitingFor(S)`.
+- `P.team`/`P.chief` überleben die Revanche.
+- Menschlicher Playtest offen.

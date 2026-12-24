@@ -7,7 +7,8 @@ demselben Handgriff deployen. Alle Spiele in `start/games.json` sind Punkt für 
 Doku dieser bereits gelebten Konvention, nicht ein Wunschzettel.
 
 Wer ein neues Spiel baut (Mensch oder KI-Agent), liest zuerst [`AGENTS.md`](AGENTS.md):
-Arbeitsablauf, Regeln und typische Fehler auf einer Seite. Ob ein Spiel die
+Arbeitsablauf, Regeln und typische Fehler auf einer Seite. Was in einem einzelnen Spiel oder System steckt, steht in der
+Code-Bibliothek [`docs/notes/`](docs/notes/README.md) (`scripts/notes <name>`). Ob ein Spiel die
 Konventionen einhält, prüft `scripts/check-games` automatisch (läuft auch in der CI).
 
 Wird eine neue gemeinsame Konvention eingeführt (z. B. der `?table=`-Handoff

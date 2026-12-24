@@ -16,9 +16,10 @@ Gemeinsames in `shared/`, Werkzeuge in `scripts/`. Neue Spiele heißen klein ges
 1. Dieses Dokument komplett lesen, danach bei Bedarf [`ARCHITECTURE.md`](ARCHITECTURE.md) (Details zu Design-System, Server, Deployment).
 2. `git status` und `git branch --show-current`. Neue Arbeit auf einem eigenen Branch (`add-<id>` für ein neues Spiel, `fix-<thema>`
    sonst), nie direkt auf `main`, außer es wird ausdrücklich gesagt.
-3. Bei einem neuen Spiel: `scripts/new-game <id> "<Titel>"`. Bei einem bestehenden Spiel: zuerst dessen `README.md`, `public/game.js`
-   und `test/` lesen, dann ändern.
-4. Nach jeder Änderung: `cd <id> && npm test` und `scripts/check-games <id>`. Vor dem Melden die Checkliste am Ende durchgehen.
+3. **Immer zuerst die Code-Bibliothek** ([`docs/notes/`](docs/notes/README.md)): `scripts/notes <spiel oder system>` zeigt die Notiz (Regeln, Ablauf, Geheimes,
+   Computer, Client, Fallen), einen frischen Index mit Zeilennummern und was sich im Code seit der Notiz geändert hat. Danach nur die genannten
+   Stellen lesen, nicht den ganzen Code. Neues Spiel: `scripts/new-game <id> "<Titel>"` und am Ende eine Notiz schreiben.
+4. Nach jeder Änderung: `cd <id> && npm test` und `scripts/check-games <id>`. Notiz anpassen, falls sie nicht mehr stimmt, dann `scripts/notes <id> --stamp`. Vor dem Melden die Checkliste am Ende durchgehen.
 
 **Befehle (Node 22, kein `npm install` im Repo-Root):**
 
@@ -29,6 +30,7 @@ Gemeinsames in `shared/`, Werkzeuge in `scripts/`. Neue Spiele heißen klein ges
 | Tests eines Spiels | `cd <id> && npm ci && npm test` |
 | Alle Spiele im Browser durchspielen | `scripts/e2e/playtest` (lokaler Teststack in Docker, Computer spielt alle Plätze, Zuschauer-Seite prüft Fehler, Fortschritt und Ergebnisfenster, im Einzelspieler dazu Menü und „Nächste Runde“; `GAMES=uno,maedn`, `T=90`; läuft auch in der CI) |
 | Konventionen prüfen | `scripts/check-games <id>` (neue Spiele: `--strict`, dann zählen Warnungen als Fehler) |
+| Notiz und Code-Index | `scripts/notes <id>` (ohne Namen: Übersicht, `--stamp`: Notiz stimmt wieder, `--check`: alles vollständig?) |
 | Spiel lokal starten | `cd <id> && node server.js` (Port 8080 im Container, sonst `PORT=…`) |
 
 **Zusammenarbeit:**
@@ -147,4 +149,5 @@ ausschließlich gegen eine eigene lokale Instanz (siehe unten); `scripts/e2e/*` 
 - [ ] Einzelspieler bis zum Rundenende gespielt, keine Fehler in der Konsole
 - [ ] Mehrspieler mit zwei Tabs gespielt (Lobby, Start, Zug, Rundenende, zurück in den Warteraum, neu starten)
 - [ ] Handy (390 px) und Desktop angesehen
+- [ ] Notiz in `docs/notes/` stimmt noch und ist gestempelt (`scripts/notes <id> --stamp`, dann `scripts/notes --check`)
 - [ ] Nichts Privates im Diff (IPs, Hostnamen des eigenen Servers, `.env`, Secrets)
