@@ -16,7 +16,7 @@
     sound: "machikoro.sound", avatar: "machikoro.avatar", look: "machikoro.look" };
   const store = Spieleabend.store;
 
-  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
+  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: null });
   const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
