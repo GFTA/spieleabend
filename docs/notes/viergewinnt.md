@@ -13,6 +13,7 @@ Minimax mit Alpha-Beta, Tiefe 2/4/6 (großes Feld 5), höchstens 60000 Knoten je
 
 ## Client
 Brett als HTML-Raster (`boardHTML`, `layoutBoard`), Zielen mit Ziehen/Antippen (`applyAim`, `colAt`, `inZone`), fallende Scheibe animiert.
+- Handy quer: Brett über die volle Höhe; `#lastMove` steht `position:fixed` rechts unten und zählt in `layoutBoard` nicht mit (`offsetParent` ist `null`).
 
 ## Fallen
 - Die Dock-Leiste hat konstante Höhe, das Brett darf nie springen.

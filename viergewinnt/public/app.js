@@ -253,7 +253,7 @@
     if (!V || !arena.offsetParent) return;
     const st = getComputedStyle(arena);
     const W = arena.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight);
-    const H = arena.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - $("#lastMove").offsetHeight - 10 - 8;
+    const H = arena.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom) - ($("#lastMove").offsetParent ? $("#lastMove").offsetHeight + 10 : 0) - 8; // on a phone on its side it stands beside the board (fixed)
     const wf = V.cols + 0.14 * (V.cols - 1) + 0.392, hf = V.rows + 0.14 * (V.rows - 1) + 0.392 + 0.85; // room for the disc hovering above the board
     const cs = parseFloat(LOOK.get().size) || 1;
     const fit = Math.min(W / wf, H / hf, desktop.matches ? 86 : 64);
