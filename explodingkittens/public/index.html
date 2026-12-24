@@ -251,6 +251,48 @@ h1{font-family:var(--display);font-weight:400;font-size:36px;letter-spacing:.01e
   .hand{--w:calc(clamp(104px,12.4vh,154px) * var(--cs))}
   .table{width:min(100%,calc(var(--cw) * 8.6))}
 }
+/* ---------- a phone on its side: the others and the table left, the hand on the right: text above, buttons below, both keep their place ---------- */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  :root{--cw:clamp(48px,7.2vw,58px);--mw:28px}
+  #game[data-land="side"]>.arena{gap:6px;justify-content:space-evenly}
+  #game[data-land="side"] .opps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  #game[data-land="side"] .opps:has(>:only-child){grid-template-columns:minmax(0,250px)}
+  #game[data-land="side"] .obox{flex-direction:row;align-items:center;max-width:none;min-height:38px;gap:6px;padding:4px 9px}
+  #game[data-land="side"] .ohead{flex:1}
+  #game[data-land="side"] .ohead .pname{font-size:12.5px}
+  #game[data-land="side"] .orow{flex:none;gap:5px;min-height:0}
+  #game[data-land="side"] .ofan .card + .card{margin-left:calc(var(--mw) * -.65)}
+  #game[data-land="side"] .pilebox:has(>#disc){margin-right:calc(var(--tc) * .58)}
+  #game[data-land="side"] .otag{letter-spacing:0}
+  #game[data-land="side"] .orow:has(.otag:not(:empty)) .ofan .card:not(:last-child){display:none}
+  #game[data-land="side"] .obox .boom{position:static;font-size:20px}
+  #game[data-land="side"] .table{position:relative;gap:8px;padding:14px 12px 10px;border-radius:20px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08)}
+  #game[data-land="side"] .table.cd-drop{box-shadow:inset 0 0 0 3px var(--accent)}
+  #game[data-land="side"] .table.cd-over{box-shadow:inset 0 0 0 5px var(--accent)}
+  #game[data-land="side"] .sinfo{font-size:13.5px}
+  #game[data-land="side"] #stackBar{margin-top:-2px}
+  #game[data-land="side"] .lastmove{min-height:1.4em}
+  /* the cards seen with "Zukunft" lie in the free middle of the table */
+  #game[data-land="side"] .peek{position:absolute;left:calc(50% - var(--tc) * .25);bottom:12px;transform:translateX(-50%);padding:5px 7px}
+  #game[data-land="side"] .peek span:not(.card *){display:none}
+  #game[data-land="side"] .table:has(.stackcards) .peek{visibility:hidden}
+  #game[data-land="side"]>.dock{align-self:stretch;max-height:none;margin-bottom:8px;padding:8px 10px;gap:7px}
+  #game[data-land="side"]>.dock .who{flex:1 0 auto;align-items:flex-start}
+  #game[data-land="side"]>.dock .who .wav{display:none}
+  #game[data-land="side"]>.dock .who b{font-size:15px}
+  #game[data-land="side"]>.dock .who small{font-size:12px;line-height:1.25;margin-top:1px}
+  #game[data-land="side"]>.dock .hand{flex:none;--w:min(calc((100dvh - 234px) / 2.8),64px)}
+  #game[data-land="side"]>.dock .hand.two{gap:7px 6px}
+  #game[data-land="side"]>.dock .acts{flex:none;gap:6px;min-height:42px;align-items:flex-end}
+  #game[data-land="side"]>.dock .acts .btn{padding:9px 8px;font-size:14px}
+  /* hiding the kitten: the pile left, the choice right */
+  #placeSheet .sheet{max-width:min(680px,100%);padding:14px 18px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;gap:8px 18px}
+  #placeSheet .sheet>*{grid-column:2}
+  #placeSheet .placebox{grid-area:1/1/5/2}
+  #placeSheet .pscene{height:min(236px,calc(100dvh - 150px))}
+  #placeSheet #placeBtn{align-self:end}
+}
+/* ---------- end: on its side */
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -286,7 +328,7 @@ h1{font-family:var(--display);font-weight:400;font-size:36px;letter-spacing:.01e
   </section>
 
   <!-- ===== table ===== -->
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <button class="iconbtn" id="reactBtn" type="button" aria-label="Reaktion senden" hidden>

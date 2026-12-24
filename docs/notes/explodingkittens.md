@@ -15,6 +15,7 @@ Nur über `view()`: `peek` (Blick in die Zukunft, verfällt bei jeder Änderung 
 
 ## Computer
 Zufall über `roll()` (Hash aus Runde, `mv`, Sitz), damit `botPlan` und `botMove` dieselbe Entscheidung treffen. Ob ein Computer „Nö“ will, hängt an `stack.seed` und nicht an `mv`: sonst ändert ein `pass` die Meinung.
+„Zufällig“ (`level` 0): jeder Platz würfelt bei `newGame` seine Stufe (`players[i].lvl`, `lvOf(S, pi)`), sie steht nicht in `view()`. `level` nie mit `||` ersetzen, sondern mit `== null` prüfen.
 Zeitablauf (45 s, `turnClock` des Servers) und Überspringen laufen über `forced()`.
 
 ## Client

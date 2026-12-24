@@ -24,7 +24,7 @@
   let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
 
-  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]);
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const GOALS = [[1, "Eine Runde"], [2, "Bis 2 Siege"], [3, "Bis 3 Siege"]];
 
   let mode = null;        // "local" | "online" | null
@@ -38,7 +38,7 @@
   let serverState = "checking"; // "checking" | "ok" | "none"
   const webHost = /^https?:$/.test(location.protocol);
   const HOME = window.HomeUI({ key: "explodingkittens.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, onChange: () => renderHome() });
-  let goalLocal = G.normGoal(store.get(K.goal) || 1), levelLocal = G.normLevel(store.get(K.level) || 2);
+  let goalLocal = G.normGoal(store.get(K.goal) || 1), levelLocal = G.normLevel(store.get(K.level));
   let lastTurn = null, confettiFor = null;
   let sel = null;         // the kind of card tapped in my hand
   let pick = null;        // { c, n, name, target } a played card that still needs a person
@@ -951,7 +951,7 @@
 
   function scoreList(el, winners) {
     el.innerHTML = V.players.map((p, i) => {
-      const you = i === V.me ? " (du)" : "";
+      const you = mode === "online" && i === V.me ? " (du)" : "";
       const info = p.out ? "💥 raus" : V.phase === "roundEnd" ? "übrig" : `${p.handN} Karten`;
       return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${info}</small></span>` +
         `<b>${p.wins} ${p.wins === 1 ? "Sieg" : "Siege"}</b></li>`;
@@ -1009,7 +1009,7 @@
     early: (V) => ({ part: Math.max(V.players.filter((p) => p.out).length / V.players.length, Math.min(0.5, V.turn / V.players.length / 10)), score: null }),
     // the settings the host picks in the waiting room; everyone sees them
     renderSettings(host) {
-      for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level || 2]]) {
+      for (const [id, list, cur] of [["#goalOnline", GOALS, R.goal], ["#levelOnline", LEVELS, R.level == null ? 2 : R.level]]) {
         const el = $(id), k = cur + ":" + host;
         if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = segHTML(list, cur); for (const b of el.children) b.disabled = !host; }
       }

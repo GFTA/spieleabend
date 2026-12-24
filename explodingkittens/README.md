@@ -22,6 +22,7 @@ Einzelspieler gegen den Computer und Online-Räume benutzen dieselbe Regel-Engin
   Kann niemand mehr Nö! sagen (keine Karte auf der Hand oder „Kein Nö“ getippt), wird die Karte nach etwa 0,6 Sekunden ausgeführt.
 - **Katzenkarten** (Taco, Melone, Kartoffel, Regenbogen, Bart) gehen nur als **Paar** (zufällige Karte der gewählten
   Person) oder **Drilling** (genannte Karte; hat sie die Person, bekommst du sie, sonst gehst du leer aus).
+- Computer: Leicht, Normal, Profi oder Zufällig (jeder bekommt eine eigene Stufe).
 - Spielziel: eine Runde, bis 2 oder bis 3 Siege (Einstellung im Warteraum). Online läuft eine Zugzeit von 45 Sekunden,
   danach zieht das Spiel für die Person.
 

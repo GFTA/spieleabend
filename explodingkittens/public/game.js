@@ -17,7 +17,7 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Nano Nick", "Zack Zora", "Bit Bruno"];
   const AVATARS = (typeof module === "object" && module.exports ? require("../../shared/avatars.js") : self.SAAvatars).AVATARS;
   const BOT_AVATAR = "\ue112"; // the robot (avatars.js BOT)
-  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi" };
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const WINDOW_MS = 3000;  // everybody may play a "Nö!" for this long after a card was played
   const NOPE_MS = 2000;    // ... and after each Nö
   const SETTLE_MS = 600;   // when nobody can or wants to say Nö, the card resolves after this short beat
@@ -48,7 +48,8 @@
   const isCard = (c) => typeof c === "string" && has(CARDS, c);
   const isCat = (c) => typeof c === "string" && CATS.includes(c);
   const normGoal = (n) => ([1, 2, 3].includes(+n) ? +n : 1);
-  const normLevel = (n) => (LEVELS[+n] ? +n : 2);
+  const normLevel = (n) => (n != null && n !== "" && LEVELS[+n] ? +n : 2);
+  const lvOf = (S, pi) => S.level || (S.players[pi] && S.players[pi].lvl) || 2; // 0 = random: every seat got its own strength
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
   const rand = (n) => Math.floor(Math.random() * n);
   const byOrder = (a, b) => ORDER.indexOf(a) - ORDER.indexOf(b);
@@ -79,6 +80,7 @@
       round: 0, starter: 0, mv: 0, tn: 0, txn: 0, log: [], last: null,
       win: fast ? 800 : WINDOW_MS, nopeWin: fast ? 800 : NOPE_MS, settle: fast ? 150 : SETTLE_MS
     };
+    if (S.level === 0) for (const p of S.players) p.lvl = 1 + rand(3); // only then: a scripted tutorial must not see another draw
     S.starter = rand(S.players.length);
     startRound(S, []);
     return S;
@@ -429,13 +431,13 @@
     const cancelled = st.nopes % 2 === 1;
     const hostile = (st.c === "attack" && nextAlive(S, st.pi) === pi) || st.target === pi;
     let p = 0;
-    if (!cancelled && hostile && st.pi !== pi) p = [0, 0.4, 0.8, 0.97][S.level];
-    else if (cancelled && st.pi === pi) p = [0, 0.3, 0.6, 0.9][S.level];
+    if (!cancelled && hostile && st.pi !== pi) p = [0, 0.4, 0.8, 0.97][lvOf(S, pi)];
+    else if (cancelled && st.pi === pi) p = [0, 0.3, 0.6, 0.9][lvOf(S, pi)];
     return p > 0 && roll(S, pi, 7 + 16 * st.nopes, st.seed) < p;
   }
 
   function botPlay(S, pi) {
-    const P = S.players[pi], level = S.level, hand = P.hand;
+    const P = S.players[pi], level = lvOf(S, pi), hand = P.hand;
     const cnt = (c) => hand.filter((x) => x === c).length;
     const dn = S.deck.length, nk = kittensIn(S.deck), peek = S.peeks[pi] || null;
     const known = peek && peek.length ? peek[0] : null;
@@ -477,14 +479,14 @@
   const KEEP = { cat1: 1, cat2: 1, cat3: 1, cat4: 1, cat5: 1, future: 3, shuffle: 3, favor: 4, skip: 5, attack: 5, nope: 6, defuse: 10, kitten: 0 };
   function botGive(S, pi) {
     const hand = S.players[pi].hand;
-    if (S.level === 1) return hand[Math.floor(roll(S, pi, 11) * hand.length) % hand.length];
+    if (lvOf(S, pi) === 1) return hand[Math.floor(roll(S, pi, 11) * hand.length) % hand.length];
     const value = (c) => KEEP[c] - (isCat(c) && hand.filter((x) => x === c).length > 1 ? 0.5 : 0);
     return hand.slice().sort((a, b) => value(a) - value(b))[0];
   }
   function botPlace(S, pi) {
     const dn = S.deck.length, uniform = Math.floor(roll(S, pi, 12) * (dn + 1)) % (dn + 1);
-    if (S.level === 3 && S.owed === 1 && roll(S, pi, 13) < 0.65) return 0; // the next one draws it
-    if (S.level === 2 && roll(S, pi, 13) < 0.3) return 0;
+    if (lvOf(S, pi) === 3 && S.owed === 1 && roll(S, pi, 13) < 0.65) return 0; // the next one draws it
+    if (lvOf(S, pi) === 2 && roll(S, pi, 13) < 0.3) return 0;
     return uniform;
   }
 

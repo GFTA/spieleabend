@@ -57,6 +57,8 @@ test("rooms, ready-up, a full game with a Nö window, a spectator and a computer
   assert.strictEqual(lobby.members[0].avatar, "\ue109");
   assert.strictEqual(lobby.level, 3);
 
+  a.send({ t: "settings", level: 0 }); // "Zufällig"
+  await a.next((m) => m.t === "room" && m.level === 0);
   a.send({ t: "settings", goal: 2 });
   await a.next((m) => m.t === "room" && m.goal === 2);
   a.send({ t: "settings", goal: 1, level: 99 });
