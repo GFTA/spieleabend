@@ -193,7 +193,7 @@ Bild, Titel, Mitspieler, ein großer Knopf, darunter eine Zeile mit den Einstell
   `app.js` merkt davon nichts), `data-unit="s"`, `data-sum="{} Runden"` für die Zusammenfassung (`-` = nicht nennen). Die Zeile nennt höchstens drei Einstellungen und die Zahl der Hausregeln.
 - **Plätze** (`#members`, `#homeSeats`): grüner Ring = bereit, gestrichelt = noch nicht, grau = weg oder abwesend, Krone = Host. Computer heißen mit dem letzten Wort ihres Namens. Ab sechs Leuten zwei Reihen
   im selben Platz, damit nichts springt.
-- **Abwesend:** Nach 2 Minuten ohne Eingabe oder im Hintergrund schickt der Client `{t:"away", on}`, die nächste Berührung nimmt es zurück (`member.away`). Es ändert nur das Aussehen: Wer bereit ist, spielt mit.
+- **Abwesend:** Nach 5 Minuten ohne Eingabe oder im Hintergrund schickt der Client `{t:"away", on}`, die nächste Berührung nimmt es zurück (`member.away`). Es ändert nur das Aussehen: Wer bereit ist, spielt mit.
 - **Tipp auf eine Person** (`#memberSheet`): alle dürfen anstupsen (`{t:"poke", i, name}`, alle 10 s) und das Profil ansehen, der Host auch übergeben (`{t:"host", i, name}`), kicken und bannen
   (`{t:"kick", i, name, ban}`, zweimal tippen). `name` geht mit, damit eine inzwischen verschobene Liste nie den Falschen trifft.
 - **Die Party folgt dem Raum:** `/party-status` meldet `host` und `bans`, `followRoom` in `start/party.js` übernimmt beides (alle 4 s). Umgekehrt sagt die Party dem Raum mit `{t:"host"}` Bescheid, wenn sie den Host

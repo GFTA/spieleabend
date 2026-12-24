@@ -742,8 +742,8 @@
     $("#lobbyHelp").hidden = !rulesHTML;
     $("#lobbyChatBtn").addEventListener("click", () => $("#chatBtn").click());
 
-    // ---------- AFK: nothing touched for two minutes (or the page in the background that long) greys the seat out for the others ----------
-    const AFK_MS = 2 * 60 * 1000;
+    // ---------- AFK: nothing touched for five minutes (or the page in the background that long) greys the seat out for the others ----------
+    const AFK_MS = 5 * 60 * 1000;
     let lastTouch = Date.now(), away = false;
     function setAway(on) { if (on === away) return; away = on; if (app.mode() === "online" && R() && R().you >= 0) send({ t: "away", on }); }
     for (const t of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) addEventListener(t, () => { lastTouch = Date.now(); if (away) setAway(false); }, { passive: true, capture: true });
