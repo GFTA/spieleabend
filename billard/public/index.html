@@ -52,14 +52,14 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .plate .pav{font-size:26px;line-height:1;flex:none}
 .plate .pinfo{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .plate .pname{font-size:14px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plate .pmeta{display:flex;align-items:center;gap:2px;height:12px;font-size:12px;line-height:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.plate{--mb:14px}
+.plate .pmeta{display:flex;min-width:0;max-width:100%;align-items:center;height:calc(var(--mb) + 5px);font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
 .plate .pwins{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--surface);box-shadow:0 0 0 2px var(--bg);font-variant-numeric:tabular-nums}
 .plate.active .pwins{background:var(--accent);color:#231a05}
 /* small balls: what a side still has to pot */
-.mb{flex:none;width:11px;height:11px;border-radius:50%;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75) 0 12%,transparent 34%),var(--b);box-shadow:0 1px 2px rgba(0,0,0,.4);transition:opacity .4s,transform .4s}
-.mb.st{background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.75) 0 12%,transparent 34%),linear-gradient(#f7f3e6 24%,var(--b) 24% 76%,#f7f3e6 76%)}
-.mb.gone{opacity:.16;transform:scale(.7);box-shadow:none}
-.mb.b8{margin-left:2px;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
+.mbs{display:flex;min-width:0;align-items:center;gap:2px;height:100%;max-width:100%;padding:0 5px;border-radius:99px;background:#15121c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)} /* its own dark ground: readable on every banner */
+.mb{flex:0 1 auto;width:var(--mb);min-width:0;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 28%,rgba(255,255,255,.85) 0 9%,transparent 22%),var(--b);box-shadow:0 0 0 .75px rgba(255,255,255,.45)}
+.mb.st{background:radial-gradient(circle at 34% 28%,#fff 0 9%,transparent 22%),linear-gradient(#fff 27%,var(--b) 27% 73%,#fff 73%)}
 .arena{position:relative;flex:1;min-height:0;overflow:hidden}
 #table{position:absolute;inset:0;display:block;touch-action:none;-webkit-user-select:none;user-select:none}
 #table.aiming{cursor:crosshair}
@@ -99,13 +99,15 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .topbar .iconbtn{flex:1 1 40%;width:auto;height:34px;border-radius:10px}
   .topbar .iconbtn svg{width:19px;height:19px}
   .plates{order:9;flex:1 1 100%;display:flex;flex-direction:column;gap:5px;padding-top:4px}
-  .plate{gap:6px;padding:4px 6px;border-radius:11px}
-  .plate .pav{font-size:21px}
-  .plate .pinfo{gap:2px}
-  .plate .pname{font-size:12px}
-  .plate .pmeta{gap:1px;height:9px;font-size:10px;line-height:9px}
-  .mb{width:9px;height:9px}
-  .mb.b8{margin-left:1px}
+  /* avatar and name, below them the balls over the whole width */
+  .plate{flex-wrap:wrap;gap:3px 6px;padding:4px 6px 5px;border-radius:11px}
+  .plate .pav{font-size:18px}
+  .plate .pinfo{display:contents}
+  .plate .pname{flex:1;font-size:13px}
+  .plate .pmeta{flex:0 0 100%;font-size:11px}
+  .plates:has(>:nth-child(3)) .plate{--mb:11px;gap:1px 5px;padding:3px 5px 4px}
+  .plates:has(>:nth-child(3)) .pav{font-size:13px}
+  .plates:has(>:nth-child(3)) .pname{font-size:12px}
   .plate .pwins{top:-4px;right:-4px;min-width:18px;height:18px;font-size:10px}
   .dock,.dock.myturn{grid-column:2;grid-row:2;background:none;box-shadow:none;border-radius:0;padding:6px 8px 8px 0;grid-template-columns:minmax(0,1fr);gap:6px}
   .who{display:none} /* the lit player and the rings on the balls say the same */
@@ -117,12 +119,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .dock,.dock.myturn{grid-template-columns:minmax(0,1fr) 40px;padding-top:4px}
   .wheel{grid-column:1;grid-row:1;height:38px}
   .dock .cueball{grid-column:2;grid-row:1;width:40px;height:40px}
-}
-@media (max-height:520px) and (max-width:760px) and (orientation:landscape){
-  .plate{gap:5px;padding:4px 5px}
-  .plate .pav{font-size:17px}
-  .mb{width:8px;height:8px}
-  .plate .pmeta{gap:0;justify-content:space-between}
 }
 @media (max-width:560px){.topbar{padding-top:6px;gap:6px}}
 /* ---------- overlays ---------- */
@@ -170,8 +166,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .plates .plate{flex:0 1 260px;padding:8px 14px}
   .plate .pav{font-size:30px}
   .plate .pname{font-size:15px}
-  .mb{width:15px;height:15px}
-  .plate .pmeta{height:15px;line-height:15px}
+  .plate{--mb:18px}
   .power{width:52px;border-radius:26px}
   .dock{align-self:center;width:min(1100px,calc(100% - 40px));grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);padding:10px 24px 12px;gap:8px 24px}
   .who b{font-size:19px}

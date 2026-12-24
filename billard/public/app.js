@@ -483,14 +483,12 @@
     UI.update();
   }
 
-  const mini = (n, gone) => `<i class="mb${n > 8 ? " st" : ""}${n === 8 ? " b8" : ""}${gone ? " gone" : ""}" style="--b:${BT.colorOf(n)}"></i>`;
-  // what a side still has to pot: its seven, then the 8
+  const mini = (n) => `<i class="mb${n > 8 ? " st" : ""}" style="--b:${BT.colorOf(n)}"></i>`;
+  // what a side still has to pot: the rest of its seven, then the 8 (potted ones are simply gone)
   function traceHTML(side) {
-    if (V.kind === 9) return "";
     const g = V.groups[side];
     if (!g) return "offen";
-    const own = g === "v" ? [1, 2, 3, 4, 5, 6, 7] : [9, 10, 11, 12, 13, 14, 15];
-    return own.map((n) => mini(n, !V.balls[n])).join("") + mini(8, !V.balls[8]);
+    return `<span class="mbs">${(g === "v" ? [1, 2, 3, 4, 5, 6, 7, 8] : [9, 10, 11, 12, 13, 14, 15, 8]).filter((n) => V.balls[n]).map(mini).join("")}</span>`;
   }
   function plateHTML(i) {
     const p = V.players[i], members = mode === "online" && R ? R.members : null;
