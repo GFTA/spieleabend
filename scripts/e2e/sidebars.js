@@ -74,6 +74,15 @@ const goHome = async (p) => { const f = p.frames().find((x) => x.parentFrame() &
   ok("opening it reads the message (the count goes)", await A.$eval("#tabMe", (e) => e.hidden) && (await A.$eval("#tabMe .bdg", (e) => e.hidden)));
   await A.click('#meTabs [data-v="me"]'); await sleep(200);
   ok("the Du tab switches back to the profile and the settings", (await box(A, "#meBox")).vis && !(await box(A, "#chatBox")).vis);
+  // what is changed in the sidebar has to reach the running game at once
+  const root = () => af.evaluate(() => ({ t: document.documentElement.dataset.table, k: document.documentElement.dataset.contrast, cb: document.documentElement.dataset.cb, m: document.documentElement.dataset.motion, s: window.Spieleabend.sounds.isOn() }));
+  const flip = (id) => A.evaluate((i) => document.querySelector(i).click(), id);
+  await A.click('#tables [data-t="ocean"]'); ok("a design chosen in the sidebar shows in the running game", !!(await until(async () => (await root()).t === "ocean", 3000)), JSON.stringify(await root()));
+  await A.click('#tables [data-t="light"]'); ok("and the next one too", !!(await until(async () => (await root()).t === "light", 3000)));
+  for (const i of ["#pfContrast", "#pfCb", "#pfCalm", "#pfSound"]) await flip(i);
+  ok("contrast, colour-blind mode, less motion and sound as well", !!(await until(async () => { const r = await root(); return r.k === "high" && r.cb === "on" && r.m === "off" && r.s === false; }, 3000)), JSON.stringify(await root()));
+  for (const i of ["#pfContrast", "#pfCb", "#pfCalm", "#pfSound"]) await flip(i);
+  ok("and back", !!(await until(async () => { const r = await root(); return !r.k && !r.cb && !r.m && r.s === true; }, 3000)), JSON.stringify(await root()));
   await A.click('#meTabs [data-v="chat"]'); await A.click('#sbMe [data-sb-close]'); await sleep(200);
   // ready in the waiting room shows up in the party list
   const tick = () => A.$$eval("#sbParty .pmembers li.you .tag.ok", (x) => x.length);

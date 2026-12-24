@@ -82,6 +82,7 @@ for (const id of ids) {
   if (!/^\s+early: \(V\) =>/m.test(app) || !/UI\.endGame\(/.test(app) || !new RegExp(`^\\s+id: "${id}",`, "m").test(app)) bad(id, "app.js: RoomUI needs `id` and `early(V)`, and the local menu UI.endGame(...): every game can be ended at any time and what was played counts");
   if (/rematchStatus\(/.test(app) && !/roundEndFooter/.test(app)) bad(id, "app.js: use UI.roundEndFooter instead of hand-made round-end buttons");
   if (!/profile\.result|\.profile\.|Profile\./.test(app) && !/profile/.test(app)) bad(id, "app.js never records a result in the profile (profile.result at the end of a round)");
+  if (/sizeLabel:\s*"/.test(app) && !/--cs\b/.test(page + app + (read(id, "public", "board.js") || ""))) warn(id, "the size setting does nothing: no --cs in the page. Use it, or pass sizeLabel: null to Spieleabend.look");
   if (!/Spieleabend\.look|\bK\.look\(|\.look\(/.test(app)) bad(id, "app.js must call Spieleabend.look() (table design + avatar)");
 
   const cardGame = /class="card\b|\.card\b|cardHTML/.test(app);

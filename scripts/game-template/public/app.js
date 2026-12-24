@@ -18,7 +18,7 @@
   const BOT_MS = 900;
 
   // table design and size (shared, kit.js), applied before anything is drawn
-  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: "Größe" });
+  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: null }); // sizeLabel: "Größe" once the css multiplies something with var(--cs)
 
   let myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
   const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
