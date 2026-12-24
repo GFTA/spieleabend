@@ -112,6 +112,21 @@
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+/* a phone on its side: the grid over the full height, the clock at the foot of the column beside it */
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]{--landw:min(330px,42vw)}
+  #game[data-land="side"] .topbar .plates{padding:6px 5px 0 0}
+  #game[data-land="side"] .meta{position:fixed;z-index:2;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:var(--landw);max-width:none}
+  #game[data-land="side"] .sudoku{--sz:min(var(--landh),calc(100vw - var(--landw) - 36px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)))}
+  #game[data-land="side"] .sudoku button{font-size:19px}
+  #game[data-land="side"] .arena{overflow:visible}
+  #game[data-land="side"]>.dock{max-height:calc(100% - 42px)}
+  #game[data-land="side"] .who .wav{font-size:22px}
+  #game[data-land="side"] .who small{display:none}
+  #game[data-land="side"] .pad{grid-template-columns:repeat(3,1fr);gap:6px}
+  #game[data-land="side"] .pad button{height:38px;font-size:18px}
+  #game[data-land="side"] .acts .btn{padding-inline:4px;font-size:14px;white-space:nowrap}
+}
 </style>
 </head>
 <body>
@@ -143,7 +158,7 @@
     </template>
   </section>
 
-  <section id="game" hidden aria-label="Spieltisch">
+  <section id="game" data-land="side" hidden aria-label="Spieltisch">
     <div class="topbar">
       <div class="roundinfo" id="roundInfo"></div>
       <div class="plates rail" id="plates"></div>
