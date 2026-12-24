@@ -21,7 +21,7 @@ Online gibt es **Emoji-Reaktionen**, dazu Töne, Vibration und Konfetti für den
 
 **Hausregeln** (Host im Warteraum, bzw. im Einzelspieler aufklappbar):
 +2 und +4 stapeln · Nach +2/+4 aussetzen · Ziehen, bis es passt · 7 tauscht, 0 dreht ·
-Reinwerfen (nur online) · +4 anzweifeln · Chaos-Modus · Zugzeit 30 Sekunden (nur online).
+Reinwerfen · +4 anzweifeln · Chaos-Modus · Zugzeit 30 Sekunden (nur online).
 
 **Computer-Gegner**: online fügt der Host sie im Warteraum hinzu, im Einzelspieler wählst du,
 wie viele mitspielen.

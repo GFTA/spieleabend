@@ -46,7 +46,7 @@
     { k: "skipAfterDraw", name: "Nach +2/+4 aussetzen", desc: "Wer Strafkarten zieht, ist danach nicht dran. Aus: nach dem Ziehen ganz normal weiterspielen." },
     { k: "drawUntil", name: "Ziehen, bis es passt", desc: "Wer vom Stapel zieht, zieht so lange, bis eine passende Karte kommt." },
     { k: "sevenZero", name: "7 tauscht, 0 dreht", desc: "Mit einer 7 tauschst du deine Hand mit jemandem. Bei einer 0 geben alle ihre Hand in Spielrichtung weiter." },
-    { k: "jumpIn", name: "Reinwerfen", desc: "Wer genau dieselbe Karte hat (Farbe und Wert), darf sie sofort legen, auch wenn er nicht dran ist.", onlineOnly: true },
+    { k: "jumpIn", name: "Reinwerfen", desc: "Wer genau dieselbe Karte hat (Farbe und Wert), darf sie sofort legen, auch wenn er nicht dran ist." },
     { k: "challenge", name: "+4 anzweifeln", desc: "Wer eine +4 bekommt, darf sie anzweifeln. Hatte der Spieler noch die alte Farbe auf der Hand, zieht er selbst 4 Karten. Sonst zieht der Zweifler 6 und setzt aus." },
     { k: "chaos", name: "Chaos-Modus", desc: "Alle Sonderkarten doppelt im Stapel (140 statt 108 Karten)." },
     { k: "turnTimer", name: "Zugzeit 30 Sekunden", desc: "Wer zu lange überlegt, zieht automatisch eine Karte und ist fertig.", onlineOnly: true }

@@ -46,13 +46,13 @@
   const stackOk = (c) => !V.pending || (!!rules().stack && (V.top.v === "d2" ? c.v === "d2" || c.v === "d4" : c.v === "d4"));
   const fits = (c) => stackOk(c) && (c.c === "w" || c.c === V.color || c.v === V.top.v);
   const rules = () => (V && V.rules) || {};
-  // jump-in: the exact same card as the top one may be thrown in out of turn (online only)
-  const jumpable = (c) => mode === "online" && !myTurn() && rules().jumpIn && (V.phase === "play" || V.phase === "drawn") &&
+  // jump-in: the exact same card as the top one may be thrown in out of turn
+  const jumpable = (c) => V.me >= 0 && !myTurn() && rules().jumpIn && (V.phase === "play" || V.phase === "drawn") &&
     !V.pending && c.c !== "w" && c.c === V.top.c && c.v === V.top.v;
   const playable = (c) => myTurn() ? (V.phase === "drawn" ? c.id === V.drawnId && fits(c) : fits(c)) : jumpable(c);
   const pname = (i) => (i === V.me && mode === "online" ? "du" : V.players[i].name);
   function whyNot(c) {
-    if (!myTurn()) return rules().jumpIn && mode === "online"
+    if (!myTurn()) return rules().jumpIn
       ? `${V.players[V.cur].name} ist dran. Reinwerfen geht nur mit genau derselben Karte.`
       : `Warte, ${V.players[V.cur].name} ist dran.`;
     if (V.phase === "drawn" && c.id !== V.drawnId) return "Nach dem Ziehen darfst du nur die gezogene Karte legen.";
@@ -188,7 +188,7 @@
       if ((window.Tutorial && Tutorial.held())) { scheduleLocalBot(); return; }
       const a = G.suggest(G.view(L, pi), G.botLevel(L, pi, localLevel));
       if (a && !doAct(a, pi) && a.t === "play") doAct({ t: L.phase === "drawn" ? "keep" : "draw" }, pi);
-    }, (w ? 500 : 900) + Math.random() * 700);
+    }, (w ? 500 : 900) + Math.random() * 700 + (!w && V && V.hand.some(jumpable) ? 1400 : 0)); // a moment to throw a card in
   }
   function doAct(a, actor) {
     if (mode === "local") {
@@ -218,7 +218,7 @@
     if (!playable(c)) { shake(id); toast(whyNot(c)); return false; }
     if (c.c === "w") { pendingWild = id; openPicker(id); return true; }
     if (c.v === "7" && rules().sevenZero && V.hand.length > 1) { openSwap(id); return true; }
-    return doAct({ t: "play", id });
+    return doAct({ t: "play", id }, V.me); // not always my turn: thrown in
   }
   let pendingSwap = null;
   function openSwap(id) {
@@ -231,7 +231,7 @@
     const b = e.target.closest("[data-target]"); if (!b) return;
     $("#swapPicker").hidden = true;
     const id = pendingSwap; pendingSwap = null;
-    if (id != null) doAct({ t: "play", id, target: +b.dataset.target });
+    if (id != null) doAct({ t: "play", id, target: +b.dataset.target }, V.me);
   });
   $("#swapCancel").addEventListener("click", () => { $("#swapPicker").hidden = true; pendingSwap = null; });
   function tryDraw() {
@@ -499,7 +499,7 @@
   function renderLocalRules() {
     const box = $("#rulesLocal");
     if (!box.firstChild) box.innerHTML = rulesHTML(localRules, true, true);
-    const on = activeNames(localRules).filter((n) => n !== "Reinwerfen");
+    const on = activeNames(localRules).filter((n) => n !== "Zugzeit 30 Sekunden");
     $("#rulesLocalSum").textContent = on.length ? on.join(", ") : "keine";
   }
   $("#rulesLocal").addEventListener("change", (e) => {
@@ -830,7 +830,7 @@
 
   $("#startLocal").addEventListener("click", () => {
     const { names, bots } = HOME.roster();
-    L = G.newGame(names, goalLocal, Object.assign({}, localRules, { jumpIn: false, turnTimer: false }));
+    L = G.newGame(names, goalLocal, Object.assign({}, localRules, { turnTimer: false }));
     L.players.forEach((p, i) => { p.bot = bots[i]; p.avatar = p.bot ? window.SAAvatars.BOT : myAvatar; });
     mode = "local";
     store.set(K.local, L); render(); wake();
