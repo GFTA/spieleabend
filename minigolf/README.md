@@ -7,7 +7,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 - **Gewürfelte Bahnen**: Der Generator baut jedes Mal neue, von leicht nach schwer.
 - **Schlagen**: vom Ball nach hinten ziehen und loslassen, mit Finger oder Maus. Daneben ziehen dreht die Kamera, zwei Finger oder das Mausrad zoomen. Tastatur: Pfeile und Leertaste.
 - **Höhe**: Rutschen, Steilkurven, Rinnen, Schneckenbahnen, Sprünge von oben nach unten.
-- **Hole-in-one**: Jede gebaute Bahn hat einen Weg dorthin: ein Maul in der Deko, ein Katapult, eine Schanze mit Zielwand oder den perfekten Vollschlag (`node test/ace.js` sucht und misst ihn).
+- **Hole-in-one**: Jede gebaute Bahn hat einen Weg dorthin (`node test/ace.js` sucht und misst ihn). Auf der Mühlenwiese nur mit einem gekonnten Schlag: Bande, genaue Kraft oder richtiger Moment. In den anderen Welten auch über Mäuler, Katapulte und Schanzen.
 - **Etagen und breite Flächen**: Brücken, Türme und Achten kreuzen sich, auf den Wiesen steht Deko, an der Bälle abprallen.
 - **Abkürzungen**: offene Innenkanten, über die man direkt zum Loch fällt, Schanzen über die Bande, vereinzelt eine goldene Röhre.
 - **Sprünge**: steile Rampen, Lücken und Schluchten, höhere Ebenen, Trampoline, Hindernisse zum Drüberspringen, Sprengfässer.

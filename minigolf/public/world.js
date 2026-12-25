@@ -502,9 +502,10 @@
         else if (it.k === "spin" || it.k === "slide" || it.k === "press" || it.k === "pend") mover(it, at, turn, solid, part);
         else if (it.k === "ice") { const g = new T.PlaneGeometry(2 * p[0], 2 * p[1]); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, new T.MeshPhongMaterial({ color: "#a9e2fb", transparent: true, opacity: 0.72, shininess: 140, specular: "#ffffff" })); m.receiveShadow = true; lay(g, m, 0.006); }
         else if (it.k === "sand") { const g = new T.CircleGeometry(1, 36); g.scale(p[0], p[1], 1); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, new T.MeshLambertMaterial({ color: { burg: "#b8936a", wueste: "#c4823c", geister: "#5a4630" }[L.theme] || "#f0d592", map: groundTex("sand") })); m.receiveShadow = true; lay(g, m, 0.008); }
-        else if (it.k === "pond") {
-          const g = new T.CircleGeometry(1, 40); g.scale(p[0], p[1], 1); g.rotateX(-Math.PI / 2); const choc = L.theme === "zucker", mt = waves("water", choc ? "#8a4b2d" : "#37c4e0", choc ? "#5c2f1a" : "#1583b8"); mt.uniforms.fc.value.set(look.fog[0]); mt.uniforms.fn.value = look.fog[1]; mt.uniforms.ff.value = look.fog[2]; fluids.push(mt); lay(g, new T.Mesh(g, mt), 0.01);
-          for (let i = 0; i < 26; i++) { const w = i / 26 * TAU, q = at(Math.cos(w) * p[0], Math.sin(w) * p[1]); solid.add("rock", choc ? "#ffd3e8" : "#c9b48a", q[0], it.y, q[1], 0.08, 0.035, 0.08, 0, i, 0); }
+        else if (it.k === "pond") { // in a bowl the water stands as high as its shore
+          let up = 0; for (let i = 0; i < 16; i++) { const q = at(Math.cos(i / 16 * TAU) * p[0], Math.sin(i / 16 * TAU) * p[1]), c = L.cellAt(q[0], q[1], it.y + 1); if (c && c.ty === 6) up = Math.max(up, C.floorAt(c, q[0], q[1]) - it.y); }
+          const g = new T.CircleGeometry(1, 40); g.scale(p[0], p[1], 1); g.rotateX(-Math.PI / 2); const choc = L.theme === "zucker", mt = waves("water", choc ? "#8a4b2d" : "#37c4e0", choc ? "#5c2f1a" : "#1583b8"); mt.uniforms.fc.value.set(look.fog[0]); mt.uniforms.fn.value = look.fog[1]; mt.uniforms.ff.value = look.fog[2]; fluids.push(mt); lay(g, new T.Mesh(g, mt), up + 0.01);
+          for (let i = 0; i < 26; i++) { const w = i / 26 * TAU, q = at(Math.cos(w) * p[0], Math.sin(w) * p[1]); solid.add("rock", choc ? "#ffd3e8" : "#c9b48a", q[0], it.y + up, q[1], 0.08, 0.035, 0.08, 0, i, 0); }
         }
         else if (it.k === "wind") { // arrows that drift along; a fan (or bubbles) where it comes from
           const m = L.mats.find((q) => q.it === it), n = Math.max(6, Math.min(44, Math.round(m.hx * m.hz * 12))), wet = L.theme === "tiefsee", frac = (i, q) => (i * q) % 1;

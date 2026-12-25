@@ -52,8 +52,8 @@
     key: K.sound,
     effects: ({ tone, noise }) => ({
       putt: (p) => { noise(0, 0.03, 0.1 + 0.3 * p, 2600); tone(620 + 200 * p, 0, 0.06, "triangle", 0.08 + 0.12 * p, 260); },
-      wall: (v) => { const a = Math.min(1, v / 6); noise(0, 0.04, 0.04 + 0.2 * a, 1700); tone(260 + 120 * a, 0, 0.06, "triangle", 0.03 + 0.12 * a, 140); },
-      floor: (v) => { const a = Math.min(1, v / 5); tone(180, 0, 0.07, "sine", 0.03 + 0.12 * a, 90); },
+      wall: (v) => { const a = Math.min(1, v / 6); noise(0, 0.04, 0.04 + 0.2 * a, 1700); tone(350 + 140 * a, 0, 0.05, "triangle", 0.03 + 0.12 * a, 200); },
+      floor: (v) => { const a = Math.min(1, v / 5); tone(430 + 140 * a, 0, 0.045, "triangle", 0.03 + 0.1 * a, 260); },
       bump: () => { tone(420, 0, 0.16, "sine", 0.2, 980); tone(840, 0.03, 0.1, "triangle", 0.08, 1500); },
       rim: () => tone(1300, 0, 0.05, "sine", 0.08, 900),
       cup: () => { tone(900, 0, 0.05, "sine", 0.12, 500); [0.07, 0.13, 0.18, 0.22].forEach((t, i) => tone(520 - i * 50, t, 0.05, "triangle", 0.13 - i * 0.02, 300)); },

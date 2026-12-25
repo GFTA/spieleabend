@@ -185,6 +185,24 @@ test("every built hole is valid and can be holed", () => {
 });
 function play(L) { let at = [L.tee.x, L.tee.y + C.R, L.tee.z], k = 100, n = 0; while (n < 11) { const r = P.run(L, at, G.think(L, at, k, 34), k); n++; k += r.n + 300; if (r.res === "in") return n; at = r.at; } return 99; }
 
+test("fair worlds: nothing throws or carries the ball to the cup by itself, and hitting it just along the lane is no hole-in-one", () => {
+  const gift = /:(in|out|spring|pipe|pad|hop|boost|board)\b/;
+  for (const w of H.FAIR) {
+    for (const h of H.BUILT[w]) {
+      assert.ok(!gift.test(h[1]), `${h[0]}: ${h[1]}`);
+      const L = C.compile(h[1], w), from = [L.tee.x, L.tee.y + C.R, L.tee.z]; let n = 0;
+      for (let i = 0; i < 300; i++) { const a = L.tee.d * Math.PI / 2 + ((i * 37 % 100) / 50 - 1) * 0.12; if (P.run(L, from, { dx: Math.sin(a), dz: -Math.cos(a), p: 0.25 + 0.75 * (i * 61 % 300) / 300 }, i * 97 % 2400).res === "in") n++; }
+      assert.ok(n <= 18, `${h[0]}: ${n} of 300 thoughtless strokes go in`);
+    }
+    for (let i = 0; i < 150; i++) { const h = H.roll(w, (i % 10) / 9); assert.ok(!/:(in|out|spring|pipe|pad|hop)\b/.test(h.c), h.c); }
+  }
+});
+
+test("the light ball rolls further when it is slow, and as far as the old one at full power", () => {
+  const way = (w, p) => -P.run(C.compile("T S9 S9 S9 C", w), [0, C.R, 0], { dx: 0, dz: -1, p }, 0).z;
+  assert.ok(way("wiese", 0.25) > way("burg", 0.25) * 1.12); assert.ok(Math.abs(way("wiese", 1) - way("burg", 1)) < 3);
+});
+
 test("rolled holes: always valid, quick, playable, different", () => {
   const seen = new Set(), t0 = process.hrtime.bigint();
   for (let i = 0; i < 600; i++) { const h = H.roll(WORLDS[i % WORLDS.length], (i % 10) / 9), L = C.compile(h.c, h.w); assert.ok(L.ok, h.c + ": " + L.why); assert.ok(h.p >= 2 && h.p <= 7 && h.n); assert.ok(h.c.length < 500); seen.add(h.c); }

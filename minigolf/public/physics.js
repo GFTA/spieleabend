@@ -10,7 +10,7 @@
 
   const { R, CUP, DX, DZ, sinT, cosT, shape, SL, hasFloor } = C;
   const HZ = 240, DT = 1 / HZ, TAU = 6.283185307179586;
-  const ROLL = 1.9, DRAG = 0.15, ICE = 0.22, SAND = 8.5;       // how fast a rolling ball slows down
+  const ICE = 0.22, SAND = 8.5;                     // how fast a rolling ball slows down (on plain floor: L.roll, L.drag in course.js)
   // how walls and floors bounce: L.wall, L.bounce (course.js), in space less because the ball stays up so long
   const PULL = 1.1;                                 // how strongly a slope pulls a rolling ball (a real one: 5/7, that feels like slow motion)
   const HOLD = 0.32;                                // a slope that pulls harder than this (about 4 degrees) never holds a ball
@@ -107,7 +107,7 @@
 
     // gravity; on the floor the slope pulls it along, and it slows down
     S.vy -= L.g * DT;
-    let slope = 0, a = ROLL;
+    let slope = 0, a = L.roll;
     if (S.on) {
       const nx = S.hx, ny = S.hy, nz = S.hz, tx = L.g * ny * nx, ty = L.g * (ny * ny - 1), tz = L.g * ny * nz;
       const tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
@@ -115,7 +115,7 @@
       slope = tl * PULL;
       if (S.mat) a = S.mat === 1 ? ICE : SAND;
       const vn = S.vx * nx + S.vy * ny + S.vz * nz, wx = S.vx - vn * nx, wy = S.vy - vn * ny, wz = S.vz - vn * nz, v = Math.sqrt(wx * wx + wy * wy + wz * wz);
-      if (S.mat !== 1) a += DRAG * v; // a fast ball loses more
+      if (S.mat !== 1) a += L.drag * v; // a fast ball loses more
       // Downhill the floor never brakes more than a part of the pull: the ball speeds up. Uphill and across it brakes as usual, so it settles in
       // a dip. Nearly at rest it brakes less in every direction: a ball never lies on a slope (only sand holds it).
       if (slope > HOLD && S.mat !== 2 && a > slope * 0.4) {
@@ -219,7 +219,7 @@
             S.hx = -sx * n; S.hy = n; S.hz = -sz * n;
             if (gap < 0) {
               let e = 0;
-              if (S.vx * S.hx + S.vy * n + S.vz * S.hz < -0.7) {
+              if (S.vx * S.hx + S.vy * n + S.vz * S.hz < -L.land) {
                 e = L.bounce;
                 for (let i = 0; i < g.mats.length; i++) if (g.mats[i].k === "sand" && !far(g.mats[i]) && lies(S, g.mats[i])) { e = 0.04; S.vx *= 0.2; S.vz *= 0.2; } // plop
               }
@@ -327,5 +327,5 @@
     return { res: S.res, n: S.k - S.k0, at: S.res === "rest" ? [S.x, S.y, S.z] : at.slice(), x: S.x, z: S.z, short: !!S.short };
   }
 
-  return { HZ, DT, ROLL, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, gust, M };
+  return { HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, gust, M };
 });

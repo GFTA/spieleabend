@@ -11,28 +11,31 @@
     tiefsee: "Tiefsee", olymp: "Olymp", huepf: "Hüpfburg", geister: "Geisterwald"
   };
 
-  // [name, blocks, par], 18 per world, easy ones first. No idea twice in a world; every hole has a way to hole-in-one that a good hand hits
+  // [name, blocks, par], 18 per world, easy ones first. No idea twice in a world; every hole has a way to hole-in-one
   // (test/ace.js looks for it); the par counts without the secret ways.
   const BUILT = {
+    // Rebuilt on 2026-12-25: no mouths, catapults, wedges or target walls. A hole-in-one is a stroke that one sees and has to hit: a bank, the right
+    // power through a gap, over a ditch or down from a lane, or the moment between two sails. Measured with test/ace.js: a steady hand that knows
+    // the stroke gets it in 5 to 65 of 100 tries, somebody who just hits it along the lane in less than 3.
     wiese: [
-      ["Mühlenallee", "T S S:mill@0,0,0.26 S:hop@0.54,-0.19,3.98,0.95,0.42 S:post@-0.45,0:post@0.45,0 S S:mill@0,0,0.26 S H0.5 S C^-0.4:board@-0.05,1.25,3.98,0.9,1.7", 2],
-      ["Schneckenhaus", "T S4~r R P0.5 R S3~l L P0.5 L S3~r R P0.5 R S:mill@0,0,0.26 S2 C", 2],
-      ["Froschteich", "T S A5x5:x_tree@2.51,1.34,0.9,0.2,1.3:x_hay@1.79,-0.44,1.1,0.45,0.9:x_rock@-0.82,1.13,1.7,0.6,0.5>r S2 L H0.5 S3 C^-0.4", 2],
-      ["Im Tal", "T S D1.8x3 S:pond@-0.5,0,0.45,0.7 U1.8x3 S L D1.4x3 H0.5 U1.4x3 C^-0.4", 3],
-      ["Kornfeld", "T S W0.25w3 W0.20w3 Sw3:x_hay@1.78,-0.07,1.1,0.45,0.9:x_hay@0.09,-0.08,1.1,0.45,0.9 W0.25w3 A3x3>R Sw3 H0.5w3 S2w3 E3x3^-0.3", 3],
-      ["Über den Zaun", "T S3:hop@0,2.55,0,0.55,0.7 L S:pond@0.52,0,0.42,0.6:in@-0.76,-0.43,3,0.24 S R S S:mill@0,0,0.26 S R S2 L S C^-0.35:board@0,0.95,0,0.9,1.5", 3],
-      ["Heuballenrennen", "T S2 S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 S2:spring@-0.21,-1.43,3.47,5.2,13.2 S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 S2 L S2 S:mill S2 C^-0.35", 3],
-      ["Murmelhang", "T S2 D2.6x7w3:x_rock@0.99,-1.02,1.7,0.6,0.5:x_tree@-0.63,-0.68,0.9,0.2,1.3:x_tree@1.98,1.22,0.9,0.2,1.3:x_tree@1.46,2.55,0.9,0.2,1.3:x_hay@-1.3,5.33,1.1,0.45,0.9 S2w3 A3x3>l:spring@-2.57,2.54,2.96,5.2,5 S2 H0.5 S C", 3],
-      ["Steilhang", "T U1.6x3 S:post@-0.45,0:post@0.45,0 S L S2~r:spring@0.59,0.71,0.25,8.3,8.8 D2.1x4 S:post@-0.45,0:post@0.45,0 S A3x3^-0.39>r S2 C", 3],
-      ["Seifenkiste", "T U1.4x2 S:in@0.76,0.09,1,0.24 R S D0.8x2 Lb0.9 D0.7x2 Rb0.9 D0.7x2 Rb0.9 S2 S:post@-0.45,0:post@0.45,0 S2 Lb0.8 S E3x3^-0.3", 3],
-      ["Weggabelung", "T S A5x7:block@0,0,0.3,3.2:x_rock@2.4,-1.5,1.7,0.6,0.5:x_hay@2.2,1.6,1.1,0.45,0.9:pond@-2.9,0,1.17,2:in@-2.5,6.75,0,0.26>r S2 S:post@-0.45,0:post@0.45,0 S L S2 C", 4],
-      ["Auf die Alm", "T U1.9x3 S R S2:in@0.76,-0.76,1,0.24 L D1.9x4 Lb0.8 S2 Rb0.8 S H0.5 S2 E3x3^-0.3", 4],
-      ["Butterberg", "T S2 A5x5^0.8>l:spring@0.23,4.49,3.2,7.8,5.4 S2 S:mill@0,0,0.26 R S E3x3^0.35", 4],
-      ["Kuhweide", "T S A5x7:x_tree@-1.83,-3.93,0.9,0.2,1.3:x_tree@2.78,-1.43,0.9,0.2,1.3:x_hay@-0.17,-2.31,1.1,0.45,0.9:x_rock@-2.95,-4.92,1.7,0.6,0.5:x_rock@-2.54,1.76,1.7,0.6,0.5:x_hay@1.61,-2.65,1.1,0.45,0.9>l:in@4.76,-2.19,1,0.24 S2 S:mill S R S2 C", 4],
-      ["Kirmes", "T S:boost Q S U1.4x3 S:spring@-0.03,0.6,3.64,6.6,10.4 D1.4x3 S:boost U0.9x2 D0.9x2 Lb0.8 S2 S:mill@0,0,0.26 S E3x3^-0.3", 4],
-      ["Maulwurfshügel", "T S H0.5 S:in@0,0.72,0,0.2,0,0.32 L S S:mill@0,0,0.26 R S7 R S S:mill S3 L C", 5],
-      ["Storchennest", "T S2 L U0.5 L U0.5 L:spring@0.06,-0.47,2.12,8.5,6 U0.5 L U0.5 S:mill@0,0,0.26 S J1^0.6-1 A3x3:x_hay@-0.04,0.63,1.1,0.45,0.9>r S2 C", 6],
-      ["Dorfbrücke", "T S3 L S2:in@-0.76,0.5,3,0.24 L U1.6x3 L S2 S~r S S:mill R S J1^0.6-1 A3x3^-0.35>r S C", 6]
+      ["Mühlenallee", "T S2 S:mill S H0.5 S3 C", 2],
+      ["Scheunentor", "T S3 S:post@-0.6,0:post@0.6,0 A3x3>r:block@-0.2,1.8,1.1,0.12,0.125 S4 C", 2],
+      ["Bachbett", "T S2 K4^1.1 Lb0.8 K4^1.1 S2 C", 3],
+      ["Murmelhang", "T U0.8x2 S D2.6x7w3:x_rock@0.99,-1.02,1.7,0.6,0.5:x_tree@-0.63,-0.68,0.9,0.2,1.3:x_tree@1.98,1.22,0.9,0.2,1.3:x_tree@0.2,2.55,0.9,0.2,1.3:x_hay@-1.3,4.33,1.1,0.45,0.9 S2w3 U0.8x2w3 E3x3", 3],
+      ["Seifenkiste", "T U1.8x3 S Lb0.9 D1.8x4 Rb0.9 S3 C^-0.35", 3],
+      ["Kuhweide", "T S4 E7x9:x_tree@-1.8,-3.9,0.9,0.2,1.3:x_tree@2.8,-2.4,0.9,0.2,1.3:x_hay@0,-0.5,1.3,0.55,0.9:x_rock@-3.6,0.8,1.7,0.6,0.5:x_rock@-1.2,3.6,1.7,0.6,0.5:x_hay@2.6,2.6,1.1,0.45,0.9:pond@-5,-4,1.2,1.9:x_tree@4,5,0.9,0.2,1.3:cup@-4,6", 3],
+      ["Schneckenhaus", "T S4~r R P0.5 R S3~l L P0.5 L S3~r R P0.5 R S:mill@0,0,0.26 S2 C", 3],
+      ["Rollende Ballen", "T S2 U1.4x4:log@0,0,3.6,0.12,0.5 S2 D1.4x3 S2 H0.3 S C", 3],
+      ["Teichmulde", "T S4 E5x7^-0.7:pond@0,0,1.1,1.1:cup@0,4.2", 3],
+      ["Kornfeld", "T S2 W0.2 A5x7:x_hay@-1.2,-3,1.1,0.45,0.9:x_hay@1.4,-1.5,1.1,0.45,0.9:x_hay@-0.8,0.4,1.1,0.45,0.9:x_hay@1.8,2,1.1,0.45,0.9:x_hay@-2.2,2.6,1.1,0.45,0.9>0 H0.4 S3 C", 3],
+      ["Kirmes", "T S2 D1.0x2 Q S3 Rb0.7 S4 C", 3],
+      ["Storchennest", "T U1.8x3 S3~r R~r P0.8 R D1.0x2 S5 C^-0.3", 3],
+      ["Heuwender", "T S3 S:spin S R S:spin S3 C", 3],
+      ["Über die Gräben", "T S3 J1^0.6 S2 L S3 J1^0.6 S3 C^-0.35", 3],
+      ["Scheunendach", "T S3 U1.4x3 J2^0.4-1.4 A5x5:pond@-1.7,-1,1.4,1.2:x_hay@2.2,-1.5,1.1,0.45,0.9>r S3 C", 4],
+      ["Butterberg", "T S3 A3x3>r:block@-0.2,1.8,1.1,0.12,0.125 S3 E5x5^0.6", 4],
+      ["Klippe", "T U1.8x3 S2 L~ S2 R D1.8x4 R S2 E3x3^-0.25", 4],
+      ["Dorfbrücke", "T S3 N3 S D1.2x3 A3x3>l:block@0.2,1.8,1.1,0.12,0.375 S2 N2 S E3x3^-0.3", 4]
     ],
     pirat: [
       ["Kielholen", "T S2 S:pend I3-0.8 S2 L S:boost I2-0.6 S:boost S:pond@-0.5,0,0.45,0.6 S2 E3x3^0.3", 2],
@@ -258,6 +261,7 @@
 
   // ---------- rolled holes ----------
   // what each world likes: [weight, how hard, blocks]
+  const FAIR = new Set(["wiese"]); // worlds without secret ways and things that throw the ball by themselves (Artur, 2026-12-25: first this one, the others when it feels right)
   const COMMON = [[5, 0, "S"], [3, 0, "S2"], [4, 0, "L"], [4, 0, "R"], [2, 0.1, "H"], [2, 0.1, "W"], [2, 0.2, "B0.5"], [2, 0.2, "B-0.5"], [3, 0.1, "U"], [3, 0.1, "D"], [2, 0.3, "U1.2x2"], [3, 0.2, "D1.2x2"], [2, 0.2, "K2^0.7"], [1, 0.4, "K3^0.9"], [2, 0.1, "S P0.7"], [1, 0.2, "M"], [2, 0.1, "S2w3:post@$,0.4"], [2, 0.2, "A3x3>L Sw3"], [2, 0.2, "A3x3>R Sw3"], [2, 0.2, "D1.8x3"], [2, 0.3, "U1.6x3"], [2, 0.2, "S P0.5 S"]];
   const SPECIAL = {
     wiese: [[4, 0.2, "S:mill S"], [3, 0.1, "A3x3:post@$,-1:post@$,0.6"], [2, 0.3, "A3x3>l:bump@$,0"], [2, 0.1, "S:sand@0.45,0,0.45,0.6"], [2, 0.6, "Q S"], [1, 0.4, "A3x3^0.5"]],
@@ -289,14 +293,15 @@
   // hard: 0 (first hole) .. 1 (last hole). A line that crosses itself is thrown away and rolled again (a few microseconds each).
   function roll(world, hard, rnd) {
     rnd = rnd || Math.random;
+    const fair = FAIR.has(world), own = fair ? SPECIAL[world].filter((x) => !/:(pad|hop|in|spring|pipe)/.test(x[2])) : SPECIAL[world];
     const pick = (list) => { const l = list.filter((x) => x[1] <= hard + 0.15); let r = rnd() * l.reduce((n, x) => n + x[0], 0); for (const x of l) if ((r -= x[0]) < 0) return x[2]; return l[0][2]; };
     const spots = (s) => s.replace(/\$2/g, () => (rnd() * 0.8 - 0.4).toFixed(1)).replace(/\$/g, () => (rnd() * 2.6 - 1.3).toFixed(1));
     let code = "T S L S C";
     for (let t = 0; t < 400; t++) {
       const want = 3 + Math.round(hard * 4.5 + rnd() * 1.5), parts = rnd() < 0.35 ? ["T", "S"] : ["T"];
-      let special = 0, turn = "", high = 0, pipe = rnd() < 0.12;
+      let special = 0, turn = "", high = 0, pipe = !fair && rnd() < 0.12;
       for (let i = 0; i < want; i++) {
-        let p = special < 1 && i >= want - 2 || rnd() < 0.42 ? pick(SPECIAL[world]) : pick(COMMON);
+        let p = special < 1 && i >= want - 2 || rnd() < 0.42 ? pick(own) : pick(COMMON);
         if (p === parts[parts.length - 1] && p !== "S") p = "S";
         if (p === "L" || p === "R") { if (turn === p && rnd() < 0.6) p = p === "L" ? "R" : "L"; turn = p; if (pipe) { p += p === "L" ? ":pipe@0.3,0.1" : ":pipe@-0.3,0.1"; pipe = false; } else if (rnd() < 0.45) p += "b"; if (rnd() < 0.35) p += " S"; }
         if (p[0] === "U") { if (high > 2) p = p.replace("U", "D"); else high++; }
@@ -309,7 +314,7 @@
       parts.push(pick(ENDS) + (!/pad|J|hop|F\d/.test(parts[parts.length - 1]) && rnd() < 0.12 + hard * 0.3 ? ["~", "~e"][Math.floor(rnd() * 2)] : ""));
       // most of them have a secret way to the cup: a mouth in the side of a straight lane
       const spots1 = parts.map((p, i) => i).filter((i) => i && i < parts.length * 0.7 && parts[i] === "S" && !/pad|spring|^P-/.test(parts[i - 1]));
-      if (spots1.length && rnd() < 0.85) { const i = spots1[Math.floor(rnd() * spots1.length)], s = rnd() < 0.5 ? 1 : -1; parts[i] = `S:in@${0.76 * s},${(rnd() * 0.8 - 0.4).toFixed(2)},${s > 0 ? 1 : 3},0.24`; }
+      if (!fair && spots1.length && rnd() < 0.85) { const i = spots1[Math.floor(rnd() * spots1.length)], s = rnd() < 0.5 ? 1 : -1; parts[i] = `S:in@${0.76 * s},${(rnd() * 0.8 - 0.4).toFixed(2)},${s > 0 ? 1 : 3},0.24`; }
       const c = parts.join(" "), L = C.compile(c, world);
       const turns = (c.match(/ [LR](?=[ b:~])|>[lr]/g) || []).length; // the further the round, the more corners
       if (L.ok && turns >= Math.min(4, Math.floor(hard * 3.4 + 0.4)) && L.box.x1 - L.box.x0 <= 44 && L.box.z1 - L.box.z0 <= 50) { code = c; break; }
@@ -330,5 +335,5 @@
     return Math.max(2, Math.min(7, Math.round(s)));
   }
 
-  return { WORLDS, BUILT, roll, parOf };
+  return { WORLDS, BUILT, FAIR, roll, parOf };
 });
