@@ -776,7 +776,7 @@
     function cast() { // a new hole
       casters.length = 0; world.traverse((o) => { if (!o.isMesh || !o.castShadow) return; if (o.userData.still) o.layers.enable(STILL); else casters.push(o); });
       world.updateMatrixWorld(true); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
-      frames = -12; total = 0; sun.castShadow = FINENESS[quality][1] > 0; if (sun.castShadow) maps(mapSize());
+      frames = -12; times.length = 0; sun.castShadow = FINENESS[quality][1] > 0; if (sun.castShadow) maps(mapSize());
     }
     const mapSize = () => { const n = FINENESS[quality][1]; return n === 1024 && Math.max(L.box.x1 - L.box.x0, L.box.z1 - L.box.z0) > 34 ? 1536 : n; }; // a long hole would get blurred shadows
     function pass(target, layer, mat, wipe) {
@@ -816,25 +816,31 @@
     }
 
     // ---------- camera and frame ----------
-    // How finely it is drawn: [pixels per point, width of the shadow map (0 = no shadows)]. A phone starts one below the best.
-    const FINENESS = (phone ? [[2, 1024], [1.6, 1024], [1.3, 1024], [1, 1024], [1, 0], [0.8, 0]] : [[2, 2048], [1.5, 2048], [1, 1024], [0.75, 0]]).map(([r, s]) => [Math.min(devicePixelRatio || 1, r), s]).filter((q, i, l) => !i || q[0] !== l[i - 1][0] || q[1] !== l[i - 1][1]);
+    // How finely it is drawn: [pixels per point, width of the shadow map (0 = no shadows)]. A phone starts one below the best. On some
+    // phones it is the shadows that cost the time, not the pixels: they go before the picture gets really coarse.
+    const FINENESS = (phone ? [[2, 1024], [1.6, 1024], [1.2, 1024], [1.6, 0], [1.2, 0], [0.9, 0]] : [[2, 2048], [1.5, 2048], [1, 1024], [0.75, 0]]).map(([r, s]) => [Math.min(devicePixelRatio || 1, r), s]).filter((q, i, l) => !i || q[0] !== l[i - 1][0] || q[1] !== l[i - 1][1]);
     let W = 1, H = 1, quality = phone ? 1 : 0;
     try { const q = parseInt(localStorage.getItem("minigolf.gfx"), 10); if (q >= 0 && q < FINENESS.length) quality = q; } catch (e) {} // what this device managed last time
     function size(w, h) { W = Math.max(1, w); H = Math.max(1, h); gl.setPixelRatio(FINENESS[quality][0]); gl.setSize(W, H, false); cam3.aspect = W / H; cam3.fov = W < H ? 62 : 50; cam3.updateProjectionMatrix(); }
-    function setQuality(q) { quality = q; frames = -12; total = 0; const n = FINENESS[q][1]; try { localStorage.setItem("minigolf.gfx", q); } catch (e) {} sun.castShadow = n > 0; if (L && n) maps(mapSize()); size(W, H); }
-    // Looks at the mean time of 40 pictures. Too slow (below about 48 a second): one step coarser, or two. Steadily quick: one finer, unless that was
-    // too slow before. When half the pixels make no difference the pixels are not to blame (a phone that saves power only shows 30): back to fine.
-    let frames = -12, total = 0, good = 0, from = null, settled = false; const heavy = new Set();
+    function setQuality(q) { quality = q; frames = -12; times.length = 0; const n = FINENESS[q][1]; try { localStorage.setItem("minigolf.gfx", q); } catch (e) {} sun.castShadow = n > 0; if (L && n) maps(mapSize()); size(W, H); }
+    // Looks at the middle time of 36 pictures. Too slow (below about 48 a second): coarser, step by step, down to where the shadows are off. If even
+    // that does not help, the drawing is not to blame (a phone that saves power only shows 30): back to the finest one that is as quick as the best.
+    // Nothing is for ever: it looks again after a while (a hot phone cools down), later and later when nothing changes.
+    let frames = -12, times = [], good = 0, cost = new Map(), rest = 0, pause = 45e3, ran = 0; const heavy = new Map(), story = [];
+    function step1(q, why) { story.push(`${(performance.now() / 1000).toFixed(0)}s ${quality}→${q} ${why}`); if (story.length > 7) story.shift(); setQuality(q); }
     function watch(ms) {
-      if (settled || document.hidden || ++frames <= 0) return;
-      total += Math.min(60, ms); if (frames < 40) return;
-      const m = total / frames, last = FINENESS.length - 1; frames = total = 0;
+      ran += ms; if (document.hidden || self.hold || ++frames <= 0) { if (self.hold) { frames = -6; times.length = 0; } return; }
+      times.push(ms); if (times.length < 36) return;
+      const m = times.sort((a, b) => a - b)[18], last = FINENESS.length - 1; times.length = 0;
+      if (ran < rest) return;
+      cost.set(quality, m);
       if (m > 21) {
-        good = 0; from = from || { q: quality, m };
-        if ((FINENESS[quality][0] / FINENESS[from.q][0]) ** 2 < 0.5 && m > from.m * 0.92) { settled = true; setQuality(from.q); return; }
-        heavy.add(quality); if (quality < last) setQuality(Math.min(last, quality + (m > 38 ? 2 : 1)));
-      } else if (m > 18) good = 0;
-      else if (++good >= 6 && quality && !heavy.has(quality - 1)) { good = 0; from = null; setQuality(quality - 1); }
+        good = 0; heavy.set(quality, ran);
+        if (quality < last) { step1(Math.min(last, quality + (m > 40 ? 2 : 1)), m.toFixed(0) + " ms"); return; }
+        const best = Math.min(...cost.values()); let q = last; for (const [k, c] of cost) if (k < q && c < best * 1.12) q = k;
+        cost.clear(); rest = ran + pause; pause = Math.min(6e5, pause * 3); if (q !== quality) step1(q, "hilft nicht, " + m.toFixed(0) + " ms");
+      } else if (m > 18.5) good = 0;
+      else if (++good >= 8 && quality && !(ran - heavy.get(quality - 1) < 12e4)) { good = 0; cost.clear(); step1(quality - 1, "schnell"); }
     }
     let time = 0;
     function frame(step, ms, list) {
@@ -871,12 +877,15 @@
     let kept = 0, warm = false; function keep() { const l = gl.info.programs; if (l.length === kept) return; for (const p of l) if (!p.stays) { p.stays = true; p.usedTimes++; p.getUniforms(); p.getAttributes(); } kept = l.length; }
     function project(x, y, z) { v1.set(x, y, z).project(cam3); return [(v1.x + 1) / 2 * W, (1 - v1.y) / 2 * H, v1.z < 1 && Math.abs(v1.x) < 1.1 && Math.abs(v1.y) < 1.1]; }
 
-    return {
+    const self = {
+      hold: false, // true: something lies over the picture, its times say nothing
+      about: () => { const x = gl.getContext(), d = x.getExtension("WEBGL_debug_renderer_info"); return { q: quality, px: FINENESS[quality][0], shade: FINENESS[quality][1] ? mapSize() : 0, calls: gl.info.render.calls, tris: gl.info.render.triangles, progs: gl.info.programs.length, geo: gl.info.memory.geometries, gpu: d ? x.getParameter(d.UNMASKED_RENDERER_WEBGL) : "", story }; },
       cam, load, size, frame, project, burst, arrow, T,
       squash(it) { const s = springs.get(it); if (s) s.t = 1; },
-      looks: () => look, level: () => L, quality: (q) => { if (q != null) { settled = true; setQuality(q); } return quality; }, // (with a number: stay there, for tests)
+      looks: () => look, level: () => L, quality: (q) => { if (q != null) { rest = Infinity; setQuality(q); } return quality; }, // (with a number: stay there, for tests)
       calls: () => gl.info.render.calls, tris: () => gl.info.render.triangles
     };
+    return self;
   };
   window.MinigolfWorld.LOOKS = LOOKS;
 })();

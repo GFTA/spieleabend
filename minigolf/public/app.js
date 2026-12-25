@@ -253,17 +253,17 @@
   function show(events) { if (events.length) { saveLocal(); receive(events, G.view(L, 0)); render(); } }
   // A computer tries up to 40 strokes in its head. That takes a phone some hundred milliseconds, in which nothing would move, so it happens in a
   // worker (think.js). Without one (single file, tutorial with its scripted strokes, an error) it thinks here: undefined.
-  let brain = null, thinking = "", thinkT = 0;
+  let brain = null, thinking = "", thinkT = 0, lost = 0;
   function ponder(plan) {
     if (brain === false || !webHost || (window.Tutorial && Tutorial.active)) return undefined;
     if (thinking && performance.now() - thinkT < 6000) return null;
-    if (thinking) { brain.terminate(); brain = false; thinking = ""; return undefined; } // no answer: never again
+    if (thinking) { brain.terminate(); thinking = ""; brain = ++lost < 4 ? null : false; if (!brain && lost >= 4) return undefined; } // no answer (a phone that slept forgets it): a new one, a few times
     try {
       if (!brain) {
         brain = new Worker("think.js");
         brain.onerror = () => { brain = false; thinking = ""; };
         brain.onmessage = (e) => {
-          const { key, pi, a } = e.data; if (key !== thinking) return; thinking = "";
+          const { key, pi, a } = e.data; if (key !== thinking) return; thinking = ""; lost = 0;
           const now = mode === "local" && L && !pausedAt && !still() && !(window.Tutorial && Tutorial.active) ? G.botPlan(L) : null;
           if (now && now.key === key) show(strike(pi, a)); // otherwise the game went on (or stands still) meanwhile: it thinks again
         };
@@ -273,6 +273,7 @@
     return null;
   }
   setInterval(localTick, 90);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) thinkT = performance.now(); }); // while the phone slept nobody thought
 
   // ---------- aiming ----------
   let aim = null;         // { dx, dz, p } while I pull; dx, dz point where the ball will go
@@ -421,11 +422,27 @@
 
   // ---------- pictures ----------
   let raf = 0, lastT = 0, cheerT = 0, upright = true; // upright: asking the canvas for its size in every picture would cost a layout
+  const small = matchMedia("(pointer:coarse)").matches;
+  // How fast is it here? Tap "Bahn 1/9" five times: pictures a second, what they cost, what the automatic did. For finding out why a device is slow.
+  let gauge = null, taps = 0, tapT = 0, gt = 0, gn = 0, gj = 0, gm = 0, last1 = 0;
+  function measure(now, js) {
+    if (last1) gm = Math.max(gm, now - last1); last1 = now; gn++; gj += js; if (!gt) gt = now; if (now - gt < 700) return;
+    const a = world.about(), mind = brain === false ? "Hauptthread" : brain ? "eigener Thread" : "-";
+    gauge.textContent = [`${(gn / (now - gt) * 1000).toFixed(0)} Bilder/s · längstes ${gm.toFixed(0)} ms · Skript ${(gj / gn).toFixed(1)} ms`, `Stufe ${a.q} · ${a.px.toFixed(2)}x · Schatten ${a.shade} · ${a.calls} Aufrufe · ${(a.tris / 1000).toFixed(0)}k Dreiecke`, `${cv.width}x${cv.height} · Shader ${a.progs} · Netze ${a.geo} · Computer: ${mind}`, a.gpu, ...a.story].join("\n");
+    gt = now; gn = gj = gm = 0;
+  }
+  function showGauge(on) { if (!on) { if (gauge) gauge.remove(); gauge = null; return; } gauge = document.createElement("pre"); gauge.id = "gauge"; $("#game").append(gauge); gt = last1 = gn = gj = gm = 0; }
+  $("#roundInfo").addEventListener("click", () => { const t = performance.now(); taps = t - tapT < 600 ? taps + 1 : 1; tapT = t; if (taps >= 5) { taps = 0; showGauge(!gauge); } });
   function wakeUp() { if (!raf && !document.hidden && world && !$("#game").hidden) { lastT = 0; raf = requestAnimationFrame(frame); } }
   function frame(now) {
     raf = 0;
     if ($("#game").hidden || !V || !world || !level) return;
-    const ms = lastT ? Math.min(100, now - lastT) : 16; lastT = now; picT = now;
+    // A phone with 120 or 144 pictures a second would draw twice as much as needed, get hot and then slow: every other one is enough. Behind the
+    // score card or the menu nothing much happens: a few pictures a second.
+    const covered = !$("#pause").hidden || !$("#menu").hidden || !$("#roundEnd").hidden, gap = covered ? 90 : small ? 10 : 0;
+    world.hold = covered || !!intro;
+    if (lastT && now - lastT < gap) { raf = requestAnimationFrame(frame); return; }
+    const began = performance.now(), ms = lastT ? Math.min(100, now - lastT) : 16; lastT = now; picT = now;
     if (base < baseTo) base = Math.min(baseTo, base + ms * 0.05);
     if (!pausedAt || mode !== "local") for (let i = 0; i < B.length; i++) advance(i, ms);
     if (charge) { charge.t += ms; const w = (charge.t / 1100) % 2, p = w < 1 ? w : 2 - w; aim = { dx: Math.sin(world.cam.yaw), dz: -Math.cos(world.cam.yaw), p }; if (!canShoot()) cancelAim(); }
@@ -434,7 +451,7 @@
     world.arrow(mine && ready ? { x: mine.x, y: mine.y, z: mine.z, dx: aim ? aim.dx : 0, dz: aim ? aim.dz : 0, p: aim ? aim.p : 0, ready: !aim } : null);
     world.frame(stepNow(), ms, B.map((b, i) => ({ x: b.x, y: b.y, z: b.z, q: b.q, hide: b.hide || (!!mine && !mine.hide && b !== mine && under(b, mine)), color: b.color || (b.color = colorOf(i)), me: i === V.me })));
     if (aim && mine) paintPower(world.project(mine.x, mine.y, mine.z), aim.p);
-    tags(); paintClock(); picT = 0;
+    tags(); paintClock(); picT = 0; if (gauge) measure(now, performance.now() - began);
     raf = requestAnimationFrame(frame);
   }
   const under = (b, m) => Math.hypot(b.x - m.x, b.y - m.y, b.z - m.z) < 0.12; // balls lie inside each other (at the tee): only mine shows

@@ -46,13 +46,19 @@
 - **Schatten** (`shadows`): Die Karte des Stehenden (`still`) wird einmal je Bahn gezeichnet, jedes Bild kopiert nur das Stück um die bewegten Dinge herüber und zeichnet diese darüber. Als bewegt gilt jedes Mesh der Welt, das beim Laden `castShadow` hat und keine Kachel ist (`castShadow` darf danach wechseln). Wer Stehendes nach `load` verändert, muss es als eigenes Mesh bauen. `gl.shadowMap.autoUpdate` bleibt aus.
 - Große Flächen mit Lambert oder Phong durch `soft(…)` schicken (5 statt 17 Schattenproben, wo keine Kante ist). Was hinter allem liegt (Boden, Wasser, Himmel), hat `renderOrder` 1 und 2 und wird zuletzt gezeichnet. Kein `sin` pro Pixel in Schleifen.
 - Shader bleiben über die Bahnen hinweg übersetzt (`keep`), neue Materialien werden beim Laden mit übersetzt (`warm`), sonst ruckelt der erste Schlag.
-- `watch`: Mittel über 40 Bilder, unter 48 Bildern je Sekunde eine Stufe gröber (`FINENESS`), 4 s flüssig eine feiner. Bringt halb so viele Pixel nichts, liegt es nicht daran (Stromsparmodus zeigt nur 30) und es bleibt fein. Gemerkt in `minigolf.gfx`.
+- `watch`: mittlerer Wert von 36 Bildern, unter etwa 48 Bildern je Sekunde eine Stufe gröber (`FINENESS`), 5 s flüssig eine feiner. Hilft keine Stufe, liegt es nicht am Zeichnen (Stromsparmodus zeigt nur 30): zurück auf die feinste gleich schnelle, nach 45 s neu schauen, dann seltener. Gemerkt in `minigolf.gfx`.
 - Im Einzelspieler denkt der Computer in einem Worker (`think.js`, `ponder` in `app.js`). Im Tutorial, in der Einzeldatei und ohne Worker weiter im Hauptthread. Neue Dateien, die `game.js` braucht, dort in `importScripts` eintragen.
 - Kein `backdrop-filter` über der Bahn auf dem Handy, in `frame` nichts am DOM messen (`clientHeight` …).
 
 ## Three.js neu bauen
 `three@0.170.0` und `esbuild` in einem leeren Ordner, eine Datei `export { … } from "three"` mit den Namen, die `world.js` über `T.` benutzt, dann
 esbuild mit bundle, minify, format iife, global-name THREE und target es2020 laufen lassen. Neuer Name in `world.js` = Paket neu bauen.
+
+## Langsame Geräte finden
+- Fünfmal auf „Bahn 1/9“ tippen: Anzeige mit Bildern/s, Skriptzeit, Stufe, Schatten, Grafikchip und dem, was die Automatik (`watch`) getan hat. Bei Klagen über Ruckeln zuerst ein Bildschirmfoto davon holen.
+- Handys zeichnen höchstens etwa 60 bis 90 Bilder/s (`gap` in `frame`), hinter Schlagtabelle und Menü etwa 10: Chrome auf Android liefe sonst mit 120 oder 144, wird heiß und drosselt.
+- `watch` darf sich nie festlegen: Die erste Fassung kappte Zeiten bei 60 ms, sah darum bei sehr langsamen Geräten keine Verbesserung und blieb für immer auf fein (Android-Handy ab dem 2. Loch, 2026-12-25). Jetzt: Stufen hinunter, Schatten vor Schärfe opfern, sonst zurück und später neu schauen.
+- Antwortet der Denk-Thread nicht (Handy war gesperrt), kommt ein neuer, erst nach vier Fehlschlägen denkt der Hauptthread.
 
 ## Fallen
 - `#include <…>` in Shadern braucht eine eigene Zeile.
