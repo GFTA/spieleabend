@@ -77,9 +77,12 @@
   // Local: the engine's own times, which stand still while the menu or an explaining card is open. Online: the server's clock, taken from
   // the message that needed the shortest way (the clock only ever jumps forward a little).
   let base = 0, baseKey = "", pausedAt = 0;
-  const clockMs = () => (mode === "local" && L ? (pausedAt || Date.now()) - L.t0 : performance.now() + base);
+  let picT = 0, dateOff = 0, baseTo = 0;         // picT: the time of the picture that is being drawn, the same for balls, obstacles and camera
+  const nowP = () => picT || performance.now();
+  const nowD = () => { const o = Date.now() - performance.now(); if (Math.abs(o - dateOff) > 4) dateOff = o; return nowP() + dateOff; }; // Date.now() only knows whole milliseconds
+  const clockMs = () => (mode === "local" && L ? (pausedAt || nowD()) - L.t0 : nowP() + base);
   const stepNow = () => clockMs() * P.HZ / 1000;
-  function syncClock(v) { const b = v.clock - performance.now(), k = `${v.rid}:${v.h}`; if (k !== baseKey || Math.abs(b - base) > 700) { baseKey = k; base = b; } else base = Math.max(base, b); }
+  function syncClock(v) { const b = v.clock - performance.now(), k = `${v.rid}:${v.h}`; if (k !== baseKey || Math.abs(b - base) > 700) { baseKey = k; base = baseTo = b; } else baseTo = Math.max(baseTo, b); } // corrections flow in gently, see frame()
 
   // ---------- balls ----------
   const PALETTE = ["#ff5a4d", "#3fa9ff", "#ffd23f", "#5ee06a", "#c77dff", "#ff9d2e", "#4de0d0", "#ff7fc4"];
@@ -138,12 +141,16 @@
     let loud = null;
     // the clock belongs to another hole by now (or jumped back): this film can never catch up, so it ends here
     if (stepNow() < S.k - 2 * P.HZ) { if (f.ev.n) finishFilm(i, true); else b.film = null; return; }
-    for (let n = Math.floor(stepNow()) - S.k; n > 0 && !S.res; n--) { // always as far as the hole's clock: balls and obstacles agree on every screen
+    for (let n = Math.floor(stepNow()) - S.k; n > 0 && !S.res; n--) { f.lx = S.x; f.ly = S.y; f.lz = S.z; // always as far as the hole's clock: balls and obstacles agree on every screen
       P.step(S);
       if (S.ev.length) { for (const e of S.ev) loud = noise(i, e, S, loud); S.ev.length = 0; }
       if (S.bumped) { world.squash(S.bumped.it); S.bumped = null; }
     }
     b.x = S.x; b.y = S.y; b.z = S.z;
+    if (!S.res && f.lx !== undefined) { // a picture falls between two steps: without this the ball stutters on 90 and 120 Hz screens
+      const u = Math.max(0, Math.min(1, stepNow() - S.k)), ex = S.x - f.lx, ey = S.y - f.ly, ez = S.z - f.lz;
+      if (Math.abs(ex) + Math.abs(ey) + Math.abs(ez) < 0.2) { b.x += ex * u; b.y += ey * u; b.z += ez * u; }
+    }
     const dx = b.x - px, dz = b.z - pz, d = Math.hypot(dx, dz);
     if (d > 1e-5 && d < 2) { roll.setFromAxisAngle(axis.set(dz / d, 0, -dx / d), d / C.R); b.q.premultiply(roll); }
     if (!S.res) return;
@@ -360,8 +367,13 @@
       if (swing && swing.t != null) { swing.t = Math.min(1, swing.t + ms / 900); const u = swing.t * swing.t * (3 - 2 * swing.t); cam.yaw = want.yaw = swing.from + swing.by * u; if (swing.t >= 1) swing = null; }
       if (!turned && !(drag && drag.what === "pull") && inTheWay(tx, ty, tz)) lifted = 900; else if (!(drag && drag.what === "pull")) lifted = turned ? 0 : Math.max(0, lifted - ms);
     }
-    cam.x += (tx - cam.x) * q; cam.y += (ty - cam.y) * q; cam.z += (tz - cam.z) * q;
-    cam.yaw += (want.yaw - cam.yaw) * q; cam.pitch += ((!overview && lifted ? Math.max(want.pitch, 1.2) : want.pitch) - cam.pitch) * (lifted ? 1 - Math.exp(-ms / 380) : q); cam.dist += (want.dist - cam.dist) * q;
+    // It sticks to a rolling ball. Only when the ball is suddenly somewhere else (portal, fell off, another player, overview) it glides there.
+    // Gliding fades out after half a second, or it would trail behind a ball that moves on. A fast ball alone (15 units a second) is no jump.
+    if (cam.tx === undefined || Math.hypot(tx - cam.tx, tz - cam.tz) > Math.max(0.6, ms * 0.026)) cam.glide = 500; cam.tx = tx; cam.tz = tz;
+    cam.glide = Math.max(0, (cam.glide || 0) - ms); const g = cam.glide / 500;
+    const near = calm() ? 1 : 1 - Math.exp(-ms / (12 + 150 * g)), soft = calm() ? 1 : 1 - Math.exp(-ms / (60 + 100 * g)), hand = calm() ? 1 : 1 - Math.exp(-ms / (drag ? 40 : 130));
+    cam.x += (tx - cam.x) * near; cam.y += (ty - cam.y) * soft; cam.z += (tz - cam.z) * near;
+    cam.yaw += (want.yaw - cam.yaw) * hand; cam.pitch += ((!overview && lifted ? Math.max(want.pitch, 1.2) : want.pitch) - cam.pitch) * (lifted ? 1 - Math.exp(-ms / 380) : hand); cam.dist += (want.dist - cam.dist) * q;
   }
   // a windmill or gate stands between the ball and the camera: then it looks over it from higher up
   function inTheWay(x, y, z) {
@@ -388,7 +400,8 @@
   function frame(now) {
     raf = 0;
     if ($("#game").hidden || !V || !world || !level) return;
-    const ms = lastT ? Math.min(100, now - lastT) : 16; lastT = now;
+    const ms = lastT ? Math.min(100, now - lastT) : 16; lastT = now; picT = now;
+    if (base < baseTo) base = Math.min(baseTo, base + ms * 0.05);
     if (!pausedAt || mode !== "local") for (let i = 0; i < B.length; i++) advance(i, ms);
     if (charge) { charge.t += ms; const w = (charge.t / 1100) % 2, p = w < 1 ? w : 2 - w; aim = { dx: Math.sin(world.cam.yaw), dz: -Math.cos(world.cam.yaw), p }; if (!canShoot()) cancelAim(); }
     moveCamera(ms);
@@ -396,7 +409,7 @@
     world.arrow(mine && ready ? { x: mine.x, y: mine.y, z: mine.z, dx: aim ? aim.dx : 0, dz: aim ? aim.dz : 0, p: aim ? aim.p : 0, ready: !aim } : null);
     world.frame(stepNow(), ms, B.map((b, i) => ({ x: b.x, y: b.y, z: b.z, q: b.q, hide: b.hide || (!!mine && !mine.hide && b !== mine && under(b, mine)), color: b.color || (b.color = colorOf(i)), me: i === V.me })));
     if (aim && mine) paintPower(world.project(mine.x, mine.y, mine.z), aim.p);
-    tags(); paintClock();
+    tags(); paintClock(); picT = 0;
     raf = requestAnimationFrame(frame);
   }
   const under = (b, m) => Math.hypot(b.x - m.x, b.y - m.y, b.z - m.z) < 0.12; // balls lie inside each other (at the tee): only mine shows

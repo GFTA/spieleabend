@@ -6,7 +6,7 @@ const path = require("path");
 const C = require("../public/course.js"), P = require("../public/physics.js"), H = require("../public/holes.js"), G = require("../public/game.js");
 
 const two = () => [{ name: "Anna" }, { name: "Ben" }];
-const hit = (code, p, dx = 0, dz = -1, k = 0, world = "wiese") => { const L = C.compile(code, world); assert.ok(L.ok, L.why); const l = Math.hypot(dx, dz); return P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: dx / l, dz: dz / l, p: P.powerOf(0.35 + 10.65 * p * (0.45 + 0.55 * p)) }, k); }; // p: speed on a fixed scale, whatever the feel of the pull
+const hit = (code, p, dx = 0, dz = -1, k = 0, world = "wiese") => { const L = C.compile(code, world); assert.ok(L.ok, L.why); const l = Math.hypot(dx, dz); return P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: dx / l, dz: dz / l, p: P.powerOf(1.22 * (0.35 + 10.65 * p * (0.45 + 0.55 * p))) }, k); }; // p: speed on a fixed scale, whatever the feel of the pull
 // the clock of the engine under our control
 function withClock(fn) { const real = Date.now; let now = 1e12; Date.now = () => now; try { return fn((ms) => { now += ms; }); } finally { Date.now = real; } }
 
@@ -37,6 +37,16 @@ test("floor, walls, cup: rolls, bounces, falls in", () => {
   const f = all("T S9 C").filter((r) => r.p < 0.5); for (let i = 1; i < f.length; i++) assert.ok(f[i].z < f[i - 1].z, "more power, further");
   const u = all("T U S3 C"); assert.ok(u.some((r) => r.at[1] > 0.7)); assert.ok(u[5].at[1] < 0.3);
   assert.ok(hit("T S:sand@0,0,0.9,0.9 S3 C", 0.4).z > hit("T S4 C", 0.4).z + 0.5, "sand slows down");
+});
+
+test("slopes and heights: every floor is smooth, a ball gets faster downhill, a gutter and a banked corner lead it", () => {
+  for (const code of ["T U1.4x2 S D1.4x3 C", "T K3^0.9 C", "T S Lb0.8 C", "T S Rb0.8 S C", "T B0.6 C", "T W C", "T E3x3^-0.4"]) { // the slope that the physics use is the slope of the height
+    const L = C.compile(code, "wiese"); assert.ok(L.ok, L.why);
+    for (const c of L.cells) for (let i = 0; i < 40; i++) { const u = (i * 37 % 40) / 20.5 - 0.97, v = (i * 23 % 40) / 20.5 - 0.97, e = 1e-5; if (!C.hasFloor(c, u, v)) continue; C.shape(c, u, v); const a = C.SL.u, b = C.SL.v, du = (C.shape(c, u + e, v) - C.shape(c, u - e, v)) / (2 * e), dv = (C.shape(c, u, v + e) - C.shape(c, u, v - e)) / (2 * e); assert.ok(Math.abs(a - du) < 2e-3 && Math.abs(b - dv) < 2e-3, `${code} type ${c.ty} at ${u.toFixed(2)},${v.toFixed(2)}: ${a} ${du} / ${b} ${dv}`); }
+    for (const c of L.cells) for (let e = 0; e < 4; e++) { const o = L.cellAt(2 * (c.x + C.DX[e]), 2 * (c.z + C.DZ[e])); if (!c.open[e] || !o || !o.open[(e + 2) % 4]) continue; for (const w of [-0.9, -0.4, 0.3, 0.8]) { const s = (e + 1) % 4, x = 2 * c.x + C.DX[e] + w * C.DX[s], z = 2 * c.z + C.DZ[e] + w * C.DZ[s]; assert.ok(Math.abs(C.floorAt(c, x, z) - C.floorAt(o, x, z)) < 1e-6, code + ": no edge between two pieces"); } }
+  }
+  for (const w of ["wiese", "weltraum"]) { const L = C.compile("T D2x3 S9 C", w), S = P.create(L, [0, C.R, -1.2], { dx: 0, dz: -1, p: 0.06 }, 0); let at2 = 0, at5 = 0; while (!S.res && S.z > -6) { P.step(S); if (S.z > -2.2) at2 = -S.vz; at5 = -S.vz; } assert.ok(at5 > at2 + 1.5, `${w}: downhill from ${at2.toFixed(1)} to ${at5.toFixed(1)}`); }
+  const L = C.compile("T S K3^0.9~ S C", "wiese"), k = Math.hypot(0.25, 1); assert.strictEqual(P.run(L, [0, C.R, -3], { dx: 0.25 / k, dz: -1 / k, p: 0.3 }, 0).res === "out", false, "the gutter holds a ball without any wall");
 });
 
 test("no ball rests on a slope", () => {

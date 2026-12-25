@@ -266,7 +266,7 @@
       // floors: a net of points over (u, v), dense only where the floor bends
       for (const c of L.cells) {
         if (c.sh === -1) continue;
-        const bend = c.ty !== 0, n = bend ? 14 : 2, e = (c.d + 1) % 4, ox = 2 * c.x, oz = 2 * c.z;
+        const bend = c.ty !== 0, n = bend ? (c.ty === 9 ? 18 : 14) : 2, e = (c.d + 1) % 4, ox = 2 * c.x, oz = 2 * c.z;
         const point = (u, v) => { const h = c.y + C.shape(c, u, v), gu = C.SL.u, gv = C.SL.v, sx = gu * DX[e] + gv * DX[c.d], sz = gu * DZ[e] + gv * DZ[c.d], l = Math.hypot(sx, 1, sz), x = ox + u * DX[e] + v * DX[c.d], z = oz + u * DZ[e] + v * DZ[c.d]; return floor.vert(x, h, z, -sx / l, 1 / l, -sz / l, white, x / 4 + 0.25, z / 4 + 0.25); };
         const net = (a, b, f) => { const id = []; for (let i = 0; i <= a; i++) for (let j = 0; j <= b; j++) id.push(f(i / a, j / b)); for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { const p = id[i * (b + 1) + j], q = id[(i + 1) * (b + 1) + j]; quad(p, q, id[i * (b + 1) + j + 1], id[(i + 1) * (b + 1) + j + 1]); } };
         const quad = (a, b, d, f) => { floor.tri(a, b, d); floor.tri(b, f, d); };
@@ -296,7 +296,7 @@
         for (let i = 0; i <= n; i++) { const x = w.ax + (w.bx - w.ax) * i / n, z = w.az + (w.bz - w.az) * i / n; pts.push([x, C.floorAt(w.c, x, z), z]); }
         wall(pts, w.w, w.wh);
       }
-      for (const a of L.arcs) { const pts = [], n = 14; for (let i = 0; i <= n; i++) { const w = i / n * Math.PI / 2; pts.push([a.x + a.sx * 2 * Math.cos(w), a.c.y, a.z + a.sz * 2 * Math.sin(w)]); } wall(pts, WALL, WH); }
+      for (const a of L.arcs) { const pts = [], n = 14; for (let i = 0; i <= n; i++) { const w = i / n * Math.PI / 2; const cx = a.x + a.sx * 2 * Math.cos(w), cz = a.z + a.sz * 2 * Math.sin(w); pts.push([cx, a.c.ty ? C.floorAt(a.c, a.x + (cx - a.x) * 0.98, a.z + (cz - a.z) * 0.98) : a.c.y, cz]); } wall(pts, WALL, WH); }
       for (const f of L.faces) { // an open edge: the side of the lane
         const n = f.c.ty ? 10 : 1, fr = []; for (let i = 0; i <= n; i++) { const x = f.ax + (f.bx - f.ax) * i / n, z = f.az + (f.bz - f.az) * i / n, y = C.floorAt(f.c, x, z); fr.push({ p: [x, y, z], x: [1, 0, 0], y: [0, 1, 0], low: f.c.sh === 2 ? y - 0.2 : lowOf(y) }); }
         solid.pull(fr, [[0, 0], [0, null]], [look.skirt[1]]);
@@ -323,7 +323,7 @@
       // what carries the lanes over water and lava
       if (look.skirt[0] === "slab" && !look.glow) for (const c of L.cells) if (c.sh === 0 && (c.x + c.z) % 2 === 0) { for (const u of [-0.8, 0.8]) { const top = C.floorAt(c, 2 * c.x + u, 2 * c.z + u) - 0.3, h = top - L.ground + 0.6; solid.add("cyl6", "#5b3418", 2 * c.x + u, top - h / 2, 2 * c.z + u, 0.09, h, 0.09); } }
       if (look.skirt[0] === "slab") for (const c of L.cells) if (c.sh === 0 && !c.ty) solid.add("box", look.skirt[1], 2 * c.x, c.y - 0.2, 2 * c.z, 1.98, 0.26, 1.98); // seen from below in a jump
-      if (look.glow) for (const c of L.cells) if (c.sh !== -1) glow.add("box", "#58f0ff", 2 * c.x, c.y - 0.42, 2 * c.z, 0.9, 0.03, 0.9);
+      if (look.glow) for (const c of L.cells) if (c.sh !== -1) glow.add("box", "#58f0ff", 2 * c.x, Math.min(c.y, C.floorAt(c, 2 * c.x, 2 * c.z), c.y + (c.ty === 6 ? Math.min(0, c.a) : 0)) - 0.42, 2 * c.z, 0.9, 0.03, 0.9);
       // the tee
       const t = L.tee; solid.add("disc", "#ffffff", t.x, t.y + 0.004, t.z, 0.17, 0.01, 0.17); solid.add("disc", look.accent, t.x, t.y + 0.007, t.z, 0.12, 0.01, 0.12);
     }

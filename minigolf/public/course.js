@@ -6,7 +6,7 @@
 // Units: a cell is 2 x 2, the ball has a radius of 0.07. World: x right, y up, z towards the viewer; direction 0 = -z, 1 = +x, 2 = +z, 3 = -x.
 // Inside a piece: u to the right, v ahead (seen in walking direction), both from -1 to 1 in a single cell.
 //
-// Blocks:  T tee · S<n> straight · L / R corner · U<h> / D<h> ramp · H<h> hump · V<h> dip · W<h> waves · B<h> banked (+ right side up) · M<h> mound
+// Blocks:  T tee · S<n> straight · L / R corner · U<h>[x<n>] / D<h>[x<n>] ramp (over n cells: a slide) · Lb<h> / Rb<h> banked corner · K<n>^<h> gutter over n cells · H<h> hump · V<h> dip · W<h> waves · B<h> banked (+ right side up) · M<h> mound
 //          J<n>[^a][+-h] ramp (a = how steep, 0.5) and jump over n cells, landing h higher or lower · N<n> narrow bridge without walls · P<h> step down (P-<h> up) · Q loop (Q- mirrored) · I<n>[+-h] tube over n cells · F<n> cannon over n cells
 //          X<n>,<m>,<h> portal (n ahead, m to the right, h up) · A<w>x<l>[^h][>exit] open space · C[^h] cup · E<w>x<l>[^h] green with the cup
 // Jumping: ":hop@u,v,turn,strength,halfwidth" a wedge · ":wall@u,v,height,halfwidth" something to jump over · ":pad@u,v,strength" throws it up · ":tnt@u,v" blows it away
@@ -48,6 +48,16 @@
       case 5: { const p = 1 - u * u, q = 1 - v * v; if (p <= 0 || q <= 0) return 0; SL.u = -4 * a * u * p * q * q; SL.v = -4 * a * v * q * p * p; return a * p * p * q * q; } // mound
       case 6: { const x = u - c.ou, y = v - c.ov, q = 1 - (x * x + y * y) / c.rr; if (q <= 0) return 0; SL.u = -4 * a * x * q / c.rr; SL.v = -4 * a * y * q / c.rr; return a * q * q; } // bowl, hill (also over several cells)
       case 7: { const t = (v + 1) / 2; if (t <= 0) return 0; SL.v = a * t; return a * t * t; }                                                            // jump
+      case 8: { const t = (v + 1 + 2 * c.i) / (2 * c.m); if (t <= 0) return 0; if (t >= 1) return a; SL.v = a * 3 * t * (1 - t) / c.m; return a * t * t * (3 - 2 * t); } // long ramp, slide (piece i of m)
+      case 9: { // gutter: both sides curve up, flat at its two ends
+        const e = v + 1 + 2 * c.i, r = 2 * c.m - e, x = e < r ? e : r; if (x <= 0) return 0; const w = x >= 1 ? 1 : x * x * (3 - 2 * x), dw = x >= 1 ? 0 : 6 * x * (1 - x) * (e < r ? 1 : -1), q = u * u;
+        SL.u = 4 * a * u * q * w; SL.v = a * q * q * dw; return a * q * q * w;
+      }
+      case 10: { // banked corner: the further out, the higher; flat where it begins and ends
+        const X = u - c.pu, Y = v + 1, s = X < 0 ? -1 : 1, D = X * X + Y * Y, d = Math.sqrt(D); if (d <= 0.7 || Y <= 0 || X * c.pu >= 0) return 0;
+        const f = d - 0.7, q = 2 * X * s * Y / D, g = a * q * q, k = 2 * a * f * f * q; // h = a f^2 q^2
+        SL.u = 2 * f * g * X / d + k * (2 * s * Y / D - 2 * q * X / D); SL.v = 2 * f * g * Y / d + k * (2 * X * s / D - 2 * q * Y / D); return g * f * f;
+      }
     }
     return 0;
   }
@@ -82,7 +92,7 @@
 
   function build(code, theme) {
     const space = theme === "weltraum";
-    const L = { code, theme, g: space ? 3.8 : 6.2, bounce: space ? 0.28 : 0.42, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], cup: null, tee: null };
+    const L = { code, theme, g: space ? 5.2 : 8.2, bounce: space ? 0.28 : 0.42, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], cup: null, tee: null };
     const at = new Map(), K = (x, z) => x * 4096 + z;
     let x = 0, z = 0, d = 0, y = 0;
     const bad = (w) => { if (L.ok) { L.ok = false; L.why = w; } };
@@ -109,14 +119,20 @@
       if (t === "T") { first = one(); first.open[back()] = false; const p = world(x, z, d, 0, -0.45); L.tee = { x: p[0], z: p[1], d }; ahead(); }
       else if (t === "S") { const n = num(rest, 1); for (let i = 0; i < n; i++) { const c = one(); if (i === ((n - 1) >> 1)) { first = c; ox = 2 * x + (n % 2 ? 0 : DX[d]); oz = 2 * z + (n % 2 ? 0 : DZ[d]); } ahead(); } }
       else if (t === "L" || t === "R") {
-        const side = t === "R" ? 1 : -1, c = first = cell(x, z, { sh: 1, pu: side, pv: -1 }), nd = (d + side + 4) % 4;
+        const side = t === "R" ? 1 : -1, c = first = cell(x, z, Object.assign({ sh: 1, pu: side, pv: -1 }, rest[0] === "b" ? { ty: 10, a: num(rest.slice(1), 0.5) } : {})), nd = (d + side + 4) % 4;
         c.open[back()] = true; c.open[nd] = true;
         const p = world(x, z, d, side, -1), m = world(x, z, d, -side, 1); // the pivot, and the corner that is cut off
         L.arcs.push({ x: p[0], z: p[1], sx: m[0] > p[0] ? 1 : -1, sz: m[1] > p[1] ? 1 : -1, c });
         L.posts.push({ x: p[0], z: p[1], r: WALL, c, corner: true });
         d = nd; ahead();
       }
-      else if (t === "U" || t === "D") { const h = num(rest, 0.7) * (t === "U" ? 1 : -1); first = one({ ty: 1, a: h }); y += h; ahead(); }
+      else if (t === "U" || t === "D") {
+        const m = /x(\d)$/.exec(rest), n = m ? +m[1] : 1, h = num(rest, 0.7) * (t === "U" ? 1 : -1);
+        if (n === 1) { first = one({ ty: 1, a: h }); ahead(); }
+        else for (let i = 0; i < n; i++) { const c = one({ ty: 8, a: h, i, m: n }); if (i === (n >> 1)) { first = c; ox = 2 * x; oz = 2 * z; } ahead(); }
+        y += h;
+      }
+      else if (t === "K") { const m = /^(\d)?(?:\^([\d.]+))?/.exec(rest), n = num(m[1], 2); for (let i = 0; i < n; i++) { const c = one({ ty: 9, a: num(m[2], 0.7), i, m: n }); if (i === (n >> 1)) { first = c; ox = 2 * x; oz = 2 * z; } ahead(); } }
       else if (t === "H" || t === "V") { first = one({ ty: 2, a: num(rest, 0.4) * (t === "H" ? 1 : -1) }); ahead(); }
       else if (t === "W") { first = one({ ty: 3, a: num(rest, 0.16) }); ahead(); }
       else if (t === "B") { first = one({ ty: 4, a: num(rest, 0.5) }); ahead(); }

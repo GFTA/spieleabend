@@ -49,8 +49,8 @@
       if (kind === 1 || (course !== "mix" && i >= H.BUILT[w].length)) { list.push(H.roll(w, hard, Math.random)); continue; } // 18 holes in one world: the second nine are rolled
       const all = H.BUILT[w].map((h, j) => j).filter((j) => !used.has(w + j));
       let j;
-      if (course !== "mix") j = n < 9 ? all.filter((x) => x >= Math.round(i * 9 / n))[0] : i; // easy to hard through the whole world
-      else { const at = hard * 8, near = all.slice().sort((a, b) => Math.abs(a - at) - Math.abs(b - at)); j = near[rand(Math.min(3, near.length))]; }
+      if (course !== "mix") j = n < 9 ? Math.round(hard * 8) : i; // easy to hard through the whole world
+      else j = all.slice().sort((a, b) => Math.abs(a - hard * 8) - Math.abs(b - hard * 8))[0]; // every world lists its holes from easy to hard
       used.add(w + j);
       const h = H.BUILT[w][j];
       list.push({ w, n: h[0], c: h[1], p: h[2] });
@@ -245,7 +245,7 @@
       let a = aims[0], r = Math.random() * all; for (const x of aims) if ((r -= x.w) < 0) { a = x; break; }
       const lost = i > sims / 3 && best && best.score > here + 1, wide = lost ? 3 : Math.random() < 0.2 ? 0.7 : Math.random() < 0.6 ? 0.03 : 0.16, t = shake() * wide / 2, cs = Math.cos(t), sn = Math.sin(t);
       const reach = n === end && Math.random() < 0.6 ? a.d + 0.4 : a.d * (0.9 + Math.random() * 1.6) + Math.random() * 3;
-      const v = Math.sqrt(2 * (P.ROLL + 0.4) * reach + (Math.random() < 0.35 ? Math.random() * 80 : 0));
+      const v = Math.sqrt(2 * (P.ROLL + 0.5) * reach + (Math.random() < 0.35 ? Math.random() * 110 : 0));
       const d = { dx: a.x * cs - a.z * sn, dz: a.x * sn + a.z * cs, p: Math.max(0.03, Math.min(1, P.powerOf(v))) };
       const o = P.run(L, at, d, k, 9 * P.HZ);
       if (o.short && !trick) continue;
