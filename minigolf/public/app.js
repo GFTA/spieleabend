@@ -296,7 +296,7 @@
     if (!drag || drag.id !== e.pointerId) return;
     if (drag.what === "pull") { if (!canShoot()) { cancelAim(); return; } setAim(x, y); return; }
     if (!drag.moved && Math.hypot(x - drag.x0, y - drag.y0) < 5) return;
-    drag.moved = true; turnBy((drag.x - x) * 0.0062, (y - drag.y) * 0.0045); drag.x = x; drag.y = y;
+    drag.moved = true; turnBy((x - drag.x) * 0.0062, (y - drag.y) * 0.0045); drag.x = x; drag.y = y;
   });
   function letGo(e, lost) {
     if (!ptr.delete(e.pointerId)) return;

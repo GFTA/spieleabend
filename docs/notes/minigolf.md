@@ -27,7 +27,7 @@
 ## Client (`public/app.js`, `public/world.js`)
 - `V` gilt sofort, der Ball läuft als Film hinterher (`B[i].film`, `advance` rechnet bis zur Bahnuhr). „Fertig“ und Summen zeigt die Leiste erst nach dem Film (`doneOf`, `seen`). Eigene Schläge starten sofort, die Server-Antwort hängt sich an (`gotShot`).
 - Uhr: `clockMs()`, online aus der schnellsten Nachricht (`syncClock`), lokal aus `L.t0`, steht bei Menü und Tutorial (`still`, `pausedAt`).
-- Kamera: gehört dem Spieler. Nach einem Schlag dreht sie höchstens einmal (`swing`), und nur, wenn der Weg um eine Ecke geht und er sie nicht selbst gedreht hat (`turned`). Beim Ziehen steht sie still (`holdStill`). Zuschauen bleibt bei einem Spieler (`follow`).
+- Kamera: gehört dem Spieler. Nach rechts wischen schaut nach rechts (Arturs Wunsch, nicht umdrehen). Nach einem Schlag dreht sie höchstens einmal (`swing`), und nur, wenn der Weg um eine Ecke geht und er sie nicht selbst gedreht hat (`turned`). Beim Ziehen steht sie still (`holdStill`). Zuschauen bleibt bei einem Spieler (`follow`).
 - `world.js`: `LOOKS` (Farben je Welt), `PROPS`/`DECOR` (Deko), `Pile` sammelt alles Stehende in wenige Netze (15 bis 30 Zeichenaufrufe). Zu langsam → weniger Pixel, dann kein Schatten (`watch`).
 - `three.min.js` wird erst nach dem Start der Seite geladen.
 
