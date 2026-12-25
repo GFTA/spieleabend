@@ -121,10 +121,10 @@
   "minigolf/server.js": "ce96310ffba0",
   "minigolf/public/app.js": "89e29e057d3d",
   "minigolf/public/course.js": "c82e85551ed1",
-  "minigolf/public/game.js": "3672e2b0391d",
+  "minigolf/public/game.js": "257b382956d4",
   "minigolf/public/holes.js": "ec730915da40",
   "minigolf/public/index.html": "8f06e16b711a",
-  "minigolf/public/physics.js": "291bd93bb520",
+  "minigolf/public/physics.js": "0fd57ba108cc",
   "minigolf/public/three.min.js": "00b57592f871",
   "minigolf/public/tour.js": "5ae6329fca8f",
   "minigolf/public/world.js": "644418c5872a"

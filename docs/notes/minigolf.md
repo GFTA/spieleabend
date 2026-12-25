@@ -13,7 +13,7 @@
 ## Physik (`public/physics.js`)
 - Feste Schritte 1/240 s, Ballradius 0,07, Loch 0,17 (Verhältnis wie echt). **Nur + − · /, `Math.sqrt`, `floor`, `min`, `max`**, Sinus über `C.sinT` (in Umdrehungen). Ein Test wacht darüber.
 - Boden = Höhenformel je Zelle (`shape`, Steigung in `SL`), Wände = Stäbe mit runder Oberkante, Loch = fehlender Boden mit Kante (zu schnell → hüpft drüber).
-- Gefühl: Schwerkraft 6,2 (Weltraum 3,8), `ROLL` Reibung, `HOLD` ab welcher Steigung nichts mehr liegen bleibt, `speedOf` Zugkurve. Über dem Loch gilt stärkere Schwerkraft, sonst hüpft der leichte Ball darüber.
+- Gefühl: Schwerkraft 6,2 (Weltraum 3,8), `ROLL` Reibung und `DRAG` (mehr bei Tempo), auf Schrägen lässt sie nur bei fast stehendem Ball nach (sonst läuft er in Mulden endlos), `HOLD` ab welcher Steigung nichts mehr liegen bleibt, `speedOf` Zugkurve. Über dem Loch gilt stärkere Schwerkraft, sonst hüpft der leichte Ball darüber.
 - Looping, Röhre, Kanone, Portal sind Schienen (`rails`, `ride`): dort zählt nur noch die Strecke. Zu langsam im Looping → fällt.
 - Hindernisse (`moverAt`) hängen nur am Schritt `k` der Bahnuhr. Liegt der Ball in ihrer Reichweite, wartet der Schlag auf sie (höchstens 7 s).
 
