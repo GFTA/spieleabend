@@ -1,11 +1,13 @@
 # Minigolf (3D)
 
-1 bis 8 Spieler, alle schlagen gleichzeitig (`cur` ist immer −1). Welt `course` (`mix` oder eine von sechs), `holes` 3/6/9/18, `limit` Sekunden pro Bahn (0 = ohne), `kind` 0 gebaut / 1 gewürfelt, `level` Computer.
+1 bis 8 Spieler, alle schlagen gleichzeitig (`cur` ist immer −1). Welt `course` (`mix` oder eine von acht), `holes` 3/6/9/18, `limit` Sekunden pro Bahn (0 = ohne), `kind` 0 gebaut / 1 gewürfelt, `level` Computer.
 
 ## Bahnen (`public/course.js`, `public/holes.js`)
 - Eine Bahn ist eine Textzeile aus Bausteinen (`T S U L S:mill C`, Liste oben in `course.js`), eine Schildkröte läuft sie ab. `compile` → Zellen 2×2, Wände, Schienen, Hindernisse, Raster `grid` für die Physik (mit Cache). `ok`/`why`: kreuzt sich, Loch auf einer Fuge, unbekannter Baustein.
 - `~` hinter einem Baustein = keine Bande (`~l`, `~r`, `~e` nur dort): farbiger Streifen, der Ball fällt herunter oder auf eine tiefere Nachbarbahn (`T S~r R~ P0.5 R S C`). `Q-` = gespiegelter Looping, zwei hintereinander gehen geradeaus.
 - Abkürzungen: `:pipe@u,v` (goldene Röhre bis vors Loch, in Kurven `±0.3,0.1`), `:hop@u,v,drehung` (Schanze über die Bande). Der Computer nimmt sie nur manchmal (`trick`).
+- Springen: `J2^0.8+0.5` (Lücke, Steilheit, Höhe), `:hop…:wall…` (Konstante `OVER` in `holes.js`; vor dem Hindernis schiebt der Boden zurück, `back`), `:pad@0,0.3,4.6,0.88,0.6 P-0.7` (Trampolin direkt vor die Stufe, sonst bleibt der Ball dahinter gefangen), `:tnt`. Aussehen der Hindernisse je Welt: `overs`, Dinge in der Lücke: `lanes`.
+- Neue Welt: `WORLDS`, `BUILT`, `SPECIAL`, `WORDS` in `holes.js`, dazu `LOOKS`, `DECOR` und `overs` in `world.js`.
 - Hinter einer Kanone braucht der Raum Sand an der Landestelle (`sand@0,-1.7,1.6,1.1`), Sand schluckt den Aufprall.
 - Gebaute Bahnen: `BUILT` = 9 Zeilen je Welt `[Name, Code, Par]`, leicht → schwer. `roll` würfelt neue (0,2 ms). `parOf` schätzt das Par, `node test/par.js [welt|roll]` misst es mit dem Computer.
 - `wayLeft(L, x, z)`: Restweg zum Loch, das Ziel des Computers und der Kamera.
