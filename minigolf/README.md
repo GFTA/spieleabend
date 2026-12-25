@@ -7,10 +7,12 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 - **Gewürfelte Bahnen**: Der Generator baut jedes Mal neue, von leicht nach schwer.
 - **Schlagen**: vom Ball nach hinten ziehen und loslassen, mit Finger oder Maus. Daneben ziehen dreht die Kamera, zwei Finger oder das Mausrad zoomen. Tastatur: Pfeile und Leertaste.
 - **Höhe**: Rutschen, Steilkurven, Rinnen, Schneckenbahnen, Sprünge von oben nach unten.
+- **Hole-in-one**: Jede gebaute Bahn hat einen Weg dorthin: ein Maul in der Deko, ein Katapult, eine Schanze mit Zielwand oder den perfekten Vollschlag (`node test/ace.js` sucht und misst ihn).
+- **Etagen und breite Flächen**: Brücken, Türme und Achten kreuzen sich, auf den Wiesen steht Deko, an der Bälle abprallen.
 - **Abkürzungen**: offene Innenkanten, über die man direkt zum Loch fällt, Schanzen über die Bande, vereinzelt eine goldene Röhre.
 - **Sprünge**: steile Rampen, Lücken und Schluchten, höhere Ebenen, Trampoline, Hindernisse zum Drüberspringen, Sprengfässer.
 - **Offene Kanten** (farbiger Streifen): Dort fehlt die Bande, zu fest oder zu schwach geschlagen fällt der Ball herunter.
-- **Auf den Bahnen**: Rampen, Hügel, Sprünge, Loopings, Röhren, Kanonen, Portale, Windmühlen, Drehbalken, Fallgitter, Pendel, Eis, Sand, Wasser, Schubpfeile, Trampoline, Strömungen und Gebläse (manche nur in Böen), Strudel.
+- **Auf den Bahnen**: Rampen, Hügel, Sprünge, Loopings, Röhren, Kanonen, Portale, Windmühlen, Drehbalken, Fallgitter, Pendel, Eis, Sand, Wasser, Schubpfeile, Trampoline, Strömungen und Gebläse (manche nur in Böen), Strudel, rollende Fässer, schwarze Löcher.
 
 ## Regeln
 

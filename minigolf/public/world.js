@@ -470,7 +470,7 @@
           const c = L.theme === "winter" ? "#ffffff" : L.theme === "zucker" ? ["#ff5fa2", "#48c9b0", "#ffb02e", "#9d7bff"][it.seed % 4] : L.theme === "weltraum" ? "#8d80c9" : L.theme === "huepf" ? ["#ff4f9a", "#ffd23f", "#7b4bd0", "#3f8bff"][it.seed % 4] : "#e0393e";
           if (L.theme === "winter") { g.add(part("ball", c, 0, r * 0.7, 0, r), part("ball", c, 0, r * 1.95, 0, r * 0.7), part("ball", c, 0, r * 2.9, 0, r * 0.48), part("cyl", "#22222c", 0, r * 3.35, 0, r * 0.55, r * 0.12, r * 0.55), part("cyl", "#22222c", 0, r * 3.65, 0, r * 0.35, r * 0.6, r * 0.35), part("cone", "#ff8a1f", 0, r * 2.9, r * 0.6, r * 0.1, r * 0.6, r * 0.1)); g.children[5].rotation.x = Math.PI / 2; }
           else if (L.theme === "zucker") g.add(part("dome", c, 0, 0, 0, r, r * 1.7, r));
-          else if (L.theme === "huepf") { g.add(part("ball", c, 0, r * 0.85, 0, r * 1.02, r * 0.95, r * 1.02)); for (const h of [0.5, 1.2]) g.add(part("thin", "#ffffff", 0, r * h, 0, r * 0.93, r * 0.93, r)); g.children[1].rotation.x = g.children[2].rotation.x = Math.PI / 2; }
+          else if (L.theme === "huepf") { g.add(part("ball", c, 0, r * 0.85, 0, r * 1.02, r * 0.95, r * 1.02)); for (const h of [0.5, 1.2]) g.add(part("thin", "#ffffff", 0, r * h, 0, r * 0.93, r * 0.93, r)); g.children[1].rotation.x = g.children[2].rotation.x = Math.PI / 2; g.children[1].castShadow = g.children[2].castShadow = false; }
           else if (L.theme === "weltraum") g.add(part("blob", c, 0, r * 0.7, 0, r, r * 0.95, r), part("thin", "#58f0ff", 0, 0.08, 0, r * 1.02, r * 1.02, r, { emissive: "#58f0ff" }));
           else { g.add(part("cyl", "#f7f1e3", 0, 0.12, 0, r * 0.72, 0.24, r * 0.72), part("dome", c, 0, 0.2, 0, r * 1.15, r * 1.05, r * 1.15)); for (let i = 0; i < 5; i++) g.add(part("ball", "#ffffff", Math.cos(i * 1.257) * r * 0.75, 0.2 + r * 0.72, Math.sin(i * 1.257) * r * 0.75, r * 0.17, r * 0.1, r * 0.17)); }
           world.add(g); springs.set(it, { g, t: 0, pad: false }); return;
@@ -507,8 +507,8 @@
           for (let i = 0; i < 26; i++) { const w = i / 26 * TAU, q = at(Math.cos(w) * p[0], Math.sin(w) * p[1]); solid.add("rock", choc ? "#ffd3e8" : "#c9b48a", q[0], it.y, q[1], 0.08, 0.035, 0.08, 0, i, 0); }
         }
         else if (it.k === "wind") { // arrows that drift along; a fan (or bubbles) where it comes from
-          const m = L.mats.find((q) => q.it === it), n = Math.max(6, Math.round(m.hx * m.hz * 12)), wet = L.theme === "tiefsee", frac = (i, q) => (i * q) % 1;
-          const mat = new T.MeshBasicMaterial({ color: wet ? "#9ff4ff" : "#ffffff", transparent: true, opacity: 0.75, depthWrite: false }), g = new T.InstancedMesh(geos[wet ? "ball" : "box"].clone(), mat, n), bits = []; g.frustumCulled = false; world.add(g);
+          const m = L.mats.find((q) => q.it === it), n = Math.max(6, Math.min(44, Math.round(m.hx * m.hz * 12))), wet = L.theme === "tiefsee", frac = (i, q) => (i * q) % 1;
+          const mat = new T.MeshBasicMaterial({ color: wet ? "#9ff4ff" : "#ffffff", transparent: true, opacity: 0.75, depthWrite: false }), g = new T.InstancedMesh(geos[wet ? "blob" : "box"].clone(), mat, n), bits = []; g.frustumCulled = false; world.add(g);
           for (let i = 0; i < n; i++) bits.push({ u: (frac(i, 0.618) * 2 - 1) * (m.hx - 0.12), h: wet ? 0.05 + frac(i, 0.37) * 0.4 : 0.04 + frac(i, 0.37) * 0.45, p: frac(i, 0.755), s: 0.7 + frac(i, 0.29) * 0.6 });
           const at0 = it.c, tex = drafts().clone(); tex.needsUpdate = true; worn.push(tex); tex.repeat.set(Math.round(m.hx * 3), Math.round(m.hz * 3));
           const fg = new T.PlaneGeometry(2 * m.hx - 0.16, 2 * m.hz, 2, 24); fg.rotateX(-Math.PI / 2); fg.rotateY(Math.atan2(-m.vx, -m.vz)); { const q = fg.attributes.position; for (let i = 0; i < q.count; i++) { const x = it.x + q.getX(i), z = it.z + q.getZ(i), o = L.cellAt(x, z, it.y + 1) || at0; if (o.sh !== -1) q.setY(i, C.floorAt(o, x, z) - it.y); } }

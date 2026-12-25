@@ -17,6 +17,6 @@ Tutorial.define({
     },
     { target: "#plates", text: "Alle spielen <b>gleichzeitig</b>. Hier stehen Schläge und Abstand zum Par. Tippe auf einen Spieler, um seinem Ball zuzusehen." },
     { target: "#roundInfo", text: "<b>Par</b> ist die Zahl der Schläge, die eine gute Runde braucht. Fällt der Ball von der Bahn, liegt er wieder am alten Platz, der Schlag zählt aber." },
-    { target: "#menuBtn", text: "Im <b>Menü</b> findest du jederzeit Regeln und dieses Tutorial. Spiel die Runde einfach zu Ende. Viel Spaß!" }
+    { target: "#menuBtn", text: "Im <b>Menü</b> findest du jederzeit Regeln und dieses Tutorial. Und noch ein Tipp: Fast jede Bahn hat einen Weg zum <b>Hole-in-one</b>. Halte Ausschau nach Mäulern, Katapulten und Schanzen. Viel Spaß!" }
   ]
 });

@@ -13,7 +13,9 @@
 - Hüpfburg: `L.wall` 0,96 statt 0,78, Banden schlucken kaum Tempo.
 - Neue Welt: `WORLDS`, `BUILT`, `SPECIAL`, `WORDS` in `holes.js`, dazu `LOOKS`, `DECOR` und `overs` in `world.js`. Eigene Formen für Pfosten, Schieber, Fallgitter und Pendel hängen an `L.theme` (`post`, `mover`), was in der Lücke steht an `lanes`. Dreiecke und Aufrufe mitzählen (Budget unter „Tempo auf dem Handy“).
 - Hinter einer Kanone braucht der Raum Sand an der Landestelle (`sand@0,-1.7,1.6,1.1`), Sand schluckt den Aufprall.
-- Gebaute Bahnen: `BUILT` = 18 Zeilen je Welt `[Name, Code, Par]`, nach Messung leicht → schwer. `plan` nimmt bei 18 Bahnen einer Welt alle der Reihe nach, sonst zufällig eine von drei, die zur Schwierigkeit passen. `roll` würfelt neue (wenige ms). `parOf` schätzt das Par, `node test/par.js [welt|roll]` misst es mit dem Computer.
+- Gebaute Bahnen: `BUILT` = 18 Zeilen je Welt `[Name, Code, Par]`, nach Messung leicht → schwer. Artur (2026-12-25): lang (im Mittel 34 Einheiten, die früheren um 14 waren öde), keine Grundform zweimal in einer Welt, fast jede mit Weg zum Hole-in-one über Deko. `node test/ace.js [welt]` sucht den Weg und misst, wie oft eine zitternde Hand trifft (Ziel über 25 %, blind unter 3 %). Das Par zählt ohne Geheimwege. `node test/par.js [welt|roll]` misst mit dem Computer. `plan` nimmt bei 18 Bahnen einer Welt alle der Reihe nach, sonst zufällig eine von drei, die zur Schwierigkeit passen. `roll` würfelt neue (wenige ms), meist mit Maul in einer Seitenbande.
+- Breit: `S4w3`, `U1.6x3w3`, `J2^0.8w3` (drei Zellen), Raum mit breitem Ausgang `A3x3>L`. Etagen: Eine Bahn darf eine andere kreuzen, wenn sie mindestens `CLEAR` (1,25) höher läuft; solche Zellen haben `over`. `cellAt(x, z, y)` immer mit Höhe fragen, sonst kommt die oberste. In `physics.js` überspringt `below` alles, was zu einer Etage über dem Ball gehört.
+- Hole-in-one-Teile: `:in@u,v,richtung,halbe Breite` (Maul, ohne `:out` direkt vors Loch; fünfte Zahl = Gitter im Takt), `:spring@u,v,drehung,hoch,vor` (Katapult, wirft immer gleich, die Zahlen sind vorausgerechnet: Bahn dahinter ändern = neu rechnen), `:board@…` (Zielwand, auch neben der Bahn), `:x_name@u,v,größe,radius,höhe` (feste Deko aus `PROPS`), `:log` (rollt), `:grav` (schwarzes Loch). Aussehen in `sights.js`, je Welt zwei Mäuler (`MOUTH`, `OTHER`).
 - `wayLeft(L, x, z)`: Restweg zum Loch, das Ziel des Computers und der Kamera.
 
 ## Physik (`public/physics.js`)
@@ -29,7 +31,7 @@
 - `shot {dx, dz, p, k}`: Der Server rechnet sofort alles aus, Event `shot` trägt Start, Schlag, `k`, Dauer, Ergebnis. `p.free` = wann der Ball liegt. `k` darf 0,9 s von der Serveruhr abweichen, sonst nimmt der Server seine eigene.
 - `shift(S, ms)` verschiebt alle Zeiten (Pause im Einzelspieler, gespeichertes Spiel).
 
-## Client (`public/app.js`, `public/world.js`)
+## Client (`public/app.js`, `public/world.js`, `public/sights.js`, `public/think.js`)
 - `V` gilt sofort, der Ball läuft als Film hinterher (`B[i].film`, `advance` rechnet bis zur Bahnuhr). „Fertig“ und Summen zeigt die Leiste erst nach dem Film (`doneOf`, `seen`). Eigene Schläge starten sofort, die Server-Antwort hängt sich an (`gotShot`).
 - Uhr: `clockMs()`, online aus der schnellsten Nachricht (`syncClock`), lokal aus `L.t0`, steht bei Menü und Tutorial (`still`, `pausedAt`).
 - Bilder: `picT` = eine Zeit pro Bild für alles, der Ball wird zwischen zwei Physikschritten interpoliert (sonst zittert er auf 90/120 Hz). Die Kamera klebt am Ball, nur bei Sprüngen (Portal, anderer Spieler) gleitet sie (`cam.glide`).
