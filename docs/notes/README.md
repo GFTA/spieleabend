@@ -43,10 +43,10 @@ In die Notiz gehört nur, was man dem Index nicht ansieht: warum, in welcher Rei
 | Brett zu zweit | [viergewinnt](viergewinnt.md), [dame](dame.md) und [schach](schach.md) (Schwestern), [schiffe](schiffe.md) (bis 4) |
 | Aufbau und Handel | [catan](catan.md), [monopoly](monopoly.md), [carcassonne](carcassonne.md) |
 | Casino | [poker](poker.md), [blackjack](blackjack.md), [roulette](roulette.md) |
-| Alle gleichzeitig | [sudoku](sudoku.md), [roulette](roulette.md), Setzphase in [blackjack](blackjack.md) |
+| Alle gleichzeitig | [sudoku](sudoku.md), [minigolf](minigolf.md), [roulette](roulette.md), Setzphase in [blackjack](blackjack.md) |
 | Zeichnen und Raten | [scribble](scribble.md), [activity](activity.md) (Zwillinge) |
 | Teams, Bluff, Reden | [codenames](codenames.md), [werwolf](werwolf.md), [imposter](imposter.md) |
-| Geschicklichkeit | [billard](billard.md) |
+| Geschicklichkeit | [billard](billard.md), [minigolf](minigolf.md) (3D, eigene Physik, gewürfelte Bahnen) |
 
 ## Was in fast jeder Engine gleich ist
 

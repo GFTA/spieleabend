@@ -43,6 +43,7 @@ Das ist der Bauplan für jedes neue Spiel in diesem Repo. Arbeitsanweisung für 
 | Blackjack | [`blackjack/`](blackjack/) | Gegen den Dealer auf 21, Verdoppeln, Teilen, Versicherung, Chips zum Ziehen; 2–7 Spieler plus Zuschauer oder allein, Computer-Gegner · Port 8117 |
 | Wizard | [`wizard/`](wizard/) | Stiche ansagen und genau treffen, Zauberer und Narren, Ziehen per Drag & Drop; 3–6 Spieler plus Zuschauer, Computer-Gegner in drei Stufen · Port 8118 |
 | Imposter | [`imposter/`](imposter/) | Geheimes Wort, Hinweise, Abstimmung, auch Undercover mit ähnlichem Wort; 3–10 Spieler plus Zuschauer, Computer spielen mit · Port 8119 |
+| Minigolf | [`minigolf/`](minigolf/) | 3D-Minigolf mit eigener Physik: sechs Welten, gebaute und gewürfelte Bahnen, alle schlagen gleichzeitig, 1–8 Spieler plus Zuschauer, Computer-Gegner · Port 8120 |
 
 Alle Spiele auf einen Blick: **https://games.cool-kidz.net** (Ordner [`start/`](start/)).
 

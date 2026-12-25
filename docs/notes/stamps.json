@@ -79,7 +79,7 @@
   "start/server.js": "fd2d10694601",
   "start/party.js": "d810b2d3bfdf",
   "start/sync.js": "b34f50f5cebd",
-  "start/public/index.html": "416e78e967da",
+  "start/public/index.html": "f19f3ed2f18b",
   "start/public/sidebar.js": "ec02fa8c93d8",
   "start/public/sw.js": "d4b7289fe3ce"
  },
@@ -116,6 +116,18 @@
   "maedn/public/game.js": "d23956f73ee8",
   "maedn/public/index.html": "8c5a92b4790a",
   "maedn/public/tour.js": "70cf642932bb"
+ },
+ "minigolf": {
+  "minigolf/server.js": "ce96310ffba0",
+  "minigolf/public/app.js": "b4928279d6cf",
+  "minigolf/public/course.js": "378e91b1a474",
+  "minigolf/public/game.js": "0ab1f1181b23",
+  "minigolf/public/holes.js": "0c470a56ca1a",
+  "minigolf/public/index.html": "3e79a0634a3c",
+  "minigolf/public/physics.js": "5dd68dfb8ebd",
+  "minigolf/public/three.min.js": "00b57592f871",
+  "minigolf/public/tour.js": "31d6fbe915af",
+  "minigolf/public/world.js": "2fdbd31cfe83"
  },
  "monopoly": {
   "monopoly/server.js": "dc4e4a9e237e",
@@ -215,7 +227,7 @@
   "scripts/e2e/lib.sh": "995e6f9ea130"
  },
  "skins": {
-  "shared/skins.js": "57a6d1a1b406",
+  "shared/skins.js": "3f2fef208093",
   "shared/skins.css": "12fb68d63e8d"
  },
  "skipbo": {

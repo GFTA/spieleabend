@@ -300,5 +300,16 @@
     "url": "/g/imposter/",
     "max": 10,
     "status": "http://imposter:8080/info"
+  },
+  {
+    "id": "minigolf",
+    "name": "Minigolf",
+    "title": "Minigolf",
+    "desc": "3D-Minigolf: Rampen, Loopings und Windmühlen. Alle schlagen gleichzeitig, sechs Welten und gewürfelte Bahnen.",
+    "players": "1–8 Spieler",
+    "url": "/g/minigolf/",
+    "max": 8,
+    "status": "http://minigolf:8080/info",
+    "added": "2026-12-25"
   }
 ]
