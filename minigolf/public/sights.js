@@ -1,17 +1,17 @@
 // Minigolf: what the special things on a hole look like (secret ways, catapults, targets, rolling logs, black holes). Only looks, no rules;
 // world.js calls it for every hole:  const S = MinigolfSights(X); S[it.k](it)
-// X = { T, L, look, solid, glow, geos, part, bone, PROPS, swirl, group(g), move(fn), spin(mesh), mix }
+// X = { T, L, look, solid, glow, form, part, bone, swirl, springs, group(g), move(fn), spin(mesh), mix }
 (function () {
   "use strict";
   const C = window.MinigolfCourse, P = window.MinigolfPhysics, { DX, DZ } = C, TAU = Math.PI * 2;
 
   window.MinigolfSights = function (X) {
-    const { T, L, look, solid, glow, geos, part, bone } = X, th = L.theme, m4 = new T.Matrix4(), eu = new T.Euler(), v3 = new T.Vector3();
+    const { T, L, look, solid, glow, part, bone } = X, th = L.theme, m4 = new T.Matrix4(), eu = new T.Euler(), v3 = new T.Vector3();
 
     // a frame at a place that looks into direction d (a quarter, or any turn): u right, h up, v ahead
     function frame(x, y, z, d) {
       const a = d / 4 * TAU, dx = Math.sin(a), dz = -Math.cos(a), ex = -dz, ez = dx, at = (u, h, v) => [x + ex * u + dx * v, y + h, z + ez * u + dz * v];
-      const put = (pile, g, c, u, h, v, sx, sy, sz, rx, ry, rz, top) => { const p = at(u, h, v); m4.makeRotationFromEuler(eu.set(rx || 0, -a + (ry || 0), rz || 0, "YXZ")); m4.scale(v3.set(sx, sy == null ? sx : sy, sz == null ? sx : sz)); m4.setPosition(p[0], p[1], p[2]); pile.put(geos[g], c, m4, top); };
+      const put = (pile, g, c, u, h, v, sx, sy, sz, rx, ry, rz, top) => { const p = at(u, h, v); m4.makeRotationFromEuler(eu.set(rx || 0, -a + (ry || 0), rz || 0, "YXZ")); m4.scale(v3.set(sx, sy == null ? sx : sy, sz == null ? sx : sz)); m4.setPosition(p[0], p[1], p[2]); pile.put(X.form(g, sx, sy == null ? sx : sy, sz == null ? sx : sz), c, m4, top); };
       return { a, at, b: (...q) => put(solid, ...q), g: (...q) => put(glow, ...q), stick: (c, A, B, r) => bone(solid, c, ...at(...A), ...at(...B), r) };
     }
     const UP = Math.PI / 2;
@@ -72,7 +72,7 @@
     function spring(it) {
       const q = L.mats.find((m) => m.it === it), a = Math.atan2(q.bx, -q.bz), f = frame(it.x, it.y, it.z, a / TAU * 4), g = new T.Group(); g.position.set(it.x, it.y, it.z); g.rotation.y = -a;
       f.b("disc", look.wall[0], 0, 0.006, 0, 0.36, 0.012, 0.36);
-      for (let i = 0; i < 3; i++) { const r = part("thin", "#d6dae4", 0, 0.03 + i * 0.035, 0, 0.2, 0.2, 0.35); r.rotation.x = Math.PI / 2; g.add(r); }
+      for (let i = 0; i < 3; i++) { const r = part("thin", "#d6dae4", 0, 0.03 + i * 0.035, 0, 0.2, 0.2, 0.35); r.rotation.x = Math.PI / 2; r.castShadow = false; g.add(r); }
       g.add(part("disc", look.accent, 0, 0.14, 0, 0.29, 0.035, 0.29, { emissive: look.accent, emissiveIntensity: 0.3 }), part("cone", "#ffffff", 0, 0.165, -0.1, 0.11, 0.17, 0.03), part("box", "#ffffff", 0, 0.165, 0.07, 0.07, 0.02, 0.18)); g.children[4].rotation.x = -Math.PI / 2;
       ({
         wiese() { for (let i = 0; i < 6; i++) { const w = i * TAU / 6 + 0.5; g.add(part("ball", "#ffffff", Math.cos(w) * 0.235, 0.158, Math.sin(w) * 0.235, 0.04, 0.012, 0.04)); } f.b("cyl", "#f4e6cf", 0, 0.05, 0, 0.17, 0.12, 0.17); }, // a toadstool

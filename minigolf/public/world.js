@@ -35,10 +35,11 @@
     const phone = matchMedia("(pointer:coarse)").matches;
     const gl = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
     gl.outputColorSpace = T.SRGBColorSpace;
-    gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap;
+    gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFShadowMap; gl.info.autoReset = false; // (tris and calls count the shadows, too)
+    gl.debug.checkShaderErrors = false; // asking for errors makes the page wait for the compiler
     const cam3 = new T.PerspectiveCamera(52, 1, 0.1, 400), scene = new T.Scene();
     const sun = new T.DirectionalLight("#fff", 2.5), hemi = new T.HemisphereLight("#fff", "#888", 1.2);
-    sun.castShadow = true; sun.shadow.mapSize.set(phone ? 1024 : 2048, phone ? 1024 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+    sun.castShadow = true; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     scene.add(sun, sun.target, hemi);
     const cam = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0.55, dist: 5 };
 
@@ -50,32 +51,56 @@
       box: new T.BoxGeometry(1, 1, 1), cyl: new T.CylinderGeometry(1, 1, 1, 18), cyl6: new T.CylinderGeometry(1, 1, 1, 7), cone: new T.ConeGeometry(1, 1, 12), cone6: new T.ConeGeometry(1, 1, 7), taper: new T.CylinderGeometry(0.7, 1, 1, 14),
       ball: new T.SphereGeometry(1, 18, 12), blob: new T.IcosahedronGeometry(1, 1), rock: new T.IcosahedronGeometry(1, 0), dome: new T.SphereGeometry(1, 18, 8, 0, TAU, 0, Math.PI / 2), ring: new T.TorusGeometry(1, 0.18, 8, 28), thin: new T.TorusGeometry(1, 0.07, 8, 36), donut: new T.TorusGeometry(1, 0.45, 12, 24), disc: new T.CylinderGeometry(1, 1, 1, 36)
     };
+    // Small things are drawn with fewer corners, big ones as above: [largest size, form]. Nobody sees it, the phone does. Everything that comes in
+    // through Pile.add picks its form here; `far` makes what stands off the lane count as smaller still.
+    const ball = (a, b) => new T.SphereGeometry(1, a, b), dome = (a, b) => new T.SphereGeometry(1, a, b, 0, TAU, 0, Math.PI / 2), torus = (r, a, b) => new T.TorusGeometry(1, r, a, b), tube = (a) => new T.CylinderGeometry(1, 1, 1, a);
+    const LESS = {
+      ball: [[0.03, ball(7, 5)], [0.06, ball(10, 6)], [0.13, ball(12, 8)], [0.25, ball(15, 10)]], dome: [[0.05, dome(8, 3)], [0.13, dome(11, 4)], [0.28, dome(14, 6)]],
+      cyl: [[0.05, geos.cyl6], [0.08, tube(12)]], disc: [[0.1, tube(24)]],
+      ring: [[0.08, torus(0.18, 5, 12)], [0.2, torus(0.18, 6, 18)], [0.45, torus(0.18, 7, 24)]], thin: [[0.08, torus(0.07, 4, 12)], [0.2, torus(0.07, 4, 18)], [0.5, torus(0.07, 5, 26)]], donut: [[0.2, torus(0.45, 9, 16)], [0.45, torus(0.45, 10, 20)]]
+    };
+    geos.blob = weld(geos.blob);
+    let far = 1; const keen = phone ? 1 : 1.5; // a screen on the desk shows more of it
+    function form(name, sx, sy, sz) {
+      const l = LESS[name]; if (!l) return geos[name] || name;
+      const a = Math.abs(sx), b = Math.abs(sy), c = Math.abs(sz), r = (name === "cyl" || name === "disc" ? Math.max(a, c) : Math.max(a, b, name === "ball" || name === "dome" ? c : 0)) * far * keen;
+      for (const [max, g] of l) if (r <= max) return g;
+      return geos[name];
+    }
+    // the same point with the same normal only once (an icosahedron comes with every corner of every triangle)
+    function weld(g) {
+      const p = g.attributes.position, n = g.attributes.normal, at = new Map(), pos = [], nor = [], idx = [];
+      for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i), n.getX(i), n.getY(i), n.getZ(i)].map((v) => v.toFixed(4)).join(); let j = at.get(k); if (j === undefined) { at.set(k, j = pos.length / 3); pos.push(p.getX(i), p.getY(i), p.getZ(i)); nor.push(n.getX(i), n.getY(i), n.getZ(i)); } idx.push(j); }
+      const o = new T.BufferGeometry(); o.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); o.setAttribute("normal", new T.Float32BufferAttribute(nor, 3)); o.setIndex(idx); return o;
+    }
     const m4 = new T.Matrix4(), qu = new T.Quaternion(), eu = new T.Euler(), v1 = new T.Vector3(), v2 = new T.Vector3(), v3 = new T.Vector3(), c1 = new T.Color(), c2 = new T.Color();
 
     // collects triangles with a colour per vertex
     function Pile() {
-      const pos = [], nor = [], col = [], uv = [], idx = [];
+      let n = 0, pos = new Float32Array(6144), nor = new Float32Array(6144), col = new Float32Array(6144), uv = new Float32Array(4096); const idx = []; // n corners so far
+      const room = (more) => { let to = pos.length / 3; if (n + more <= to) return; while (to < n + more) to *= 2; const big = (a, k) => { const b = new Float32Array(to * k); b.set(a); return b; }; pos = big(pos, 3); nor = big(nor, 3); col = big(col, 3); uv = big(uv, 2); };
       const self = {
-        empty: () => !pos.length,
-        vert(x, y, z, nx, ny, nz, c, u, v) { pos.push(x, y, z); nor.push(nx, ny, nz); col.push(c.r, c.g, c.b); uv.push(u || 0, v || 0); return pos.length / 3 - 1; },
+        empty: () => !n,
+        vert(x, y, z, nx, ny, nz, c, u, v) { room(1); const i = n * 3; pos[i] = x; pos[i + 1] = y; pos[i + 2] = z; nor[i] = nx; nor[i + 1] = ny; nor[i + 2] = nz; col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; uv[n * 2] = u || 0; uv[n * 2 + 1] = v || 0; return n++; },
         tri(a, b, c) { idx.push(a, b, c); },
         // a ready-made form: colour (and a second one towards its top), place, turn, size
         add(g, color, x, y, z, sx, sy, sz, rx, ry, rz, top) {
-          g = geos[g] || g; m4.compose(v1.set(x, y, z), qu.setFromEuler(eu.set(rx || 0, ry || 0, rz || 0)), v2.set(sx, sy == null ? sx : sy, sz == null ? sx : sz));
+          if (typeof g === "string") g = form(g, sx, sy == null ? sx : sy, sz == null ? sx : sz); m4.compose(v1.set(x, y, z), qu.setFromEuler(eu.set(rx || 0, ry || 0, rz || 0)), v2.set(sx, sy == null ? sx : sy, sz == null ? sx : sz));
           return self.put(g, color, m4, top);
         },
         put(g, color, m, top) {
-          const p = g.attributes.position, n = g.attributes.normal, base = pos.length / 3;
+          const P0 = g.attributes.position.array, N0 = g.attributes.normal.array, base = n, e = m.elements, size = P0.length; room(size / 3);
           c1.set(color); if (top) c2.set(top);
-          const nm = new T.Matrix4().copy(m).invert().transpose();
-          for (let i = 0; i < p.count; i++) {
-            const h = p.getY(i);
-            v3.fromBufferAttribute(p, i).applyMatrix4(m); pos.push(v3.x, v3.y, v3.z);
-            v3.fromBufferAttribute(n, i).transformDirection(nm); nor.push(v3.x, v3.y, v3.z);
-            const t = top ? Math.max(0, Math.min(1, h + 0.5)) : 0;
-            col.push(top ? c1.r + (c2.r - c1.r) * t : c1.r, top ? c1.g + (c2.g - c1.g) * t : c1.g, top ? c1.b + (c2.b - c1.b) * t : c1.b); uv.push(0, 0);
+          const [a, b, c, , d, f, h, , i, j, k, , tx, ty, tz] = e, A = f * k - h * j, B = h * i - d * k, C1 = d * j - f * i, s = a * A + b * B + c * C1 < 0 ? -1 : 1; // normals: the cofactors of m, i.e. its inverse transposed
+          const D = c * j - b * k, E = a * k - c * i, F = b * i - a * j, G1 = b * h - c * f, H = c * d - a * h, I = a * f - b * d;
+          for (let q = 0, o = n * 3; q < size; q += 3, o += 3) {
+            const x = P0[q], y = P0[q + 1], z = P0[q + 2], nx = N0[q], ny = N0[q + 1], nz = N0[q + 2];
+            pos[o] = a * x + d * y + i * z + tx; pos[o + 1] = b * x + f * y + j * z + ty; pos[o + 2] = c * x + h * y + k * z + tz;
+            const u = A * nx + D * ny + G1 * nz, v = B * nx + E * ny + H * nz, w = C1 * nx + F * ny + I * nz, l = s / (Math.sqrt(u * u + v * v + w * w) || 1); nor[o] = u * l; nor[o + 1] = v * l; nor[o + 2] = w * l;
+            if (top) { const t = Math.max(0, Math.min(1, y + 0.5)); col[o] = c1.r + (c2.r - c1.r) * t; col[o + 1] = c1.g + (c2.g - c1.g) * t; col[o + 2] = c1.b + (c2.b - c1.b) * t; } else { col[o] = c1.r; col[o + 1] = c1.g; col[o + 2] = c1.b; }
           }
-          if (g.index) for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i)); else for (let i = 0; i < p.count; i++) idx.push(base + i);
+          n += size / 3;
+          if (g.index) { const id = g.index.array; for (let q = 0; q < id.length; q++) idx.push(base + id[q]); } else for (let q = 0; q < size / 3; q++) idx.push(base + q);
           return self;
         },
         // a profile [[a, b], …] pulled along frames [{ p, x, y, low }]; b === null means "down to low". colours: one per side of the profile
@@ -95,15 +120,43 @@
           return self;
         },
         mesh(mat, shadow) {
-          if (!pos.length) return null;
+          if (!n) return null;
           const g = new T.BufferGeometry();
-          g.setAttribute("position", new T.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new T.Float32BufferAttribute(nor, 3));
-          g.setAttribute("color", new T.Float32BufferAttribute(col, 3)); g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+          for (const [name, a, k] of [["position", pos, 3], ["normal", nor, 3], ["color", col, 3], ["uv", uv, 2]]) g.setAttribute(name, new T.BufferAttribute(a.slice(0, n * k), k));
+          g.setIndex(new T.BufferAttribute(Uint32Array.from(idx), 1));
           const m = new T.Mesh(g, mat); m.castShadow = !!shadow; m.receiveShadow = true; m.matrixAutoUpdate = true;
           return m;
-        }
+        },
+        // the same as a group of tiles: what the camera does not see is not drawn. 
+        tiles: (mat, shadow) => { const m = self.mesh(mat, shadow); return m && tiles(m); }
       };
       return self;
+    }
+
+    geos.box.computeBoundingSphere();
+    const TILE = 3000, SMALL = 5, FINE = 48; // a tile is cut in two while it has more triangles than this and is wider than that; along a net of FINE x FINE
+    function tiles(whole) {
+      const g = whole.geometry, p = g.attributes.position.array, id = g.index.array, n = id.length / 3, at = new Uint16Array(n), out = new T.Group(), many = new Uint32Array(FINE * FINE), tileOf = new Uint16Array(FINE * FINE), found = [];
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < p.length; i += 3) { const x = p[i], z = p[i + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+      const w = (x1 - x0) / FINE + 1e-6, d = (z1 - z0) / FINE + 1e-6;
+      for (let t = 0; t < n; t++) { const a = id[t * 3] * 3, b = id[t * 3 + 1] * 3, c = id[t * 3 + 2] * 3; many[at[t] = Math.floor(((p[a + 2] + p[b + 2] + p[c + 2]) / 3 - z0) / d) * FINE + Math.floor(((p[a] + p[b] + p[c]) / 3 - x0) / w)]++; }
+      (function cut(i0, i1, j0, j1) {
+        const row = new Array(i1 - i0).fill(0), col = new Array(j1 - j0).fill(0); let sum = 0; for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const m = many[j * FINE + i]; sum += m; row[i - i0] += m; col[j - j0] += m; }
+        if (!sum) return;
+        const l = (i1 - i0) * w > (j1 - j0) * d ? row : col;
+        if (sum > TILE && l.length > 1 && l.length * (l === row ? w : d) > SMALL) { let k = 0, half = 0; while (k < l.length - 2 && half + l[k] / 2 < sum / 2) half += l[k++]; k = Math.max(1, k); if (l === row) { cut(i0, i0 + k, j0, j1); cut(i0 + k, i1, j0, j1); } else { cut(i0, i1, j0, j0 + k); cut(i0, i1, j0 + k, j1); } return; }
+        for (let j = j0; j < j1; j++) tileOf.fill(found.length, j * FINE + i0, j * FINE + i1); found.push({ sum, lo: [1e9, 1e9, 1e9], hi: [-1e9, -1e9, -1e9] });
+      })(0, FINE, 0, FINE);
+      const sorted = new Uint32Array(id.length); let start = 0; for (const f of found) { f.start = f.next = start; start += f.sum * 3; }
+      for (let t = 0; t < n; t++) { const f = found[tileOf[at[t]]], lo = f.lo, hi = f.hi; for (let j = 0; j < 3; j++) { const c = sorted[f.next++] = id[t * 3 + j]; for (let q = 0; q < 3; q++) { const v = p[c * 3 + q]; if (v < lo[q]) lo[q] = v; if (v > hi[q]) hi[q] = v; } } }
+      const index = new T.BufferAttribute(sorted, 1);
+      for (const f of found) {
+        const o = new T.BufferGeometry(), b = o.boundingSphere = geos.box.boundingSphere.clone(); for (const a in g.attributes) o.setAttribute(a, g.attributes[a]); o.setIndex(index); o.setDrawRange(f.start, f.sum * 3); // all share the same corners, each draws its part of the list
+        b.center.set((f.lo[0] + f.hi[0]) / 2, (f.lo[1] + f.hi[1]) / 2, (f.lo[2] + f.hi[2]) / 2); b.radius = Math.hypot(f.hi[0] - f.lo[0], f.hi[1] - f.lo[1], f.hi[2] - f.lo[2]) / 2;
+        const m = new T.Mesh(o, whole.material); m.castShadow = whole.castShadow; m.receiveShadow = whole.receiveShadow; m.renderOrder = whole.renderOrder; m.matrixAutoUpdate = false; m.userData.still = true; out.add(m);
+      }
+      out.position.copy(whole.position);
+      return out;
     }
 
     // ---------- painted textures ----------
@@ -143,9 +196,13 @@
       uniforms: { t: { value: 0 }, a: { value: new T.Color(a) }, b: { value: new T.Color(b) }, fc: { value: new T.Color("#fff") }, fn: { value: 30 }, ff: { value: 120 }, hot: { value: kind === "lava" ? 1 : 0 } },
       vertexShader: "varying vec2 w; varying float d; void main(){ vec4 p = modelMatrix * vec4(position,1.); w = p.xz; vec4 m = viewMatrix * p; d = -m.z; gl_Position = projectionMatrix * m; }",
       fragmentShader: `uniform float t,fn,ff,hot; uniform vec3 a,b,fc; varying vec2 w; varying float d;
-        vec2 h(vec2 p){ return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453); }
-        float cells(vec2 p){ vec2 i=floor(p), f=fract(p); float m=8., n=8.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), o=h(i+g); o=.5+.42*sin(t*.7+6.28*o); vec2 r=g+o-f; float q=dot(r,r); if(q<m){n=m;m=q;} else if(q<n) n=q; } return sqrt(n)-sqrt(m); }
-        void main(){ float e = cells(w*mix(.8,.4,hot)+vec2(t*.05,0.)); float line = 1.-smoothstep(.03,mix(.1,.22,hot),e); float big = .5+.5*sin(w.x*.21+t*.2)*sin(w.y*.17-t*.15);
+        vec2 h(vec2 p){ vec3 q = fract(p.xyx*vec3(.1031,.1030,.0973)); q += dot(q,q.yzx+33.33); return fract((q.xx+q.yz)*q.zy); }
+        vec2 sway(vec2 x){ x = abs(fract(x)*2.-1.); return x*x*(6.-4.*x)-1.; } // as good as a cosine, and much cheaper
+        float cells(vec2 p){ vec2 i=floor(p), f=fract(p); float m=8., n=8.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 g=vec2(x,y), o=h(i+g); o=.5+.42*sway(vec2(t*.1114)+o); vec2 r=g+o-f; float q=dot(r,r); if(q<m){n=m;m=q;} else if(q<n) n=q; } return sqrt(n)-sqrt(m); }
+        void main(){ if (d > ff) { gl_FragColor = vec4(fc,1.);
+          #include <colorspace_fragment>
+          return; }
+          float e = hot < .5 && d > 45. ? 1. : cells(w*mix(.8,.4,hot)+vec2(t*.05,0.)); float line = 1.-smoothstep(.03,mix(.1,.22,hot),e); float big = .5+.5*sin(w.x*.21+t*.2)*sin(w.y*.17-t*.15);
           vec3 c = mix(b, a, big*.7+.15); c = hot>.5 ? mix(b*.55, a*1.25, line*.9+.12*big) : mix(c, vec3(1.), line*.2*(1.-.6*big)*(1.-smoothstep(12.,45.,d)));
           c = mix(c, fc, smoothstep(fn,ff,d)); gl_FragColor = vec4(c,1.);
           #include <colorspace_fragment>
@@ -160,7 +217,7 @@
           #include <colorspace_fragment>
  }`
     });
-    const sky = new T.Mesh(new T.SphereGeometry(300, 24, 16), skyMat); sky.frustumCulled = false; scene.add(sky);
+    const sky = new T.Mesh(new T.SphereGeometry(300, 24, 16), skyMat); sky.frustumCulled = false; sky.renderOrder = 2; scene.add(sky);
 
     // a stick between two points
     const yUp = new T.Vector3(0, 1, 0), bone = (p, c, x1, y1, z1, x2, y2, z2, r, r2) => { v1.set(x2 - x1, y2 - y1, z2 - z1); const l = v1.length() || 1e-3; qu.setFromUnitVectors(yUp, v1.multiplyScalar(1 / l)); m4.compose(v2.set((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2), qu, v3.set(r, l + r, r2 || r)); p.put(geos.cyl6, c, m4); };
@@ -302,14 +359,14 @@
       decor(solid, glow);
       cup(solid);
 
-      const fm = new T.MeshLambertMaterial({ vertexColors: true, map: floorTex(L.theme, S.floor) });
+      const fm = soft(new T.MeshLambertMaterial({ vertexColors: true, map: floorTex(L.theme, S.floor) }));
       const add = (m) => { if (m) world.add(m); return m; };
-      add(floor.mesh(fm, false)); add(solid.mesh(std({ side: T.DoubleSide }), true));
-      add(glow.mesh(new T.MeshBasicMaterial({ vertexColors: true, fog: false }), false));
-      upper = [upFloor.mesh(new T.MeshLambertMaterial({ vertexColors: true, map: fm.map, transparent: true }), true), upSolid.mesh(std({ side: T.DoubleSide, transparent: true }), true)].filter(Boolean); upper.forEach(add); seeThrough = 1;
+      add(floor.tiles(fm, false)); add(solid.tiles(soft(std({ side: T.DoubleSide })), true));
+      add(glow.tiles(new T.MeshBasicMaterial({ vertexColors: true, fog: false }), false));
+      upper = [upFloor.mesh(soft(new T.MeshLambertMaterial({ vertexColors: true, map: fm.map, transparent: true })), true), upSolid.mesh(soft(std({ side: T.DoubleSide, transparent: true })), true)].filter(Boolean); upper.forEach(add); seeThrough = 1;
       const gm = add(glass.mesh(new T.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.34, shininess: 90, side: T.DoubleSide, depthWrite: false }), false)); if (gm) gm.renderOrder = 3;
       if (S.snow || S.glow || S.drift) drift = add(flakes(cx, cz, r));
-      scene.add(world);
+      scene.add(world); cast(); warm = true;
     }
 
     const white = new T.Color("#fff");
@@ -427,7 +484,7 @@
         else if (L.theme === "huepf") { solid.add("cyl", "#ffffff", it.x, y + 0.13, it.z, r * 0.95, 0.28, r * 0.95); solid.add("ball", "#ffffff", it.x, y + 0.27, it.z, r * 0.95, r * 0.8, r * 0.95); solid.add("cyl", "#ff4f9a", it.x, y + 0.34, it.z, r * 0.52, 0.05, r * 0.52); solid.add("ball", "#ffffff", it.x, y + 0.47, it.z, r * 0.62); }
         else { solid.add("cyl", look.wall[0], it.x, y + 0.22, it.z, r, 0.46, r, 0, 0, 0, look.wall[1]); if (look.glow) glow.add("thin", look.accent, it.x, y + 0.46, it.z, r * 0.9, r * 0.9, r, Math.PI / 2); }
       };
-      const sights = window.MinigolfSights({ T, L, look, solid, glow, geos, part, bone, PROPS, swirl, springs, mix, group: (g) => world.add(g), move: (f) => moving.push(f), spin: (m) => spins.push(m) });
+      const sights = window.MinigolfSights({ T, L, look, solid, glow, form, part, bone, swirl, springs, mix, group: (g) => world.add(g), move: (f) => moving.push(f), spin: (m) => spins.push(m) });
       for (const it of L.items) {
         if (sights[it.k]) { sights[it.k](it); continue; }
         if (it.k === "prop") { PROPS[it.what](solid, it.x, it.c ? it.y : L.ground, it.z, it.p[0], glow); continue; }
@@ -593,10 +650,10 @@
     function ground(solid) {
       const [kind, a, b] = look.ground, B = L.box, cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2;
       if (kind === "void") return;
-      if (kind === "water" || kind === "lava" || kind === "ooze") { const g = new T.PlaneGeometry(360, 360); g.rotateX(-Math.PI / 2); const m = waves(kind === "ooze" ? "lava" : kind, a, b); m.uniforms.fc.value.set(look.fog[0]); m.uniforms.fn.value = look.fog[1]; m.uniforms.ff.value = look.fog[2]; fluids.push(m); const q = new T.Mesh(g, m); q.position.set(cx, L.ground, cz); world.add(q); return; }
+      if (kind === "water" || kind === "lava" || kind === "ooze") { const g = new T.PlaneGeometry(360, 360); g.rotateX(-Math.PI / 2); const m = waves(kind === "ooze" ? "lava" : kind, a, b); m.uniforms.fc.value.set(look.fog[0]); m.uniforms.fn.value = look.fog[1]; m.uniforms.ff.value = look.fog[2]; fluids.push(m); const q = new T.Mesh(g, m); q.position.set(cx, L.ground, cz); q.renderOrder = 1; world.add(q); return; } // what lies behind everything comes last: hidden parts of it cost nothing
       if (kind === "hall") {
         const w = B.x1 - B.x0 + 44, d = B.z1 - B.z0 + 44, tex = paint("parquet", 256, (g, s) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const q = s / 8, k = (i + j) % 2; for (let n = 0; n < 4; n++) { g.fillStyle = ["#9c6a42", "#8f5e39", "#a5734a", "#875733"][(i * 3 + j * 5 + n) % 4]; if (k) g.fillRect(i * q, j * q + n * q / 4, q - 1, q / 4 - 1); else g.fillRect(i * q + n * q / 4, j * q, q / 4 - 1, q - 1); } } }).clone(); tex.repeat.set(w / 5, d / 5); tex.needsUpdate = true;
-        const f = new T.Mesh(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new T.MeshPhongMaterial({ map: tex, shininess: 60, specular: "#4a3a2a" })); f.position.set(cx, L.ground, cz); f.receiveShadow = true; world.add(f);
+        const f = new T.Mesh(new T.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new T.MeshPhongMaterial({ map: tex, shininess: 60, specular: "#4a3a2a" })); f.position.set(cx, L.ground, cz); f.receiveShadow = true; f.renderOrder = 1; soft(f.material); world.add(f);
         const inside = Pile(), hgt = 13, flat = new T.PlaneGeometry(1, 1), y = L.ground;
         for (const [px, pz, t, len] of [[cx, cz - d / 2, 0, w], [cx, cz + d / 2, Math.PI, w], [cx - w / 2, cz, Math.PI / 2, d], [cx + w / 2, cz, -Math.PI / 2, d]]) {
           const nx = Math.sin(t), nz = Math.cos(t), tx = Math.cos(t), tz = -Math.sin(t), q = (c, u, h, sx, sy, o) => { m4.compose(v1.set(px + tx * u + nx * o, y + h, pz + tz * u + nz * o), qu.setFromEuler(eu.set(0, t, 0)), v2.set(sx, sy, 1)); inside.put(flat, c, m4); };
@@ -612,7 +669,7 @@
         p.setXYZ(i, x, h, z); uv.setXY(i, x / 6, z / 6); const t = 0.5 + 0.5 * Math.sin(x * 0.5 + Math.sin(z * 0.4) * 2) * Math.cos(z * 0.33); col.push(ca.r + (cb.r - ca.r) * t, ca.g + (cb.g - ca.g) * t, ca.b + (cb.b - ca.b) * t);
       }
       g.setAttribute("color", new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
-      const m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, map: groundTex(L.theme) })); m.position.set(cx, L.ground, cz); m.receiveShadow = true; world.add(m);
+      let m = new T.Mesh(g, new T.MeshLambertMaterial({ vertexColors: true, map: groundTex(L.theme) })); m.position.set(cx, L.ground, cz); m.receiveShadow = true; m.renderOrder = 1; soft(m.material); m = tiles(m); world.add(m);
       ground.h = (x, z) => { const d = Math.max(0, away(x, z) - 5); return d * 0.05 * (1.2 + Math.sin((x - cx) * 0.16 + s1) + Math.cos((z - cz) * 0.13 - s1)) + (d > 30 ? (d - 30) * 0.06 : 0); };
     }
     // how far a point is from the nearest piece of lane
@@ -624,8 +681,9 @@
         if (name !== "flower" && Math.hypot(x - L.tee.x + 3 * DX[L.tee.d], z - L.tee.z + 3 * DZ[L.tee.d]) < 4.2) continue; // the camera stands there first
         if (d < room - 0.4 + (big ? s * 0.6 : -0.6) || (big && taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < room * 0.55 + q[2] * 0.4))) continue;
         if (big) taken.push([x, z, room]);
-        PROPS[name](solid, x, L.ground + (land && ground.h ? ground.h(x, z) : 0), z, s, glow); i++;
+        far = 1 / (1 + Math.max(0, d - 2) / 12); PROPS[name](solid, x, L.ground + (land && ground.h ? ground.h(x, z) : 0), z, s, glow); i++;
       }
+      far = 1;
       if (look.clouds) for (let i = 0; i < 9; i++) { const w = rnd() * TAU, r = 55 + rnd() * 45, x = Math.cos(w) * r, z = Math.sin(w) * r, y = 20 + rnd() * 16; for (let j = 0; j < 4; j++) glow.add("blob", L.theme === "zucker" ? "#ffe3f1" : "#ffffff", x + (j - 1.5) * 4, y + (j % 2) * 1.4, z, 4 + rnd() * 2, 2.4, 3); }
     }
     function flakes(cx, cz, r) {
@@ -640,13 +698,13 @@
       let b = balls[i];
       if (!b) {
         b = balls[i] = { m: new T.Mesh(ballGeo, new T.MeshPhongMaterial({ shininess: 80, specular: "#666" })), s: new T.Mesh(shadeGeo, new T.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.35, depthWrite: false })), pts: [], color: null };
-        b.m.castShadow = true;
+        b.m.castShadow = true; b.m.layers.enable(MOVES);
         const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(TRAIL * 6), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(TRAIL * 8), 4).setUsage(T.DynamicDrawUsage));
         const id = []; for (let j = 0; j < TRAIL - 1; j++) id.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2); g.setIndex(id);
         b.t = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, side: T.DoubleSide, depthWrite: false })); b.t.frustumCulled = false;
         scene.add(b.m, b.s, b.t);
       }
-      if (b.color !== color) { b.color = color; b.m.material.map = ballTex(color); b.m.material.needsUpdate = true; b.c3 = new T.Color(color); }
+      if (b.color !== color) { warm = true; b.color = color; b.m.material.map = ballTex(color); b.m.material.needsUpdate = true; b.c3 = new T.Color(color); }
       return b;
     }
     const upV = new T.Vector3(0, 1, 0), flat = (o, x, z, y) => { // lay a disc on the floor, slopes too
@@ -701,13 +759,83 @@
       const x = o.x + o.dx * len, z = o.z + o.dz * len; tip.position.set(x, hAt(x, z) + 0.035, z); tip.rotation.y = Math.atan2(-o.dx, -o.dz); tip.material.color.copy(col);
     }
 
+    // ---------- shadows ----------
+    // What stands still is drawn into a map of its own once per hole. Every picture then only takes the piece around the moving things from there
+    // and draws those (few triangles) over it. So the shadows of a long hole with much around it cost no more than those of a short one.
+    const STILL = 1, MOVES = 2, SHEETS = 3, shade = (side) => new T.ShaderMaterial({ side, vertexShader: "void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }", fragmentShader: `
+          #include <packing>
+          void main(){ gl_FragColor = packDepthToRGBA(gl_FragCoord.z); }` });
+    const shadeBoth = shade(T.DoubleSide), shadeBack = shade(T.BackSide), casters = [];
+    let map = null, still = null, fresh = false, dirty = null;
+    sun.layers.enableAll(); hemi.layers.enableAll(); gl.setClearColor("#fff", 1);
+    function maps(n) { // both maps, n points wide
+      if (!map) { sun.shadow.mapSize.set(n, n); gl.render(scene, cam3); map = sun.shadow.map; still = map.clone(); gl.shadowMap.autoUpdate = false; } // (three.js makes the first one)
+      if (map.width !== n) { sun.shadow.mapSize.set(n, n); map.setSize(n, n); still.setSize(n, n); }
+      fresh = true;
+    }
+    function cast() { // a new hole
+      casters.length = 0; world.traverse((o) => { if (!o.isMesh || !o.castShadow) return; if (o.userData.still) o.layers.enable(STILL); else casters.push(o); });
+      world.updateMatrixWorld(true); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
+      frames = -12; total = 0; sun.castShadow = FINENESS[quality][1] > 0; if (sun.castShadow) maps(mapSize());
+    }
+    const mapSize = () => { const n = FINENESS[quality][1]; return n === 1024 && Math.max(L.box.x1 - L.box.x0, L.box.z1 - L.box.z0) > 34 ? 1536 : n; }; // a long hole would get blurred shadows
+    function pass(target, layer, mat, wipe) {
+      const c = sun.shadow.camera; c.layers.set(layer); scene.overrideMaterial = mat; gl.autoClear = wipe; gl.setRenderTarget(target); gl.render(scene, c);
+      gl.setRenderTarget(null); gl.autoClear = true; scene.overrideMaterial = null;
+    }
+    function shadows() {
+      if (!sun.castShadow || !map) return;
+      const n = map.width, all = fresh, c = sun.shadow.camera;
+      if (fresh) { fresh = false; dirty = null; still.scissorTest = map.scissorTest = false; sun.shadow.updateMatrices(sun); pass(still, STILL, shadeBoth, true); }
+      scene.updateMatrixWorld();
+      const now = [n, n, 0, 0], near = 14 + cam.dist, grow = (o) => { const g = o.geometry, k = o.matrixWorld; if (!g.boundingSphere) g.computeBoundingSphere(); const b = g.boundingSphere; v1.copy(b.center).applyMatrix4(k); if (Math.hypot(v1.x - cam.x, v1.z - cam.z) > near) return false; const r = b.radius * k.getMaxScaleOnAxis() / (c.right - c.left) * n + 2; v1.project(c); const x = (v1.x + 1) / 2 * n, y = (v1.y + 1) / 2 * n; if (x + r > 0 && y + r > 0 && x - r < n && y - r < n) { now[0] = Math.min(now[0], x - r); now[1] = Math.min(now[1], y - r); now[2] = Math.max(now[2], x + r); now[3] = Math.max(now[3], y + r); } return true; };
+      let sheets = false; for (const o of casters) { const on = o.castShadow && grow(o), two = o.material.side === T.DoubleSide; if (on && !two) o.layers.enable(MOVES); else o.layers.disable(MOVES); if (on && two) { sheets = true; o.layers.enable(SHEETS); } else o.layers.disable(SHEETS); } // (castShadow may change while it is played)
+      for (const b of balls) if (b.m.visible) grow(b.m);
+      const on = now[2] > now[0], was = all ? [0, 0, n, n] : dirty; if (!on && !was) return;
+      const q = was ? [Math.min(now[0], was[0]), Math.min(now[1], was[1]), Math.max(now[2], was[2]), Math.max(now[3], was[3])] : now, x0 = Math.max(0, Math.floor(q[0])), y0 = Math.max(0, Math.floor(q[1])), x1 = Math.min(n, Math.ceil(q[2])), y1 = Math.min(n, Math.ceil(q[3]));
+      const raw = gl.getContext(), fb = (t) => { gl.setRenderTarget(t); return gl.properties.get(t).__webglFramebuffer; }, from = fb(still); map.scissorTest = false; const to = fb(map);
+      gl.state.bindFramebuffer(raw.READ_FRAMEBUFFER, from); gl.state.bindFramebuffer(raw.DRAW_FRAMEBUFFER, to); raw.blitFramebuffer(x0, y0, x1, y1, x0, y0, x1, y1, raw.COLOR_BUFFER_BIT | raw.DEPTH_BUFFER_BIT, raw.NEAREST); gl.state.bindFramebuffer(raw.READ_FRAMEBUFFER, null);
+      map.scissor.set(x0, y0, x1 - x0, y1 - y0); map.scissorTest = true; if (on) { pass(map, MOVES, shadeBack, false); if (sheets) pass(map, SHEETS, shadeBoth, false); } else gl.setRenderTarget(null); dirty = on ? now : null;
+    }
+    // three.js looks at 17 points of the map for every pixel of a soft edge. Where the middle and its four neighbours agree there is no edge: 5 will do.
+    function soft(mat) { mat.onBeforeCompile = SOFT; return mat; }
+    function SOFT(s) {
+      s.fragmentShader = s.fragmentShader.replace("#include <shadowmap_pars_fragment>", `#include <shadowmap_pars_fragment>
+        #if defined( USE_SHADOWMAP ) && defined( SHADOWMAP_TYPE_PCF )
+        float quickShadow(sampler2D m, vec2 size, float power, float bias, float radius, vec4 c){
+          c.xyz /= c.w; c.z += bias; if (c.x < 0. || c.x > 1. || c.y < 0. || c.y > 1. || c.z > 1.) return 1.;
+          vec2 a = radius/size, b = a*.5; float s = texture2DCompare(m,c.xy,c.z)+texture2DCompare(m,c.xy+vec2(a.x,0.),c.z)+texture2DCompare(m,c.xy-vec2(a.x,0.),c.z)+texture2DCompare(m,c.xy+vec2(0.,a.y),c.z)+texture2DCompare(m,c.xy-vec2(0.,a.y),c.z);
+          if (s < .5 || s > 4.5) return mix(1.,s*.2,power);
+          s += texture2DCompare(m,c.xy+a,c.z)+texture2DCompare(m,c.xy-a,c.z)+texture2DCompare(m,c.xy+vec2(a.x,-a.y),c.z)+texture2DCompare(m,c.xy+vec2(-a.x,a.y),c.z)
+            +texture2DCompare(m,c.xy+b,c.z)+texture2DCompare(m,c.xy-b,c.z)+texture2DCompare(m,c.xy+vec2(b.x,-b.y),c.z)+texture2DCompare(m,c.xy+vec2(-b.x,b.y),c.z)
+            +texture2DCompare(m,c.xy+vec2(b.x,0.),c.z)+texture2DCompare(m,c.xy-vec2(b.x,0.),c.z)+texture2DCompare(m,c.xy+vec2(0.,b.y),c.z)+texture2DCompare(m,c.xy-vec2(0.,b.y),c.z);
+          return mix(1.,s/17.,power);
+        }
+        #define getShadow quickShadow
+        #endif`);
+    }
+
     // ---------- camera and frame ----------
-    let W = 1, H = 1, ratio = 1, quality = 0;
-    const RATIOS = [Math.min(devicePixelRatio || 1, 2), Math.min(devicePixelRatio || 1, 1.5), Math.min(devicePixelRatio || 1, 1), 0.75];
-    function size(w, h) { W = Math.max(1, w); H = Math.max(1, h); gl.setPixelRatio(RATIOS[quality]); gl.setSize(W, H, false); cam3.aspect = W / H; cam3.fov = W < H ? 62 : 50; cam3.updateProjectionMatrix(); }
-    // too slow for this device: fewer pixels first, then no shadows
-    let slow = 0, seen = 0;
-    function watch(ms) { seen++; if (seen < 40 || document.hidden) return; slow = slow * 0.95 + (ms > 27 ? 1 : 0) * 0.05; if (slow > 0.7 && quality < RATIOS.length - 1) { quality++; slow = 0; seen = 0; if (quality === 2) { sun.shadow.mapSize.set(1024, 1024); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } if (quality === 3) sun.castShadow = false; size(W, H); } }
+    // How finely it is drawn: [pixels per point, width of the shadow map (0 = no shadows)]. A phone starts one below the best.
+    const FINENESS = (phone ? [[2, 1024], [1.6, 1024], [1.3, 1024], [1, 1024], [1, 0], [0.8, 0]] : [[2, 2048], [1.5, 2048], [1, 1024], [0.75, 0]]).map(([r, s]) => [Math.min(devicePixelRatio || 1, r), s]).filter((q, i, l) => !i || q[0] !== l[i - 1][0] || q[1] !== l[i - 1][1]);
+    let W = 1, H = 1, quality = phone ? 1 : 0;
+    try { const q = parseInt(localStorage.getItem("minigolf.gfx"), 10); if (q >= 0 && q < FINENESS.length) quality = q; } catch (e) {} // what this device managed last time
+    function size(w, h) { W = Math.max(1, w); H = Math.max(1, h); gl.setPixelRatio(FINENESS[quality][0]); gl.setSize(W, H, false); cam3.aspect = W / H; cam3.fov = W < H ? 62 : 50; cam3.updateProjectionMatrix(); }
+    function setQuality(q) { quality = q; frames = -12; total = 0; const n = FINENESS[q][1]; try { localStorage.setItem("minigolf.gfx", q); } catch (e) {} sun.castShadow = n > 0; if (L && n) maps(mapSize()); size(W, H); }
+    // Looks at the mean time of 40 pictures. Too slow (below about 48 a second): one step coarser, or two. Steadily quick: one finer, unless that was
+    // too slow before. When half the pixels make no difference the pixels are not to blame (a phone that saves power only shows 30): back to fine.
+    let frames = -12, total = 0, good = 0, from = null, settled = false; const heavy = new Set();
+    function watch(ms) {
+      if (settled || document.hidden || ++frames <= 0) return;
+      total += Math.min(60, ms); if (frames < 40) return;
+      const m = total / frames, last = FINENESS.length - 1; frames = total = 0;
+      if (m > 21) {
+        good = 0; from = from || { q: quality, m };
+        if ((FINENESS[quality][0] / FINENESS[from.q][0]) ** 2 < 0.5 && m > from.m * 0.92) { settled = true; setQuality(from.q); return; }
+        heavy.add(quality); if (quality < last) setQuality(Math.min(last, quality + (m > 38 ? 2 : 1)));
+      } else if (m > 18) good = 0;
+      else if (++good >= 6 && quality && !heavy.has(quality - 1)) { good = 0; from = null; setQuality(quality - 1); }
+    }
     let time = 0;
     function frame(step, ms, list) {
       if (!L) return;
@@ -731,19 +859,23 @@
       cam3.position.set(px, Math.max(py, L.ground + 0.4), pz); cam3.lookAt(cam.x, cam.y, cam.z);
       if (cam.lift) { cam3.setViewOffset(W, H, 0, cam.lift * H, W, H); } else if (cam3.view) cam3.clearViewOffset();
       sky.position.copy(cam3.position);
-      gl.render(scene, cam3);
+      if (warm) { warm = false; gl.compile(scene, cam3); } // also what only shows up later (confetti, arrow): else the first stroke jerks
+      gl.info.reset(); shadows(); gl.render(scene, cam3); keep();
     }
     function hidden() {
       const cp = Math.cos(cam.pitch) * cam.dist, dx = -Math.sin(cam.yaw) * cp, dz = Math.cos(cam.yaw) * cp, dy = Math.sin(cam.pitch) * cam.dist;
       for (let i = 0; i <= 12; i++) { const t = i / 12, x = cam.x + dx * t, z = cam.z + dz * t, c = L.cellAt(x, z); if (!c || !c.over) continue; const h = C.floorAt(c, x, z); if (cam.y < h - 0.1 && cam.y + dy * Math.min(1, t + 0.2) > h - 0.5) return true; }
       return false;
     }
+    // the compiled shaders stay: without this every new hole compiles the same ones again (a jerk of up to half a second on a phone)
+    let kept = 0, warm = false; function keep() { const l = gl.info.programs; if (l.length === kept) return; for (const p of l) if (!p.stays) { p.stays = true; p.usedTimes++; p.getUniforms(); p.getAttributes(); } kept = l.length; }
     function project(x, y, z) { v1.set(x, y, z).project(cam3); return [(v1.x + 1) / 2 * W, (1 - v1.y) / 2 * H, v1.z < 1 && Math.abs(v1.x) < 1.1 && Math.abs(v1.y) < 1.1]; }
 
     return {
       cam, load, size, frame, project, burst, arrow, T,
       squash(it) { const s = springs.get(it); if (s) s.t = 1; },
-      looks: () => look, level: () => L, quality: () => quality, calls: () => gl.info.render.calls, tris: () => gl.info.render.triangles
+      looks: () => look, level: () => L, quality: (q) => { if (q != null) { settled = true; setQuality(q); } return quality; }, // (with a number: stay there, for tests)
+      calls: () => gl.info.render.calls, tris: () => gl.info.render.triangles
     };
   };
   window.MinigolfWorld.LOOKS = LOOKS;

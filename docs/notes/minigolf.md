@@ -11,7 +11,7 @@
 - Springen: `J2^0.8+0.5` (Lücke, Steilheit, Höhe), `:hop…:wall…` (Konstante `OVER` in `holes.js`; vor dem Hindernis schiebt der Boden zurück, `back`), `:pad@0,0.3,4.6,0.88,0.6 P-0.7` (Trampolin direkt vor die Stufe, sonst bleibt der Ball dahinter gefangen), `:tnt`. Aussehen der Hindernisse je Welt: `overs`, Dinge in der Lücke: `lanes`.
 - Strömung: `:wind@u,v,richtung,stärke,halbbreite,halblänge,takt` (Richtung 0 vor, 1 rechts, 2 zurück, 3 links; wirkt auch in der Luft; Takt 0 = immer, sonst Böen pro Sekunde, der Ball wartet dann auf die nächste). Strudel: `:whirl@u,v,radius,sog`. Um das Loch ist er ein Trichter und macht die Bahn leicht (Radius höchstens 1,2), mit `:pond` in der Mitte ist er eine Falle.
 - Hüpfburg: `L.wall` 0,96 statt 0,78, Banden schlucken kaum Tempo.
-- Neue Welt: `WORLDS`, `BUILT`, `SPECIAL`, `WORDS` in `holes.js`, dazu `LOOKS`, `DECOR` und `overs` in `world.js`. Eigene Formen für Pfosten, Schieber, Fallgitter und Pendel hängen an `L.theme` (`post`, `mover`), was in der Lücke steht an `lanes`. Dreiecke mitzählen (`W.tris()`): unter 200 000, für Kleines `blob` statt `ball`.
+- Neue Welt: `WORLDS`, `BUILT`, `SPECIAL`, `WORDS` in `holes.js`, dazu `LOOKS`, `DECOR` und `overs` in `world.js`. Eigene Formen für Pfosten, Schieber, Fallgitter und Pendel hängen an `L.theme` (`post`, `mover`), was in der Lücke steht an `lanes`. Dreiecke und Aufrufe mitzählen (Budget unter „Tempo auf dem Handy“).
 - Hinter einer Kanone braucht der Raum Sand an der Landestelle (`sand@0,-1.7,1.6,1.1`), Sand schluckt den Aufprall.
 - Gebaute Bahnen: `BUILT` = 18 Zeilen je Welt `[Name, Code, Par]`, nach Messung leicht → schwer. `plan` nimmt bei 18 Bahnen einer Welt alle der Reihe nach, sonst zufällig eine von drei, die zur Schwierigkeit passen. `roll` würfelt neue (wenige ms). `parOf` schätzt das Par, `node test/par.js [welt|roll]` misst es mit dem Computer.
 - `wayLeft(L, x, z)`: Restweg zum Loch, das Ziel des Computers und der Kamera.
@@ -34,8 +34,19 @@
 - Uhr: `clockMs()`, online aus der schnellsten Nachricht (`syncClock`), lokal aus `L.t0`, steht bei Menü und Tutorial (`still`, `pausedAt`).
 - Bilder: `picT` = eine Zeit pro Bild für alles, der Ball wird zwischen zwei Physikschritten interpoliert (sonst zittert er auf 90/120 Hz). Die Kamera klebt am Ball, nur bei Sprüngen (Portal, anderer Spieler) gleitet sie (`cam.glide`).
 - Kamera: gehört dem Spieler. Nach rechts wischen schaut nach rechts (Arturs Wunsch, nicht umdrehen). Nach einem Schlag dreht sie höchstens einmal (`swing`), und nur, wenn der Weg um eine Ecke geht und er sie nicht selbst gedreht hat (`turned`). Beim Ziehen steht sie still (`holdStill`). Zuschauen bleibt bei einem Spieler (`follow`).
-- `world.js`: `LOOKS` (Farben je Welt), `PROPS`/`DECOR` (Deko), `Pile` sammelt alles Stehende in wenige Netze (15 bis 30 Zeichenaufrufe). Zu langsam → weniger Pixel, dann kein Schatten (`watch`).
+- `world.js`: `LOOKS` (Farben je Welt), `PROPS`/`DECOR` (Deko), `Pile` sammelt alles Stehende in wenige Netze. Zu langsam → weniger Pixel, dann kein Schatten (`watch`), siehe „Tempo auf dem Handy“.
 - `three.min.js` wird erst nach dem Start der Seite geladen.
+
+## Tempo auf dem Handy
+- **Budget je Bild** (`W.tris()`, `W.calls()`, zählen bewegte Schatten mit, Blick vom Abschlag): um 50 000 Dreiecke und 40 Aufrufe, höchstens 90 000 und 90, in der Übersicht höchstens 135 000 und 115 (so viel braucht zurzeit die schwerste Bahn). Nur was im Bild ist, zählt, eine lange Bahn darf also insgesamt mehr haben. Messen mit fester Stufe: `W.quality(0)`.
+- **Stehendes** über `Pile.add`, dann passiert alles von selbst: kleine Kugeln, Zylinder und Ringe bekommen weniger Ecken (`LESS`, `form`, nach Größe und mit `far` nach Abstand zur Bahn), `Pile.tiles` zerlegt das Netz in Kacheln, die außerhalb des Bildes wegfallen. Fertige Formen über `put(geos.x, …)` umgehen die Auswahl.
+- **Bewegtes** (`part` in Gruppen) kostet pro Teil einen Aufruf und einen zweiten für den Schatten: wenige Teile je Hindernis, Stehendes davon in `solid`.
+- **Schatten** (`shadows`): Die Karte des Stehenden (`still`) wird einmal je Bahn gezeichnet, jedes Bild kopiert nur das Stück um die bewegten Dinge herüber und zeichnet diese darüber. Als bewegt gilt jedes Mesh der Welt, das beim Laden `castShadow` hat und keine Kachel ist (`castShadow` darf danach wechseln). Wer Stehendes nach `load` verändert, muss es als eigenes Mesh bauen. `gl.shadowMap.autoUpdate` bleibt aus.
+- Große Flächen mit Lambert oder Phong durch `soft(…)` schicken (5 statt 17 Schattenproben, wo keine Kante ist). Was hinter allem liegt (Boden, Wasser, Himmel), hat `renderOrder` 1 und 2 und wird zuletzt gezeichnet. Kein `sin` pro Pixel in Schleifen.
+- Shader bleiben über die Bahnen hinweg übersetzt (`keep`), neue Materialien werden beim Laden mit übersetzt (`warm`), sonst ruckelt der erste Schlag.
+- `watch`: Mittel über 40 Bilder, unter 48 Bildern je Sekunde eine Stufe gröber (`FINENESS`), 4 s flüssig eine feiner. Bringt halb so viele Pixel nichts, liegt es nicht daran (Stromsparmodus zeigt nur 30) und es bleibt fein. Gemerkt in `minigolf.gfx`.
+- Im Einzelspieler denkt der Computer in einem Worker (`think.js`, `ponder` in `app.js`). Im Tutorial, in der Einzeldatei und ohne Worker weiter im Hauptthread. Neue Dateien, die `game.js` braucht, dort in `importScripts` eintragen.
+- Kein `backdrop-filter` über der Bahn auf dem Handy, in `frame` nichts am DOM messen (`clientHeight` …).
 
 ## Three.js neu bauen
 `three@0.170.0` und `esbuild` in einem leeren Ordner, eine Datei `export { … } from "three"` mit den Namen, die `world.js` über `T.` benutzt, dann

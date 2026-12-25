@@ -246,8 +246,31 @@
     if (L.phase !== "play") return;
     let events = G.tick(L);
     const plan = events.length ? null : G.botPlan(L);
-    if (plan && plan.delay <= 60) { const a = G.botMove(L, plan.pi), res = a ? G.act(L, plan.pi, a) : null; if (res && res.ok) events = res.events; }
-    if (events.length) { saveLocal(); receive(events, G.view(L, 0)); render(); }
+    if (plan && plan.delay <= 60) { const w = ponder(plan); if (w === undefined) events = strike(plan.pi, G.botMove(L, plan.pi)); }
+    show(events);
+  }
+  function strike(pi, a) { const res = a ? G.act(L, pi, a) : null; return res && res.ok ? res.events : []; }
+  function show(events) { if (events.length) { saveLocal(); receive(events, G.view(L, 0)); render(); } }
+  // A computer tries up to 40 strokes in its head. That takes a phone some hundred milliseconds, in which nothing would move, so it happens in a
+  // worker (think.js). Without one (single file, tutorial with its scripted strokes, an error) it thinks here: undefined.
+  let brain = null, thinking = "", thinkT = 0;
+  function ponder(plan) {
+    if (brain === false || !webHost || (window.Tutorial && Tutorial.active)) return undefined;
+    if (thinking && performance.now() - thinkT < 6000) return null;
+    if (thinking) { brain.terminate(); brain = false; thinking = ""; return undefined; } // no answer: never again
+    try {
+      if (!brain) {
+        brain = new Worker("think.js");
+        brain.onerror = () => { brain = false; thinking = ""; };
+        brain.onmessage = (e) => {
+          const { key, pi, a } = e.data; if (key !== thinking) return; thinking = "";
+          const now = mode === "local" && L && !pausedAt && !still() && !(window.Tutorial && Tutorial.active) ? G.botPlan(L) : null;
+          if (now && now.key === key) show(strike(pi, a)); // otherwise the game went on (or stands still) meanwhile: it thinks again
+        };
+      }
+      thinking = plan.key; thinkT = performance.now(); brain.postMessage({ key: plan.key, pi: plan.pi, S: L });
+    } catch (e) { brain = false; thinking = ""; return undefined; }
+    return null;
   }
   setInterval(localTick, 90);
 
@@ -347,8 +370,8 @@
     return follow;
   }
   function moveCamera(ms) {
-    const cam = world.cam, q = calm() ? 1 : 1 - Math.exp(-ms / 130), portrait = cv.clientHeight > cv.clientWidth;
-    cam.lift = portrait ? -0.1 : -0.06;
+    const cam = world.cam, q = calm() ? 1 : 1 - Math.exp(-ms / 130);
+    cam.lift = upright ? -0.1 : -0.06;
     if (intro) { // from the cup back over the hole to the tee
       intro.t += ms; const t = Math.min(1, intro.t / 2700), u = t * t * (3 - 2 * t), way = level.pieces.map((p) => p.in).concat([[level.cup.x, level.cup.z]]), f = (1 - u) * (way.length - 1), i = Math.min(way.length - 2, Math.floor(f)), r = f - i, b = B[V.me >= 0 ? V.me : 0];
       const tx = way[i][0] + (way[i + 1][0] - way[i][0]) * r, tz = way[i][1] + (way[i + 1][1] - way[i][1]) * r, e = 1 - Math.exp(-ms / 260);
@@ -397,7 +420,7 @@
   });
 
   // ---------- pictures ----------
-  let raf = 0, lastT = 0, cheerT = 0;
+  let raf = 0, lastT = 0, cheerT = 0, upright = true; // upright: asking the canvas for its size in every picture would cost a layout
   function wakeUp() { if (!raf && !document.hidden && world && !$("#game").hidden) { lastT = 0; raf = requestAnimationFrame(frame); } }
   function frame(now) {
     raf = 0;
@@ -442,7 +465,7 @@
     el.firstElementChild.textContent = big; el.lastElementChild.textContent = small; el.classList.toggle("cheer", !!cheer); el.classList.add("show");
     sayT = setTimeout(() => el.classList.remove("show"), ms);
   }
-  function layout() { const a = $("#arena"); if (world && a.clientWidth && a.clientHeight) world.size(a.clientWidth, a.clientHeight); }
+  function layout() { const a = $("#arena"); if (world && a.clientWidth && a.clientHeight) { upright = a.clientHeight > a.clientWidth; world.size(a.clientWidth, a.clientHeight); } }
   if (window.ResizeObserver) new ResizeObserver(layout).observe($("#arena")); else addEventListener("resize", layout);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) wakeUp(); });
 
