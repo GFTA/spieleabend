@@ -56,7 +56,7 @@ esbuild mit bundle, minify, format iife, global-name THREE und target es2020 lau
 
 ## Langsame Geräte finden
 - Fünfmal auf „Bahn 1/9“ tippen: Anzeige mit Bildern/s, Skriptzeit, Stufe, Schatten, Grafikchip und dem, was die Automatik (`watch`) getan hat. Bei Klagen über Ruckeln zuerst ein Bildschirmfoto davon holen.
-- Handys zeichnen höchstens etwa 60 bis 90 Bilder/s (`gap` in `frame`), hinter Schlagtabelle und Menü etwa 10: Chrome auf Android liefe sonst mit 120 oder 144, wird heiß und drosselt.
+- Alle Geräte zeichnen höchstens etwa 60 bis 100 Bilder/s (`gap` in `frame`), hinter Schlagtabelle und Menü etwa 10: Chrome auf Android liefe sonst mit 120 oder 144, wird heiß und drosselt.
 - `watch` darf sich nie festlegen: Die erste Fassung kappte Zeiten bei 60 ms, sah darum bei sehr langsamen Geräten keine Verbesserung und blieb für immer auf fein (Android-Handy ab dem 2. Loch, 2026-12-25). Jetzt: Stufen hinunter, Schatten vor Schärfe opfern, sonst zurück und später neu schauen.
 - Antwortet der Denk-Thread nicht (Handy war gesperrt), kommt ein neuer, erst nach vier Fehlschlägen denkt der Hauptthread.
 

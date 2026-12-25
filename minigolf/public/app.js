@@ -422,7 +422,6 @@
 
   // ---------- pictures ----------
   let raf = 0, lastT = 0, cheerT = 0, upright = true; // upright: asking the canvas for its size in every picture would cost a layout
-  const small = matchMedia("(pointer:coarse)").matches;
   // How fast is it here? Tap "Bahn 1/9" five times: pictures a second, what they cost, what the automatic did. For finding out why a device is slow.
   let gauge = null, taps = 0, tapT = 0, gt = 0, gn = 0, gj = 0, gm = 0, last1 = 0;
   function measure(now, js) {
@@ -437,9 +436,10 @@
   function frame(now) {
     raf = 0;
     if ($("#game").hidden || !V || !world || !level) return;
-    // A phone with 120 or 144 pictures a second would draw twice as much as needed, get hot and then slow: every other one is enough. Behind the
+    // A screen with 120, 144 or 240 pictures a second would make the device draw a multiple of what is needed: a phone gets hot and then slow, a PC
+    // loud. 60 to 100 are enough. Behind the
     // score card or the menu nothing much happens: a few pictures a second.
-    const covered = !$("#pause").hidden || !$("#menu").hidden || !$("#roundEnd").hidden, gap = covered ? 90 : small ? 10 : 0;
+    const covered = !$("#pause").hidden || !$("#menu").hidden || !$("#roundEnd").hidden, gap = covered ? 90 : 9.5;
     world.hold = covered || !!intro;
     if (lastT && now - lastT < gap) { raf = requestAnimationFrame(frame); return; }
     const began = performance.now(), ms = lastT ? Math.min(100, now - lastT) : 16; lastT = now; picT = now;
