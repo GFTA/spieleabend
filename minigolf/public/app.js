@@ -169,7 +169,7 @@
     if (e.k === "boom") { sfx("fire"); buzz([40, 30, 60]); }
     else if (e.k === "bump") { sfx("bump"); buzz(12); }
     else if (e.k === "rim") sfx("rim");
-    else if (e.k === "loop" || e.k === "tube") sfx("whoosh");
+    else if (e.k === "loop" || e.k === "tube" || e.k === "wind" || e.k === "whirl") sfx("whoosh");
     else if (e.k === "pipe") { sfx("whoosh"); toast("Abkürzung!"); }
     else if (e.k === "hop") sfx("pad");
     else if (e.k === "cannon") sfx("fuse");
@@ -186,7 +186,7 @@
       if (me) { say(ev.name || hits(ev.s), ev.name && ev.s > 1 ? hits(ev.s) : ev.s === 1 ? "Mit dem ersten Schlag!" : "", 2400, true); if (ev.s <= V.hole.p) setTimeout(() => sfx("cheer"), 250); buzz([30, 50, 60]); }
       else if (ev.s === 1) toast(`${V.players[i].name}: Hole-in-one!`);
     } else if (ev.res === "out") {
-      const wet = level.theme === "pirat" || b.y > level.ground + 0.5; world.burst(b.x, Math.max(b.y, level.ground), b.z, 26, level.theme === "burg" ? ["#ff8a1f", "#ffd23f"] : wet || level.theme === "winter" ? ["#bfeaff", "#ffffff"] : ["#ffffff", "#e8e0d0"], 3, 1.4);
+      const wet = level.theme === "pirat" || b.y > level.ground + 0.5; world.burst(b.x, Math.max(b.y, level.ground), b.z, 26, level.theme === "burg" ? ["#ff8a1f", "#ffd23f"] : level.theme === "geister" ? ["#e05cff", "#8f2aa8", "#c8ff7a"] : level.theme === "tiefsee" ? ["#bff0ff", "#7ff5e8", "#ffffff"] : wet || level.theme === "winter" ? ["#bfeaff", "#ffffff"] : ["#ffffff", "#e8e0d0"], 3, 1.4);
       if (!quick && heard(i)) { sfx("splash"); buzz([20, 40, 20]); }
       b.hide = true; b.gone = quick ? 1 : 550; [b.x, b.y, b.z] = ev.to;
       if (me && !ev.max) toast("Daneben! Der Ball liegt wieder am alten Platz.");

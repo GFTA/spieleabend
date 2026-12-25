@@ -10,6 +10,7 @@
 //          J<n>[^a][+-h] ramp (a = how steep, 0.5) and jump over n cells, landing h higher or lower · N<n> narrow bridge without walls · P<h> step down (P-<h> up) · Q loop (Q- mirrored) · I<n>[+-h] tube over n cells · F<n> cannon over n cells
 //          X<n>,<m>,<h> portal (n ahead, m to the right, h up) · A<w>x<l>[^h][>exit] open space · C[^h] cup · E<w>x<l>[^h] green with the cup
 // Jumping: ":hop@u,v,turn,strength,halfwidth" a wedge · ":wall@u,v,height,halfwidth" something to jump over · ":pad@u,v,strength" throws it up · ":tnt@u,v" blows it away
+// Streams: ":wind@u,v,turn,strength,halfwidth,halflength,beat" pushes the ball, on the floor and in the air (beat 0 = always, else gusts per second) · ":whirl@u,v,radius,pull" carries it round and round into its middle
 // Shortcuts: ":hop@u,v,turn" a wedge that throws the ball over a wall · ":pipe@u,v,turn" a tube to right in front of the cup
 // "~" behind a block: no walls, the ball can fall off ("~l" "~r" "~e": only left, right, at the end), e.g. "S2~" "B0.6~l" "C~e" "E3x3~"
 // Things on a block: ":name@u,v,…" (see ITEMS)
@@ -74,7 +75,7 @@
   // name: default numbers after u, v
   const ITEMS = {
     post: [0.13], bump: [0.2], block: [0.5, 0.15, 0], mill: [0.2], gate: [0.36], spin: [0.8, 0.22], slide: [0.55, 0.3, 0.3, 0.13], press: [0.35, 0.9], pend: [0.8, 0.35],
-    ice: [1, 1], sand: [0.7, 0.55], pond: [0.6, 0.45], boost: [0], pad: [4, 0.42, 0], hop: [0, 0.46, 0.42], pipe: [0], wall: [0.45, 0.92], tnt: [0.16], cup: [], rail: [0, 0, 0], deco: [0]
+    ice: [1, 1], sand: [0.7, 0.55], pond: [0.6, 0.45], boost: [0], pad: [4, 0.42, 0], hop: [0, 0.46, 0.42], pipe: [0], wall: [0.45, 0.92], tnt: [0.16], wind: [0, 5, 0.9, 0.9, 0], whirl: [1.4, 3], cup: [], rail: [0, 0, 0], deco: [0]
   };
 
   const num = (s, d) => { const n = parseFloat(s); return n === n ? n : d; };
@@ -91,8 +92,8 @@
   }
 
   function build(code, theme) {
-    const space = theme === "weltraum";
-    const L = { code, theme, g: space ? 5.2 : 8.2, bounce: space ? 0.28 : 0.42, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], cup: null, tee: null };
+    const space = theme === "weltraum", soft = theme === "huepf"; // the bouncy castle throws everything back
+    const L = { code, theme, g: space ? 5.2 : 8.2, bounce: space ? 0.28 : soft ? 0.55 : 0.42, wall: soft ? 0.96 : 0.78, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], cup: null, tee: null };
     const at = new Map(), K = (x, z) => x * 4096 + z;
     let x = 0, z = 0, d = 0, y = 0;
     const bad = (w) => { if (L.ok) { L.ok = false; L.why = w; } };
@@ -291,6 +292,8 @@
         case "sand": case "pond": mat({ hx: p[0], hz: p[1] }); break;
         case "boost": { const q = (it.d + p[0] + 4) % 4; mat({ rect: true, hx: 0.55, hz: 0.6, bx: DX[q], bz: DZ[q] }); break; }
         case "pad": mat({ hx: p[1], hz: p[2] || p[1], up: p[0], rect: !!p[2] }); break;
+        case "wind": { const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4; mat({ rect: true, hx: p[2], hz: p[3], ux: DX[r], uz: DZ[r], vx: DX[q], vz: DZ[q], bx: DX[q], bz: DZ[q], up: p[1], f: p[4], ph: (it.seed * 0.37) % 1 }); break; }
+        case "whirl": mat({ hx: p[0], hz: p[0], up: p[1] }); break;
         case "hop": { const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4; L.mats.push({ k: "hop", x: it.x, z: it.z, y: it.y, ux: DX[r], uz: DZ[r], vx: DX[q], vz: DZ[q], rect: true, hx: p[2], hz: 0.24, up: p[1], bx: DX[q], bz: DZ[q], it }); break; }
         case "wall": block(0, 0, p[1], 0.13, 0, p[0]); L.mats.push({ k: "back", x: it.x - vx * 0.46, z: it.z - vz * 0.46, y: it.y, ux, uz, vx, vz, rect: true, hx: p[1], hz: 0.34, bx: -vx, bz: -vz, it }); break; // in front of it the floor leans back: nobody gets stuck between wedge and wall
         case "tnt": L.posts.push({ x: it.x, z: it.z, r: p[0], top: it.y + 0.5, boom: true, it }); break;

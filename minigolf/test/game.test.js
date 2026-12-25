@@ -5,6 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const C = require("../public/course.js"), P = require("../public/physics.js"), H = require("../public/holes.js"), G = require("../public/game.js");
 
+const WORLDS = Object.keys(H.WORLDS);
 const two = () => [{ name: "Anna" }, { name: "Ben" }];
 const hit = (code, p, dx = 0, dz = -1, k = 0, world = "wiese") => { const L = C.compile(code, world); assert.ok(L.ok, L.why); const l = Math.hypot(dx, dz); return P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: dx / l, dz: dz / l, p: P.powerOf(1.22 * (0.35 + 10.65 * p * (0.45 + 0.55 * p))) }, k); }; // p: speed on a fixed scale, whatever the feel of the pull
 // the clock of the engine under our control
@@ -77,6 +78,22 @@ test("jump, water, bridge, bumper, boost, trampoline", () => {
   assert.ok(hit("T S:boost S5 C", 0.36).z < hit("T S S5 C", 0.36).z - 3, "the arrows push");
 });
 
+test("streams push, with a beat only now and then; a whirlpool carries the ball into its middle; the bouncy castle throws it back", () => {
+  assert.ok(all("T S2~r:wind@0,0,1,4,1,1.4 S C").filter((r) => r.res === "out").length > 5, "a stream to the side: over the open edge"); assert.ok(all("T S2~r S C").every((r) => r.res !== "out"));
+  assert.ok(hit("T S:wind@0,0,0,8,0.9,0.9 S5 C", 0.36).z < hit("T S S5 C", 0.36).z - 2, "from behind"); assert.ok(hit("T S:wind@0,0,2,6,0.9,0.9 S5 C", 0.36).z > hit("T S S5 C", 0.36).z + 1, "head on");
+  const beat = new Set(); for (let k = 0; k < 1200; k += 60) { const r = hit("T S2:wind@0,0,1,4,1,1.4,0.3 S C", 0.4, 0, -1, k); beat.add(r.res + r.x.toFixed(1) + r.z.toFixed(1)); } assert.ok(beat.size > 2, "it depends on the moment");
+  const w = "E3x3:whirl@0,0,1.4,3:cup@0,0"; assert.ok(all(`T S ${w}`, 0.12).filter((r) => r.res === "in").length > all("T S E3x3:cup@0,0", 0.12).filter((r) => r.res === "in").length + 8, "the whirlpool ends in the cup");
+  const far = (world) => { const L = C.compile("T A3x3 C", world); return P.run(L, [0, C.R, -4], { dx: 1, dz: 0, p: 0.5 }, 0).n; }; assert.ok(far("huepf") !== far("wiese")); assert.ok(C.compile("T C", "huepf").wall > C.compile("T C", "wiese").wall);
+});
+
+test("nothing rolls for ages: a ball that only creeps lies, and nobody gets stuck in a loop or a pipe", () => {
+  let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (const [w, list] of Object.entries(H.BUILT)) for (const h of list) {
+    const L = C.compile(h[1], w); let at = [L.tee.x, L.tee.y + C.R, L.tee.z];
+    for (let i = 0; i < 60; i++) { const a = rnd() * 6.283, r = P.run(L, at, { dx: Math.cos(a), dz: Math.sin(a), p: rnd() }, Math.floor(rnd() * 9000)); assert.ok(r.n < 20 * P.HZ, `${h[0]}: ${(r.n / P.HZ).toFixed(1)} s from ${at}`); at = r.res === "in" || i % 20 === 19 ? [L.tee.x, L.tee.y + C.R, L.tee.z] : r.at; }
+  }
+});
+
 test("loop, tube, portal and cannon carry the ball on", () => {
   const l = all("T S Q S4 C", -0.066), first = l.findIndex((r) => r.z < -7); assert.ok(first > 10, "too slow for the loop at first"); assert.ok(l.slice(first).filter((r) => r.z < -7).length > 5, "through the loop with speed");
   assert.ok(all("T S Q S Q- C", -0.066, "weltraum").some((r) => r.z < -9.5), "two loops in one line");
@@ -142,10 +159,10 @@ function play(L) { let at = [L.tee.x, L.tee.y + C.R, L.tee.z], k = 100, n = 0; w
 
 test("rolled holes: always valid, quick, playable, different", () => {
   const seen = new Set(), t0 = process.hrtime.bigint();
-  for (let i = 0; i < 600; i++) { const h = H.roll(Object.keys(H.WORLDS)[i % 8], (i % 10) / 9), L = C.compile(h.c, h.w); assert.ok(L.ok, h.c + ": " + L.why); assert.ok(h.p >= 2 && h.p <= 7 && h.n); assert.ok(h.c.length < 400); seen.add(h.c); }
+  for (let i = 0; i < 600; i++) { const h = H.roll(WORLDS[i % WORLDS.length], (i % 10) / 9), L = C.compile(h.c, h.w); assert.ok(L.ok, h.c + ": " + L.why); assert.ok(h.p >= 2 && h.p <= 7 && h.n); assert.ok(h.c.length < 400); seen.add(h.c); }
   assert.ok(Number(process.hrtime.bigint() - t0) / 6e8 < 12, "a hole takes a few milliseconds at most");
   assert.ok(seen.size > 450);
-  for (let i = 0; i < 48; i++) { const h = H.roll(Object.keys(H.WORLDS)[i % 8], i / 47), L = C.compile(h.c, h.w); let ok = false; for (let t = 0; t < 12 && !ok; t++) ok = play(L) <= 11; assert.ok(ok, "not holed: " + h.c); }
+  for (let i = 0; i < 48; i++) { const h = H.roll(WORLDS[i % WORLDS.length], i / 47), L = C.compile(h.c, h.w); let ok = false; for (let t = 0; t < 12 && !ok; t++) ok = play(L) <= 11; assert.ok(ok, "not holed: " + h.c); }
 });
 
 test("a round: all holes, strokes add up, the fewest win", () => withClock((pass) => {
