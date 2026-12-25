@@ -198,9 +198,10 @@ test("fair worlds: nothing throws or carries the ball to the cup by itself, and 
   }
 });
 
-test("the crisp ball: a hard stroke keeps its speed, a soft one stops as before, and it bounces less than the old one", () => {
-  const go = (w, p, k) => { const S = P.create(C.compile("T S9 S9 S9 C", w), [0, C.R, 0], { dx: 0, dz: -1, p }, 0); while (!S.res && S.k < k) P.step(S); return -S.vz / P.speedOf(p); };
-  assert.ok(go("wiese", 1, 240) > 0.74 && go("wiese", 1, 240) > go("burg", 1, 240) + 0.03, "no balloon"); assert.ok(Math.abs(go("wiese", 0.25, 120) - go("burg", 0.25, 120)) < 0.05);
+test("the gliding ball: it loses about the same share of its speed every second and rolls out softly, it bounces less than the old one", () => {
+  const speeds = (w, p) => { const S = P.create(C.compile("T S9 S9 S9 C", w), [0, C.R, 0], { dx: 0, dz: -1, p }, 0), l = []; while (!S.res) { if (S.k % 240 === 0) l.push(-S.vz); P.step(S); } return l; };
+  for (const p of [0.4, 0.7, 1]) { const l = speeds("wiese", p).filter((v) => v > 1.2), q = l.slice(1).map((v, i) => v / l[i]); assert.ok(Math.min(...q) > 0.35 && Math.max(...q) < 0.65, `${p}: ${q.map((x) => x.toFixed(2))}`); }
+  assert.ok(speeds("wiese", 0.3).length <= 5 && speeds("wiese", 1).length <= 8, "no slow roll of death");
   const a = C.compile("T C", "wiese"), b = C.compile("T C", "burg"); assert.ok(a.bounce < b.bounce && a.wall < b.wall && a.g === b.g);
 });
 

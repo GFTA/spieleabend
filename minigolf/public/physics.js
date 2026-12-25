@@ -23,7 +23,7 @@
 
   // d = { dx, dz, p }: direction (length 1) and power 0..1; k: the step of the hole's clock at which it is struck
   function create(L, at, d, k) {
-    const v = speedOf(d.p);
+    const v = speedOf(d.p) * L.kick;
     return { L, k, k0: k, x: at[0], y: at[1], z: at[2], vx: d.dx * v, vy: 0, vz: d.dz * v, on: true, rail: null, s: 0, sv: 0, off: 0, still: 0, slow: 0, wait: 0, res: null, ev: [], hx: 0, hy: 0, hz: 0 };
   }
 
