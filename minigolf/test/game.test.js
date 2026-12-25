@@ -185,8 +185,37 @@ test("every built hole is valid and can be holed", () => {
 });
 function play(L) { let at = [L.tee.x, L.tee.y + C.R, L.tee.z], k = 100, n = 0; while (n < 11) { const r = P.run(L, at, G.think(L, at, k, 34), k); n++; k += r.n + 300; if (r.res === "in") return n; at = r.at; } return 99; }
 
+test("45 degrees: a straight ball leaves a cushioned corner straight, diagonal lanes and octagons hold every ball", () => {
+  const L = C.compile("T S3 Rk S5 C", "wiese"), r = P.run(L, [0, C.R, 0], { dx: 0, dz: -1, p: 0.6 }, 0); assert.ok(r.x > 4 && Math.abs(r.z + 8) < 0.35, `${r.x} ${r.z}`);
+  for (const code of ["T S Zr3 S C", "T S Zl2 S2 C", "T S2 A5x5k>l S C", "T S2 A7x7kk>r S2 C", "T S2 A5x7k>R S C", "T S2 E7x7kk"]) { const M = C.compile(code, "wiese"); assert.ok(M.ok, M.why); for (let i = 0; i < 700; i++) { const a = i * 0.117; assert.notStrictEqual(P.run(M, [0, C.R, 0], { dx: Math.sin(a), dz: -Math.cos(a), p: 0.1 + (i % 19) / 21 }, 0).res, "out", `${code} ${i}`); } }
+  assert.strictEqual(C.compile("T S Zr2~ S C", "wiese").ok, true);
+});
+
+test("two ways to the cup: both are open, both count down to it", () => {
+  const L = C.compile("T S A3x3k>0 U1.8x2 S Rk S C | @2r S Lk U0.9x2 Lk U0.9x1 S", "wiese"); assert.ok(L.ok, L.why); assert.strictEqual(L.forks.length, 1);
+  const f = L.forks[0]; assert.ok(L.pieces[f.first].rest > L.pieces[4].rest && L.pieces[L.pieces.length - 1].next <= L.end);
+  assert.ok(C.build("T S2 C | @1r S2", "wiese").why.includes("Leeren")); assert.ok(!C.build("T S2 | @1r S C", "wiese").ok); assert.ok(!C.build("T S C | @9l S", "wiese").ok);
+});
+
+test("moving floors carry, traps send back, slots let through, heads have eyes", () => {
+  const go = (code, p, dx = 0) => { const L = C.compile(code, "wiese"); assert.ok(L.ok, L.why); const l = Math.hypot(dx, 1); return P.run(L, [0, C.R, 0], { dx: dx / l, dz: -1 / l, p }, 0); };
+  assert.ok(go("T S2w3:belt@0,0,1,4,0.9,2.9 S2 C", 0.18).x > 1.5, "the belt takes it to the side");
+  assert.ok(go("T S:belt@0,0,0,6,0.9,0.9 S6 C", 0.2).z < go("T S7 C", 0.2).z - 2, "the belt pushes on");
+  { const L = C.compile("T S2 A5x5k:disc@0,0,3.6,0.3>0 S C", "wiese"), S = P.create(L, [1.5, C.R, -10], { dx: 0, dz: -1, p: 0.01 }, 0); let far = 0; for (let i = 0; i < 480; i++) { P.step(S); far = Math.max(far, Math.hypot(S.x - 1.5, S.z + 10)); } assert.ok(far > 1.5, "the turntable turns the ball"); }
+  const pit = go("T S2:out@0,0,2,2,1 S2 E3x3:pit@0,-1,1", 0.5); assert.ok(pit.res === "rest" && pit.z > -4 && !pit.short, "back out of the trap");
+  const wall = "T S2 A3x3:fence@0,0,2.9,0,0.3>0 S2 C"; assert.ok(go(wall, 0.7).z < -8, "through the slot"); assert.ok(go(wall, 0.7, 0.2).z > -9, "against the planks");
+  const L = C.compile("T S3 J0^0.6w3 S2w3:skull@0,0.2,1,2,3 S:out@0,0,0,3,3 S2:out@0,0,0,3,1 S:out@0,0,0,3,2 S C", "wiese"), seen = {}; assert.ok(L.ok, L.why);
+  for (let a = -40; a <= 40; a++) for (let p = 0.4; p < 1; p += 0.03) { const S = P.create(L, [0, C.R, 0], { dx: Math.sin(a / 200), dz: -Math.cos(a / 200), p }, 0); while (!S.res) { P.step(S); for (const e of S.ev) if (e.k === "eye" || e.k === "mouth") seen[e.k + (S.rail.gx < -0.1 ? "L" : S.rail.gx > 0.1 ? "R" : "")] = 1; S.ev.length = 0; } }
+  assert.deepStrictEqual(Object.keys(seen).sort(), ["eyeL", "eyeR", "mouth"]);
+});
+
+test("the cup is deep: also a quick ball drops in, a very fast one hops over it", () => {
+  const L = C.compile("T S4 C", "wiese"), at = (v) => { const S = P.create(L, [L.cup.x, C.R, L.cup.z + 1], { dx: 0, dz: -1, p: 0.1 }, 0); S.vz = -v; while (!S.res && S.z > L.cup.z - 0.5) P.step(S); return S; };
+  for (let v = 1.5; v < 7.5; v += 0.5) { const S = at(v); assert.strictEqual(S.res, "in", `${v}`); assert.ok(S.y < L.cup.y - 0.28, "it falls to the bottom"); } assert.notStrictEqual(at(13).res, "in");
+});
+
 test("fair worlds: nothing throws or carries the ball to the cup by itself, and hitting it just along the lane is no hole-in-one", () => {
-  const gift = /:(in|out|spring|pipe|pad|hop|boost|board)\b/;
+  const gift = /:(in|spring|pipe|pad|hop|board)\b/;
   for (const w of H.FAIR) {
     for (const h of H.BUILT[w]) {
       assert.ok(!gift.test(h[1]), `${h[0]}: ${h[1]}`);
@@ -194,7 +223,7 @@ test("fair worlds: nothing throws or carries the ball to the cup by itself, and 
       for (let i = 0; i < 300; i++) { const a = L.tee.d * Math.PI / 2 + ((i * 37 % 100) / 50 - 1) * 0.12; if (P.run(L, from, { dx: Math.sin(a), dz: -Math.cos(a), p: 0.25 + 0.75 * (i * 61 % 300) / 300 }, i * 97 % 2400).res === "in") n++; }
       assert.ok(n <= 18, `${h[0]}: ${n} of 300 thoughtless strokes go in`);
     }
-    for (let i = 0; i < 150; i++) { const h = H.roll(w, (i % 10) / 9); assert.ok(!/:(in|out|spring|pipe|pad|hop)\b/.test(h.c), h.c); }
+    for (let i = 0; i < 150; i++) { const h = H.roll(w, (i % 10) / 9); assert.ok(!/:(in|spring|pipe|pad|hop)\b/.test(h.c), h.c); }
   }
 });
 

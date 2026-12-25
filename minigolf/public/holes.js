@@ -14,28 +14,28 @@
   // [name, blocks, par], 18 per world, easy ones first. No idea twice in a world; every hole has a way to hole-in-one
   // (test/ace.js looks for it); the par counts without the secret ways.
   const BUILT = {
-    // Rebuilt on 2026-12-25: no mouths, catapults, wedges or target walls. A hole-in-one is a stroke that one sees and has to hit: a bank, the right
-    // power through a gap, over a ditch or down from a lane, or the moment between two sails. Measured with test/ace.js: a steady hand that knows
-    // the stroke gets it in 20 to 85 of 100 tries, somebody who just hits it along the lane in less than 4.
+    // Rebuilt twice on 2026-12-25, now after a look at pictures of every hole of Golf With Your Friends and at the classic lanes of real minigolf
+    // (zigzag, maze, loop, bridge, volcano): corners at 45 degrees with rubber cushions, octagons, two ways, moving floors, traps. No mouths,
+    // catapults or trampolines. A hole-in-one is a stroke one has to see and to hit; test/ace.js measures how often that works.
     wiese: [
-      ["Mühlenallee", "T S3 S:mill S2 H0.4 S2 C", 2],
-      ["Scheunentor", "T S2 S:post@-0.6,0:post@0.6,0 A3x3>r:block@-0.2,1.8,1.1,0.12,0.125 S3 C", 2],
-      ["Bachbett", "T S2 K4^1.1 Lb0.8 K4^1.1 S2 C", 3],
-      ["Murmelhang", "T U0.8x2 S D2.6x7w3:x_rock@0.99,-1.02,1.7,0.6,0.5:x_tree@-0.63,-0.68,0.9,0.2,1.3:x_tree@1.98,1.22,0.9,0.2,1.3:x_tree@0.2,2.55,0.9,0.2,1.3:x_hay@-1.3,4.33,1.1,0.45,0.9 S2w3 U0.8x2w3 E3x3", 3],
-      ["Seifenkiste", "T U1.8x3 S Lb0.9 D1.8x4 Rb0.9 S3 C^-0.35", 3],
-      ["Kuhweide", "T S2 E7x9:x_tree@-1.8,-3.9,0.9,0.2,1.3:x_tree@2.8,-2.4,0.9,0.2,1.3:x_hay@0,-0.5,1.3,0.55,0.9:x_rock@-3.6,0.8,1.7,0.6,0.5:x_rock@-1.2,3.6,1.7,0.6,0.5:x_hay@2.6,2.6,1.1,0.45,0.9:pond@-5,-4,1.2,1.9:x_tree@4,5,0.9,0.2,1.3:cup@-4,6", 3],
-      ["Schneckenhaus", "T S4~r R P0.5 R S3~l L P0.5 L S3~r R P0.5 R S:mill@0,0,0.26 S2 C", 3],
-      ["Rollende Ballen", "T S2 U1.4x4:log@0,0,3.6,0.12,0.5 S2 D1.4x3 S2 H0.3 S C", 3],
-      ["Teichmulde", "T S4 E5x7^-0.7:pond@0,0,0.9,0.9:cup@0,4.2", 3],
-      ["Kornfeld", "T S2 W0.2 A5x7:x_hay@-1.2,-3,1.1,0.45,0.9:x_hay@1.4,-1.5,1.1,0.45,0.9:x_hay@-0.8,0.4,1.1,0.45,0.9:x_hay@1.8,2,1.1,0.45,0.9:x_hay@-2.2,2.6,1.1,0.45,0.9>0 H0.4 S3 C", 3],
-      ["Kirmes", "T S2 D1.0x2 Q S3 Rb0.5 S3 C", 3],
-      ["Storchennest", "T U1.8x3 S3~r R~r P0.8 R D1.0x2 S5 C^-0.3", 3],
-      ["Heuwender", "T S3 S:spin S R S:spin S3 C", 3],
-      ["Über die Gräben", "T S3 J1^0.6 S3 Lb0.6 S2 J1^0.6-0.4 S3 C^-0.3", 3],
-      ["Scheunendach", "T S2 U1.4x3 J2^0.4-1.4 A5x5:pond@-1.7,-1,1.4,1.2:x_hay@2.2,-1.5,1.1,0.45,0.9>r S3 C", 4],
-      ["Butterberg", "T S D0.6x2 A3x3>r:block@-0.2,1.8,1.1,0.12,0.125 S2 E5x5^0.4", 4],
-      ["Klippe", "T U1.8x3 S2 L~ S2 R D1.8x4 R S2 E3x3^-0.15", 4],
-      ["Dorfbrücke", "T S2 N2 S D1.8x3 A3x3>l:block@0.2,1.8,1.1,0.12,0.375 N2 E3x3^-0.3", 4]
+      ["Blitz", "T S Zr2 S2 Zl1 S:mill S C", 3],
+      ["Zwei Wege", "T S A3x3k>0:post@-1.3,0.2,0.16 U1.8x2 S Rk S C | @2r S Lk U0.9x2 Lk U0.9x1 S", 3],
+      ["Looping", "T S:boost Q S Rk S J1^0.6 S Lk S:pend S C", 3],
+      ["Karussell", "T S2 A5x5k:disc@0,0,3.6,0.22:post@0,0,0.35>r S Lk S C", 3],
+      ["Heuförderer", "T S Rk S Lk S5w3~lr:belt@0,-3,1,4,0.9,2.9:belt@0,0,3,4,0.9,2.9:belt@0,3,1,4,0.9,2.9 E3x3k^-0.12", 3],
+      ["Labyrinth", "T S2 A5x5k:fence@1.3,-2.6,3.6,-1.3,0.3:fence@-1.3,0,3.6,1.3,0.3:fence@1.3,2.6,3.6,-1.3,0.3>0 S Rk S C", 3],
+      ["Zugpresse", "T S:belt@0,0,0,5,0.95,0.95 S:press@0,0,0.3 Rk S:belt@0,0,0,5,0.95,0.95 Lk S:spin S:press@0,0,0.3 S C", 3],
+      ["Mauselöcher", "T S2 Rk S:out@0,0,2,1.5,1 S Lk S E7x7kk:pit@-1.5,0,1,0.25:pit@1.5,0,1,0.25:pit@0,-1.5,1,0.25:pit@-1.1,2.4,1,0.25:pit@1.1,2.4,1,0.25:pit@-3,3,1,0.25:pit@3,-2.6,1,0.25:cup@0,3.6", 3],
+      ["Abfluss", "T:out@0.5,0.4,0,1.5,1 S Zl1 U1.2x2 S A5x5k^-0.9:pit@0,0,1,0.5>r S Lk S C", 3],
+      ["Rollende Ballen", "T S A5x5k:x_hay@-2.4,0.4,1.1,0.45,0.9:x_hay@2.2,-1.2,1.1,0.45,0.9>0 U1.2x3:log@0,0,2.6,0.16,0.5 S2 Lk C^-0.3 | @2r S Lk U1.2x3 Lk S3", 3],
+      ["Storchennest", "T U1.8x3 S3~r Lk S Lk D1.8x2 Lk S3 E5x5k:cup@0,2:post@-1.4,-0.6,0.18:post@1.4,-0.6,0.18:x_hay@-2.4,2.6,1.1,0.45,0.9:x_rock@2.6,2.2,1.7,0.6,0.5", 3],
+      ["Maulwurfshügel", "T S:out@0,0.5,0,1.5,1 Zr1 S A5x5k:fence@0,4.6,4.9,0,0:pit@-2.4,1.8,1,0.3:pit@0,2.4,2,0.15:pit@2.4,1.8,3,0.3:slide@0,1.2,0.7,0.5,0.45,0.12:post@-1.2,-1.5,0.16:post@1.2,-1.5,0.16>0 S2:out@0,0,0,2,3 Lk S2 S:out@0,0,0,2.8,2 S C^-0.35", 3],
+      ["Rautenfeld", "T S2 E7x7kk:block@-1.6,-2,0.6,0.6,0.125:block@1.6,-2,0.6,0.6,0.125:block@-3.2,1,0.6,0.6,0.125:block@3.2,1,0.6,0.6,0.125:block@0,1.6,0.6,0.6,0.125:spin@0,-0.6,0.9,0.25:cup@0,4.3", 3],
+      ["Rolltreppe", "T S Rk S Lk S2w3 U1.5x3w3:belt@-2.2,0,0,6,0.7,2.9:belt@2.2,0,0,6,0.7,2.9:belt@0,0,2,3,0.5,2.9 E3x5k^-0.2:post@0,-2.6,0.4", 3],
+      ["Klippe", "T U1.8x3 S2 Lk~ S2 Rk D1.8x4 Rk S2 E5x5kk:post@-2,0,0.2:post@2,0,0.2:cup@0,0", 4],
+      ["Pachinko", "T S:out@0,0,0,2.5,1 U2.2x3 Lk S3 Lk S D3.2x5w5:pegs@0,0.3,4.6,3.6,0.9,0.9,0.12 S3w5:fence@-1,0.6,1.6,-9,0,0.25,0.4:fence@1,0.6,1.6,-9,0,0.25,0.4:fence@-3,0.6,1.6,-9,0,0.25,0.4:fence@3,0.6,1.6,-9,0,0.25,0.4:pit@-4,2,1,0.5:pit@4,2,1,0.5:pit@-2,2,2,0.5:pit@2,2,2,0.5 S:out@0,0,0,1,2 C^-0.3", 4],
+      ["Vogelscheuche", "T S2 Rk S J0^0.6w3 S2w3:skull@0,0.2,1,2,3 S:out@0,0,0,3,3 Lk S2 Rk S2 Rk:out@0,0,1,3,2 S2 Lk S:out@0,0,0,3.4,1 S C^-0.35", 4],
+      ["Großes Finale", "T S S:boost J2^0.6-0.4 A5x5k:pit@-2,2,1,0.4:pit@2,2,1,0.4:disc@0,-0.6,1.6,0.3>0 S:out@0,0,1,1,1 Rk S:pend S:boost Lk S3w3:belt@0,-1.5,1,4,0.9,2.9:belt@0,1.2,3,4,0.9,2.9 E5x5k^-0.3", 4]
     ],
     pirat: [
       ["Kielholen", "T S2 S:pend I3-0.8 S2 L S:boost I2-0.6 S:boost S:pond@-0.5,0,0.45,0.6 S2 E3x3^0.3", 2],
@@ -264,7 +264,7 @@
   const FAIR = new Set(["wiese"]); // worlds without secret ways and things that throw the ball by themselves (Artur, 2026-12-25: first this one, the others when it feels right)
   const COMMON = [[5, 0, "S"], [3, 0, "S2"], [4, 0, "L"], [4, 0, "R"], [2, 0.1, "H"], [2, 0.1, "W"], [2, 0.2, "B0.5"], [2, 0.2, "B-0.5"], [3, 0.1, "U"], [3, 0.1, "D"], [2, 0.3, "U1.2x2"], [3, 0.2, "D1.2x2"], [2, 0.2, "K2^0.7"], [1, 0.4, "K3^0.9"], [2, 0.1, "S P0.7"], [1, 0.2, "M"], [2, 0.1, "S2w3:post@$,0.4"], [2, 0.2, "A3x3>L Sw3"], [2, 0.2, "A3x3>R Sw3"], [2, 0.2, "D1.8x3"], [2, 0.3, "U1.6x3"], [2, 0.2, "S P0.5 S"]];
   const SPECIAL = {
-    wiese: [[4, 0.2, "S:mill S"], [3, 0.1, "A3x3:post@$,-1:post@$,0.6"], [2, 0.3, "A3x3>l:bump@$,0"], [2, 0.1, "S:sand@0.45,0,0.45,0.6"], [2, 0.6, "Q S"], [1, 0.4, "A3x3^0.5"]],
+    wiese: [[4, 0.2, "S:mill S"], [4, 0, "Rk S Lk"], [4, 0, "Lk S Rk"], [3, 0, "Zr2"], [3, 0, "Zl2"], [3, 0.1, "A5x5k>0:post@$,-1:post@$,0.6"], [3, 0.2, "A5x5k:disc@0,0,3.4,0.2:post@0,0,0.35>r S"], [2, 0.2, "S2:belt@0,0,0,5,0.9,1.9"], [2, 0.3, "S S2w3:belt@0,0,1,4,0.9,2.9"], [2, 0.3, "A5x5k:fence@0.8,0,3.1,-0.8,0.3>l"], [2, 0.3, "A3x3>l:bump@$,0"], [2, 0.1, "S:sand@0.45,0,0.45,0.6"], [2, 0.6, "Q S"], [1, 0.4, "A3x3^0.5"]],
     pirat: [[4, 0.1, "N"], [3, 0.4, "N2"], [3, 0.2, "F3 A3x3:sand@0,-1.7,1.6,1.1"], [3, 0.3, "A3x5:pond@-1.2,-1.8,1.1,0.8:pond@1.2,1.2,1.1,0.8"], [2, 0.2, "I3-0.6 S"], [2, 0.1, "S:pond@0.55,0,0.42,0.55"], [2, 0.5, "S J1 S"]],
     winter: [[4, 0.1, "S:ice"], [3, 0.1, "A3x3:ice@0,0,3,3"], [3, 0.2, "S:slide S"], [2, 0.4, "S:pend S"], [2, 0.2, "A3x3:bump@$,0,0.4"], [2, 0.1, "W H"], [1, 0.5, "S J1 S"]],
     burg: [[4, 0.1, "S:gate"], [4, 0.2, "S:press S"], [3, 0.3, "S:pend S"], [2, 0.5, "S J1 S"], [2, 0.3, "F3 A3x3>r:sand@0,-1.7,1.6,1.1"], [2, 0.3, "A3x3^0.55"], [2, 0.4, "N2"]],
@@ -324,7 +324,7 @@
   }
 
   // a fair par for a rolled hole: its length and what stands in the way (compared with measured holes in test/par.js)
-  const WEIGHT = { mill: 0.5, spin: 0.55, slide: 0.35, press: 0.35, pend: 0.35, sand: 0.3, pond: 0.4, gate: 0.4, post: 0.12, bump: 0.12, wall: 0.3, tnt: 0.25, pad: 0.2, wind: 0.2, whirl: 0.2, block: 0.15, log: 0.3, grav: 0.3, prop: 0.08 };
+  const WEIGHT = { mill: 0.5, spin: 0.55, slide: 0.35, press: 0.35, pend: 0.35, sand: 0.3, pond: 0.4, gate: 0.4, post: 0.12, bump: 0.12, wall: 0.3, tnt: 0.25, pad: 0.2, wind: 0.2, whirl: 0.2, block: 0.15, log: 0.3, grav: 0.3, belt: 0.15, disc: 0.4, pit: 0.12, fence: 0.2, pegs: 0.4, skull: 0.8, prop: 0.08 };
   const PIECE = { K: 0.2, L: 0.45, R: 0.45, U: 0.1, N: 0.3, J: 0.45, Q: 0.35, F: 0.6, I: 0.2, X: 0.3, B: 0.15, M: 0.2, A: 0.25, W: 0.05, H: 0.05 };
   function parOf(L) {
     let s = 1.3 + L.length / 40;

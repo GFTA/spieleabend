@@ -402,6 +402,7 @@
             floor.tri(ray(a), point(u, v), ray(a + st));
           }
         } else if (c.sh === 1) net(10, 14, (s, t) => { const w = (c.pu > 0 ? 1 - t : t) * Math.PI / 2, q = s * 2; return point(c.pu - c.pu * Math.cos(w) * q, -1 + Math.sin(w) * q); });
+        else if (c.sh === 3) { const k = -c.kx * c.ky; net(bend ? 12 : 4, bend ? 12 : 4, (s, t) => { const q = k > 0 ? s : 1 - s; return point(-c.kx + 2 * c.kx * q, c.ky + 0 - 2 * c.ky * q * t); }); } // half a cell
         else if (c.sh === 2) net(1, 4, (s, t) => point(s * 0.84 - 0.42, t * 2 - 1));
         else net(n, n, (s, t) => point(s * 2 - 1, t * 2 - 1));
         if (c.over) { // its underside
@@ -423,13 +424,15 @@
         const n = look.stripes ? Math.max(2, Math.round(Math.hypot(w.bx - w.ax, w.bz - w.az) * 4)) : w.c.ty ? 12 : 1, pts = [];
         for (let i = 0; i <= n; i++) { const x = w.ax + (w.bx - w.ax) * i / n, z = w.az + (w.bz - w.az) * i / n; pts.push([x, C.floorAt(w.c, x, z), z]); }
         wall(pts, w.w, w.wh, w.c);
+        if (w.spring) { const l = Math.hypot(w.bx - w.ax, w.bz - w.az), n0 = C.DX, e = (w.c.d + 1) % 4, nx = w.c.kx * n0[e] + w.c.ky * n0[w.c.d], nz = w.c.kx * DZ[e] + w.c.ky * DZ[w.c.d], q = Math.hypot(nx, nz), m = [(w.ax + w.bx) / 2 + nx / q * (w.w + 0.012), (w.az + w.bz) / 2 + nz / q * (w.w + 0.012)], y = C.floorAt(w.c, m[0], m[1]); // a rubber cushion: the ball leaves it as fast as it came
+          solid.add("box", "#e0393e", m[0], y + 0.12, m[1], l - 0.22, 0.13, 0.045, 0, -Math.atan2(w.bz - w.az, w.bx - w.ax)); solid.add("box", "#ffffff", m[0], y + 0.12, m[1], l * 0.3, 0.05, 0.05, 0, -Math.atan2(w.bz - w.az, w.bx - w.ax)); }
       }
       for (const a of L.arcs) { const pts = [], n = 14; for (let i = 0; i <= n; i++) { const w = i / n * Math.PI / 2; const cx = a.x + a.sx * 2 * Math.cos(w), cz = a.z + a.sz * 2 * Math.sin(w); pts.push([cx, a.c.ty ? C.floorAt(a.c, a.x + (cx - a.x) * 0.98, a.z + (cz - a.z) * 0.98) : a.c.y, cz]); } wall(pts, WALL, WH, a.c); }
       for (const f of L.faces) { // an open edge: the side of the lane
         storey(f.c);
         const n = f.c.ty ? 10 : 1, fr = []; for (let i = 0; i <= n; i++) { const x = f.ax + (f.bx - f.ax) * i / n, z = f.az + (f.bz - f.az) * i / n, y = C.floorAt(f.c, x, z); fr.push({ p: [x, y, z], x: [1, 0, 0], y: [0, 1, 0], low: f.c.sh === 2 ? y - 0.2 : lowOf(y, f.c) }); }
         solid.pull(fr, [[0, 0], [0, null]], [look.skirt[1]]);
-        if (f.bare) edge(fr.map((q) => q.p), -DX[f.e], -DZ[f.e]);
+        if (f.bare) { if (f.n) edge(fr.map((q) => q.p), f.n[0], f.n[1]); else edge(fr.map((q) => q.p), -DX[f.e], -DZ[f.e]); }
       }
       for (const r of L.rims) { // a corner without its wall
         storey(r.c);
@@ -462,7 +465,7 @@
 
     function cup(solid) {
       const q = L.cup, g = new T.Group(); g.position.set(q.x, q.y, q.z);
-      const pit = new T.Mesh(new T.CylinderGeometry(CUP, CUP, 0.4, 32, 1, true), new T.MeshBasicMaterial({ color: "#15151c", side: T.BackSide })); pit.position.y = -0.2;
+      const pit = new T.Mesh(new T.CylinderGeometry(CUP, CUP, 0.4, 32, 1, true), new T.MeshBasicMaterial({ color: "#34343f", side: T.BackSide })); pit.position.y = -0.2;
       const bottom = new T.Mesh(new T.CircleGeometry(CUP, 32), new T.MeshBasicMaterial({ color: "#07070b" })); bottom.rotation.x = -Math.PI / 2; bottom.position.y = -0.36;
       const rim = new T.Mesh(new T.RingGeometry(CUP - 0.005, CUP + 0.035, 40), new T.MeshBasicMaterial({ color: "#ffffff" })); rim.rotation.x = -Math.PI / 2; rim.position.y = 0.006;
       flag = new T.Group();
@@ -496,7 +499,9 @@
         else if (L.theme === "huepf") { solid.add("cyl", "#ffffff", it.x, y + 0.13, it.z, r * 0.95, 0.28, r * 0.95); solid.add("ball", "#ffffff", it.x, y + 0.27, it.z, r * 0.95, r * 0.8, r * 0.95); solid.add("cyl", "#ff4f9a", it.x, y + 0.34, it.z, r * 0.52, 0.05, r * 0.52); solid.add("ball", "#ffffff", it.x, y + 0.47, it.z, r * 0.62); }
         else { solid.add("cyl", look.wall[0], it.x, y + 0.22, it.z, r, 0.46, r, 0, 0, 0, look.wall[1]); if (look.glow) glow.add("thin", look.accent, it.x, y + 0.46, it.z, r * 0.9, r * 0.9, r, Math.PI / 2); }
       };
-      const sights = window.MinigolfSights({ T, L, look, solid, glow, form, part, bone, swirl, springs, mix, group: (g) => world.add(g), move: (f) => moving.push(f), spin: (m) => spins.push(m) });
+      const sights = window.MinigolfSights({ T, L, look, solid, glow, form, part, bone, swirl, springs, mix, group: (g) => world.add(g), move: (f) => moving.push(f), spin: (m) => spins.push(m),
+        beltTex: () => { const t = paint("belt", 128, (g, s) => { g.fillStyle = "#3c414b"; g.fillRect(0, 0, s, s); g.fillStyle = "#343842"; for (let i = 0; i < 8; i++) g.fillRect(0, i * 16, s, 3); g.strokeStyle = "#ffd23f"; g.lineWidth = 13; g.lineJoin = "miter"; g.beginPath(); g.moveTo(26, 84); g.lineTo(64, 46); g.lineTo(102, 84); g.stroke(); }).clone(); t.needsUpdate = true; worn.push(t); return t; },
+        discTex: () => paint("disc", 512, (g, s) => { const c = s / 2; g.translate(c, c); for (let i = 0; i < 12; i++) { g.fillStyle = i % 2 ? "#c98f4e" : "#e8c48a"; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, c, i * TAU / 12, (i + 1) * TAU / 12); g.fill(); } g.strokeStyle = "rgba(90,50,20,.45)"; g.lineWidth = 3; for (const r of [0.35, 0.68, 0.97]) { g.beginPath(); g.arc(0, 0, c * r, 0, 7); g.stroke(); } g.fillStyle = "#7a4a26"; g.beginPath(); g.arc(0, 0, c * 0.1, 0, 7); g.fill(); g.fillStyle = "#e0393e"; for (let i = 0; i < 3; i++) { const w = i * TAU / 3; g.save(); g.rotate(w); g.translate(c * 0.82, 0); g.beginPath(); g.moveTo(-14, -26); g.lineTo(18, 0); g.lineTo(-14, 26); g.fill(); g.restore(); } }, false) });
       for (const it of L.items) {
         if (sights[it.k]) { sights[it.k](it); continue; }
         if (it.k === "prop") { PROPS[it.what](solid, it.x, it.c ? it.y : L.ground, it.z, it.p[0], glow); continue; }
@@ -869,7 +874,7 @@
       else if (m > goal * 1.15 && m > 9) good = 0;
       else if (++good >= 8 && quality && !(ran < heavy.get(quality - 1))) { good = 0; step1(quality - 1, "schnell"); }
     }
-    let time = 0, over = 0;
+    let time = 0, over = 0, pulled = 1;
     function frame(step, ms, list) {
       if (!L) return;
       const dt = Math.min(0.1, ms / 1000); time += dt; watch(ms);
@@ -888,13 +893,26 @@
         const aim = hidden() ? 0.22 : 1; seeThrough += (aim - seeThrough) * Math.min(1, dt * 9); if (Math.abs(aim - seeThrough) < 0.01) seeThrough = aim;
         for (const m of upper) { m.material.opacity = seeThrough; m.material.depthWrite = seeThrough > 0.9; m.castShadow = seeThrough > 0.5; }
       }
-      const cp = Math.cos(cam.pitch), px = cam.x - Math.sin(cam.yaw) * cp * cam.dist, py = cam.y + Math.sin(cam.pitch) * cam.dist, pz = cam.z + Math.cos(cam.yaw) * cp * cam.dist;
+      const free = roomBehind(); pulled += (free - pulled) * (1 - Math.exp(-ms / (free < pulled ? 40 : 260))); const dist = cam.dist * pulled;
+      const cp = Math.cos(cam.pitch), px = cam.x - Math.sin(cam.yaw) * cp * dist, py = cam.y + Math.sin(cam.pitch) * dist, pz = cam.z + Math.cos(cam.yaw) * cp * dist;
       { const need = tooLow(px, py, pz); over += (need - over) * (1 - Math.exp(-ms / (need > over ? 90 : 240))); }
       cam3.position.set(px, Math.max(py + over, L.ground + 0.4), pz); cam3.lookAt(cam.x, cam.y, cam.z);
       if (cam.lift) { cam3.setViewOffset(W, H, 0, cam.lift * H, W, H); } else if (cam3.view) cam3.clearViewOffset();
       sky.position.copy(cam3.position);
       if (warm) { warm = false; gl.compile(scene, cam3); } // also what only shows up later (confetti, arrow): else the first stroke jerks
       gl.info.reset(); shadows(); gl.render(scene, cam3); keep();
+    }
+    // Something high (a head, a plank wall) stands between the ball and the camera: it comes closer, as far as there is room (1 = as wanted)
+    function roomBehind() {
+      if (cam.dist > 8) return 1;
+      const cp = Math.cos(cam.pitch) * cam.dist, dx = -Math.sin(cam.yaw) * cp, dz = Math.cos(cam.yaw) * cp, dy = Math.sin(cam.pitch) * cam.dist; let best = 1;
+      for (const b of L.blocks) {
+        if (b.top - cam.y < 0.35 || Math.abs(b.x - cam.x) > 9 || Math.abs(b.z - cam.z) > 9) continue;
+        const x = cam.x - b.x, z = cam.z - b.z, u = x * b.ax + z * b.az, v = -x * b.az + z * b.ax, du = dx * b.ax + dz * b.az, dv = -dx * b.az + dz * b.ax, m = 0.12; let t0 = 0, t1 = best;
+        for (const [o, d, h] of [[u, du, b.hx + m], [v, dv, b.hz + m]]) { if (Math.abs(d) < 1e-6) { if (Math.abs(o) > h) t1 = -1; continue; } const a = (-h - o) / d, c = (h - o) / d; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); }
+        if (t0 < t1 && t0 > 0 && cam.y + dy * t0 < b.top + 0.1 && cam.y + dy * t0 > b.bot) best = Math.min(best, t0);
+      }
+      return Math.max(0.3, best);
     }
     // Close behind the ball the camera would dip into a slope, or a wall would hide the ball: how much higher it has to be to look over them
     function tooLow(px, py, pz) {
@@ -904,7 +922,7 @@
       for (let i = 1; i <= 20; i++) {
         const t = i / 20, x = cam.x + (px - cam.x) * t, z = cam.z + (pz - cam.z) * t, c = L.cellAt(x, z, cam.y + 0.9), h = c && c.sh !== -1 ? floor(c, x, z) : null;
         let wall = false;
-        if (was) { if (c === was) wall = h === null && was.sh === 1 && !was.bare; else { const dx = Math.floor((x + 1) / 2) - was.x, dz = Math.floor((z + 1) / 2) - was.z; for (let e = 0; e < 4; e++) if ((DX[e] && DX[e] === Math.sign(dx) || DZ[e] && DZ[e] === Math.sign(dz)) && !was.open[e] && !(was.bare && was.bare[e])) wall = true; } }
+        if (was) { if (c === was) wall = h === null && (was.sh === 1 || was.sh === 3) && !was.bare; else { const dx = Math.floor((x + 1) / 2) - was.x, dz = Math.floor((z + 1) / 2) - was.z; for (let e = 0; e < 4; e++) if ((DX[e] && DX[e] === Math.sign(dx) || DZ[e] && DZ[e] === Math.sign(dz)) && !was.open[e] && !(was.bare && was.bare[e])) wall = true; } }
         const top = wall ? low + WH + 0.07 : h === null ? null : h + (i === 20 ? 0.4 : 0.05);
         if (top !== null) need = Math.max(need, cam.y + (top - cam.y) / t - py);
         if (h === null) was = null; else { was = c; low = h; }

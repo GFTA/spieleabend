@@ -10,9 +10,10 @@
 
   const { R, CUP, DX, DZ, sinT, cosT, shape, SL, hasFloor } = C;
   const HZ = 240, DT = 1 / HZ, TAU = 6.283185307179586;
-  const ICE = 0.22, SAND = 8.5;                     // how fast a rolling ball slows down (on plain floor: L.roll, L.drag in course.js)
+  const ICE = 0.22, SAND = 8.5, BELT = 8, DISC = 1.8;                     // how fast a rolling ball slows down (on plain floor: L.roll, L.drag in course.js)
   // how walls and floors bounce: L.wall, L.bounce (course.js), in space less because the ball stays up so long
   const PULL = 1.1;                                 // how strongly a slope pulls a rolling ball (a real one: 5/7, that feels like slow motion)
+  const CUP_G = 34;                                 // gravity over the cup
   const HOLD = 0.32;                                // a slope that pulls harder than this (about 4 degrees) never holds a ball
   const V_MIN = 0.35, V_MAX = 14.5;
   const MAX_K = 24 * HZ, WAIT_K = 7 * HZ;          // no stroke runs longer; how long a ball may lie in the way of an obstacle
@@ -103,6 +104,13 @@
     const L = S.L; S.k++;
     if (S.k - S.k0 > MAX_K) { S.res = S.on && !S.rail ? "rest" : "out"; return; }
     if (S.rail) { ride(S); return; }
+    if (S.sunk) { // falls down to the bottom of the cup, bouncing off its sides
+      const c = L.cup, x = S.x - c.x, z = S.z - c.z, q = Math.sqrt(x * x + z * z), m = CUP - R - 0.01;
+      S.vx *= 0.985; S.vz *= 0.985; S.vy -= 14 * DT; S.x += S.vx * DT; S.z += S.vz * DT; S.y += S.vy * DT;
+      if (q > m) { const nx = x / q, nz = z / q, v = S.vx * nx + S.vz * nz; S.x = c.x + nx * m; S.z = c.z + nz * m; if (v > 0) { S.vx -= 1.4 * v * nx; S.vz -= 1.4 * v * nz; } }
+      if (S.y < c.y - 0.3) S.res = "in";
+      return;
+    }
     const px = S.x, pz = S.z;
 
     // gravity; on the floor the slope pulls it along, and it slows down
@@ -113,12 +121,13 @@
       const tl = Math.sqrt(tx * tx + ty * ty + tz * tz);
       S.vx += tx * DT * (PULL - 1); S.vy += ty * DT * (PULL - 1); S.vz += tz * DT * (PULL - 1);
       slope = tl * PULL;
-      if (S.mat) a = S.mat === 1 ? ICE : SAND;
-      const vn = S.vx * nx + S.vy * ny + S.vz * nz, wx = S.vx - vn * nx, wy = S.vy - vn * ny, wz = S.vz - vn * nz, v = Math.sqrt(wx * wx + wy * wy + wz * wz);
-      if (S.mat !== 1) a += L.drag * v; // a fast ball loses more
+      if (S.mat) a = S.mat === 1 ? ICE : S.mat === 2 ? SAND : S.grip;
+      const fx = S.mat === 3 ? S.fx : 0, fz = S.mat === 3 ? S.fz : 0; // a moving floor brakes the ball against its own speed: it takes it along
+      const vn = (S.vx - fx) * nx + S.vy * ny + (S.vz - fz) * nz, wx = S.vx - fx - vn * nx, wy = S.vy - vn * ny, wz = S.vz - fz - vn * nz, v = Math.sqrt(wx * wx + wy * wy + wz * wz);
+      if (S.mat !== 1 && S.mat !== 3) a += L.drag * v; // a fast ball loses more
       // Downhill the floor never brakes more than a part of the pull: the ball speeds up. Uphill and across it brakes as usual, so it settles in
       // a dip. Nearly at rest it brakes less in every direction: a ball never lies on a slope (only sand holds it).
-      if (slope > HOLD && S.mat !== 2 && a > slope * 0.4) {
+      if (slope > HOLD && S.mat !== 2 && S.mat !== 3 && a > slope * 0.4) {
         const c = v > 0 ? (wx * tx + wy * ty + wz * tz) / (v * tl) : 1, low = slope * 0.4;
         if (c > 0) a += (low - a) * c;
         if (v < 1) a = low + (a - low) * v;
@@ -160,7 +169,7 @@
     for (let i = 0; i < g.blocks.length; i++) if (!below(g.blocks[i].c)) box(S, g.blocks[i], 0, 0, 0, "wall");
     for (let i = 0; i < g.posts.length; i++) {
       const p = g.posts[i]; if (below(p.c)) continue;
-      if (post(S, p.x, p.z, p.r, p.corner ? C.floorAt(p.c, p.x, p.z) + C.WH : p.top, p.kick ? 1 : L.wall, p.kick ? "bump" : "wall", p.kick || 0)) {
+      if (post(S, p.x, p.z, p.r, p.corner ? C.floorAt(p.c, p.x, p.z) + C.WH : p.top, p.kick ? 1 : p.e || L.wall, p.kick ? "bump" : "wall", p.kick || 0)) {
         if (p.kick) S.bumped = p;
         if (p.boom) { const x = S.x - p.x, z = S.z - p.z, l = Math.sqrt(x * x + z * z) || 1; S.vx = x / l * 5; S.vz = z / l * 5; S.vy = 4.2; S.y += 0.01; S.bumped = p; S.ev.push({ k: "boom", v: 1 }); }
       }
@@ -176,7 +185,7 @@
       const x = S.x - (w.ax + w.bx) / 2, z = S.z - (w.az + w.bz) / 2; if (x * x + z * z > 1.9) continue;
       const dx = w.bx - w.ax, dz = w.bz - w.az; let t = ((S.x - w.ax) * dx + (S.z - w.az) * dz) / (dx * dx + dz * dz); t = t < 0 ? 0 : t > 1 ? 1 : t;
       const qx = w.ax + dx * t, qz = w.az + dz * t, ex = S.x - qx, ez = S.z - qz, m = w.w + R;
-      if (ex * ex + ez * ez < m * m) post(S, qx, qz, w.w, C.floorAt(w.c, qx, qz) + w.wh, L.wall, "wall", 0);
+      if (ex * ex + ez * ez < m * m) post(S, qx, qz, w.w, C.floorAt(w.c, qx, qz) + w.wh, w.spring || L.wall, "wall", 0);
     }
     for (let i = 0; i < g.faces.length; i++) {
       const w = g.faces[i]; if (below(w.c)) continue;
@@ -206,13 +215,13 @@
       if (hasFloor(c, u, v)) {
         const cup = c.cup ? L.cup : null, qx = cup ? S.x - cup.x : 0, qz = cup ? S.z - cup.z : 0, q = cup ? Math.sqrt(qx * qx + qz * qz) : 9;
         if (q < CUP) {
-          S.vy -= (12 - L.g) * DT; // over the cup it drops like a real one, however light it flies
+          S.vy -= (CUP_G - L.g) * DT; // over the cup it is drawn down much harder than elsewhere: a stroke that is a bit too fast still drops in
           const h = S.y - cup.y;
-          if (h < -R * 0.6) { S.res = "in"; S.ev.push({ k: "in", v: 1 }); return; }
+          if (h < -R * 0.6) { S.sunk = true; S.ev.push({ k: "in", v: 1 }); return; } // it is in; the rest is only for the eye
           const e = CUP - q, l = Math.sqrt(e * e + h * h);
           if (h <= 0) { if (e < R && q > 1e-9) hit(S, -qx / q, 0, -qz / q, R - e, 0.3, 0, 0, "rim"); }
           else if (l < R && l > 1e-9 && q > 1e-9) hit(S, -qx / q * e / l, h / l, -qz / q * e / l, R - l, 0.2, 0, 0, "rim");
-          if (S.vy > 0.7) S.vy = 0.7; // a fast ball hops over the cup, but not over the wall behind it
+          if (S.vy > 0.5) S.vy = 0.5; // a fast ball hops over the cup, but not over the wall behind it
         } else {
           const h = c.y + shape(c, u, v), d = c.d, e = (d + 1) % 4, sx = SL.u * DX[e] + SL.v * DX[d], sz = SL.u * DZ[e] + SL.v * DZ[d], n = 1 / Math.sqrt(1 + sx * sx + sz * sz), gap = (S.y - h) * n - R;
           if (gap < 0.004 && gap > -0.5) {
@@ -239,6 +248,10 @@
       else if (m.k === "sand") S.mat = 2;
       else if (m.k === "pond") { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; }
       else if (m.k === "boost") { if (S.vx * m.bx + S.vz * m.bz < 8.5) { S.vx += m.bx * 22 * DT; S.vz += m.bz * 22 * DT; } if (S.boost !== m) { S.boost = m; S.ev.push({ k: "boost", v: 1 }); } }
+      else if (m.k === "belt") { if (S.mat !== 3) { S.fx = S.fz = 0; S.mat = 3; } S.fx = m.bx; S.fz = m.bz; S.grip = BELT; if (S.boost !== m) { S.boost = m; S.ev.push({ k: "belt", v: 1 }); } }
+      else if (m.k === "disc") { // it turns the ball and throws it outwards: nobody stays on it
+        const x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z) || 1; S.mat = 3; S.grip = DISC; S.fx = -z * m.up; S.fz = x * m.up; S.vx += x / l * 1.6 * DT; S.vz += z / l * 1.6 * DT; if (S.boost !== m) { S.boost = m; S.ev.push({ k: "belt", v: 1 }); } }
+      else if (m.k === "pit") { if (S.vx * S.vx + S.vz * S.vz < 49) { S.rail = m.rail; S.s = 0; S.on = false; S.ev.push({ k: "pit", v: 1 }); ride(S); return; } }
       else if (m.k === "back") { if (S.vx * m.bx + S.vz * m.bz < 1.8) { S.vx += m.bx * 9 * DT; S.vz += m.bz * 9 * DT; } }
       else if (m.k === "whirl") { // round and round, faster further out, and inwards
         const x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z); if (l < 0.05) continue;
@@ -259,7 +272,7 @@
           const e = (q.d + 1) % 4, r = (q.out + 1) % 4, v = Math.max(1.2, S.vx * DX[q.d] + S.vz * DZ[q.d]), w = S.vx * DX[e] + S.vz * DZ[e], o = S.off > 0.25 ? 0.25 : S.off < -0.25 ? -0.25 : S.off;
           S.x = q.to[0] + DX[q.out] * 0.02 + DX[r] * o; S.y = q.to[1]; S.z = q.to[2] + DZ[q.out] * 0.02 + DZ[r] * o; S.vx = DX[q.out] * v + DX[r] * w; S.vz = DZ[q.out] * v + DZ[r] * w; S.vy = 0; S.off = 0; S.ev.push({ k: "portal", v: 1 }); return;
         }
-        S.rail = q; S.s = 0; S.sv = S.vx * DX[q.d] + S.vz * DZ[q.d]; S.ev.push({ k: q.k, v: S.sv }); S.on = false; ride(S); return;
+        S.rail = q; S.s = 0; S.sv = S.vx * DX[q.d] + S.vz * DZ[q.d]; S.ev.push({ k: q.fair || q.k, v: S.sv }); S.on = false; ride(S); return;
       }
       if (q.k === "tube") { const e = q.pts[q.pts.length - 1], b = (q.d + 2) % 4; if (enter(S, q, px, pz, e[0], e[2], e[1] - R, b)) { S.rail = q; S.s = q.len; S.sv = -(S.vx * DX[b] + S.vz * DZ[b]); S.ev.push({ k: "tube", v: -S.sv }); S.on = false; ride(S); return; } }
     }
@@ -279,7 +292,7 @@
   function enter(S, q, px, pz, gx, gz, gy, d) {
     const f = (S.x - gx) * DX[d] + (S.z - gz) * DZ[d];
     if (f < 0 || f > 0.3) return false;
-    const f0 = (px - gx) * DX[d] + (pz - gz) * DZ[d]; if (f0 >= 0 || S.y - gy > 0.4 || S.y < gy) return false;
+    const f0 = (px - gx) * DX[d] + (pz - gz) * DZ[d]; if (f0 >= 0 || S.y - gy > (q.tall || 0.4) || S.y < gy) return false;
     const e = (d + 1) % 4, l = (S.x - gx) * DX[e] + (S.z - gz) * DZ[e];
     if (l > q.half || l < -q.half) return false;
     S.off = l * (d === q.d ? 1 : -1);
@@ -299,7 +312,7 @@
     if (q.k === "warp") { // out of sight until it comes out
       S.s++; const t = Math.min(1, S.s * DT / q.T);
       S.x = q.gx + (q.to[0] - q.gx) * t; S.z = q.gz + (q.to[2] - q.gz) * t; S.y = q.gy + R + (q.to[1] - q.gy - R) * t;
-      if (t >= 1) { S.x = q.to[0]; S.y = q.to[1]; S.z = q.to[2]; leave(S, DX[q.out], DZ[q.out], q.v); S.short = true; S.ev.push({ k: "warp2", v: 1 }); }
+      if (t >= 1) { S.x = q.to[0]; S.y = q.to[1]; S.z = q.to[2]; leave(S, DX[q.out], DZ[q.out], q.v); if (!q.fair) S.short = true; S.ev.push({ k: "warp2", v: 1 }); }
       return;
     }
     let i = Math.floor(S.s / q.ds); i = i < 0 ? 0 : i > q.pts.length - 2 ? q.pts.length - 2 : i;

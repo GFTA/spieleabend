@@ -18,6 +18,13 @@
 // Beside the lane or on it: ":board@u,v,turn,halfwidth,height,lift" something big to bounce off · ":x_name@u,v,size,radius,height" a piece of scenery (PROPS in world.js), solid with a radius
 // Secret ways: ":in@u,v,turn,halfwidth,number,beat" a mouth, comes out at ":out@u,v,turn,speed,number" or, without one, right in front of the cup
 // ":spring@u,v,turn,up,ahead" throws the ball always the same way · ":grav@u,v,radius,strength" a black hole · ":log@u,v,halflength,speed,halfwidth" rolls towards the tee, again and again
+// 45 degrees: "Rk" "Lk" a corner cut off by a straight wall at 45 degrees (a ball that comes straight leaves straight) · "Zr3" "Zl3" a lane that runs diagonally, three
+// cells aside and three ahead · "A5x5k" "A7x7kk" "E5x5k" a room whose free corners are cut off (one or two cells)
+// Forks: after the cup " | @3r S L U1x2" starts a second way out of block 3 (T is 0, P does not count) to its right (l, r: like a room's exits; 0: straight ahead,
+// other numbers: a column of a room) and runs until it meets a lane again. Several " | " are possible.
+// Moving floors: ":belt@u,v,turn,speed,halfwidth,halflength" a conveyor · ":disc@u,v,radius,speed" a turntable
+// Traps and openings: ":pit@u,v,number,radius" a hole that leads to ":out" number · ":fence@u,v,halfwidth,gap at,gap width,turn,height" a high wall with a slot ·
+// ":pegs@u,v,halfwidth,halflength,apart,rows apart,radius" pachinko · ":skull@u,v,left eye,right eye,mouth,halfwidth" a head across the lane whose openings lead to those numbers
 // Things on a block: ":name@u,v,…" (see ITEMS)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -25,7 +32,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
 
-  const R = 0.07, CUP = 0.17, WALL = 0.08, WH = 0.26; // ball, cup, half a wall's thickness, how high walls stand over the floor
+  const R = 0.07, CUP = 0.19, WALL = 0.08, WH = 0.26; // ball, cup, half a wall's thickness, how high walls stand over the floor
   const CLEAR = 1.25; // room under a lane that crosses another one
   const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];
   const PI = 3.141592653589793;
@@ -72,6 +79,7 @@
     if (!c || c.sh === -1) return false;
     if (c.sh === 1) { const x = u - c.pu, y = v - c.pv; return x * x + y * y < 4; }
     if (c.sh === 2) return u > -0.42 && u < 0.42;
+    if (c.sh === 3) return u * c.kx + v * c.ky > 0;
     return true;
   };
   const local = (c, x, z) => { const d = c.d, e = (d + 1) % 4, px = x - 2 * c.x, pz = z - 2 * c.z; return [px * DX[e] + pz * DZ[e], px * DX[d] + pz * DZ[d]]; };
@@ -81,7 +89,7 @@
   // name: default numbers after u, v
   const ITEMS = {
     post: [0.13], bump: [0.2], block: [0.5, 0.15, 0], mill: [0.2], gate: [0.36], spin: [0.8, 0.22], slide: [0.55, 0.3, 0.3, 0.13], press: [0.35, 0.9], pend: [0.8, 0.35],
-    ice: [1, 1], sand: [0.7, 0.55], pond: [0.6, 0.45], boost: [0], pad: [4, 0.42, 0], hop: [0, 0.46, 0.42], pipe: [0], wall: [0.45, 0.92], tnt: [0.16], wind: [0, 5, 0.9, 0.9, 0], whirl: [1.4, 3], grav: [1.6, 9], spring: [0, 5, 6], board: [0, 0.8, 1.5, 0], log: [1.6, 0.25, 0.5], in: [0, 0.34, 0, 0], out: [0, 3, 0], cup: [], rail: [0, 0, 0], deco: [0]
+    ice: [1, 1], sand: [0.7, 0.55], pond: [0.6, 0.45], boost: [0], pad: [4, 0.42, 0], hop: [0, 0.46, 0.42], pipe: [0], wall: [0.45, 0.92], tnt: [0.16], wind: [0, 5, 0.9, 0.9, 0], whirl: [1.4, 3], grav: [1.6, 9], spring: [0, 5, 6], board: [0, 0.8, 1.5, 0], log: [1.6, 0.25, 0.5], in: [0, 0.34, 0, 0], out: [0, 3, 0], belt: [0, 4, 0.9, 0.9], disc: [1.4, 0.25], pit: [1, 0.2], fence: [1, 0, 0.3, 0, 0.75], pegs: [2.6, 4, 0.8, 0.8, 0.1], skull: [1, 2, 3, 3], cup: [], rail: [0, 0, 0], deco: [0]
   };
 
   const num = (s, d) => { const n = parseFloat(s); return n === n ? n : d; };
@@ -105,7 +113,7 @@
     // schnell weg"). Gravity stays, it bounces a little less than the old one. kick: struck a little harder, or it would not get as far.
     // First only on the meadow; the other worlds still have catapults whose numbers were worked out for the old ball.
     const glide = theme === "wiese";
-    const L = { code, theme, g: space ? 5.2 : 8.2, bounce: space ? 0.28 : soft ? 0.55 : glide ? 0.34 : 0.42, wall: soft ? 0.96 : glide ? 0.74 : 0.78, roll: glide ? 0.45 : 1.9, drag: glide ? 0.5 : 0.15, kick: glide ? 1.12 : 1, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], cup: null, tee: null };
+    const L = { code, theme, g: space ? 5.2 : 8.2, bounce: space ? 0.28 : soft ? 0.55 : glide ? 0.34 : 0.42, wall: soft ? 0.96 : glide ? 0.74 : 0.78, roll: glide ? 0.45 : 1.9, drag: glide ? 0.5 : 0.15, kick: glide ? 1.12 : 1, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], forks: [], diag: [], end: -1, cup: null, tee: null };
     const at = new Map(), K = (x, z) => x * 4096 + z;
     let x = 0, z = 0, d = 0, y = 0;
     const bad = (w) => { if (L.ok) { L.ok = false; L.why = w; } };
@@ -123,17 +131,45 @@
     const link = (c) => { const n = L.pieces.length; for (const q of at.get(K(c.x - DX[d], c.z - DZ[d])) || []) if (q !== c && q.n >= n - 1) { q.open[d] = true; c.open[back()] = true; } };
     // a wall inside a piece, from (u1, v1) to (u2, v2)
     const inner = (c, u1, v1, u2, v2, w, h) => { const p = world(c.x, c.z, c.d, u1, v1), q = world(c.x, c.z, c.d, u2, v2); L.walls.push({ ax: p[0], az: p[1], bx: q[0], bz: q[1], w: w || WALL, c, wh: h || WH }); };
+    // a cell of which only half is floor: the wall runs from corner to corner, (kx, ky) points to the floor
+    const cut = (c, kx, ky, bare) => {
+      Object.assign(c, { sh: 3, kx, ky }); const a = [-kx, ky], b = [kx, -ky];
+      if (!bare) { inner(c, a[0], a[1], b[0], b[1]); L.walls[L.walls.length - 1].spring = 0.96; return; } // a cushion: the ball leaves as fast as it came, at a right angle
+      const p = world(c.x, c.z, c.d, a[0], a[1]), q = world(c.x, c.z, c.d, b[0], b[1]), n = world(0, 0, c.d, kx * 0.7071067811865476, ky * 0.7071067811865476); L.diag.push({ ax: p[0], az: p[1], bx: q[0], bz: q[1], c, bare: true, n });
+    };
     const door = (c, v, half) => { inner(c, -1, v, -half, v); inner(c, half, v, 1, v); };
 
-    for (const tok of code.trim().split(/\s+/)) {
+    let fork = null; // { from, first, x, z, d }: the way that is being laid after the cup
+    const join = () => { // a second way ends where it meets a lane: the highest one that is not over it
+      if (!fork) return;
+      const t = (at.get(K(x, z)) || []).filter((c) => c.sh !== -1 && c.y <= y + 0.05).sort((a, b) => b.y - a.y)[0], l = L.pieces[L.pieces.length - 1];
+      if (!t || L.pieces.length === fork.first) { bad("Abzweig endet im Leeren"); return; }
+      t.open[back()] = true; l.next = t.n; fork = null;
+    };
+    for (const tok of code.trim().replace(/Z([lr])(\d)/g, (m, q, n) => new Array(+n).fill(q === "r" ? "Rk Lk" : "Lk Rk").join(" ")).split(/\s+/)) {
+      if (tok === "|") { if (!L.cup) { bad("Abzweig vor dem Loch"); break; } join(); continue; }
+      if (tok[0] === "@") {
+        const m = /^@(\d+)([lrLR]|-?\d)$/.exec(tok), p = m && L.pieces[+m[1]], own = p ? L.cells.filter((c) => c.n === +m[1] && c.sh !== -1) : []; if (!own.length) { bad("Abzweig von nirgendwo " + tok); break; }
+        const pd = p.d, e = (pd + 1) % 4, along = (c) => c.x * DX[pd] + c.z * DZ[pd], side = (c) => c.x * DX[e] + c.z * DZ[e], far = Math.max(...own.map(along)), near = Math.min(...own.map(along));
+        let c, nd;
+        if (/[lrLR]/.test(m[2])) { const q = /r/i.test(m[2]) ? 1 : -1, row = own.filter((o) => along(o) === (/[lr]/.test(m[2]) ? far : near + ((far - near) >> 1))); c = row.sort((a, b) => q * (side(b) - side(a)))[0]; nd = (pd + q + 4) % 4; }
+        else { const mid = own.filter((o) => along(o) === far).sort((a, b) => side(a) - side(b)), i = (mid.length >> 1) + +m[2]; c = mid[i]; nd = pd; }
+        if (!c) { bad("Abzweig von nirgendwo " + tok); break; }
+        c.open[nd] = true; x = c.x + DX[nd]; z = c.z + DZ[nd]; d = nd; y = c.y; fork = { from: +m[1], first: L.pieces.length }; L.forks.push(fork); continue;
+      }
       const [raw, ...things] = tok.split(":"), open = /~([lre]*)$/.exec(raw), head0 = open ? raw.slice(0, open.index) : raw, wide = /w(\d)$/.exec(head0), head = wide ? head0.slice(0, wide.index) : head0, half0 = wide ? (+wide[1] - 1) / 2 : 0, bare = open ? open[1] || "lre" : "", t = head[0], rest = head.slice(1), cy = y, cd = d;
       let ox = 2 * x, oz = 2 * z, first = null, ends = null, end = false;
       const piece = { t, d, y }, from = L.cells.length;
       const sides = (o) => { const e = (d + 1) % 4; for (let i = -half0; i <= half0; i++) if (i) { const c = cell(x + DX[e] * i, z + DZ[e] * i, Object.assign({}, o, { wi: i, wn: 2 * half0 + 1 })); c.open[e] = i < half0; c.open[(e + 2) % 4] = i > -half0; link(c); if (c.sh === -1) c.open = [true, true, true, true]; } };
       const one = (o) => { const c = cell(x, z, half0 ? Object.assign({ wi: 0, wn: 2 * half0 + 1 }, o) : o); c.open[back()] = true; c.open[d] = true; if (half0) { c.open[(d + 1) % 4] = c.open[(d + 3) % 4] = true; sides(o || {}); } return c; };
-      if (L.cup) { bad("nach dem Loch geht es weiter"); break; }
+      if (L.cup && !fork || fork && /^[TCE]/.test(t)) { bad("nach dem Loch geht es weiter"); break; }
       if (t === "T") { first = one(); first.open[back()] = false; const p = world(x, z, d, 0, -0.45); L.tee = { x: p[0], z: p[1], d }; ahead(); }
       else if (t === "S") { const n = num(rest, 1); for (let i = 0; i < n; i++) { const c = one(); if (i === ((n - 1) >> 1)) { first = c; ox = 2 * x + (n % 2 ? 0 : DX[d]); oz = 2 * z + (n % 2 ? 0 : DZ[d]); } ahead(); } }
+      else if ((t === "L" || t === "R") && rest[0] === "k") {
+        const side = t === "R" ? 1 : -1, c = first = cell(x, z), nd = (d + side + 4) % 4; c.open[back()] = true; c.open[nd] = true;
+        const p = world(x, z, d, side, -1); if (!bare) L.posts.push({ x: p[0], z: p[1], r: WALL, c, corner: true });
+        cut(c, side, -1, !!bare); d = nd; ahead();
+      }
       else if (t === "L" || t === "R") {
         const side = t === "R" ? 1 : -1, c = first = cell(x, z, Object.assign({ sh: 1, pu: side, pv: -1 }, rest[0] === "b" ? { ty: 10, a: num(rest.slice(1), 0.5) } : {})), nd = (d + side + 4) % 4;
         c.open[back()] = true; c.open[nd] = true;
@@ -197,19 +233,26 @@
         rl.to = [q[0], y + R, q[1]]; rl.y2 = y; ends = b;
       }
       else if (t === "A" || t === "E") {
-        const m = /^(\d)x(\d)(?:\^(-?[\d.]+))?(?:>([lrLR]|-?\d))?/.exec(rest) || [0, 3, 3], w = +m[1], l = +m[2], h = num(m[3], 0), half = (w - 1) / 2, e = (d + 1) % 4;
+        const m = /^(\d)x(\d)(k*)(?:\^(-?[\d.]+))?(?:>([lrLR]|-?\d))?/.exec(rest) || [0, 3, 3, ""], w = +m[1], l = +m[2], kk = m[3].length, h = num(m[4], 0), half = (w - 1) / 2, e = (d + 1) % 4;
         const mx = x + DX[d] * (l - 1) / 2, mz = z + DZ[d] * (l - 1) / 2;
         ox = 2 * mx; oz = 2 * mz;
         const rr = Math.min(w, l) * 0.97, room = [];
         for (let j = 0; j < l; j++) for (let i = -half; i <= half; i++) {
           const o = { ou: -2 * i, ov: -2 * (j - (l - 1) / 2), rr: rr * rr, room: [w, l] };
           if (h) { o.ty = 6; o.a = h; }
-          const c = cell(x + DX[d] * j + DX[e] * i, z + DZ[d] * j + DZ[e] * i, o); room.push(c);
+          const nl = Math.min(i + half, half - i) + Math.min(j, l - 1 - j), exl = /[lrLR]/.test(m[5] || ""), gone = kk && nl < kk - 1 && !(exl && j === l - 1 && /[lr]/.test(m[5]) && (m[5] === "r" ? i > 0 : i < 0)); // cut corners, but not where the way goes out
+          if (gone) { room.push(null); continue; }
+          const c = cell(x + DX[d] * j + DX[e] * i, z + DZ[d] * j + DZ[e] * i, o); room.push(c); c.nl = kk && nl === kk - 1 && !(exl && j === l - 1 && /[lr]/.test(m[5]) && (m[5] === "r" ? i > 0 : i < 0)) ? [i < 0 ? 1 : -1, j < (l - 1) / 2 ? 1 : -1] : null;
           c.open[d] = j < l - 1; c.open[back()] = j > 0 || i === 0; if (!j && i) link(c); c.open[e] = i < half; c.open[(e + 2) % 4] = i > -half;
           if (!first && i === 0 && j === (l >> 1)) first = c;
         }
+        for (const c of room) if (c && c.nl) { // which of its sides are behind the cut
+          const [kx, ky] = c.nl; c.open[kx > 0 ? (e + 2) % 4 : e] = false; c.open[ky > 0 ? back() : d] = false; cut(c, kx, ky, !!bare);
+          for (const q of [kx > 0 ? (e + 2) % 4 : e, ky > 0 ? back() : d]) { const o = room.find((k) => k && k.x === c.x + DX[q] && k.z === c.z + DZ[q]); if (o) o.open[(q + 2) % 4] = false; }
+        }
+        if (kk) for (const c of room) if (c && !c.nl) for (let q = 0; q < 4; q++) if (c.open[q] && !room.some((o) => o && o.x === c.x + DX[q] && o.z === c.z + DZ[q]) && !(q === back() && c.x === x && c.z === z)) c.open[q] = false;
         if (t === "A") {
-          const ex = m[4] || "0";
+          const ex = m[5] || "0";
           const inRoom = (i, j) => room[j * w + i + half];
           if (/[lrLR]/.test(ex)) {
             const s = ex === "r" || ex === "R" ? 1 : -1, c = inRoom(half * s, ex === "l" || ex === "r" ? l - 1 : (l - 1) >> 1), nd = (d + s + 4) % 4;
@@ -227,7 +270,7 @@
 
       function cupAt(u, v) { const e = (cd + 1) % 4, px = ox + u * DX[e] + v * DX[cd], pz = oz + u * DZ[e] + v * DZ[cd]; return { x: px, z: pz, y: 0 }; }
       if (bare) for (const c of L.cells.slice(from)) { c.bare = [false, false, false, false]; if (bare.includes("l")) c.bare[(cd + 3) % 4] = true; if (bare.includes("r")) c.bare[(cd + 1) % 4] = true; if (bare.includes("e")) c.bare[cd] = true; }
-      if (bare && (t === "L" || t === "R")) { L.arcs.pop(); L.posts.pop(); L.rims.push({ x: 2 * first.x + (first.pu * DX[(cd + 1) % 4] - DX[cd]), z: 2 * first.z + (first.pu * DZ[(cd + 1) % 4] - DZ[cd]), c: first }); }
+      if (bare && (t === "L" || t === "R") && rest[0] !== "k") { L.arcs.pop(); L.posts.pop(); L.rims.push({ x: 2 * first.x + (first.pu * DX[(cd + 1) % 4] - DX[cd]), z: 2 * first.z + (first.pu * DZ[(cd + 1) % 4] - DZ[cd]), c: first }); }
       // where this piece hands over to the next one
       const ec = ends || L.cells[L.cells.length - 1];
       piece.exit = end ? null : t === "J" || t === "F" ? null : [x * 2 - DX[d], z * 2 - DZ[d]];
@@ -235,6 +278,7 @@
       if (t === "F") piece.exit = world(first.x, first.z, first.d, 0, 0.1);
       if (t === "I" || t === "X") { piece.split = ec; piece.gate = world(first.x, first.z, first.d, 0, 1); }
       piece.in = [ox, oz]; piece.d2 = d;
+      piece.next = L.pieces.length + 1; if (end) { piece.next = -1; L.end = L.pieces.length; }
       L.pieces.push(piece);
       for (const s of things) {
         const m = /^(x_[a-z0-9]+|[a-z]+)(?:@(.*))?$/.exec(s), scenery = m && m[1][0] === "x" && m[1][1] === "_";
@@ -246,6 +290,7 @@
       }
     }
 
+    join();
     function rail(k, pts, gate, dir, half, gy, out, more) {
       const q = Object.assign({ k, i: L.rails.length, gx: gate[0], gz: gate[1], gy, d: dir, half, out }, more);
       if (pts) { // the same distance between all points
@@ -268,7 +313,7 @@
       return l[0];
     };
     L.cellAt = cellAt;
-    const cc = L.cells.filter((c) => c.n === L.pieces.length - 1).find((c) => c.x === Math.floor((L.cup.x + 1) / 2) && c.z === Math.floor((L.cup.z + 1) / 2));
+    const cc = L.cells.filter((c) => c.n === L.end).find((c) => c.x === Math.floor((L.cup.x + 1) / 2) && c.z === Math.floor((L.cup.z + 1) / 2));
     if (!cc) { bad("Loch neben der Bahn"); return L; }
     { const [u, v] = local(cc, L.cup.x, L.cup.z); if (u > 0.75 || u < -0.75 || v > 0.75 || v < -0.75) bad("Loch auf einer Fuge"); }
     cc.cup = true; L.cup.c = cc; L.cup.y = floorAt(cc, L.cup.x, L.cup.z);
@@ -279,12 +324,12 @@
     }
 
     // walls along closed edges, faces where one floor ends higher than the next (or over nothing)
-    L.faces = [];
+    L.faces = L.diag.slice();
     for (const c of L.cells) {
       if (c.sh === -1) continue;
       for (let e = 0; e < 4; e++) {
         const s = (e + 1) % 4, ax = 2 * c.x + DX[e] - DX[s], az = 2 * c.z + DZ[e] - DZ[s], bx = 2 * c.x + DX[e] + DX[s], bz = 2 * c.z + DZ[e] + DZ[s];
-        if (c.sh === 1 && !c.open[e]) continue; // the arc stands there
+        if ((c.sh === 1 || c.sh === 3) && !c.open[e]) continue; // the arc stands there, or the wall from corner to corner
         if (c.sh === 2 && !c.open[e]) { const k = 0.58, f = { ax: ax - DX[e] * k, az: az - DZ[e] * k, bx: bx - DX[e] * k, bz: bz - DZ[e] * k, c }; L.faces.push(f); continue; }
         if (!c.open[e] && c.bare && c.bare[e]) { L.faces.push({ ax, az, bx, bz, c, bare: true, e }); continue; }
         if (!c.open[e]) { L.walls.push({ ax, az, bx, bz, w: WALL, c, wh: WH, e }); continue; }
@@ -314,6 +359,35 @@
         case "press": mover({ f: p[0], hx: p[1], hz: 0.26, reach: 1, rv: 0.46 }); break;
         case "pend": mover({ amp: p[0], f: p[1], r: 0.24, reach: p[0] + 0.4, rv: 0.4 }); break;
         case "ice": mat({ rect: true, hx: p[0], hz: p[1] }); break;
+        case "belt": { const q = (it.d + p[0] + 4) % 4, l = (q + 1) % 4; mat({ rect: true, hx: p[2], hz: p[3], ux: DX[l], uz: DZ[l], vx: DX[q], vz: DZ[q], bx: DX[q] * p[1], bz: DZ[q] * p[1] }); break; }
+        case "disc": mat({ hx: p[0], hz: p[0], up: p[1] * 6.283185307179586 }); break;
+        case "fence": { // two pieces with a slot between them
+          const cs = cosT(p[3]), sn = sinT(p[3]), a = -p[0], b = p[1] - p[2] / 2, c2 = p[1] + p[2] / 2, e2 = p[0];
+          for (const [q, w] of [[a, b], [c2, e2]]) if (w - q > 0.02) block(cs * (q + w) / 2, sn * (q + w) / 2, (w - q) / 2, 0.09, p[3], p[4]);
+          break;
+        }
+        case "pegs": { // rows of pegs, every other row half a step aside
+          const [hw, hl, du, dv, r] = p, rows = Math.floor(2 * hl / dv) + 1;
+          for (let j = 0; j < rows; j++) { const v = -hl + j * dv, off = j % 2 ? du / 2 : 0; for (let u = -Math.floor(hw / du) * du + off; u <= hw + 0.001; u += du) { const px = it.x + ux * u + vx * v, pz = it.z + uz * u + vz * v, q = cellAt(px, pz, it.y + 2.5); if (q && q.sh !== -1) L.posts.push({ x: px, z: pz, r, top: floorAt(q, px, pz) + 0.4, it, c: q, e: 0.7 }); } }
+          break;
+        }
+        case "skull": { // a head across the lane: jaw, cheeks, nose, forehead as boxes, three openings between them
+          const W = p[3], box = (u0, u1, y0, y1) => L.blocks.push({ x: it.x + ux * (u0 + u1) / 2, z: it.z + uz * (u0 + u1) / 2, ax: ux, az: uz, hx: (u1 - u0) / 2, hz: 0.3, top: it.y + y1, bot: it.y + y0, it });
+          const m = 0.3, a = 0.42, b = 1.0, h0 = 0.55, h1 = 1.1;
+          box(-W, -m, -1, h0); box(m, W, -1, h0); box(-m, m, 0.45, h0); box(-W, -b, h0, h1); box(-a, a, h0, h1); box(b, W, h0, h1); box(-W, W, h1, 2.3);
+          for (const [u, num, up] of [[-(a + b) / 2, p[0], h0], [(a + b) / 2, p[1], h0], [0, p[2], 0]]) {
+            const o = L.items.find((k) => k.k === "out" && k.p[2] === num); if (!o) { bad("Auge führt nirgendwohin"); break; }
+            const od = (o.d + o.p[0] + 4) % 4, c1 = cellAt(o.x, o.z, o.at + 0.6), y1 = floorAt(c1, o.x, o.z), gx = it.x + ux * u - vx * 0.2, gz = it.z + uz * u - vz * 0.2, dx = o.x - gx, dz = o.z - gz;
+            rail("warp", null, [gx, gz], it.d, up ? (b - a) / 2 : m, it.y + up, od, { n: it.n, it, to: [o.x, y1 + R, o.z], T: Math.max(0.35, Math.min(1.1, Math.sqrt(dx * dx + dz * dz) / 16)), v: o.p[1], f: 0, ph: 0, fair: up ? "eye" : "mouth", tall: up ? 0.55 : 0.45 });
+          }
+          break;
+        }
+        case "pit": { // not the cup: it spits the ball out somewhere else
+          const o = L.items.find((k) => k.k === "out" && k.p[2] === p[0]); if (!o) { bad("Falle ohne Ausgang"); break; }
+          const od = (o.d + o.p[0] + 4) % 4, c1 = cellAt(o.x, o.z, o.at + 0.6), y1 = floorAt(c1, o.x, o.z), dx = o.x - it.x, dz = o.z - it.z;
+          const q = rail("warp", null, [it.x, it.z], it.d, 0, it.y, od, { n: it.n, it, to: [o.x, y1 + R, o.z], T: Math.max(0.5, Math.min(1.3, Math.sqrt(dx * dx + dz * dz) / 14)), v: o.p[1], f: 0, ph: 0, pit: true, fair: "pit" });
+          mat({ hx: p[1], hz: p[1], rail: q }); break;
+        }
         case "sand": case "pond": mat({ hx: p[0], hz: p[1] }); break;
         case "boost": { const q = (it.d + p[0] + 4) % 4; mat({ rect: true, hx: 0.55, hz: 0.6, bx: DX[q], bz: DZ[q] }); break; }
         case "pad": mat({ hx: p[1], hz: p[2] || p[1], up: p[0], rect: !!p[2] }); break;
@@ -324,7 +398,7 @@
         case "log": mover({ amp: p[0], f: p[1], hx: p[2], hz: 0.12, reach: p[2] + 0.2, rv: p[0] + 0.3 }); break;
         case "out": break;
         case "in": { // a mouth: whoever rolls in comes out somewhere else
-          const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4, o = L.items.find((k) => k.k === "out" && k.p[2] === p[2]), nd = L.pieces[L.pieces.length - 1].d2;
+          const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4, o = L.items.find((k) => k.k === "out" && k.p[2] === p[2]), nd = L.pieces[L.end].d2;
           const out = o ? (o.d + o.p[0] + 4) % 4 : nd, x1 = o ? o.x : L.cup.x - DX[out] * 1.1, z1 = o ? o.z : L.cup.z - DZ[out] * 1.1, c1 = o ? cellAt(x1, z1, o.at + 0.6) : cellAt(x1, z1, L.cup.y + 0.6);
           if (!c1) { bad("Geheimgang endet neben der Bahn"); break; }
           const y1 = floorAt(c1, x1, z1), dx = x1 - it.x, dz = z1 - it.z, T = Math.max(0.5, Math.min(1.3, Math.sqrt(dx * dx + dz * dz) / 14));
@@ -338,7 +412,7 @@
         case "wall": block(0, 0, p[1], 0.13, 0, p[0]); L.mats.push({ k: "back", x: it.x - vx * 0.46, z: it.z - vz * 0.46, y: it.y, ux, uz, vx, vz, rect: true, hx: p[1], hz: 0.34, bx: -vx, bz: -vz, it }); break; // in front of it the floor leans back: nobody gets stuck between wedge and wall
         case "tnt": L.posts.push({ x: it.x, z: it.z, r: p[0], top: it.y + 0.5, boom: true, it }); break;
         case "pipe": { // straight in, up in a bow, and out towards the cup
-          const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4, o = L.pieces[L.pieces.length - 1].d2, x1 = L.cup.x - DX[o] * 1.1, z1 = L.cup.z - DZ[o] * 1.1, c1 = cellAt(x1, z1); if (!c1) { bad("Röhre endet neben der Bahn"); break; }
+          const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4, o = L.pieces[L.end].d2, x1 = L.cup.x - DX[o] * 1.1, z1 = L.cup.z - DZ[o] * 1.1, c1 = cellAt(x1, z1); if (!c1) { bad("Röhre endet neben der Bahn"); break; }
           const y1 = floorAt(c1, x1, z1), dx = x1 - it.x, dz = z1 - it.z, k = Math.min(4, 0.55 * Math.sqrt(dx * dx + dz * dz)), N = 72, pts = [];
           for (let i = 0; i <= N; i++) {
             const s = i / N, t = 1 - s, b0 = t * t * t, b1 = 3 * t * t * s, b2 = 3 * t * s * s, b3 = s * s * s, w = 16 * s * s * t * t;
@@ -378,7 +452,7 @@
     for (const b of L.blocks) { const r = b.hx + b.hz + 0.15; put("blocks", b, b.x - r, b.z - r, b.x + r, b.z + r, 0); }
     for (const m of L.movers) { const r = Math.max(m.reach, m.rv) + 0.5; put("movers", m, m.x - r, m.z - r, m.x + r, m.z + r, 0); }
     for (const m of L.mats) { const r = Math.max(m.hx, m.hz); put("mats", m, m.x - r, m.z - r, m.x + r, m.z + r, 0); }
-    for (const q of L.rails) {
+    for (const q of L.rails) if (!q.pit) {
       put("rails", q, q.gx, q.gz, q.gx, q.gz, 0.5);
       if (q.k === "tube") { const e = q.pts[q.pts.length - 1]; put("rails", q, e[0], e[2], e[0], e[2], 0.5); }
     }
@@ -386,8 +460,10 @@
     // the way to the cup: how far it still is from the end of every piece
     let to = 0;
     const dist = (a, b) => { const dx = a[0] - b[0], dz = a[1] - b[1]; return Math.sqrt(dx * dx + dz * dz); };
-    for (let i = L.pieces.length - 1; i >= 0; i--) {
-      const p = L.pieces[i], n = L.pieces[i + 1];
+    const order = []; for (let i = L.end; i >= 0; i--) order.push(i); for (let i = L.pieces.length - 1; i > L.end; i--) order.push(i); // first the main way, then the others: they end in it
+    for (const f of L.forks) for (let i = f.first; i < L.pieces.length && L.pieces[i].next > L.end; i++) if (L.pieces[i].next === i + 1 && L.forks.some((g) => g !== f && g.first === i + 1)) bad("Abzweig ohne Ende");
+    for (const i of order) {
+      const p = L.pieces[i], n = p.next >= 0 ? L.pieces[p.next] : null;
       if (!n) { p.exit = [L.cup.x, L.cup.z]; p.rest = 0; continue; }
       const nin = n.split ? n.gate : n.exit;
       p.rest = to = (n.split ? n.rest + 2 + 1 : n.rest) + (p.t === "J" || p.t === "F" ? dist(p.exit, n.in) * 0.4 + dist(n.in, nin) : dist(p.exit, nin));

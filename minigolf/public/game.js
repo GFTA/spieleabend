@@ -232,14 +232,21 @@
   function think(L, at, k, sims, trick) {
     const c = L.cellAt(at[0], at[2], at[1]), here = C.wayLeft(L, at[0], at[2], at[1]), aims = [];
     const n = c ? c.n : 0;
-    for (let i = n; i < Math.min(L.pieces.length, n + 4); i++) {
+    // the next four blocks on the way to the cup, and the first two of every other way that starts here
+    const way = []; for (let i = n, w = 3; i >= 0 && w > 1; i = L.pieces[i].next, w -= 0.5) way.push([i, w, i !== n]);
+    for (const f of L.forks) if (f.from === n || way[1] && f.from === way[1][0]) for (let i = f.first, w = 2.6; i >= f.first && i < f.first + 2 && i < L.pieces.length; i++, w -= 0.8) way.push([i, w, true]);
+    for (const [i, w, on] of way) {
       const q = L.pieces[i], add = (t, w) => { const x = t[0] - at[0], z = t[1] - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d, w }); };
-      if (i === L.pieces.length - 1) add([L.cup.x, L.cup.z], 4);
-      else { if (q.gate && !(q.split && c === q.split)) add(q.gate, 3); add(q.exit, 3 - (i - n) * 0.5); if (i > n) add(q.in, 1.5); }
+      if (i === L.end) add([L.cup.x, L.cup.z], 4);
+      else { if (q.gate && !(q.split && c === q.split)) add(q.gate, 3); add(q.exit, w); if (on) add(q.in, 1.5); }
     }
-    if (trick) for (const q of L.rails) if ((q.k === "pipe" || q.k === "warp") && q.n >= n && q.n < n + 2) { const x = q.gx - at[0], z = q.gz - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d: d + 6, w: 5 }); }
+    for (const q of L.items) if (q.k === "fence" && q.n === n && !q.p[3]) { // through the slot or around the end of a wall
+      const e = (q.d + 1) % 4; for (const [u, w] of [[q.p[1], 1.2], [-q.p[0] - 0.4, 1.6], [q.p[0] + 0.4, 1.6]]) { const x = q.x + u * C.DX[e] - at[0], z = q.z + u * C.DZ[e] - at[2], d = Math.sqrt(x * x + z * z), on = x * C.DX[q.d] + z * C.DZ[q.d], o = L.cellAt(at[0] + x, at[2] + z, at[1]); if (d > 0.3 && on > 0.1 && on < 3.6 && o && o.n === n) aims.push({ x: x / d, z: z / d, d: d + 0.6, w: w }); }
+    }
+    for (const q of L.rails) if (q.fair && !q.pit && (q.n === n || way[1] && q.n === way[1][0])) { const x = q.gx - at[0], z = q.gz - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d: d + 3, w: 3 }); }
+    if (trick) for (const q of L.rails) if (!q.fair && (q.k === "pipe" || q.k === "warp") && q.n >= n && q.n < n + 2) { const x = q.gx - at[0], z = q.gz - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d: d + 6, w: 5 }); }
     if (!aims.length) aims.push({ x: C.DX[L.tee.d], z: C.DZ[L.tee.d], d: 3, w: 1 });
-    const all = sum(aims.map((a) => a.w)), end = L.pieces.length - 1;
+    const all = sum(aims.map((a) => a.w)), end = L.end;
     let best = null;
     for (let i = 0; i < sims; i++) {
       let a = aims[0], r = Math.random() * all; for (const x of aims) if ((r -= x.w) < 0) { a = x; break; }

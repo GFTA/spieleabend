@@ -113,8 +113,8 @@
   // the direction (as camera yaw) in which the way goes on from here
   function wayYaw(x, z, y) {
     const c = level.cellAt(x, z, y); if (!c) return -level.tee.d * -Math.PI / 2;
-    const far = (q) => Math.hypot(q[0] - x, q[1] - z) > 1.3; let i = c.n, p = level.pieces[i], t = p.split && c !== p.split ? p.gate : p.exit;
-    while (!far(t) && i < level.pieces.length - 1) { p = level.pieces[++i]; t = p.gate || p.exit; }
+    const far = (q) => Math.hypot(q[0] - x, q[1] - z) > 1.3; let p = level.pieces[c.n], t = p.split && c !== p.split ? p.gate : p.exit;
+    while (!far(t) && p.next >= 0) { p = level.pieces[p.next]; t = p.gate || p.exit; }
     return Math.atan2(t[0] - x, -(t[1] - z));
   }
 
@@ -172,6 +172,10 @@
     else if (e.k === "loop" || e.k === "tube" || e.k === "wind" || e.k === "whirl") sfx("whoosh");
     else if (e.k === "warp") { sfx("portal"); buzz(20); toast("Geheimgang!"); }
     else if (e.k === "warp2") sfx("pop");
+    else if (e.k === "eye") { sfx("portal"); buzz([20, 30, 20]); }
+    else if (e.k === "mouth") sfx("whoosh");
+    else if (e.k === "pit") { sfx("splash"); buzz([30, 40]); }
+    else if (e.k === "belt") sfx("low");
     else if (e.k === "pipe") { sfx("whoosh"); toast("Abkürzung!"); }
     else if (e.k === "hop") sfx("pad");
     else if (e.k === "cannon") sfx("fuse");
@@ -415,7 +419,7 @@
     const cam = world.cam, q = calm() ? 1 : 1 - Math.exp(-ms / 130);
     cam.lift = upright ? -0.1 : -0.06;
     if (intro) { // from the cup back over the hole to the tee
-      intro.t += ms; const t = Math.min(1, intro.t / 2700), u = t * t * (3 - 2 * t), way = level.pieces.map((p) => p.in).concat([[level.cup.x, level.cup.z]]), f = (1 - u) * (way.length - 1), i = Math.min(way.length - 2, Math.floor(f)), r = f - i, b = B[V.me >= 0 ? V.me : 0];
+      intro.t += ms; const t = Math.min(1, intro.t / 2700), u = t * t * (3 - 2 * t), way = level.pieces.slice(0, level.end + 1).map((p) => p.in).concat([[level.cup.x, level.cup.z]]), f = (1 - u) * (way.length - 1), i = Math.min(way.length - 2, Math.floor(f)), r = f - i, b = B[V.me >= 0 ? V.me : 0];
       const tx = way[i][0] + (way[i + 1][0] - way[i][0]) * r, tz = way[i][1] + (way[i + 1][1] - way[i][1]) * r, e = 1 - Math.exp(-ms / 260);
       if (!intro.on) { intro.on = true; Object.assign(cam, { x: level.cup.x, y: level.cup.y, z: level.cup.z, yaw: wayYaw(b.x, b.z, b.y) + 0.7, pitch: 0.75, dist: 6.5 }); }
       cam.x += ((u > 0.97 ? b.x : tx) - cam.x) * e; cam.z += ((u > 0.97 ? b.z : tz) - cam.z) * e; cam.y += (b.y + 0.2 - cam.y) * e;

@@ -132,6 +132,26 @@
       const v = Math.hypot(q.bx, q.bz); for (let i = 1; i <= 7; i++) { const t = i * 0.055, r = 0.05 - i * 0.004; f.g("blob", i % 2 ? "#ffffff" : look.accent, 0, 0.16 + q.up * t - L.g * t * t / 2, v * t, r); }
     }
 
+    // ---------- the parts of a fair hole ----------
+    const NUM = ["#ffffff", "#ff5a4d", "#ffd23f", "#3fa9ff", "#5ee06a"]; // the colour of an exit and of everything that leads to it
+    function lay(m, mat, h) { // a flat thing that follows the floor, its picture runs in direction (vx, vz)
+      const g = new T.PlaneGeometry(2 * m.hx, 2 * m.hz, 2, Math.max(2, Math.round(m.hz * 8))); g.rotateX(-UP); g.rotateY(Math.atan2(-m.vx, -m.vz));
+      const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = m.x + q.getX(i) * 0.998, z = m.z + q.getZ(i) * 0.998, o = L.cellAt(x, z, m.y + 3); if (o && o.sh !== -1) q.setY(i, C.floorAt(o, x, z) - m.y); } g.computeVertexNormals();
+      const w = new T.Mesh(g, mat); w.receiveShadow = true; w.position.set(m.x, m.y + h, m.z); X.group(w); return w;
+    }
+    // Heads that one shoots into. The openings are where course.js leaves them: eyes 0.42 to 1 beside the middle, 0.55 to 1.1 high, mouth 0.6 wide, 0.45 high.
+    function holes(it, f) { for (const [u, h, w, t, n] of [[-0.71, 0.825, 0.58, 0.55, it.p[0]], [0.71, 0.825, 0.58, 0.55, it.p[1]], [0, 0.225, 0.6, 0.45, it.p[2]]]) { f.b("box", "#0b0809", u, h, -0.02, w, t, 0.04); const c = NUM[n % 5]; for (const s of [-1, 1]) { f.b("box", c, u + s * (w / 2 + 0.03), h, -0.31, 0.07, t + 0.13, 0.05); if (s > 0 || h > 0.5) f.b("box", c, u, h + s * (t / 2 + 0.03), -0.31, w + 0.13, 0.07, 0.05); } } }
+    const HEAD = {
+      wiese(it, f) { // a scarecrow: a sack for a face, a carrot for a nose, a straw hat
+        const { b } = f, W = it.p[3], S = "#d9b777", D = "#c39f5e", half = Math.min(W, 1.75);
+        for (const [u, h, w, t] of [[-(half + 0.3) / 2, 0.275, half - 0.3, 0.55], [(half + 0.3) / 2, 0.275, half - 0.3, 0.55], [0, 0.5, 0.6, 0.1], [-(half + 1) / 2, 0.825, half - 1, 0.55], [(half + 1) / 2, 0.825, half - 1, 0.55], [0, 0.825, 0.84, 0.55], [0, 1.6, 2 * half, 1]]) b("box", S, u, h, 0, w, t, 0.6, 0, 0, 0, "#e6cb92");
+        for (const s of [-1, 1]) { b("cyl", S, s * half, 1.05, 0, 0.3, 2.1, 0.3, 0, 0, 0, "#e6cb92"); if (W > half + 0.35) { b("box", look.wall[0], s * (W + half + 0.25) / 2, 0.75, 0, W - half - 0.25, 1.5, 0.3, 0, 0, 0, X.mix(look.wall[0], "#fff", 0.25).getStyle()); b("box", look.wall[1], s * (W + half + 0.25) / 2, 1.5, 0, W - half - 0.25, 0.07, 0.38); } for (let i = 0; i < 6; i++) b("cone6", "#e8c45a", s * (half + 0.26), 0.2 + i * 0.13, -0.12 + (i % 3) * 0.14, 0.05, 0.6, 0.05, 0, 0, -s * (1.1 + i * 0.12)); }
+        holes(it, f); b("cone6", "#ff8a1f", 0, 0.8, -0.55, 0.12, 0.6, 0.12, -UP); b("box", D, -0.95, 1.55, -0.31, 0.42, 0.36, 0.03, 0, 0, 0.2); b("box", "#7c9a4a", 0.98, 0.34, -0.31, 0.34, 0.3, 0.03, 0, 0, -0.15);
+        for (const s of [-1, 1]) b("box", "#5b3418", s * 0.71, 1.3, -0.32, 0.5, 0.07, 0.04, 0, 0, s * 0.22);
+        b("cyl", "#e2b64f", 0, 2.12, 0, half * 1.45, 0.09, 1.35, 0, 0, 0, "#f0cc6a"); b("taper", "#e2b64f", 0, 2.62, 0, half * 0.72, 0.95, 0.72, 0, 0, 0, "#f0cc6a"); b("taper", "#c8283c", 0, 2.27, 0, half * 0.75, 0.22, 0.75); b("ball", "#f0cc6a", 0, 3.05, 0, half * 0.5, 0.16, 0.5);
+      }
+    };
+
     return {
       spring,
       in(it) {
@@ -143,7 +163,24 @@
         }
         if (q.open) out(q.to[0] - DX[q.out] * 0.05, q.to[1] - C.R, q.to[2] - DZ[q.out] * 0.05);
       },
-      out(it) { const q = L.rails.find((r) => r.k === "warp" && Math.hypot(r.to[0] - it.x, r.to[2] - it.z) < 0.05); out(it.x, q ? q.to[1] - C.R : it.y, it.z); },
+      out(it) { const q = L.rails.find((r) => r.k === "warp" && Math.hypot(r.to[0] - it.x, r.to[2] - it.z) < 0.05); out(it.x, q ? q.to[1] - C.R : it.y, it.z, q && q.fair ? NUM[it.p[2] % 5] : null); },
+      belt(it) { // a conveyor: rubber with arrows that run, metal rollers at both ends
+        const m = L.mats.find((q) => q.it === it), l = Math.hypot(m.bx, m.bz), t = X.beltTex(); t.repeat.set(Math.max(1, Math.round(m.hx / 0.9)), Math.max(1, Math.round(m.hz / 0.6)));
+        lay(m, new T.MeshLambertMaterial({ map: t }), 0.012); const step = l * P.DT / (2 * m.hz) * t.repeat.y; X.move((k) => { t.offset.y = -((k * step) % 1); });
+        const f = frame(it.x, it.y, it.z, Math.atan2(m.vx, -m.vz) / TAU * 4), flat = it.c && !it.c.ty; if (flat) for (const s of [-1, 1]) { f.b("cyl", "#aab0bb", 0, 0.005, s * m.hz, 0.035, 2 * m.hx, 0.035, 0, 0, UP); f.b("box", "#ffd23f", s * m.hx, 0.008, 0, 0.06, 0.016, 2 * m.hz); }
+      },
+      disc(it) { // a turntable of planks
+        const m = L.mats.find((q) => q.it === it), g = new T.Group(), top = new T.Mesh(new T.CircleGeometry(m.hx, 56).rotateX(-UP), new T.MeshLambertMaterial({ map: X.discTex() })); top.receiveShadow = true; g.add(top); g.position.set(it.x, it.y + 0.012, it.z); X.group(g); X.move((k) => { g.rotation.y = -k * P.DT * m.up; });
+        frame(it.x, it.y, it.z, 0).b("thin", "#8a9099", 0, 0.012, 0, m.hx * 1.01, m.hx * 1.01, 0.25, UP);
+      },
+      pit(it) { // a trap: a dark hole; the colour of its rim is the colour of the place where it lets you out
+        const c = NUM[it.p[0] % 5], w = it.p[1], f = frame(it.x, it.y, it.z, 0); f.b("disc", c, 0, 0.007, 0, w + 0.09, 0.01, w + 0.09); f.b("disc", "#3b3440", 0, 0.011, 0, w + 0.015, 0.01, w + 0.015); f.b("disc", "#08060a", 0, 0.015, w * 0.08, w * 0.9, 0.01, w * 0.9);
+      },
+      fence(it) { // a plank wall with a slot in it
+        for (const b of L.blocks) if (b.it === it) { const h = b.top - it.y, f = frame(b.x, it.y, b.z, Math.atan2(b.az, b.ax) / TAU * 4), n = Math.max(1, Math.round(b.hx * 2 / 0.3)); f.b("box", look.wall[0], 0, h / 2, 0, 2 * b.hx, h, 2 * b.hz, 0, 0, 0, X.mix(look.wall[0], "#fff", 0.25).getStyle()); f.b("box", look.wall[1], 0, h, 0, 2 * b.hx + 0.02, 0.05, 2 * b.hz + 0.05); for (const s of [-1, 1]) f.b("cyl6", look.wall[1], s * (b.hx - 0.03), h / 2 + 0.03, 0, 0.055, h + 0.1, 0.11); for (let i = 1; i < n; i++) f.b("box", X.mix(look.wall[0], "#000", 0.25).getStyle(), -b.hx + i * 2 * b.hx / n, h / 2, 0, 0.015, h - 0.06, 2 * b.hz + 0.008); }
+      },
+      pegs(it) { let i = 0; for (const q of L.posts) if (q.it === it) { const y = q.top - 0.4, c = NUM[1 + i++ % 4]; solid.add("cyl", "#f4ead8", q.x, y + 0.16, q.z, q.r, 0.36, q.r); solid.add("dome", c, q.x, y + 0.33, q.z, q.r * 1.15, q.r * 1.2, q.r * 1.15); } },
+      skull(it) { (HEAD[th] || HEAD.wiese)(it, frame(it.x, it.y, it.z, it.d)); },
       board(it) { // a target, big enough to bounce off
         const b = L.blocks.find((q) => q.it === it), a = Math.atan2(-b.az, b.ax), h = b.top - b.bot, y = (b.top + b.bot) / 2, F = frame(b.x, 0, b.z, -a / TAU * 4), low = Math.min(L.ground, b.bot);
         F.b("box", look.wall[0], 0, y, 0, 2 * b.hx, h, 2 * b.hz, 0, 0, 0, X.mix(look.wall[0], "#fff", 0.3).getStyle()); for (const s of [-1, 1]) F.b("cyl6", look.wall[1], s * (b.hx - 0.1), (b.top + low) / 2, 0, 0.09, b.top - low + 0.1, 0.09);
@@ -161,6 +198,6 @@
       }
     };
     // where a secret way comes out: a dark hole with a bright rim, flat on the floor
-    function out(x, y, z) { const f = frame(x, y, z, 0); f.b("disc", "#0d0a12", 0, 0.008, 0, 0.17, 0.01, 0.17); f.g("thin", look.accent, 0, 0.014, 0, 0.19, 0.19, 0.25, UP); }
+    function out(x, y, z, c) { if (c) { const f = frame(x, y, z, 0); f.b("disc", c, 0, 0.007, 0, 0.27, 0.01, 0.27); f.b("disc", "#0d0a12", 0, 0.012, 0, 0.18, 0.01, 0.18); return; } const f = frame(x, y, z, 0); f.b("disc", "#0d0a12", 0, 0.008, 0, 0.17, 0.01, 0.17); f.g("thin", look.accent, 0, 0.014, 0, 0.19, 0.19, 0.25, UP); }
   };
 })();
