@@ -5,6 +5,8 @@
 ## Bahnen (`public/course.js`, `public/holes.js`)
 - Eine Bahn ist eine Textzeile aus Bausteinen (`T S U L S:mill C`, Liste oben in `course.js`), eine Schildkröte läuft sie ab. `compile` → Zellen 2×2, Wände, Schienen, Hindernisse, Raster `grid` für die Physik (mit Cache). `ok`/`why`: kreuzt sich, Loch auf einer Fuge, unbekannter Baustein.
 - `~` hinter einem Baustein = keine Bande (`~l`, `~r`, `~e` nur dort): farbiger Streifen, der Ball fällt herunter oder auf eine tiefere Nachbarbahn (`T S~r R~ P0.5 R S C`). `Q-` = gespiegelter Looping, zwei hintereinander gehen geradeaus.
+- Höhe: `U1.4x2`/`D1.4x3` (lange Rampe, Rutsche), `Lb0.7`/`Rb` (Steilkurve), `K3^0.9` (Rinne), `J1^0.6-1.4` (Sprung nach unten), Schnecke `T U1 R S~r R D1~r R R C` (über die offene Innenkante direkt zum Loch).
+- `BUILT` ist je Welt nach gemessener Schwierigkeit sortiert (linear schwerer, Arturs Wunsch), neue Bahnen messen und einsortieren. Röhren nur als Ausnahme.
 - Abkürzungen: `:pipe@u,v` (goldene Röhre bis vors Loch, in Kurven `±0.3,0.1`), `:hop@u,v,drehung` (Schanze über die Bande). Der Computer nimmt sie nur manchmal (`trick`).
 - Springen: `J2^0.8+0.5` (Lücke, Steilheit, Höhe), `:hop…:wall…` (Konstante `OVER` in `holes.js`; vor dem Hindernis schiebt der Boden zurück, `back`), `:pad@0,0.3,4.6,0.88,0.6 P-0.7` (Trampolin direkt vor die Stufe, sonst bleibt der Ball dahinter gefangen), `:tnt`. Aussehen der Hindernisse je Welt: `overs`, Dinge in der Lücke: `lanes`.
 - Neue Welt: `WORLDS`, `BUILT`, `SPECIAL`, `WORDS` in `holes.js`, dazu `LOOKS`, `DECOR` und `overs` in `world.js`.
@@ -15,7 +17,7 @@
 ## Physik (`public/physics.js`)
 - Feste Schritte 1/240 s, Ballradius 0,07, Loch 0,17 (Verhältnis wie echt). **Nur + − · /, `Math.sqrt`, `floor`, `min`, `max`**, Sinus über `C.sinT` (in Umdrehungen). Ein Test wacht darüber.
 - Boden = Höhenformel je Zelle (`shape`, Steigung in `SL`), Wände = Stäbe mit runder Oberkante, Loch = fehlender Boden mit Kante (zu schnell → hüpft drüber).
-- Gefühl: Schwerkraft 6,2 (Weltraum 3,8), `ROLL` Reibung und `DRAG` (mehr bei Tempo), auf Schrägen lässt sie nur bei fast stehendem Ball nach (sonst läuft er in Mulden endlos), `HOLD` ab welcher Steigung nichts mehr liegen bleibt, `speedOf` Zugkurve. Über dem Loch gilt stärkere Schwerkraft, sonst hüpft der leichte Ball darüber.
+- Gefühl: Schwerkraft 8,2 (Weltraum 5,2), `PULL` wie stark Schrägen ziehen, bergab bremst der Boden nur mit einem Teil davon (sonst wird der Ball bergab langsamer), `ROLL` Reibung und `DRAG` (mehr bei Tempo), auf Schrägen lässt sie nur bei fast stehendem Ball nach (sonst läuft er in Mulden endlos), `HOLD` ab welcher Steigung nichts mehr liegen bleibt, `speedOf` Zugkurve. Über dem Loch gilt stärkere Schwerkraft, sonst hüpft der leichte Ball darüber.
 - Looping, Röhre, Kanone, Portal sind Schienen (`rails`, `ride`): dort zählt nur noch die Strecke. Zu langsam im Looping → fällt.
 - Hindernisse (`moverAt`) hängen nur am Schritt `k` der Bahnuhr. Liegt der Ball in ihrer Reichweite, wartet der Schlag auf sie (höchstens 7 s).
 
@@ -27,6 +29,7 @@
 ## Client (`public/app.js`, `public/world.js`)
 - `V` gilt sofort, der Ball läuft als Film hinterher (`B[i].film`, `advance` rechnet bis zur Bahnuhr). „Fertig“ und Summen zeigt die Leiste erst nach dem Film (`doneOf`, `seen`). Eigene Schläge starten sofort, die Server-Antwort hängt sich an (`gotShot`).
 - Uhr: `clockMs()`, online aus der schnellsten Nachricht (`syncClock`), lokal aus `L.t0`, steht bei Menü und Tutorial (`still`, `pausedAt`).
+- Bilder: `picT` = eine Zeit pro Bild für alles, der Ball wird zwischen zwei Physikschritten interpoliert (sonst zittert er auf 90/120 Hz). Die Kamera klebt am Ball, nur bei Sprüngen (Portal, anderer Spieler) gleitet sie (`cam.glide`).
 - Kamera: gehört dem Spieler. Nach rechts wischen schaut nach rechts (Arturs Wunsch, nicht umdrehen). Nach einem Schlag dreht sie höchstens einmal (`swing`), und nur, wenn der Weg um eine Ecke geht und er sie nicht selbst gedreht hat (`turned`). Beim Ziehen steht sie still (`holdStill`). Zuschauen bleibt bei einem Spieler (`follow`).
 - `world.js`: `LOOKS` (Farben je Welt), `PROPS`/`DECOR` (Deko), `Pile` sammelt alles Stehende in wenige Netze (15 bis 30 Zeichenaufrufe). Zu langsam → weniger Pixel, dann kein Schatten (`watch`).
 - `three.min.js` wird erst nach dem Start der Seite geladen.
