@@ -1,6 +1,6 @@
 # Minigolf (3D)
 
-1 bis 8 Spieler, alle schlagen gleichzeitig (`cur` ist immer −1). Welt `course` (`mix` oder eine von acht), `holes` 3/6/9/18, `limit` Sekunden pro Bahn (0 = ohne), `kind` 0 gebaut / 1 gewürfelt, `level` Computer.
+1 bis 8 Spieler, alle schlagen gleichzeitig (`cur` ist immer −1). Welt `course` (`mix` oder eine von zwölf), `holes` 3/6/9/18, `limit` Sekunden pro Bahn (0 = ohne), `kind` 0 gebaut / 1 gewürfelt, `level` Computer.
 
 ## Bahnen (`public/course.js`, `public/holes.js`)
 - Eine Bahn ist eine Textzeile aus Bausteinen (`T S U L S:mill C`, Liste oben in `course.js`), eine Schildkröte läuft sie ab. `compile` → Zellen 2×2, Wände, Schienen, Hindernisse, Raster `grid` für die Physik (mit Cache). `ok`/`why`: kreuzt sich, Loch auf einer Fuge, unbekannter Baustein.
@@ -9,7 +9,9 @@
 - `BUILT` ist je Welt nach gemessener Schwierigkeit sortiert (linear schwerer, Arturs Wunsch), neue Bahnen messen und einsortieren. Röhren nur als Ausnahme.
 - Abkürzungen: `:pipe@u,v` (goldene Röhre bis vors Loch, in Kurven `±0.3,0.1`), `:hop@u,v,drehung` (Schanze über die Bande). Der Computer nimmt sie nur manchmal (`trick`).
 - Springen: `J2^0.8+0.5` (Lücke, Steilheit, Höhe), `:hop…:wall…` (Konstante `OVER` in `holes.js`; vor dem Hindernis schiebt der Boden zurück, `back`), `:pad@0,0.3,4.6,0.88,0.6 P-0.7` (Trampolin direkt vor die Stufe, sonst bleibt der Ball dahinter gefangen), `:tnt`. Aussehen der Hindernisse je Welt: `overs`, Dinge in der Lücke: `lanes`.
-- Neue Welt: `WORLDS`, `BUILT`, `SPECIAL`, `WORDS` in `holes.js`, dazu `LOOKS`, `DECOR` und `overs` in `world.js`.
+- Strömung: `:wind@u,v,richtung,stärke,halbbreite,halblänge,takt` (Richtung 0 vor, 1 rechts, 2 zurück, 3 links; wirkt auch in der Luft; Takt 0 = immer, sonst Böen pro Sekunde, der Ball wartet dann auf die nächste). Strudel: `:whirl@u,v,radius,sog`. Um das Loch ist er ein Trichter und macht die Bahn leicht (Radius höchstens 1,2), mit `:pond` in der Mitte ist er eine Falle.
+- Hüpfburg: `L.wall` 0,96 statt 0,78, Banden schlucken kaum Tempo.
+- Neue Welt: `WORLDS`, `BUILT`, `SPECIAL`, `WORDS` in `holes.js`, dazu `LOOKS`, `DECOR` und `overs` in `world.js`. Eigene Formen für Pfosten, Schieber, Fallgitter und Pendel hängen an `L.theme` (`post`, `mover`), was in der Lücke steht an `lanes`. Dreiecke mitzählen (`W.tris()`): unter 200 000, für Kleines `blob` statt `ball`.
 - Hinter einer Kanone braucht der Raum Sand an der Landestelle (`sand@0,-1.7,1.6,1.1`), Sand schluckt den Aufprall.
 - Gebaute Bahnen: `BUILT` = 9 Zeilen je Welt `[Name, Code, Par]`, leicht → schwer. `roll` würfelt neue (0,2 ms). `parOf` schätzt das Par, `node test/par.js [welt|roll]` misst es mit dem Computer.
 - `wayLeft(L, x, z)`: Restweg zum Loch, das Ziel des Computers und der Kamera.
@@ -18,6 +20,7 @@
 - Feste Schritte 1/240 s, Ballradius 0,07, Loch 0,17 (Verhältnis wie echt). **Nur + − · /, `Math.sqrt`, `floor`, `min`, `max`**, Sinus über `C.sinT` (in Umdrehungen). Ein Test wacht darüber.
 - Boden = Höhenformel je Zelle (`shape`, Steigung in `SL`), Wände = Stäbe mit runder Oberkante, Loch = fehlender Boden mit Kante (zu schnell → hüpft drüber).
 - Gefühl: Schwerkraft 8,2 (Weltraum 5,2), `PULL` wie stark Schrägen ziehen, bergab bremst der Boden nur mit einem Teil davon (sonst wird der Ball bergab langsamer), `ROLL` Reibung und `DRAG` (mehr bei Tempo), auf Schrägen lässt sie nur bei fast stehendem Ball nach (sonst läuft er in Mulden endlos), `HOLD` ab welcher Steigung nichts mehr liegen bleibt, `speedOf` Zugkurve. Über dem Loch gilt stärkere Schwerkraft, sonst hüpft der leichte Ball darüber.
+- Kriecht ein eingeklemmter Ball länger als 1 s, gilt er als liegend. In Röhre und unterer Hälfte des Loopings schiebt es ihn weiter, wenn er fast steht (sonst hing er bis zu 24 s).
 - Looping, Röhre, Kanone, Portal sind Schienen (`rails`, `ride`): dort zählt nur noch die Strecke. Zu langsam im Looping → fällt.
 - Hindernisse (`moverAt`) hängen nur am Schritt `k` der Bahnuhr. Liegt der Ball in ihrer Reichweite, wartet der Schlag auf sie (höchstens 7 s).
 
