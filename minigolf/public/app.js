@@ -422,12 +422,13 @@
 
   // ---------- pictures ----------
   let raf = 0, lastT = 0, cheerT = 0, upright = true; // upright: asking the canvas for its size in every picture would cost a layout
+  const small = matchMedia("(pointer:coarse)").matches, beats = []; let beatT = 0; // beats: how often the screen asks for a picture
   // How fast is it here? Tap "Bahn 1/9" five times: pictures a second, what they cost, what the automatic did. For finding out why a device is slow.
   let gauge = null, taps = 0, tapT = 0, gt = 0, gn = 0, gj = 0, gm = 0, last1 = 0;
   function measure(now, js) {
     if (last1) gm = Math.max(gm, now - last1); last1 = now; gn++; gj += js; if (!gt) gt = now; if (now - gt < 700) return;
     const a = world.about(), mind = brain === false ? "Hauptthread" : brain ? "eigener Thread" : "-";
-    gauge.textContent = [`${(gn / (now - gt) * 1000).toFixed(0)} Bilder/s · längstes ${gm.toFixed(0)} ms · Skript ${(gj / gn).toFixed(1)} ms`, `Stufe ${a.q} · ${a.px.toFixed(2)}x · Schatten ${a.shade} · ${a.calls} Aufrufe · ${(a.tris / 1000).toFixed(0)}k Dreiecke`, `${cv.width}x${cv.height} · Shader ${a.progs} · Netze ${a.geo} · Computer: ${mind}`, a.gpu, ...a.story].join("\n");
+    gauge.textContent = [`${(gn / (now - gt) * 1000).toFixed(0)} Bilder/s · längstes ${gm.toFixed(0)} ms · Skript ${(gj / gn).toFixed(1)} ms`, `Bildschirm ${(1000 / world.screen).toFixed(0)} Hz${world.calm() ? " · Schonmodus" : ""} · Stufe ${a.q} · ${a.px.toFixed(2)}x · Schatten ${a.shade} · ${a.calls} Aufrufe · ${(a.tris / 1000).toFixed(0)}k Dreiecke`, `${cv.width}x${cv.height} · Shader ${a.progs} · Netze ${a.geo} · Computer: ${mind}`, a.gpu, ...a.story].join("\n");
     gt = now; gn = gj = gm = 0;
   }
   function showGauge(on) { if (!on) { if (gauge) gauge.remove(); gauge = null; return; } gauge = document.createElement("pre"); gauge.id = "gauge"; $("#game").append(gauge); gt = last1 = gn = gj = gm = 0; }
@@ -436,10 +437,10 @@
   function frame(now) {
     raf = 0;
     if ($("#game").hidden || !V || !world || !level) return;
-    // A screen with 120, 144 or 240 pictures a second would make the device draw a multiple of what is needed: a phone gets hot and then slow, a PC
-    // loud. 60 to 100 are enough. Behind the
-    // score card or the menu nothing much happens: a few pictures a second.
-    const covered = !$("#pause").hidden || !$("#menu").hidden || !$("#roundEnd").hidden, gap = covered ? 90 : 9.5;
+    if (now - beatT > 2 && beatT) { beats.push(now - beatT); if (beats.length >= 48) { world.screen = Math.min(world.screen, Math.max(3.9, beats.sort((a, b) => a - b)[12])); beats.length = 0; } } beatT = now;
+    // As many pictures as the screen shows: up to 144 on a phone, 240 on a PC. When that gets too much for the device (world.calm), 60 to 80.
+    // Behind the score card or the menu nothing much happens: a few pictures a second.
+    const covered = !$("#pause").hidden || !$("#menu").hidden || !$("#roundEnd").hidden, gap = covered ? 90 : world.calm() ? 9.5 : small ? 6.4 : 3.9;
     world.hold = covered || !!intro;
     if (lastT && now - lastT < gap) { raf = requestAnimationFrame(frame); return; }
     const began = performance.now(), ms = lastT ? Math.min(100, now - lastT) : 16; lastT = now; picT = now;

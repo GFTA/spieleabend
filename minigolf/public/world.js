@@ -776,7 +776,7 @@
     function cast() { // a new hole
       casters.length = 0; world.traverse((o) => { if (!o.isMesh || !o.castShadow) return; if (o.userData.still) o.layers.enable(STILL); else casters.push(o); });
       world.updateMatrixWorld(true); sun.updateMatrixWorld(); sun.target.updateMatrixWorld();
-      frames = -12; times.length = 0; sun.castShadow = FINENESS[quality][1] > 0; if (sun.castShadow) maps(mapSize());
+      frames = -12; times.length = sum = 0; sun.castShadow = FINENESS[quality][1] > 0; if (sun.castShadow) maps(mapSize());
     }
     const mapSize = () => { const n = FINENESS[quality][1]; return n === 1024 && Math.max(L.box.x1 - L.box.x0, L.box.z1 - L.box.z0) > 34 ? 1536 : n; }; // a long hole would get blurred shadows
     function pass(target, layer, mat, wipe) {
@@ -822,25 +822,33 @@
     let W = 1, H = 1, quality = phone ? 1 : 0;
     try { const q = parseInt(localStorage.getItem("minigolf.gfx"), 10); if (q >= 0 && q < FINENESS.length) quality = q; } catch (e) {} // what this device managed last time
     function size(w, h) { W = Math.max(1, w); H = Math.max(1, h); gl.setPixelRatio(FINENESS[quality][0]); gl.setSize(W, H, false); cam3.aspect = W / H; cam3.fov = W < H ? 62 : 50; cam3.updateProjectionMatrix(); }
-    function setQuality(q) { quality = q; frames = -12; times.length = 0; const n = FINENESS[q][1]; try { localStorage.setItem("minigolf.gfx", q); } catch (e) {} sun.castShadow = n > 0; if (L && n) maps(mapSize()); size(W, H); }
-    // Looks at the middle time of 36 pictures. Too slow (below about 48 a second): coarser, step by step, down to where the shadows are off. If even
-    // that does not help, the drawing is not to blame (a phone that saves power only shows 30): back to the finest one that is as quick as the best.
-    // Nothing is for ever: it looks again after a while (a hot phone cools down), later and later when nothing changes.
-    let frames = -12, times = [], good = 0, cost = new Map(), rest = 0, pause = 45e3, ran = 0; const heavy = new Map(), story = [];
+    function setQuality(q) { quality = q; frames = -12; times.length = sum = 0; const n = FINENESS[q][1]; try { localStorage.setItem("minigolf.gfx", q); } catch (e) {} sun.castShadow = n > 0; if (L && n) maps(mapSize()); size(W, H); }
+    // Looks at the middle time of the pictures, more than half a second at a time.
+    // Really slow (below about 48 a second): coarser, step by step, down to where the shadows are off, and for some minutes only every other picture
+    // (calm), so that a hot phone cools down. If no step helps, the drawing is not to blame (a phone that saves power only shows 30): back to the
+    // finest one that is as quick as the best. Quick enough, but slower than the screen could (self.screen: ms between two pictures): a little
+    // coarser if that helps, for a smooth 120 or 240 is worth more than the last pixel. Nothing is for ever: it looks again, later and later.
+    let frames = -12, times = [], sum = 0, good = 0, cost = new Map(), rest = 0, pause = 45e3, ran = 0, calm = 0, chill = 12e4, tried = null, softAt = 0, softWait = 6e4; const heavy = new Map(), fails = new Map(), fine = new Map(), story = [];
+    const blame = () => { const n = fails.get(quality) || 0; fails.set(quality, n + 1); heavy.set(quality, ran + 12e4 * 3 ** Math.min(3, n)); }; // not this one again for 2, 6, 18, 54 minutes
     function step1(q, why) { story.push(`${(performance.now() / 1000).toFixed(0)}s ${quality}→${q} ${why}`); if (story.length > 7) story.shift(); setQuality(q); }
     function watch(ms) {
-      ran += ms; if (document.hidden || self.hold || ++frames <= 0) { if (self.hold) { frames = -6; times.length = 0; } return; }
-      times.push(ms); if (times.length < 36) return;
-      const m = times.sort((a, b) => a - b)[18], last = FINENESS.length - 1; times.length = 0;
+      ran += ms; if (document.hidden || self.hold || ++frames <= 0) { if (self.hold) { frames = -6; times.length = sum = 0; } return; }
+      times.push(ms); sum += ms; if (times.length < 12 || sum < 600) return;
+      const m = times.sort((a, b) => a - b)[times.length >> 1], last = FINENESS.length - 1, goal = Math.max(self.screen, ran < calm ? 16.7 : 0); times.length = sum = 0;
       if (ran < rest) return;
-      cost.set(quality, m);
       if (m > 21) {
-        good = 0; heavy.set(quality, ran);
+        cost.set(quality, m); good = 0; blame(); tried = null; if (ran >= calm && fine.get(quality) > 15e3) { calm = ran + chill; chill = Math.min(12e5, chill * 2); fine.clear(); story.push(`${(performance.now() / 1000).toFixed(0)}s heiß: Schonmodus`); } // it ran well with this before
         if (quality < last) { step1(Math.min(last, quality + (m > 40 ? 2 : 1)), m.toFixed(0) + " ms"); return; }
         const best = Math.min(...cost.values()); let q = last; for (const [k, c] of cost) if (k < q && c < best * 1.12) q = k;
-        cost.clear(); rest = ran + pause; pause = Math.min(6e5, pause * 3); if (q !== quality) step1(q, "hilft nicht, " + m.toFixed(0) + " ms");
-      } else if (m > 18.5) good = 0;
-      else if (++good >= 8 && quality && !(ran - heavy.get(quality - 1) < 12e4)) { good = 0; cost.clear(); step1(quality - 1, "schnell"); }
+        cost.clear(); rest = ran + pause; pause = Math.min(6e5, pause * 3); if (q !== quality) step1(q, "hilft nicht, " + m.toFixed(0) + " ms"); return;
+      }
+      cost.clear(); fine.set(quality, (fine.get(quality) || 0) + 600);
+      if (tried) { // did the coarser step bring it nearer to what the screen can?
+        const t = tried; tried = null; if (m > t.m * 0.85) { heavy.delete(t.q); fails.delete(t.q); softAt = ran + softWait; softWait = Math.min(12e5, softWait * 3); step1(t.q, "bringt nichts, " + m.toFixed(1) + " ms"); return; }
+      }
+      if (m > goal * 1.35 && ran >= softAt && quality < last && FINENESS[quality + 1][1]) { good = 0; blame(); tried = { q: quality, m }; step1(quality + 1, m.toFixed(1) + " statt " + goal.toFixed(1) + " ms"); }
+      else if (m > goal * 1.15 && m > 9) good = 0;
+      else if (++good >= 8 && quality && !(ran < heavy.get(quality - 1))) { good = 0; step1(quality - 1, "schnell"); }
     }
     let time = 0;
     function frame(step, ms, list) {
@@ -879,6 +887,7 @@
 
     const self = {
       hold: false, // true: something lies over the picture, its times say nothing
+      screen: 16.7, calm: () => ran < calm, // ms between two pictures of this screen; true: only every other one, please
       about: () => { const x = gl.getContext(), d = x.getExtension("WEBGL_debug_renderer_info"); return { q: quality, px: FINENESS[quality][0], shade: FINENESS[quality][1] ? mapSize() : 0, calls: gl.info.render.calls, tris: gl.info.render.triangles, progs: gl.info.programs.length, geo: gl.info.memory.geometries, gpu: d ? x.getParameter(d.UNMASKED_RENDERER_WEBGL) : "", story }; },
       cam, load, size, frame, project, burst, arrow, T,
       squash(it) { const s = springs.get(it); if (s) s.t = 1; },
