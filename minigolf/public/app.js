@@ -325,10 +325,12 @@
   const busy = () => still() || !$("#pause").hidden || !$("#roundEnd").hidden || !$("#reactBar").hidden || $("#game").hidden; // something to click on lies over the picture
   document.addEventListener("pointerlockchange", () => { if (locked()) wantLock = true; else { if (!busy()) wantLock = false; if (push) cancelAim(); } if (V && mode) renderDock(); });
   function startPush() { if (!canShoot() || overview || watch >= 0) return false; push = { y: 0, top: 0 }; holdStill(); buzz(6); cv.classList.add("drag"); return true; }
-  function movePush(dy) {
+  function movePush(dx, dy) {
     if (!canShoot()) { cancelAim(); return; }
+    // sideways still turns, a little finer than without the button. A hand that pushes forward always drifts a bit: that much is ignored
+    const side = Math.sign(dx) * Math.max(0, Math.abs(dx) - Math.abs(dy) * 0.3); if (side) turnBy(side * 0.0019, 0);
     push.y = Math.max(-20, Math.min(FULL + 8, push.y - dy)); push.top = Math.max(push.top, push.y); const p = Math.min(1, (push.y - 8) / FULL), b = B[V.me];
-    aim = p > 0 ? { dx: Math.sin(world.cam.yaw), dz: -Math.cos(world.cam.yaw), p } : null;
+    aim = p > 0 ? { dx: Math.sin(want.yaw), dz: -Math.cos(want.yaw), p } : null;
     paintPower(world.project(b.x, b.y, b.z), p > 0 ? p : 0);
   }
   function endPush() { const go = !!aim, tap = push.top <= 8; push = null; cv.classList.remove("drag"); if (go) shoot(); else { cancelAim(); if (tap && !store.get("minigolf.pushtip")) { store.set("minigolf.pushtip", 1); toast("Taste halten, Maus nach vorne schieben, loslassen."); } } }
@@ -343,7 +345,7 @@
     if (noLock && !nearBall(...at(e), false)) { drag = { what: "look", id: e.pointerId }; cv.classList.add("drag"); return; } // without a caught mouse: beside the ball turns, on the ball strikes
     startPush();
   }
-  document.addEventListener("mousemove", (e) => { if (!world || !V || !(locked() || push || (drag && drag.what === "look"))) return; const dx = sane(e.movementX), dy = sane(e.movementY); if (push) movePush(dy); else look(dx, dy); });
+  document.addEventListener("mousemove", (e) => { if (!world || !V || !(locked() || push || (drag && drag.what === "look"))) return; const dx = sane(e.movementX), dy = sane(e.movementY); if (push) movePush(dx, dy); else look(dx, dy); });
   document.addEventListener("mouseup", (e) => { if (e.button) return; if (push) endPush(); else if (drag && drag.what === "look") { drag = null; cv.classList.remove("drag"); } });
 
   cv.addEventListener("pointerdown", (e) => {
@@ -436,7 +438,7 @@
     // Gliding fades out after half a second, or it would trail behind a ball that moves on. A fast ball alone (15 units a second) is no jump.
     if (cam.tx === undefined || Math.hypot(tx - cam.tx, tz - cam.tz) > Math.max(0.6, ms * 0.026)) cam.glide = 500; cam.tx = tx; cam.tz = tz;
     cam.glide = Math.max(0, (cam.glide || 0) - ms); const g = cam.glide / 500;
-    const near = calm() ? 1 : 1 - Math.exp(-ms / (12 + 150 * g)), soft = calm() ? 1 : 1 - Math.exp(-ms / (60 + 100 * g)), hand = calm() || locked() && !overview ? 1 : 1 - Math.exp(-ms / (drag ? 40 : 130)); // a caught mouse turns the camera at once: any gliding feels like a delay
+    const near = calm() ? 1 : 1 - Math.exp(-ms / (12 + 150 * g)), soft = calm() ? 1 : 1 - Math.exp(-ms / (60 + 100 * g)), hand = calm() || push || locked() && !overview ? 1 : 1 - Math.exp(-ms / (drag ? 40 : 130)); // a caught mouse turns the camera at once: any gliding feels like a delay
     cam.x += (tx - cam.x) * near; cam.y += (ty - cam.y) * soft; cam.z += (tz - cam.z) * near;
     cam.yaw += (want.yaw - cam.yaw) * hand; cam.pitch += ((!overview && lifted ? Math.max(want.pitch, 1.2) : want.pitch) - cam.pitch) * (lifted ? 1 - Math.exp(-ms / 380) : hand); cam.dist += (want.dist - cam.dist) * q;
   }

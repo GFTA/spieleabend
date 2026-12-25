@@ -183,10 +183,22 @@
       if (kind === "neon") { g.fillStyle = b; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(i * q, j * q, q, q); g.strokeStyle = w === "tiefsee" ? "rgba(120,255,225,.3)" : "rgba(120,235,255,.42)"; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * q, 0); g.lineTo(i * q, s); g.moveTo(0, i * q); g.lineTo(s, i * q); g.stroke(); } }
     });
     const groundTex = (w, a, b) => paint("ground" + w, 256, (g, s) => { g.fillStyle = "#fff"; g.fillRect(0, 0, s, s); speckle(g, s, 3500, w === "wiese" || w === "huepf" ? 0.13 : 0.045); });
-    const ballTex = (color) => paint("ball" + color, 128, (g, s) => { // a stripe and two dots, so that everybody sees it roll
-      g.fillStyle = color; g.fillRect(0, 0, s, s); g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(0, s * 0.42, s, s * 0.16);
-      g.fillStyle = "rgba(255,255,255,.92)"; for (const x of [0.25, 0.75]) { g.beginPath(); g.ellipse(s * x, s * 0.2, s * 0.055, s * 0.07, 0, 0, 7); g.ellipse(s * x, s * 0.8, s * 0.055, s * 0.07, 0, 0, 7); g.fill(); }
+    // A golf ball: white, with dimples, and a printed line and two dots in the player's colour (so everybody knows theirs and sees it roll).
+    // The dimples sit evenly on the ball (a spiral from pole to pole); near the poles the picture is stretched, so they are painted wider there.
+    function dimples(g, s, draw) {
+      const N = 252, r = 0.092;
+      for (let i = 0; i < N; i++) {
+        const y = 1 - (i + 0.5) * 2 / N, sin = Math.sqrt(1 - y * y), u = (i * 0.6180339887) % 1, v = Math.acos(y) / Math.PI, rx = Math.min(0.5, r / (TAU * sin)) * s, ry = r / Math.PI * s;
+        for (const o of [-1, 0, 1]) { const x = (u + o) * s; if (x + rx < 0 || x - rx > s) continue; g.save(); g.translate(x, v * s); g.scale(rx, ry); draw(g); g.restore(); }
+      }
+    }
+    const disc = (g, stops) => { const f = g.createRadialGradient(0, 0, 0, 0, 0, 1); for (const [t, c] of stops) f.addColorStop(t, c); g.fillStyle = f; g.beginPath(); g.arc(0, 0, 1, 0, 7); g.fill(); };
+    const ballTex = (color) => paint("ball" + color, 512, (g, s) => {
+      g.fillStyle = "#fbfbf7"; g.fillRect(0, 0, s, s); g.fillStyle = color; g.fillRect(0, s * 0.462, s, s * 0.076);
+      for (const x of [0.25, 0.75]) for (const y of [0.2, 0.8]) { g.beginPath(); g.ellipse(s * x, s * y, s * 0.05, s * 0.06, 0, 0, 7); g.fill(); }
+      dimples(g, s, (q) => disc(q, [[0, "rgba(80,95,120,.26)"], [0.62, "rgba(80,95,120,.17)"], [0.86, "rgba(80,95,120,.03)"], [1, "rgba(255,255,255,0)"]]));
     }, false);
+    const ballBump = () => { const t = paint("ballBump", 512, (g, s) => { g.fillStyle = "#fff"; g.fillRect(0, 0, s, s); dimples(g, s, (q) => disc(q, [[0, "#000"], [0.6, "#444"], [1, "rgba(255,255,255,0)"]])); }, false); t.colorSpace = T.NoColorSpace || ""; return t; };
     const chevron = () => paint("chevron", 128, (g, s) => { g.fillStyle = "#1b1b2a"; g.fillRect(0, 0, s, s); g.fillStyle = "#ffd23f"; for (const y of [0, 64]) { g.beginPath(); g.moveTo(14, y + 52); g.lineTo(64, y + 14); g.lineTo(114, y + 52); g.lineTo(114, y + 30); g.lineTo(64, y - 8); g.lineTo(14, y + 30); g.fill(); } });
     const drafts = () => paint("drafts", 128, (g, s) => { g.strokeStyle = "#fff"; g.lineWidth = 9; g.lineCap = g.lineJoin = "round"; g.beginPath(); g.moveTo(34, 78); g.lineTo(64, 46); g.lineTo(94, 78); g.stroke(); });
     const swirl = (a) => paint("swirl" + a, 128, (g, s) => { g.translate(s / 2, s / 2); g.fillStyle = a; g.beginPath(); g.arc(0, 0, s / 2, 0, 7); g.fill(); g.lineCap = "round"; for (let k = 0; k < 4; k++) { g.rotate(TAU / 4); g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 7; g.beginPath(); for (let i = 0; i < 30; i++) { const r = i * 2.1, w = i * 0.12; g.lineTo(Math.cos(w) * r, Math.sin(w) * r); } g.stroke(); } }, false);
@@ -693,12 +705,12 @@
     }
 
     // ---------- balls, shadows, trails, effects, the aiming arrow ----------
-    const balls = [], ballGeo = new T.SphereGeometry(R, 24, 16), shadeGeo = new T.CircleGeometry(R * 1.05, 20); shadeGeo.rotateX(-Math.PI / 2);
+    const balls = [], ballGeo = new T.SphereGeometry(R, 32, 22), shadeGeo = new T.CircleGeometry(R * 1.05, 20); shadeGeo.rotateX(-Math.PI / 2);
     const TRAIL = 26;
     function ballOf(i, color) {
       let b = balls[i];
       if (!b) {
-        b = balls[i] = { m: new T.Mesh(ballGeo, new T.MeshPhongMaterial({ shininess: 80, specular: "#666" })), s: new T.Mesh(shadeGeo, new T.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.35, depthWrite: false })), pts: [], color: null };
+        b = balls[i] = { m: new T.Mesh(ballGeo, new T.MeshPhongMaterial({ shininess: 55, specular: "#555", bumpMap: ballBump(), bumpScale: 0.6, emissive: "#2c2e33" })), s: new T.Mesh(shadeGeo, new T.MeshBasicMaterial({ color: "#000", transparent: true, opacity: 0.35, depthWrite: false })), pts: [], color: null };
         b.m.castShadow = true; b.m.layers.enable(MOVES);
         const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(new Float32Array(TRAIL * 6), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute("color", new T.BufferAttribute(new Float32Array(TRAIL * 8), 4).setUsage(T.DynamicDrawUsage));
         const id = []; for (let j = 0; j < TRAIL - 1; j++) id.push(j * 2, j * 2 + 1, j * 2 + 2, j * 2 + 1, j * 2 + 3, j * 2 + 2); g.setIndex(id);
@@ -753,15 +765,17 @@
       const on = !!o && o.p > 0.005; arrowMesh.count = 0; tip.visible = on; ring.visible = !!o && !!o.ready;
       if (o && o.ready) { const s = 1 + 0.12 * Math.sin(performance.now() / 260); const c = L.cellAt(o.x, o.z, o.y); ring.position.set(o.x, (c ? C.floorAt(c, o.x, o.z) : o.y - R) + 0.018, o.z); ring.scale.set(s, 1, s); flat(ring, o.x, o.z, o.y); }
       if (o && o.ahead && !on) { // with a mouse the stroke goes straight ahead: a faint line shows where
-        let y = o.y - R; for (let i = 0; i < 9; i++) { const d = 0.32 + i * 0.2, x = o.x + o.ahead[0] * d, z = o.z + o.ahead[1] * d, c = L.cellAt(x, z, y + 0.3); if (c) { const [u, v] = C.local(c, x, z); if (C.hasFloor(c, u, v)) y = C.floorAt(c, x, z); } m4.makeScale(0.022, 1, 0.022); m4.setPosition(x, y + 0.03, z); arrowMesh.setMatrixAt(i, m4); arrowMesh.setColorAt(i, white); }
+        arrowMesh.material.depthTest = true;
+        let y = o.y - R; for (let i = 0; i < 9; i++) { const d = 0.32 + i * 0.2, x = o.x + o.ahead[0] * d, z = o.z + o.ahead[1] * d, c = L.cellAt(x, z, y + 0.3); if (c) { const [u, v] = C.local(c, x, z); if (C.hasFloor(c, u, v)) y = C.floorAt(c, x, z); } m4.makeScale(0.014, 1, 0.014); m4.setPosition(x, y + 0.03, z); arrowMesh.setMatrixAt(i, m4); arrowMesh.setColorAt(i, white); }
         arrowMesh.count = 9; arrowMesh.instanceMatrix.needsUpdate = true; arrowMesh.instanceColor.needsUpdate = true;
       }
       if (!on) return;
-      const len = 0.5 + 3 * o.p, n = Math.max(2, Math.min(DOTS, Math.round(len / 0.21))), col = o.p < 0.5 ? mix("#5ee06a", "#ffd23f", o.p * 2) : mix("#ffd23f", "#ff3b30", o.p * 2 - 1); let y = o.y - R;
+      const near = !!o.ahead; arrowMesh.material.depthTest = near; const len = near ? 0.36 + 1.1 * o.p : 0.5 + 3 * o.p, dot = near ? 0.02 : 0.045, n = Math.max(2, Math.min(DOTS, Math.round(len / (near ? 0.1 : 0.21)))), // near: the camera stands close behind the ball, there a big arrow hides the lane
+         col = o.p < 0.5 ? mix("#5ee06a", "#ffd23f", o.p * 2) : mix("#ffd23f", "#ff3b30", o.p * 2 - 1); let y = o.y - R;
       const hAt = (x, z) => { const c = L.cellAt(x, z, y + 0.3); if (!c) return y; const [u, v] = C.local(c, x, z); return C.hasFloor(c, u, v) ? (y = C.floorAt(c, x, z)) : y; };
-      for (let i = 0; i < n; i++) { const d = 0.2 + (len - 0.2) * i / n, x = o.x + o.dx * d, z = o.z + o.dz * d; m4.makeScale(0.045, 1, 0.045); m4.setPosition(x, hAt(x, z) + 0.03, z); arrowMesh.setMatrixAt(i, m4); arrowMesh.setColorAt(i, col); }
+      for (let i = 0; i < n; i++) { const d = 0.2 + (len - 0.2) * i / n, x = o.x + o.dx * d, z = o.z + o.dz * d; m4.makeScale(dot, 1, dot); m4.setPosition(x, hAt(x, z) + 0.03, z); arrowMesh.setMatrixAt(i, m4); arrowMesh.setColorAt(i, col); }
       arrowMesh.count = n; arrowMesh.instanceMatrix.needsUpdate = true; arrowMesh.instanceColor.needsUpdate = true;
-      const x = o.x + o.dx * len, z = o.z + o.dz * len; tip.position.set(x, hAt(x, z) + 0.035, z); tip.rotation.y = Math.atan2(-o.dx, -o.dz); tip.material.color.copy(col);
+      const x = o.x + o.dx * len, z = o.z + o.dz * len; tip.position.set(x, hAt(x, z) + 0.035, z); tip.rotation.y = Math.atan2(-o.dx, -o.dz); tip.material.color.copy(col); tip.scale.setScalar(near ? 0.42 : 1);
     }
 
     // ---------- shadows ----------
