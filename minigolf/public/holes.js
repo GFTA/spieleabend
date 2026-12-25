@@ -18,7 +18,7 @@
     // power through a gap, over a ditch or down from a lane, or the moment between two sails. Measured with test/ace.js: a steady hand that knows
     // the stroke gets it in 5 to 65 of 100 tries, somebody who just hits it along the lane in less than 3.
     wiese: [
-      ["Mühlenallee", "T S2 S:mill S H0.5 S3 C", 2],
+      ["Mühlenallee", "T S2 S:mill S H0.45 S3 C", 2],
       ["Scheunentor", "T S3 S:post@-0.6,0:post@0.6,0 A3x3>r:block@-0.2,1.8,1.1,0.12,0.125 S4 C", 2],
       ["Bachbett", "T S2 K4^1.1 Lb0.8 K4^1.1 S2 C", 3],
       ["Murmelhang", "T U0.8x2 S D2.6x7w3:x_rock@0.99,-1.02,1.7,0.6,0.5:x_tree@-0.63,-0.68,0.9,0.2,1.3:x_tree@1.98,1.22,0.9,0.2,1.3:x_tree@0.2,2.55,0.9,0.2,1.3:x_hay@-1.3,4.33,1.1,0.45,0.9 S2w3 U0.8x2w3 E3x3", 3],
@@ -26,16 +26,16 @@
       ["Kuhweide", "T S4 E7x9:x_tree@-1.8,-3.9,0.9,0.2,1.3:x_tree@2.8,-2.4,0.9,0.2,1.3:x_hay@0,-0.5,1.3,0.55,0.9:x_rock@-3.6,0.8,1.7,0.6,0.5:x_rock@-1.2,3.6,1.7,0.6,0.5:x_hay@2.6,2.6,1.1,0.45,0.9:pond@-5,-4,1.2,1.9:x_tree@4,5,0.9,0.2,1.3:cup@-4,6", 3],
       ["Schneckenhaus", "T S4~r R P0.5 R S3~l L P0.5 L S3~r R P0.5 R S:mill@0,0,0.26 S2 C", 3],
       ["Rollende Ballen", "T S2 U1.4x4:log@0,0,3.6,0.12,0.5 S2 D1.4x3 S2 H0.3 S C", 3],
-      ["Teichmulde", "T S4 E5x7^-0.7:pond@0,0,1.1,1.1:cup@0,4.2", 3],
+      ["Teichmulde", "T S4 E5x7^-0.7:pond@0,0,0.9,0.9:cup@0,4.2", 3],
       ["Kornfeld", "T S2 W0.2 A5x7:x_hay@-1.2,-3,1.1,0.45,0.9:x_hay@1.4,-1.5,1.1,0.45,0.9:x_hay@-0.8,0.4,1.1,0.45,0.9:x_hay@1.8,2,1.1,0.45,0.9:x_hay@-2.2,2.6,1.1,0.45,0.9>0 H0.4 S3 C", 3],
-      ["Kirmes", "T S2 D1.0x2 Q S3 Rb0.7 S4 C", 3],
+      ["Kirmes", "T S2 D1.0x2 Q S3 Rb0.5 S3 C", 3],
       ["Storchennest", "T U1.8x3 S3~r R~r P0.8 R D1.0x2 S5 C^-0.3", 3],
       ["Heuwender", "T S3 S:spin S R S:spin S3 C", 3],
-      ["Über die Gräben", "T S3 J1^0.6 S2 L S3 J1^0.6 S3 C^-0.35", 3],
+      ["Über die Gräben", "T S3 J1^0.6 S3 Lb0.6 S2 J1^0.6-0.4 S3 C^-0.3", 3],
       ["Scheunendach", "T S3 U1.4x3 J2^0.4-1.4 A5x5:pond@-1.7,-1,1.4,1.2:x_hay@2.2,-1.5,1.1,0.45,0.9>r S3 C", 4],
-      ["Butterberg", "T S3 A3x3>r:block@-0.2,1.8,1.1,0.12,0.125 S3 E5x5^0.6", 4],
+      ["Butterberg", "T S3 A3x3>r:block@-0.2,1.8,1.1,0.12,0.125 S3 E5x5^0.45", 4],
       ["Klippe", "T U1.8x3 S2 L~ S2 R D1.8x4 R S2 E3x3^-0.25", 4],
-      ["Dorfbrücke", "T S3 N3 S D1.2x3 A3x3>l:block@0.2,1.8,1.1,0.12,0.375 S2 N2 S E3x3^-0.3", 4]
+      ["Dorfbrücke", "T S3 N2 S D1.2x3 A3x3>l:block@0.2,1.8,1.1,0.12,0.375 S2 N1 S E3x3^-0.3", 4]
     ],
     pirat: [
       ["Kielholen", "T S2 S:pend I3-0.8 S2 L S:boost I2-0.6 S:boost S:pond@-0.5,0,0.45,0.6 S2 E3x3^0.3", 2],

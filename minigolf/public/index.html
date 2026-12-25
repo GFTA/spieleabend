@@ -207,7 +207,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   <!-- ===== the hole ===== -->
   <section id="game" data-land="own" hidden aria-label="Minigolfbahn">
     <div class="arena" id="arena">
-      <canvas id="table" tabindex="0" aria-label="Minigolfbahn in 3D: vom Ball wegziehen und loslassen schlägt, daneben ziehen dreht die Kamera"></canvas>
+      <canvas id="table" tabindex="0" aria-label="Minigolfbahn in 3D"></canvas>
       <div id="tags" aria-hidden="true"></div>
       <div class="power" id="power" aria-hidden="true"><i></i></div>
       <div class="title" id="title" aria-live="polite"><b></b><span></span></div>
@@ -259,8 +259,9 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 <div class="overlay" id="menu" hidden>
   <template data-slot="rules">
         <ul>
-          <li><b>Schlagen:</b> den Finger (oder die Maus) auf den Ball setzen, nach hinten ziehen, loslassen. Je weiter du ziehst, desto fester. Zurück zum Ball schieben bricht ab.</li>
-          <li><b>Umsehen:</b> neben dem Ball ziehen dreht die Kamera, zwei Finger oder das Mausrad zoomen. Der Knopf unten rechts zeigt die ganze Bahn.</li>
+          <li><b>Mit dem Finger:</b> auf den Ball setzen, nach hinten ziehen, loslassen. Je weiter du ziehst, desto fester. Zurück zum Ball schieben bricht ab. Neben dem Ball ziehen dreht die Kamera, zwei Finger zoomen.</li>
+          <li><b>Mit der Maus:</b> ins Bild klicken, dann dreht die Maus die Kamera um den Ball. Linke Taste halten und <b>nach vorne</b> schieben gibt Kraft, loslassen schlägt genau geradeaus. Zurückziehen oder die rechte Taste bricht ab, das Mausrad zoomt, <b>Esc</b> gibt die Maus frei.</li>
+          <li>Der Knopf unten rechts (oder <b>Q</b>) zeigt die <b>ganze Bahn</b>.</li>
           <li>Alle spielen <b>gleichzeitig</b>. Die Bälle stoßen sich nicht an.</li>
           <li>Jeder Schlag zählt. Wer am Ende die <b>wenigsten Schläge</b> hat, gewinnt.</li>
           <li>Fällt der Ball von der Bahn oder ins Wasser, liegt er wieder da, wo du geschlagen hast. Der Schlag zählt trotzdem.</li>

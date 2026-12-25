@@ -105,8 +105,8 @@
     world.load(level); world.arrow(null);
     B = V.players.map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2], q: new world.T.Quaternion(), film: null, queue: [], hide: p.holed || p.out, gone: 0 }));
     const b = B[V.me >= 0 ? V.me : 0], cam = world.cam;
-    Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z, b.y), pitch: 0.64, dist: 4 });
-    want.yaw = cam.yaw; want.pitch = cam.pitch; want.dist = 4;
+    Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z, b.y), pitch: homePitch(), dist: homeDist() });
+    want.yaw = cam.yaw; want.pitch = cam.pitch; want.dist = homeDist();
     intro = clockMs() < G.INTRO - 300 && V.phase === "play" && V.stage === "hole" && !calm() ? { t: 0, from: Math.max(0, clockMs()) } : null;
     say(V.hole.n, `Bahn ${V.h + 1} von ${V.n} · Par ${V.hole.p}`, 2800, false);
   }
@@ -296,7 +296,8 @@
   function shoot() {
     const a0 = aim; aim = null; paintPower([0, 0], 0);
     if (!a0 || !canShoot() || a0.p < 0.01) return;
-    const k = Math.max(0, Math.floor(stepNow())), a = { t: "shot", dx: rnd6(a0.dx), dz: rnd6(a0.dz), p: rnd6(a0.p), k };
+    const seenAt = lastT ? Math.max(0, Math.min(60, performance.now() - lastT)) : 0; // from the moment of the picture I let go at: else the next one would still show a ball at rest
+    const k = Math.max(0, Math.floor(stepNow() - seenAt * P.HZ / 1000)), a = { t: "shot", dx: rnd6(a0.dx), dz: rnd6(a0.dz), p: rnd6(a0.p), k };
     if (mode === "local" && pausedAt) return;
     buzz(15); intro = null; overview = false; watch = -1;
     if (mode === "online") { // the film starts at once, the server's answer joins it
@@ -306,10 +307,48 @@
       render();
     } else doAct(a);
   }
-  function cancelAim() { aim = null; drag = null; charge = null; paintPower([0, 0], 0); cv.classList.remove("drag"); }
+  function cancelAim() { aim = null; drag = null; charge = null; push = null; paintPower([0, 0], 0); cv.classList.remove("drag"); }
+
+  // With a mouse it plays like a third person game (Artur, 2026-12-25): a click into the picture catches the mouse, moving it turns the camera around
+  // the ball, and the stroke always goes straight ahead. Holding the button and pushing forward gives power, letting go strikes, pulling back
+  // to nothing or the right button calls it off. Esc frees the mouse. Fingers still pull back from the ball.
+  const FULL = 330;       // so far (in points) the mouse is pushed for full power
+  let wantLock = false, noLock = false, push = null; // push: { y } while the button is held; noLock: this browser does not catch the mouse, then dragging does the same
+  const pc = matchMedia("(hover:hover) and (pointer:fine)").matches, locked = () => document.pointerLockElement === cv;
+  const homeDist = () => (pc ? 1.9 : 4), homePitch = () => (pc ? 0.4 : 0.64);
+  function catchMouse() { // refused at times (just after Esc, no click yet): then the next click does it
+    if (locked() || noLock) return;
+    if (!cv.requestPointerLock) { noLock = true; if (V) renderDock(); return; }
+    try { const q = cv.requestPointerLock(); if (q && q.catch) q.catch((e) => { if (e && e.name === "NotSupportedError") noLock = true; }); } catch (e) { noLock = true; }
+  }
+  function freeMouse() { if (locked()) document.exitPointerLock(); }
+  const busy = () => still() || !$("#pause").hidden || !$("#roundEnd").hidden || !$("#reactBar").hidden || $("#game").hidden; // something to click on lies over the picture
+  document.addEventListener("pointerlockchange", () => { if (locked()) wantLock = true; else { if (!busy()) wantLock = false; if (push) cancelAim(); } if (V && mode) renderDock(); });
+  function startPush() { if (!canShoot() || overview || watch >= 0) return false; push = { y: 0, top: 0 }; holdStill(); buzz(6); cv.classList.add("drag"); return true; }
+  function movePush(dy) {
+    if (!canShoot()) { cancelAim(); return; }
+    push.y = Math.max(-20, Math.min(FULL + 8, push.y - dy)); push.top = Math.max(push.top, push.y); const p = Math.min(1, (push.y - 8) / FULL), b = B[V.me];
+    aim = p > 0 ? { dx: Math.sin(world.cam.yaw), dz: -Math.cos(world.cam.yaw), p } : null;
+    paintPower(world.project(b.x, b.y, b.z), p > 0 ? p : 0);
+  }
+  function endPush() { const go = !!aim, tap = push.top <= 8; push = null; cv.classList.remove("drag"); if (go) shoot(); else { cancelAim(); if (tap && !store.get("minigolf.pushtip")) { store.set("minigolf.pushtip", 1); toast("Taste halten, Maus nach vorne schieben, loslassen."); } } }
+  const look = (dx, dy) => turnBy(dx * 0.0028, dy * 0.0022);
+  const sane = (v) => Math.max(-300, Math.min(300, v || 0)); // some browsers report a wild jump now and then
+  function mouseDown(e) {
+    if (intro) endIntro();
+    if (e.button === 2) { if (push) cancelAim(); return; }
+    if (e.button) return;
+    if (!noLock && !locked()) { catchMouse(); return; }
+    if (overview) { setOverview(false); return; }
+    if (noLock && !nearBall(...at(e), false)) { drag = { what: "look", id: e.pointerId }; cv.classList.add("drag"); return; } // without a caught mouse: beside the ball turns, on the ball strikes
+    startPush();
+  }
+  document.addEventListener("mousemove", (e) => { if (!world || !V || !(locked() || push || (drag && drag.what === "look"))) return; const dx = sane(e.movementX), dy = sane(e.movementY); if (push) movePush(dy); else look(dx, dy); });
+  document.addEventListener("mouseup", (e) => { if (e.button) return; if (push) endPush(); else if (drag && drag.what === "look") { drag = null; cv.classList.remove("drag"); } });
 
   cv.addEventListener("pointerdown", (e) => {
     if (!world || !V || (e.button > 0 && e.button !== 2)) return;
+    if (e.pointerType === "mouse") { e.preventDefault(); cv.focus({ preventScroll: true }); mouseDown(e); return; }
     e.preventDefault(); cv.focus({ preventScroll: true });
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     const [x, y] = at(e), touch = e.pointerType !== "mouse";
@@ -323,7 +362,7 @@
   });
   cv.addEventListener("pointermove", (e) => {
     const [x, y] = at(e);
-    if (!ptr.has(e.pointerId)) { if (e.pointerType === "mouse" && world && V) cv.classList.toggle("onball", !overview && nearBall(x, y, false)); return; }
+    if (!ptr.has(e.pointerId)) { return; }
     ptr.set(e.pointerId, [x, y]);
     if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 0 && d > 0) zoom(pinch / d); pinch = d; }
     if (!drag || drag.id !== e.pointerId) return;
@@ -344,7 +383,7 @@
   cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(Math.sign(e.deltaY) * 0.12)); }, { passive: false });
 
   // ---------- camera ----------
-  const want = { yaw: 0, pitch: 0.64, dist: 4 }; // what the camera glides to
+  const want = { yaw: 0, pitch: homePitch(), dist: homeDist() }; // what the camera glides to
   let intro = null, overview = false, turned = false, watch = -1; // turned: I moved the camera myself since my last stroke; watch: whose ball I look at (-1: mine)
   let swing = null;       // the one turn after a stroke: "look" = check whether it is needed, else { from, by, t }
   let follow = -1, lifted = 0; // who is watched after my ball is in; how long (ms) the camera still looks over a mill
@@ -352,14 +391,14 @@
   let roll = null;
   function holdStill() { swing = null; want.yaw = world.cam.yaw; } // while I aim nothing turns
   function turnBy(a, b) { turned = true; swing = null; want.yaw += a; want.pitch = Math.max(0.16, Math.min(1.45, want.pitch + b)); }
-  function zoom(f) { want.dist = Math.max(1.8, Math.min(overview ? 60 : 16, want.dist * f)); }
-  function endIntro() { intro = null; swing = null; const b = B[V.me >= 0 ? V.me : 0], c = world.cam; want.dist = 4; want.pitch = 0.64; want.yaw = c.yaw + turnDiff(c.yaw, wayYaw(b.x, b.z, b.y)); }
+  function zoom(f) { want.dist = Math.max(pc ? 1.2 : 1.8, Math.min(overview ? 60 : 16, want.dist * f)); }
+  function endIntro() { intro = null; swing = null; const b = B[V.me >= 0 ? V.me : 0], c = world.cam; want.dist = homeDist(); want.pitch = homePitch(); want.yaw = c.yaw + turnDiff(c.yaw, wayYaw(b.x, b.z, b.y)); }
   const turnDiff = (from, to) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
   function setOverview(on) { // from above, seen from the same side as before
     const box = level.box, w = box.x1 - box.x0, d = box.z1 - box.z0, cs = Math.abs(Math.cos(world.cam.yaw)), sn = Math.abs(Math.sin(world.cam.yaw)), wide = cs * w + sn * d, deep = sn * w + cs * d;
     holdStill(); overview = on;
     if (on) { setOverview.old = { pitch: want.pitch, dist: want.dist }; want.pitch = 1.05; const ar = cv.clientWidth / Math.max(1, cv.clientHeight); want.dist = Math.max(9, Math.max(deep * 1.05, wide / Math.min(1.7, ar)) * 1.02 + 3); }
-    else { const o = setOverview.old || {}; want.pitch = o.pitch || 0.64; want.dist = o.dist || 4; }
+    else { const o = setOverview.old || {}; want.pitch = o.pitch || homePitch(); want.dist = o.dist || homeDist(); }
     $("#viewBtn").setAttribute("aria-pressed", on ? "true" : "false");
   }
   // my ball is in: look at somebody who still plays, and stay with them until their ball is in too
@@ -378,7 +417,7 @@
       const tx = way[i][0] + (way[i + 1][0] - way[i][0]) * r, tz = way[i][1] + (way[i + 1][1] - way[i][1]) * r, e = 1 - Math.exp(-ms / 260);
       if (!intro.on) { intro.on = true; Object.assign(cam, { x: level.cup.x, y: level.cup.y, z: level.cup.z, yaw: wayYaw(b.x, b.z, b.y) + 0.7, pitch: 0.75, dist: 6.5 }); }
       cam.x += ((u > 0.97 ? b.x : tx) - cam.x) * e; cam.z += ((u > 0.97 ? b.z : tz) - cam.z) * e; cam.y += (b.y + 0.2 - cam.y) * e;
-      cam.yaw += turnDiff(cam.yaw, wayYaw(b.x, b.z, b.y) + 0.7 * (1 - u)) * e; cam.pitch += (0.62 - cam.pitch) * e; cam.dist += ((u > 0.8 ? 4 : 7) - cam.dist) * e;
+      cam.yaw += turnDiff(cam.yaw, wayYaw(b.x, b.z, b.y) + 0.7 * (1 - u)) * e; cam.pitch += (homePitch() - cam.pitch) * e; cam.dist += ((u > 0.8 ? homeDist() : 7) - cam.dist) * e;
       if (t >= 1) endIntro();
       return;
     }
@@ -389,15 +428,15 @@
       tx = b.x; ty = b.y + 0.12; tz = b.z;
       // My ball lies still after a stroke. Only when the way goes on somewhere else (around a corner) the camera turns there, once. It leaves
       // the view alone when I turned it myself or already pull.
-      if (swing === "look" && i === V.me && !b.film && !b.gone) { const by = turnDiff(cam.yaw, wayYaw(b.x, b.z, b.y)); swing = !turned && !drag && Math.abs(by) > 0.75 && !doneOf(V.me) ? { from: cam.yaw, by, t: 0 } : null; }
+      if (swing === "look" && i === V.me && !b.film && !b.gone) { const by = turnDiff(cam.yaw, wayYaw(b.x, b.z, b.y)); swing = !turned && !drag && !push && !locked() && Math.abs(by) > 0.75 && !doneOf(V.me) ? { from: cam.yaw, by, t: 0 } : null; }
       if (swing && swing.t != null) { swing.t = Math.min(1, swing.t + ms / 900); const u = swing.t * swing.t * (3 - 2 * swing.t); cam.yaw = want.yaw = swing.from + swing.by * u; if (swing.t >= 1) swing = null; }
-      if (!turned && !(drag && drag.what === "pull") && inTheWay(tx, ty, tz)) lifted = 900; else if (!(drag && drag.what === "pull")) lifted = turned ? 0 : Math.max(0, lifted - ms);
+      if (!turned && !locked() && !(drag && drag.what === "pull") && inTheWay(tx, ty, tz)) lifted = 900; else if (!(drag && drag.what === "pull")) lifted = turned || locked() ? 0 : Math.max(0, lifted - ms);
     }
     // It sticks to a rolling ball. Only when the ball is suddenly somewhere else (portal, fell off, another player, overview) it glides there.
     // Gliding fades out after half a second, or it would trail behind a ball that moves on. A fast ball alone (15 units a second) is no jump.
     if (cam.tx === undefined || Math.hypot(tx - cam.tx, tz - cam.tz) > Math.max(0.6, ms * 0.026)) cam.glide = 500; cam.tx = tx; cam.tz = tz;
     cam.glide = Math.max(0, (cam.glide || 0) - ms); const g = cam.glide / 500;
-    const near = calm() ? 1 : 1 - Math.exp(-ms / (12 + 150 * g)), soft = calm() ? 1 : 1 - Math.exp(-ms / (60 + 100 * g)), hand = calm() ? 1 : 1 - Math.exp(-ms / (drag ? 40 : 130));
+    const near = calm() ? 1 : 1 - Math.exp(-ms / (12 + 150 * g)), soft = calm() ? 1 : 1 - Math.exp(-ms / (60 + 100 * g)), hand = calm() || locked() && !overview ? 1 : 1 - Math.exp(-ms / (drag ? 40 : 130)); // a caught mouse turns the camera at once: any gliding feels like a delay
     cam.x += (tx - cam.x) * near; cam.y += (ty - cam.y) * soft; cam.z += (tz - cam.z) * near;
     cam.yaw += (want.yaw - cam.yaw) * hand; cam.pitch += ((!overview && lifted ? Math.max(want.pitch, 1.2) : want.pitch) - cam.pitch) * (lifted ? 1 - Math.exp(-ms / 380) : hand); cam.dist += (want.dist - cam.dist) * q;
   }
@@ -421,7 +460,7 @@
   });
 
   // ---------- pictures ----------
-  let raf = 0, lastT = 0, cheerT = 0, upright = true; // upright: asking the canvas for its size in every picture would cost a layout
+  let lockT = 0, raf = 0, lastT = 0, cheerT = 0, upright = true; // upright: asking the canvas for its size in every picture would cost a layout
   const small = matchMedia("(pointer:coarse)").matches, beats = []; let beatT = 0; // beats: how often the screen asks for a picture
   // How fast is it here? Tap "Bahn 1/9" five times: pictures a second, what they cost, what the automatic did. For finding out why a device is slow.
   let gauge = null, taps = 0, tapT = 0, gt = 0, gn = 0, gj = 0, gm = 0, last1 = 0;
@@ -440,6 +479,7 @@
     if (now - beatT > 2 && beatT) { beats.push(now - beatT); if (beats.length >= 48) { world.screen = Math.min(world.screen, Math.max(3.9, beats.sort((a, b) => a - b)[12])); beats.length = 0; } } beatT = now;
     // As many pictures as the screen shows: up to 144 on a phone, 240 on a PC. When that gets too much for the device (world.calm), 60 to 80.
     // Behind the score card or the menu nothing much happens: a few pictures a second.
+    if (locked() ? busy() : wantLock && !busy()) { if (locked()) freeMouse(); else if (now - lockT > 1500) { lockT = now; catchMouse(); } } // buttons need a mouse; afterwards it is caught again
     const covered = !$("#pause").hidden || !$("#menu").hidden || !$("#roundEnd").hidden, gap = covered ? 90 : world.calm() ? 9.5 : small ? 6.4 : 3.9;
     world.hold = covered || !!intro;
     if (lastT && now - lastT < gap) { raf = requestAnimationFrame(frame); return; }
@@ -449,7 +489,7 @@
     if (charge) { charge.t += ms; const w = (charge.t / 1100) % 2, p = w < 1 ? w : 2 - w; aim = { dx: Math.sin(world.cam.yaw), dz: -Math.cos(world.cam.yaw), p }; if (!canShoot()) cancelAim(); }
     moveCamera(ms);
     const mine = V.me >= 0 ? B[V.me] : null, ready = canShoot() && !overview && !intro;
-    world.arrow(mine && ready ? { x: mine.x, y: mine.y, z: mine.z, dx: aim ? aim.dx : 0, dz: aim ? aim.dz : 0, p: aim ? aim.p : 0, ready: !aim } : null);
+    world.arrow(mine && ready ? { x: mine.x, y: mine.y, z: mine.z, dx: aim ? aim.dx : 0, dz: aim ? aim.dz : 0, p: aim ? aim.p : 0, ready: !aim, ahead: pc && (locked() || !!push) ? [Math.sin(world.cam.yaw), -Math.cos(world.cam.yaw)] : null } : null);
     world.frame(stepNow(), ms, B.map((b, i) => ({ x: b.x, y: b.y, z: b.z, q: b.q, hide: b.hide || (!!mine && !mine.hide && b !== mine && under(b, mine)), color: b.color || (b.color = colorOf(i)), me: i === V.me })));
     if (aim && mine) paintPower(world.project(mine.x, mine.y, mine.z), aim.p);
     tags(); paintClock(); picT = 0; if (gauge) measure(now, performance.now() - began);
@@ -547,7 +587,7 @@
     else if (!p) { who = "Du schaust zu"; hint = "Tippe oben auf einen Spieler, um seinem Ball zu folgen."; }
     else if (watch >= 0) { who = `Ball von ${V.players[watch].name}`; hint = "Tippe oben noch einmal für deinen Ball."; }
     else if (doneOf(V.me)) { who = p.out ? "Aufgegeben" : p.holed ? `Drin mit ${p.scores[V.h]} ${p.scores[V.h] === 1 ? "Schlag" : "Schlägen"}` : "Bahn vorbei"; const left = V.players.filter((q, j) => !doneOf(j) && !q.out).length; hint = left ? (i >= 0 ? `Du siehst jetzt ${V.players[i].name} zu.` : "") : "Gleich geht es weiter."; }
-    else if (can) { who = p.strokes ? `Schlag ${p.strokes + 1}` : "Abschlag"; hint = p.strokes < 1 && V.h === 0 ? "Vom Ball nach hinten ziehen und loslassen." : p.strokes >= G.MAX - 1 ? "Das ist der letzte Schlag auf dieser Bahn." : ""; }
+    else if (can) { who = p.strokes ? `Schlag ${p.strokes + 1}` : "Abschlag"; hint = pc && !noLock && !locked() ? "Ins Bild klicken, dann mit der Maus umsehen. Esc gibt sie wieder frei." : p.strokes < 1 && V.h === 0 ? (pc ? "Linke Taste halten, nach vorne schieben, loslassen." : "Vom Ball nach hinten ziehen und loslassen.") : p.strokes >= G.MAX - 1 ? "Das ist der letzte Schlag auf dieser Bahn." : ""; }
     else { who = hits(p.strokes); }
     $("#whoName").textContent = who; $("#whoHint").textContent = hint; $("#whoHint").hidden = !hint;
     $("#dock").classList.toggle("myturn", can);

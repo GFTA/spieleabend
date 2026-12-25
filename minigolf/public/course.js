@@ -99,10 +99,11 @@
 
   function build(code, theme) {
     const space = theme === "weltraum", soft = theme === "huepf"; // the bouncy castle throws everything back
-    // How the ball feels. light: rolls out longer, but a hard stroke loses its speed sooner (as far as before at full power), flies longer, bounces livelier.
+    // How the ball feels. crisp: hardly any drag, so a hard stroke keeps its speed (much drag felt like a balloon and like a delay, Artur 2026-12-25),
+    // the floor brakes it evenly and it bounces a little less than the old one. Not lighter, not bouncier: that was "schrecklich".
     // First only on the meadow; the other worlds still have catapults whose numbers were worked out for the old ball.
-    const light = theme === "wiese";
-    const L = { code, theme, g: space ? 5.2 : light ? 6.8 : 8.2, bounce: space ? 0.28 : soft || light ? 0.55 : 0.42, wall: soft ? 0.96 : light ? 0.84 : 0.78, roll: light ? 1.3 : 1.9, drag: light ? 0.21 : 0.15, land: light ? 0.45 : 0.7, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], cup: null, tee: null };
+    const crisp = theme === "wiese";
+    const L = { code, theme, g: space ? 5.2 : 8.2, bounce: space ? 0.28 : soft ? 0.55 : crisp ? 0.34 : 0.42, wall: soft ? 0.96 : crisp ? 0.74 : 0.78, roll: crisp ? 2.1 : 1.9, drag: crisp ? 0.07 : 0.15, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], cup: null, tee: null };
     const at = new Map(), K = (x, z) => x * 4096 + z;
     let x = 0, z = 0, d = 0, y = 0;
     const bad = (w) => { if (L.ok) { L.ok = false; L.why = w; } };

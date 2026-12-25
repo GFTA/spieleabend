@@ -752,6 +752,10 @@
     function arrow(o) { // null or { x, y, z, dx, dz, p, ready }
       const on = !!o && o.p > 0.005; arrowMesh.count = 0; tip.visible = on; ring.visible = !!o && !!o.ready;
       if (o && o.ready) { const s = 1 + 0.12 * Math.sin(performance.now() / 260); const c = L.cellAt(o.x, o.z, o.y); ring.position.set(o.x, (c ? C.floorAt(c, o.x, o.z) : o.y - R) + 0.018, o.z); ring.scale.set(s, 1, s); flat(ring, o.x, o.z, o.y); }
+      if (o && o.ahead && !on) { // with a mouse the stroke goes straight ahead: a faint line shows where
+        let y = o.y - R; for (let i = 0; i < 9; i++) { const d = 0.32 + i * 0.2, x = o.x + o.ahead[0] * d, z = o.z + o.ahead[1] * d, c = L.cellAt(x, z, y + 0.3); if (c) { const [u, v] = C.local(c, x, z); if (C.hasFloor(c, u, v)) y = C.floorAt(c, x, z); } m4.makeScale(0.022, 1, 0.022); m4.setPosition(x, y + 0.03, z); arrowMesh.setMatrixAt(i, m4); arrowMesh.setColorAt(i, white); }
+        arrowMesh.count = 9; arrowMesh.instanceMatrix.needsUpdate = true; arrowMesh.instanceColor.needsUpdate = true;
+      }
       if (!on) return;
       const len = 0.5 + 3 * o.p, n = Math.max(2, Math.min(DOTS, Math.round(len / 0.21))), col = o.p < 0.5 ? mix("#5ee06a", "#ffd23f", o.p * 2) : mix("#ffd23f", "#ff3b30", o.p * 2 - 1); let y = o.y - R;
       const hAt = (x, z) => { const c = L.cellAt(x, z, y + 0.3); if (!c) return y; const [u, v] = C.local(c, x, z); return C.hasFloor(c, u, v) ? (y = C.floorAt(c, x, z)) : y; };
@@ -851,7 +855,7 @@
       else if (m > goal * 1.15 && m > 9) good = 0;
       else if (++good >= 8 && quality && !(ran < heavy.get(quality - 1))) { good = 0; step1(quality - 1, "schnell"); }
     }
-    let time = 0;
+    let time = 0, over = 0;
     function frame(step, ms, list) {
       if (!L) return;
       const dt = Math.min(0.1, ms / 1000); time += dt; watch(ms);
@@ -871,11 +875,27 @@
         for (const m of upper) { m.material.opacity = seeThrough; m.material.depthWrite = seeThrough > 0.9; m.castShadow = seeThrough > 0.5; }
       }
       const cp = Math.cos(cam.pitch), px = cam.x - Math.sin(cam.yaw) * cp * cam.dist, py = cam.y + Math.sin(cam.pitch) * cam.dist, pz = cam.z + Math.cos(cam.yaw) * cp * cam.dist;
-      cam3.position.set(px, Math.max(py, L.ground + 0.4), pz); cam3.lookAt(cam.x, cam.y, cam.z);
+      { const need = tooLow(px, py, pz); over += (need - over) * (1 - Math.exp(-ms / (need > over ? 90 : 240))); }
+      cam3.position.set(px, Math.max(py + over, L.ground + 0.4), pz); cam3.lookAt(cam.x, cam.y, cam.z);
       if (cam.lift) { cam3.setViewOffset(W, H, 0, cam.lift * H, W, H); } else if (cam3.view) cam3.clearViewOffset();
       sky.position.copy(cam3.position);
       if (warm) { warm = false; gl.compile(scene, cam3); } // also what only shows up later (confetti, arrow): else the first stroke jerks
       gl.info.reset(); shadows(); gl.render(scene, cam3); keep();
+    }
+    // Close behind the ball the camera would dip into a slope, or a wall would hide the ball: how much higher it has to be to look over them
+    function tooLow(px, py, pz) {
+      const floor = (c, x, z) => { const [u, v] = C.local(c, x, z); return C.hasFloor(c, u, v) ? C.floorAt(c, x, z) : null; };
+      let need = 0, was = L.cellAt(cam.x, cam.z, cam.y + 0.3); if (!was || was.sh === -1) return 0;
+      let low = floor(was, cam.x, cam.z); if (low === null) low = cam.y - 0.19;
+      for (let i = 1; i <= 20; i++) {
+        const t = i / 20, x = cam.x + (px - cam.x) * t, z = cam.z + (pz - cam.z) * t, c = L.cellAt(x, z, cam.y + 0.9), h = c && c.sh !== -1 ? floor(c, x, z) : null;
+        let wall = false;
+        if (was) { if (c === was) wall = h === null && was.sh === 1 && !was.bare; else { const dx = Math.floor((x + 1) / 2) - was.x, dz = Math.floor((z + 1) / 2) - was.z; for (let e = 0; e < 4; e++) if ((DX[e] && DX[e] === Math.sign(dx) || DZ[e] && DZ[e] === Math.sign(dz)) && !was.open[e] && !(was.bare && was.bare[e])) wall = true; } }
+        const top = wall ? low + WH + 0.07 : h === null ? null : h + (i === 20 ? 0.4 : 0.05);
+        if (top !== null) need = Math.max(need, cam.y + (top - cam.y) / t - py);
+        if (h === null) was = null; else { was = c; low = h; }
+      }
+      return Math.min(need, cam.dist * 0.75);
     }
     function hidden() {
       const cp = Math.cos(cam.pitch) * cam.dist, dx = -Math.sin(cam.yaw) * cp, dz = Math.cos(cam.yaw) * cp, dy = Math.sin(cam.pitch) * cam.dist;

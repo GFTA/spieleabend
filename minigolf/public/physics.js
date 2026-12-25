@@ -219,7 +219,7 @@
             S.hx = -sx * n; S.hy = n; S.hz = -sz * n;
             if (gap < 0) {
               let e = 0;
-              if (S.vx * S.hx + S.vy * n + S.vz * S.hz < -L.land) {
+              if (S.vx * S.hx + S.vy * n + S.vz * S.hz < -0.7) {
                 e = L.bounce;
                 for (let i = 0; i < g.mats.length; i++) if (g.mats[i].k === "sand" && !far(g.mats[i]) && lies(S, g.mats[i])) { e = 0.04; S.vx *= 0.2; S.vz *= 0.2; } // plop
               }

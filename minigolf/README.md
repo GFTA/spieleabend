@@ -5,7 +5,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 
 - **Zwölf Welten** mit je 18 gebauten Bahnen: Mühlenwiese, Piratenbucht, Winterwald, Drachenburg, Weltraum (weniger Schwerkraft), Zuckerland, Museum, Wüste, Tiefsee, Olymp, Hüpfburg (Banden federn), Geisterwald. „Bunt gemischt“ wechselt die Welt mit jeder Bahn.
 - **Gewürfelte Bahnen**: Der Generator baut jedes Mal neue, von leicht nach schwer.
-- **Schlagen**: vom Ball nach hinten ziehen und loslassen, mit Finger oder Maus. Daneben ziehen dreht die Kamera, zwei Finger oder das Mausrad zoomen. Tastatur: Pfeile und Leertaste.
+- **Schlagen am Handy**: vom Ball nach hinten ziehen und loslassen, daneben ziehen dreht die Kamera, zwei Finger zoomen. **Mit der Maus**: ins Bild klicken, Kamera wie in einem Third-Person-Spiel um den Ball drehen, Taste halten, nach vorne schieben, loslassen; der Ball geht immer geradeaus. Tastatur: Pfeile und Leertaste.
 - **Höhe**: Rutschen, Steilkurven, Rinnen, Schneckenbahnen, Sprünge von oben nach unten.
 - **Hole-in-one**: Jede gebaute Bahn hat einen Weg dorthin (`node test/ace.js` sucht und misst ihn). Auf der Mühlenwiese nur mit einem gekonnten Schlag: Bande, genaue Kraft oder richtiger Moment. In den anderen Welten auch über Mäuler, Katapulte und Schanzen.
 - **Etagen und breite Flächen**: Brücken, Türme und Achten kreuzen sich, auf den Wiesen steht Deko, an der Bälle abprallen.
