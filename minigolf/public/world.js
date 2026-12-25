@@ -274,9 +274,16 @@
       for (const f of L.faces) { // an open edge: the side of the lane
         const n = f.c.ty ? 10 : 1, fr = []; for (let i = 0; i <= n; i++) { const x = f.ax + (f.bx - f.ax) * i / n, z = f.az + (f.bz - f.az) * i / n, y = C.floorAt(f.c, x, z); fr.push({ p: [x, y, z], x: [1, 0, 0], y: [0, 1, 0], low: f.c.sh === 2 ? y - 0.2 : lowOf(y) }); }
         solid.pull(fr, [[0, 0], [0, null]], [look.skirt[1]]);
+        if (f.bare) edge(fr.map((q) => q.p), -DX[f.e], -DZ[f.e]);
       }
+      for (const r of L.rims) { // a corner without its wall
+        const s = C.local(r.c, r.x, r.z), pts = []; for (let i = 0; i <= 14; i++) { const w = i / 14 * Math.PI / 2, u = s[0] - r.c.pu * 2 * Math.cos(w), v = -1 + 2 * Math.sin(w), e = (r.c.d + 1) % 4; pts.push([2 * r.c.x + u * DX[e] + v * DX[r.c.d], r.c.y, 2 * r.c.z + u * DZ[e] + v * DZ[r.c.d]]); }
+        solid.pull(pts.map((p) => ({ p, x: [1, 0, 0], y: [0, 1, 0], low: lowOf(p[1]) })), [[0, 0], [0, null]], [look.skirt[1]]);
+        const f = pts.map((p) => { const l = Math.hypot(r.x - p[0], r.z - p[2]); return { p: [p[0], p[1] + 0.006, p[2]], x: [(r.x - p[0]) / l, 0, (r.z - p[2]) / l], y: [0, 1, 0], low: 0 }; }); (look.glow ? glow : solid).pull(f, [[0, 0], [0.09, 0]], [look.accent]);
+      }
+      function edge(pts, nx, nz) { (look.glow ? glow : solid).pull(pts.map((p) => ({ p: [p[0], p[1] + 0.006, p[2]], x: [nx, 0, nz], y: [0, 1, 0], low: 0 })), [[0, 0], [0.09, 0]], [look.accent]); }
       // what carries the lanes over water and lava
-      if (look.skirt[0] === "slab" && !look.glow) for (const c of L.cells) if (c.sh === 0 && (c.x + c.z) % 2 === 0) { const h = c.y - 0.2 - L.ground + 0.6; for (const u of [-0.8, 0.8]) solid.add("cyl6", "#5b3418", 2 * c.x + u, c.y - 0.2 - h / 2, 2 * c.z + u, 0.09, h, 0.09); }
+      if (look.skirt[0] === "slab" && !look.glow) for (const c of L.cells) if (c.sh === 0 && (c.x + c.z) % 2 === 0) { for (const u of [-0.8, 0.8]) { const top = C.floorAt(c, 2 * c.x + u, 2 * c.z + u) - 0.3, h = top - L.ground + 0.6; solid.add("cyl6", "#5b3418", 2 * c.x + u, top - h / 2, 2 * c.z + u, 0.09, h, 0.09); } }
       if (look.skirt[0] === "slab") for (const c of L.cells) if (c.sh === 0 && !c.ty) solid.add("box", look.skirt[1], 2 * c.x, c.y - 0.2, 2 * c.z, 1.98, 0.26, 1.98); // seen from below in a jump
       if (look.glow) for (const c of L.cells) if (c.sh !== -1) glow.add("box", "#58f0ff", 2 * c.x, c.y - 0.42, 2 * c.z, 0.9, 0.03, 0.9);
       // the tee
@@ -335,6 +342,11 @@
           const g = new T.PlaneGeometry(1.1, 1.2); g.rotateX(-Math.PI / 2); const t = chevron().clone(); t.needsUpdate = true; t.repeat.set(1, 1); boosts.push(t);
           const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: t })); lay(g, m, 0.009); m.rotation.y = turn - p[0] * Math.PI / 2;
         }
+        else if (it.k === "hop") { // a wedge with an arrow
+          const m = L.mats.find((q) => q.it === it), a = -Math.atan2(m.uz, m.ux), w = [[-0.24, 0.004], [0.24, 0.13], [0.24, 0]];
+          const fr = [-0.42, 0.42].map((s) => ({ p: [it.x + m.ux * s, it.y, it.z + m.uz * s], x: [m.vx, 0, m.vz], y: [0, 1, 0], low: it.y })); solid.pull(fr, w, ["#ffd23f", "#e0393e"]);
+          for (const s of [-1, 0, 1]) solid.add("box", "#1b1b2a", it.x + m.ux * s * 0.24 + m.vx * 0.05, it.y + 0.088, it.z + m.uz * s * 0.24 + m.vz * 0.05, 0.05, 0.01, 0.24, 0.265, a, 0);
+        }
         else if (it.k === "pad") { const g = new T.Group(); g.position.set(it.x, it.y, it.z); const c = L.theme === "weltraum" ? "#ff4fd8" : "#48c9b0"; g.add(part("cyl", c, 0, 0.012, 0, 0.42, 0.03, 0.42, { emissive: c, emissiveIntensity: 0.25 }), part("ring", "#ffffff", 0, 0.03, 0, 0.36, 0.36, 0.12)); g.children[1].rotation.x = Math.PI / 2; world.add(g); springs.set(it, { g, t: 0, pad: true }); }
       }
     }
@@ -388,6 +400,11 @@
           const f = q.pts.map((p, i) => { const a = q.pts[Math.max(0, i - 1)], b = q.pts[Math.min(q.pts.length - 1, i + 1)]; v1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); v2.set(ex[0], 0, ex[2]); v3.crossVectors(v2, v1).normalize(); const n = [v3.x, v3.y, v3.z]; return { p: [p[0] - n[0] * (R + 0.012), p[1] - n[1] * (R + 0.012), p[2] - n[2] * (R + 0.012)], x: ex, y: n, low: 0 }; });
           solid.pull(f, [[-0.26, -0.04], [-0.26, 0.11], [-0.21, 0.11], [-0.21, 0], [0.21, 0], [0.21, 0.11], [0.26, 0.11], [0.26, -0.04], [-0.26, -0.04]], [look.accent, "#ffffff", look.accent, look.floor[1], look.accent, "#ffffff", look.accent, look.accent], null);
           if (look.glow) glow.pull(f, [[-0.26, 0.12], [-0.21, 0.12]], ["#58f0ff"]).pull(f, [[0.21, 0.12], [0.26, 0.12]], ["#58f0ff"]);
+        } else if (q.k === "pipe") { // the shortcut: golden, high over the course
+          const N = q.pts.length - 1, f = q.pts.map((p, i) => { const a = q.pts[Math.max(0, i - 1)], b = q.pts[Math.min(N, i + 1)]; v1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); v2.set(-v1.z, 0, v1.x).normalize(); v3.crossVectors(v2, v1).normalize(); return { p: [p[0], p[1] + 0.05, p[2]], x: [v2.x, 0, v2.z], y: [v3.x, v3.y, v3.z], low: 0, yaw: Math.atan2(-v1.x, -v1.z), up: Math.asin(v1.y) }; });
+          const ring = []; for (let i = 0; i <= 14; i++) ring.push([Math.cos(i / 14 * TAU) * 0.18, Math.sin(i / 14 * TAU) * 0.18]);
+          glass.pull(f, ring, ["#ffd23f"]);
+          for (let i = 0; i <= N; i += 9) { const w = f[i], big = i === 0 || i === N; m4.makeRotationFromEuler(eu.set(w.up, w.yaw, 0, "YXZ")); m4.scale(v2.set(big ? 0.24 : 0.185, big ? 0.24 : 0.185, big ? 0.34 : 0.25)); m4.setPosition(w.p[0], w.p[1] + (big ? 0.04 : 0), w.p[2]); solid.put(geos.ring, big ? "#ffb300" : "#ffe27a", m4); }
         } else if (q.k === "tube") {
           const f = q.pts.map((p, i) => { const a = q.pts[Math.max(0, i - 1)], b = q.pts[Math.min(q.pts.length - 1, i + 1)]; v1.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); v2.set(ex[0], 0, ex[2]); v3.crossVectors(v2, v1).normalize(); return { p: [p[0], p[1] + 0.05, p[2]], x: ex, y: [v3.x, v3.y, v3.z], low: 0 }; });
           const ring = []; for (let i = 0; i <= 16; i++) ring.push([Math.cos(i / 16 * TAU) * 0.2, Math.sin(i / 16 * TAU) * 0.2]);
@@ -456,6 +473,11 @@
       if (b.color !== color) { b.color = color; b.m.material.map = ballTex(color); b.m.material.needsUpdate = true; b.c3 = new T.Color(color); }
       return b;
     }
+    const upV = new T.Vector3(0, 1, 0), flat = (o, x, z) => { // lay a disc on the floor, slopes too
+      const c = L.cellAt(x, z); v3.set(0, 1, 0);
+      if (c && c.ty) { const [u, v] = C.local(c, x, z), e = (c.d + 1) % 4; C.shape(c, u, v); v3.set(-(C.SL.u * DX[e] + C.SL.v * DX[c.d]), 1, -(C.SL.u * DZ[e] + C.SL.v * DZ[c.d])).normalize(); }
+      o.quaternion.setFromUnitVectors(upV, v3);
+    };
     function drawBalls(list) {
       for (let i = list.length; i < balls.length; i++) { balls[i].m.visible = balls[i].s.visible = balls[i].t.visible = false; balls[i].pts.length = 0; }
       list.forEach((q, i) => {
@@ -464,7 +486,7 @@
         if (!on) { b.pts.length = 0; return; }
         b.m.position.set(q.x, q.y, q.z); if (q.q) b.m.quaternion.copy(q.q);
         const c = L.cellAt(q.x, q.z), [u, v] = c ? C.local(c, q.x, q.z) : [0, 0], fl = c && C.hasFloor(c, u, v) ? C.floorAt(c, q.x, q.z) : L.ground, h = q.y - R - fl;
-        b.s.position.set(q.x, fl + 0.012, q.z); b.s.material.opacity = h > -0.05 && h < 4 ? 0.42 * (1 - h / 5) * (h > 0.04 || !c ? 1 : 0.5) : 0;
+        b.s.position.set(q.x, fl + 0.014, q.z); flat(b.s, q.x, q.z); b.s.material.opacity = h > -0.05 && h < 4 ? 0.42 * (1 - h / 5) * (h > 0.04 || !c ? 1 : 0.5) : 0;
         const last = b.pts[0]; if (!last || Math.hypot(last[0] - q.x, last[1] - q.y, last[2] - q.z) > 0.04) { if (last && Math.hypot(last[0] - q.x, last[1] - q.y, last[2] - q.z) > 1.2) b.pts.length = 0; b.pts.unshift([q.x, q.y, q.z]); if (b.pts.length > TRAIL) b.pts.pop(); } else if (b.pts.length > 1) b.pts.pop();
         const p = b.t.geometry.attributes.position, k = b.t.geometry.attributes.color, n = b.pts.length;
         for (let j = 0; j < TRAIL; j++) {
@@ -494,7 +516,7 @@
     const ring = new T.Mesh(new T.RingGeometry(R * 1.5, R * 1.9, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.8, depthWrite: false })); ring.visible = false; scene.add(ring);
     function arrow(o) { // null or { x, y, z, dx, dz, p, ready }
       const on = !!o && o.p > 0.005; arrowMesh.count = 0; tip.visible = on; ring.visible = !!o && !!o.ready;
-      if (o && o.ready) { const s = 1 + 0.12 * Math.sin(performance.now() / 260); ring.position.set(o.x, o.y - R + 0.015, o.z); ring.scale.set(s, 1, s); }
+      if (o && o.ready) { const s = 1 + 0.12 * Math.sin(performance.now() / 260); const c = L.cellAt(o.x, o.z); ring.position.set(o.x, (c ? C.floorAt(c, o.x, o.z) : o.y - R) + 0.018, o.z); ring.scale.set(s, 1, s); flat(ring, o.x, o.z); }
       if (!on) return;
       const len = 0.5 + 3 * o.p, n = Math.max(2, Math.min(DOTS, Math.round(len / 0.21))), col = o.p < 0.5 ? mix("#5ee06a", "#ffd23f", o.p * 2) : mix("#ffd23f", "#ff3b30", o.p * 2 - 1); let y = o.y - R;
       const hAt = (x, z) => { const c = L.cellAt(x, z); if (!c) return y; const [u, v] = C.local(c, x, z); return C.hasFloor(c, u, v) ? (y = C.floorAt(c, x, z)) : y; };

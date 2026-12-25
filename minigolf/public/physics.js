@@ -10,13 +10,15 @@
 
   const { R, CUP, DX, DZ, sinT, cosT, shape, SL, hasFloor } = C;
   const HZ = 240, DT = 1 / HZ, TAU = 6.283185307179586;
-  const ROLL = 1.55, ICE = 0.22, SAND = 8.5;       // how fast a rolling ball slows down
-  const E_FLOOR = 0.36, E_WALL = 0.74;
-  const V_MIN = 0.35, V_MAX = 11;
+  const ROLL = 1.05, ICE = 0.22, SAND = 8.5;       // how fast a rolling ball slows down
+  const E_WALL = 0.78;                              // (how a floor bounces: L.bounce, in space less because the ball stays up so long)
+  const HOLD = 0.2;                                 // a slope that pulls harder than this (about 3 degrees) never holds a ball
+  const V_MIN = 0.35, V_MAX = 12;
   const MAX_K = 24 * HZ, WAIT_K = 7 * HZ;          // no stroke runs longer; how long a ball may lie in the way of an obstacle
 
-  const speedOf = (p) => V_MIN + (V_MAX - V_MIN) * p * (0.45 + 0.55 * p);
-  const powerOf = (v) => { const q = (v - V_MIN) / (V_MAX - V_MIN); return q <= 0 ? 0 : Math.min(1, (-0.45 + Math.sqrt(0.2025 + 2.2 * q)) / 1.1); };
+  // The way a ball rolls grows with the square of its speed. So the speed rises quickly at first and flatter later: half a pull is a real stroke.
+  const speedOf = (p) => V_MIN + (V_MAX - V_MIN) * p * (1.2 - 0.2 * p);
+  const powerOf = (v) => { const q = (v - V_MIN) / (V_MAX - V_MIN); return q <= 0 ? 0 : q >= 1 ? 1 : (1.2 - Math.sqrt(1.44 - 0.8 * q)) / 0.4; };
 
   // d = { dx, dz, p }: direction (length 1) and power 0..1; k: the step of the hole's clock at which it is struck
   function create(L, at, d, k) {
@@ -106,6 +108,7 @@
       S.vx -= tx * DT * 2 / 7; S.vy -= ty * DT * 2 / 7; S.vz -= tz * DT * 2 / 7;
       slope = Math.sqrt(tx * tx + ty * ty + tz * tz) * 5 / 7;
       if (S.mat) a = S.mat === 1 ? ICE : SAND;
+      if (slope > HOLD && S.mat !== 2 && a > slope * 0.6) a = slope * 0.6; // on a slope it always rolls on, only sand holds it
       const vn = S.vx * nx + S.vy * ny + S.vz * nz, wx = S.vx - vn * nx, wy = S.vy - vn * ny, wz = S.vz - vn * nz, v = Math.sqrt(wx * wx + wy * wy + wz * wz), cut = a * DT;
       const f = v <= cut ? 1 : cut / v;
       S.vx -= wx * f; S.vy -= wy * f; S.vz -= wz * f;
@@ -158,6 +161,7 @@
       if (hasFloor(c, u, v)) {
         const cup = c.cup ? L.cup : null, qx = cup ? S.x - cup.x : 0, qz = cup ? S.z - cup.z : 0, q = cup ? Math.sqrt(qx * qx + qz * qz) : 9;
         if (q < CUP) {
+          S.vy -= (11 - L.g) * DT; // over the cup it drops like a real one, however light it flies
           const h = S.y - cup.y;
           if (h < -R * 0.6) { S.res = "in"; S.ev.push({ k: "in", v: 1 }); return; }
           const e = CUP - q, l = Math.sqrt(e * e + h * h);
@@ -168,7 +172,14 @@
           const h = c.y + shape(c, u, v), d = c.d, e = (d + 1) % 4, sx = SL.u * DX[e] + SL.v * DX[d], sz = SL.u * DZ[e] + SL.v * DZ[d], n = 1 / Math.sqrt(1 + sx * sx + sz * sz), gap = (S.y - h) * n - R;
           if (gap < 0.004 && gap > -0.5) {
             S.hx = -sx * n; S.hy = n; S.hz = -sz * n;
-            if (gap < 0) hit(S, S.hx, n, S.hz, -gap, S.vx * S.hx + S.vy * n + S.vz * S.hz < -0.9 ? E_FLOOR : 0, 0, 0, "floor");
+            if (gap < 0) {
+              let e = 0;
+              if (S.vx * S.hx + S.vy * n + S.vz * S.hz < -0.7) {
+                e = L.bounce;
+                for (let i = 0; i < g.mats.length; i++) if (g.mats[i].k === "sand" && lies(S, g.mats[i])) { e = 0.04; S.vx *= 0.2; S.vz *= 0.2; } // plop
+              }
+              hit(S, S.hx, n, S.hz, -gap, e, 0, 0, "floor");
+            }
             S.on = true;
           }
         }
@@ -178,12 +189,12 @@
 
     // what lies on the floor
     if (S.on) for (let i = 0; i < g.mats.length; i++) {
-      const m = g.mats[i], x = S.x - m.x, z = S.z - m.z, u = (x * m.ux + z * m.uz) / m.hx, v = (x * m.vx + z * m.vz) / m.hz;
-      if (m.rect ? u > 1 || u < -1 || v > 1 || v < -1 : u * u + v * v > 1) continue;
+      const m = g.mats[i]; if (!lies(S, m)) continue;
       if (m.k === "ice") S.mat = S.mat || 1;
       else if (m.k === "sand") S.mat = 2;
       else if (m.k === "pond") { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; }
       else if (m.k === "boost") { if (S.vx * m.bx + S.vz * m.bz < 8.5) { S.vx += m.bx * 22 * DT; S.vz += m.bz * 22 * DT; } if (S.boost !== m) { S.boost = m; S.ev.push({ k: "boost", v: 1 }); } }
+      else if (m.k === "hop") { const v = S.vx * m.bx + S.vz * m.bz; if (v > 1.5) { S.vy = 0.46 * v; S.y += 0.006; S.on = false; S.ev.push({ k: "hop", v }); } }
       else if (m.k === "pad") { S.vy = m.up; S.y += 0.006; S.on = false; S.ev.push({ k: "pad", v: 1 }); }
     } else S.boost = null;
 
@@ -191,7 +202,10 @@
     for (let i = 0; i < g.rails.length; i++) {
       const q = g.rails[i];
       if (enter(S, q, px, pz, q.gx, q.gz, q.gy, q.d)) {
-        if (q.k === "portal") { const v = Math.max(1.2, S.vx * DX[q.d] + S.vz * DZ[q.d]); S.x = q.to[0] + DX[q.out] * 0.02; S.y = q.to[1]; S.z = q.to[2] + DZ[q.out] * 0.02; S.vx = DX[q.out] * v; S.vz = DZ[q.out] * v; S.vy = 0; S.ev.push({ k: "portal", v: 1 }); return; }
+        if (q.k === "portal") { // comes out as it went in: same place in the ring, same direction and speed
+          const e = (q.d + 1) % 4, r = (q.out + 1) % 4, v = Math.max(1.2, S.vx * DX[q.d] + S.vz * DZ[q.d]), w = S.vx * DX[e] + S.vz * DZ[e], o = S.off > 0.25 ? 0.25 : S.off < -0.25 ? -0.25 : S.off;
+          S.x = q.to[0] + DX[q.out] * 0.02 + DX[r] * o; S.y = q.to[1]; S.z = q.to[2] + DZ[q.out] * 0.02 + DZ[r] * o; S.vx = DX[q.out] * v + DX[r] * w; S.vz = DZ[q.out] * v + DZ[r] * w; S.vy = 0; S.off = 0; S.ev.push({ k: "portal", v: 1 }); return;
+        }
         S.rail = q; S.s = 0; S.sv = S.vx * DX[q.d] + S.vz * DZ[q.d]; S.ev.push({ k: q.k, v: S.sv }); S.on = false; ride(S); return;
       }
       if (q.k === "tube") { const e = q.pts[q.pts.length - 1], b = (q.d + 2) % 4; if (enter(S, q, px, pz, e[0], e[2], e[1] - R, b)) { S.rail = q; S.s = q.len; S.sv = -(S.vx * DX[b] + S.vz * DZ[b]); S.ev.push({ k: "tube", v: -S.sv }); S.on = false; ride(S); return; } }
@@ -207,6 +221,7 @@
     } else S.still = 0;
   }
 
+  function lies(S, m) { const x = S.x - m.x, z = S.z - m.z, u = (x * m.ux + z * m.uz) / m.hx, v = (x * m.vx + z * m.vz) / m.hz; return m.rect ? u <= 1 && u >= -1 && v <= 1 && v >= -1 : u * u + v * v <= 1; }
   // did the ball just cross the line through (gx, gz) in direction d?
   function enter(S, q, px, pz, gx, gz, gy, d) {
     const f = (S.x - gx) * DX[d] + (S.z - gz) * DZ[d];
@@ -232,10 +247,10 @@
     const a = q.pts[i], b = q.pts[i + 1], up = (b[1] - a[1]) / q.ds;
     S.sv -= up * g * 5 / 7 * DT;
     const f = 0.35 * DT; S.sv = S.sv > f ? S.sv - f : S.sv < -f ? S.sv + f : S.sv;
-    if (q.k === "tube" && up < 0.03 && up > -0.03 && S.sv < 0.8 && S.sv > -0.8) S.sv = S.sv < 0 ? -0.8 : 0.8; // never gets stuck in there
+    if (q.k !== "loop" && up < 0.03 && up > -0.03 && S.sv < 0.8 && S.sv > -0.8) S.sv = S.sv < 0 ? -0.8 : 0.8; // never gets stuck in there
     S.s += S.sv * DT;
-    S.off *= 0.985;
-    if (S.s >= q.len) { const p = q.pts[q.pts.length - 1]; S.x = p[0]; S.y = p[1]; S.z = p[2]; leave(S, DX[q.out], DZ[q.out], Math.max(0.3, S.sv)); return; }
+    S.off *= q.k === "pipe" ? 0.95 : 0.985;
+    if (S.s >= q.len) { const p = q.pts[q.pts.length - 1]; S.x = p[0]; S.y = p[1]; S.z = p[2]; leave(S, DX[q.out], DZ[q.out], q.k === "pipe" ? 1.9 : Math.max(0.3, S.sv)); if (q.k === "pipe") S.short = true; return; }
     if (S.s <= 0) { const p = q.pts[0]; S.x = p[0]; S.y = p[1]; S.z = p[2]; leave(S, -DX[q.d], -DZ[q.d], Math.max(0.3, -S.sv)); return; }
     i = Math.floor(S.s / q.ds); if (i > q.pts.length - 2) i = q.pts.length - 2;
     const c = q.pts[i], n = q.pts[i + 1], t = S.s / q.ds - i, ox = DX[e] * S.off, oz = DZ[e] * S.off;
@@ -246,12 +261,12 @@
     }
   }
 
-  // the whole stroke at once: { res: "rest" | "in" | "out", n steps, at }
-  function run(L, at, d, k) {
+  // the whole stroke at once: { res: "rest" | "in" | "out", n steps, at }. The computer only looks `max` steps ahead when it tries strokes.
+  function run(L, at, d, k, max) {
     const S = create(L, at, d, k);
-    while (!S.res) { step(S); S.ev.length = 0; }
-    return { res: S.res, n: S.k - S.k0, at: S.res === "rest" ? [S.x, S.y, S.z] : at.slice(), x: S.x, z: S.z };
+    while (!S.res) { step(S); S.ev.length = 0; if (max && S.k - k >= max && !S.res) S.res = S.on ? "rest" : "out"; }
+    return { res: S.res, n: S.k - S.k0, at: S.res === "rest" ? [S.x, S.y, S.z] : at.slice(), x: S.x, z: S.z, short: !!S.short };
   }
 
-  return { HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, M };
+  return { HZ, DT, ROLL, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, M };
 });

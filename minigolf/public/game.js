@@ -119,8 +119,8 @@
   // the hole's own clock: time up, last ball in, the next hole begins
   function nextDeadline(S) {
     if (S.phase !== "play") return -1;
-    const t = [S.nextAt, S.stage === "hole" ? S.limitAt && Math.max(S.limitAt, 0) : 0].filter(Boolean);
-    return t.length ? Math.max(0, Math.min(...t) - Date.now()) : -1;
+    const t = S.nextAt || (S.stage === "hole" ? S.limitAt : 0); // once the end of the hole is fixed, the time limit does not matter any more
+    return t ? Math.max(0, t - Date.now()) : -1;
   }
   function tick(S) {
     const events = [], now = Date.now();
@@ -226,10 +226,10 @@
   // ---------- computer player ----------
   // It tries strokes in its head (the real physics, from the step the clock shows now), takes the one that leaves the shortest way, and then
   // its hand shakes. sims: how many it tries, err: spread of the direction (radians), pow: spread of the power.
-  const SKILL = { 1: { sims: 9, err: 0.075, pow: 0.1 }, 2: { sims: 18, err: 0.032, pow: 0.05 }, 3: { sims: 40, err: 0.009, pow: 0.016 } };
+  const SKILL = { 1: { sims: 9, err: 0.075, pow: 0.15, trick: 0.1 }, 2: { sims: 18, err: 0.032, pow: 0.075, trick: 0.25 }, 3: { sims: 40, err: 0.009, pow: 0.024, trick: 0.5 } };
   const shake = () => (Math.random() + Math.random() + Math.random() - 1.5) / 0.75; // about -2..2, mostly near 0
 
-  function think(L, at, k, sims) {
+  function think(L, at, k, sims, trick) {
     const c = L.cellAt(at[0], at[2]), here = C.wayLeft(L, at[0], at[2]), aims = [];
     const n = c ? c.n : 0;
     for (let i = n; i < Math.min(L.pieces.length, n + 4); i++) {
@@ -237,21 +237,23 @@
       if (i === L.pieces.length - 1) add([L.cup.x, L.cup.z], 4);
       else { if (q.gate && !(q.split && c === q.split)) add(q.gate, 3); add(q.exit, 3 - (i - n) * 0.5); if (i > n) add(q.in, 1.5); }
     }
+    if (trick) for (const q of L.rails) if (q.k === "pipe" && q.n >= n && q.n < n + 2) { const x = q.gx - at[0], z = q.gz - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d: d + 6, w: 5 }); }
     if (!aims.length) aims.push({ x: C.DX[L.tee.d], z: C.DZ[L.tee.d], d: 3, w: 1 });
     const all = sum(aims.map((a) => a.w)), end = L.pieces.length - 1;
     let best = null;
     for (let i = 0; i < sims; i++) {
       let a = aims[0], r = Math.random() * all; for (const x of aims) if ((r -= x.w) < 0) { a = x; break; }
-      const wide = Math.random() < 0.2 ? 0.7 : Math.random() < 0.6 ? 0.03 : 0.16, t = shake() * wide / 2, cs = Math.cos(t), sn = Math.sin(t);
+      const lost = i > sims / 3 && best && best.score > here + 1, wide = lost ? 3 : Math.random() < 0.2 ? 0.7 : Math.random() < 0.6 ? 0.03 : 0.16, t = shake() * wide / 2, cs = Math.cos(t), sn = Math.sin(t);
       const reach = n === end && Math.random() < 0.6 ? a.d + 0.4 : a.d * (0.9 + Math.random() * 1.6) + Math.random() * 3;
-      const v = Math.sqrt(2 * 1.55 * reach + (Math.random() < 0.35 ? Math.random() * 45 : 0));
+      const v = Math.sqrt(2 * P.ROLL * reach + (Math.random() < 0.35 ? Math.random() * 45 : 0));
       const d = { dx: a.x * cs - a.z * sn, dz: a.x * sn + a.z * cs, p: Math.max(0.03, Math.min(1, P.powerOf(v))) };
-      const o = P.run(L, at, d, k);
+      const o = P.run(L, at, d, k, 9 * P.HZ);
+      if (o.short && !trick) continue;
       const score = o.res === "in" ? -5 + d.p * 0.5 : o.res === "out" ? here + 4 : C.wayLeft(L, o.at[0], o.at[2]) + 0.3;
       if (!best || score < best.score) best = { score, d };
       if (best.score < -4.6 && i > sims / 3) break;
     }
-    return best.d;
+    return best ? best.d : { dx: aims[0].x, dz: aims[0].z, p: 0.2 };
   }
 
   function botMove(S, pi) {
@@ -259,7 +261,7 @@
     if (!p || !p.bot || p.out || S.phase !== "play") return null;
     if (S.stage === "pause") return p.ready ? null : { t: "ready" };
     if (S.stage !== "hole" || p.done || (S.nextAt && !S.players.every((q) => q.done))) return null;
-    const q = SKILL[lvOf(S, pi)], k = stepNow(S), d = think(levelOf(S), p.at, k, q.sims);
+    const q = SKILL[lvOf(S, pi)], k = stepNow(S), d = think(levelOf(S), p.at, k, q.sims, Math.random() < q.trick);
     const t = shake() * q.err, cs = Math.cos(t), sn = Math.sin(t);
     return { t: "shot", dx: d.dx * cs - d.dz * sn, dz: d.dx * sn + d.dz * cs, p: Math.max(0.02, Math.min(1, d.p * (1 + shake() * q.pow))), k };
   }

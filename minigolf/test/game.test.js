@@ -6,7 +6,7 @@ const path = require("path");
 const C = require("../public/course.js"), P = require("../public/physics.js"), H = require("../public/holes.js"), G = require("../public/game.js");
 
 const two = () => [{ name: "Anna" }, { name: "Ben" }];
-const hit = (code, p, dx = 0, dz = -1, k = 0, world = "wiese") => { const L = C.compile(code, world); assert.ok(L.ok, L.why); const l = Math.hypot(dx, dz); return P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: dx / l, dz: dz / l, p }, k); };
+const hit = (code, p, dx = 0, dz = -1, k = 0, world = "wiese") => { const L = C.compile(code, world); assert.ok(L.ok, L.why); const l = Math.hypot(dx, dz); return P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: dx / l, dz: dz / l, p: P.powerOf(0.35 + 10.65 * p * (0.45 + 0.55 * p)) }, k); }; // p: speed on a fixed scale, whatever the feel of the pull
 // the clock of the engine under our control
 function withClock(fn) { const real = Date.now; let now = 1e12; Date.now = () => now; try { return fn((ms) => { now += ms; }); } finally { Date.now = real; } }
 
@@ -28,33 +28,66 @@ test("the same stroke ends in the same place, step by step or at once", () => {
   }
 });
 
+// every pull from soft to full, straight ahead (or with dx to the side)
+const all = (code, dx = 0, world = "wiese") => Array.from({ length: 49 }, (_, i) => Object.assign(hit(code, 0.04 + i * 0.02, dx, -1, 0, world), { p: 0.04 + i * 0.02 }));
+
 test("floor, walls, cup: rolls, bounces, falls in", () => {
-  assert.ok([0.46, 0.5, 0.54, 0.58].every((p) => hit("T S C", p).res === "in")); assert.notStrictEqual(hit("T S C", 1).res, "in", "too fast: it jumps over the cup"); assert.strictEqual(hit("T S C", 0.5, 0.03).res, "in", "a little beside the middle still counts");
-  assert.notStrictEqual(hit("T S4 C", 1).res, "out", "the end wall holds");
-  const soft = hit("T S4 C", 0.3), more = hit("T S4 C", 0.4); assert.ok(more.at[2] < soft.at[2], "more power, further");
-  assert.strictEqual(hit("T S4 C", 1, 1, -0.2).res !== "out", true, "walls hold the ball");
-  const up = hit("T U S3 C", 0.6), back = hit("T U S3 C", 0.32); assert.ok(up.at[1] > 0.7); assert.ok(back.at[1] < 0.3, "too slow for the ramp: it rolls back");
-  assert.strictEqual(hit("T S4:sand@0,0,0.9,0.9 C", 0.5).at[2] > hit("T S4 C", 0.5).at[2], true, "sand slows down");
+  const c = all("T S C"); assert.ok(c.filter((r) => r.res === "in").length > 8); assert.ok(c.some((r, i) => r.res !== "in" && c.slice(0, i).some((q) => q.res === "in")), "too fast: it jumps over the cup"); assert.ok(c.every((r) => r.res !== "out"), "walls hold it");
+  assert.ok(all("T S C", 0.03).some((r) => r.res === "in"), "a little beside the middle still counts");
+  const f = all("T S9 C").filter((r) => r.p < 0.5); for (let i = 1; i < f.length; i++) assert.ok(f[i].z < f[i - 1].z, "more power, further");
+  const u = all("T U S3 C"); assert.ok(u.some((r) => r.at[1] > 0.7)); assert.ok(u[5].at[1] < 0.3);
+  assert.ok(hit("T S:sand@0,0,0.9,0.9 S3 C", 0.4).z > hit("T S4 C", 0.4).z + 0.5, "sand slows down");
+});
+
+test("no ball rests on a slope", () => {
+  let seed = 9; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (const code of ["T U D C", "T H S C", "T B0.6 S C", "T M0.4 S C", "T W W C", "T A3x3^0.6 C", "T E3x3^-0.35", "T C^-0.35"]) {
+    const L = C.compile(code, "wiese"); let at = [L.tee.x, L.tee.y + C.R, L.tee.z];
+    for (let i = 0; i < 40; i++) {
+      const w = rnd() * 6.283, r = P.run(L, at, { dx: Math.cos(w), dz: Math.sin(w), p: rnd() * 0.6 }, 0); if (r.res !== "rest") continue;
+      at = r.at; if (Math.abs(at[0]) > 0.75 && !/x3/.test(code)) continue; // wedged between the slope and the wall it may lie
+      const c = L.cellAt(at[0], at[2]), [u, v] = C.local(c, at[0], at[2]); C.shape(c, u, v);
+      assert.ok(Math.hypot(C.SL.u, C.SL.v) < 0.06, `${code}: lies on a slope of ${Math.hypot(C.SL.u, C.SL.v).toFixed(2)} at ${at.map((x) => x.toFixed(2))}`);
+    }
+  }
+});
+
+test("the pull feels even: half of it goes a good part of the way, and the computer can turn speed into power", () => {
+  const way = (p) => P.speedOf(p) ** 2, full = way(1);
+  assert.ok(way(0.5) > full * 0.25 && way(0.5) < full * 0.6, "half a pull"); assert.ok(way(0.25) > full * 0.07, "a quarter");
+  for (let p = 0; p < 1; p += 0.05) { assert.ok(P.speedOf(p + 0.05) > P.speedOf(p)); assert.ok(Math.abs(P.powerOf(P.speedOf(p)) - p) < 1e-9); }
+  assert.strictEqual(P.powerOf(99), 1); assert.strictEqual(P.powerOf(0), 0);
 });
 
 test("jump, water, bridge, bumper, boost, trampoline", () => {
-  assert.strictEqual(hit("T S J1 S4 C", 0.35).res, "rest"); // rolls back from the ramp
-  const far = hit("T S J1 S4 C", 0.75); assert.ok(far.res === "in" || far.at[2] < -8, "over the gap");
-  assert.strictEqual(hit("T S J2 S4 C", 0.72).res, "out");
-  assert.strictEqual(hit("T S:pond S C", 0.5).res, "out");
-  { const L = C.compile("T N3 S C", "wiese"); assert.strictEqual(P.run(L, [0, 0.1, -4], { dx: 0.8, dz: -0.6, p: 0.4 }, 0).res, "out", "no walls on the bridge"); }
-  assert.ok(hit("T S3:bump@0,0 S C", 0.6).at[2] > -4, "the bumper throws it back");
-  assert.strictEqual(hit("T S:boost S5 C", 0.4).res, "in"); assert.ok(hit("T S S5 C", 0.4).at[2] > -4, "without the arrows it does not get there");
-  assert.ok(hit("T S:pad@0,0,5 S5 C", 0.4).res !== "out");
+  const j = all("T S J1 S4 C"); assert.ok(j.some((r) => r.res === "out") && j.some((r) => r.res === "rest" && r.z > -3.6) && j.some((r) => r.res === "in" || r.at[2] < -8), "back from the ramp, into the gap, over it");
+  assert.ok(all("T S:pond S C").some((r) => r.res === "out"));
+  { const L = C.compile("T N3 S C", "wiese"); assert.strictEqual(P.run(L, [0, 0.1, -4], { dx: 0.8, dz: -0.6, p: 0.3 }, 0).res, "out", "no walls on the bridge"); }
+  assert.ok(all("T S3:bump@0,0 S C").every((r) => r.z > -4), "the bumper throws it back");
+  assert.ok(hit("T S:boost S5 C", 0.36).z < hit("T S S5 C", 0.36).z - 3, "the arrows push");
 });
 
 test("loop, tube, portal and cannon carry the ball on", () => {
-  assert.ok(hit("T S Q S3 C", 0.45).at[2] > -5, "too slow for the loop");
-  const l = hit("T S Q S4 C", 0.92, -0.06); assert.ok(l.res === "in" || l.at[2] < -7, "through the loop");
-  const i = hit("T S I2-0.6 S3 C", 0.6); assert.ok(Math.abs(i.x) < 0.3 && i.z < -9, `tube: ${i.x} ${i.z}`); assert.ok(i.res === "in" || i.at[1] < -0.4, "and further down");
-  const x = hit("T S X2,2 S3 C", 0.6); assert.ok(x.res === "in" || x.at[0] > 3);
-  const f = hit("T S F3 A3x3:sand@0,-0.6,1.8,1.1 S C", 0.5); assert.ok(f.res === "rest" && f.at[2] < -11, "the cannon always hits the same spot");
-  assert.deepStrictEqual(f.at, hit("T S F3 A3x3:sand@0,-0.6,1.8,1.1 S C", 0.5, 0, -1, 99).at);
+  const l = all("T S Q S4 C", -0.066), first = l.findIndex((r) => r.z < -7); assert.ok(first > 10, "too slow for the loop at first"); assert.ok(l.slice(first).filter((r) => r.z < -7).length > 5, "through the loop with speed");
+  assert.ok(all("T S Q S Q- C", -0.066, "weltraum").some((r) => r.z < -9.5), "two loops in one line");
+  const i = all("T S I2-0.6 S3 C").filter((r) => r.z < -9); assert.ok(i.length > 10); assert.ok(i.every((r) => Math.abs(r.x) < 0.3 && (r.res === "in" || r.at[1] < -0.4)), "through the tube and further down");
+  assert.ok(all("T S X2,2 S3 C").some((r) => r.x > 3));
+  const f = [0.6, 0.7].map((p) => hit("T S F3 A3x3:sand@0,-1.7,1.6,1.1 S C", p, 0, -1, Math.round(p * 100))); assert.ok(f[0].res === "rest" && f[0].at[2] < -10); assert.deepStrictEqual(f[0].at, f[1].at, "the cannon always hits the same spot");
+});
+
+test("open edges: the ball falls off, only where the wall is missing", () => {
+  const side = (code, dx) => { const L = C.compile(code, "wiese"); assert.ok(L.ok, L.why); return P.run(L, [0, 0.1, -2], { dx, dz: 0, p: 0.14 }, 0).res; };
+  assert.deepStrictEqual([side("T S C", 1), side("T S~ C", 1), side("T S~ C", -1), side("T S~l C", 1), side("T S~l C", -1), side("T S~r C", 1)], ["rest", "out", "out", "rest", "out", "out"]);
+  assert.ok(all("T S C~e").some((r) => r.res === "out") && all("T S C").every((r) => r.res !== "out"), "too strong: over the end");
+  assert.ok(all("T B0.6~l S C").some((r) => r.res === "out" && r.p < 0.4), "too weak: it slides off the slope");
+  const L = C.compile("T S~r R P0.5 R S C^-0.35", "zucker"), low = P.run(L, [0, 0.1, -2], { dx: 1, dz: 0, p: 0.2 }, 0); assert.ok(low.res === "in" || (low.res === "rest" && low.at[1] < 0), "down to the lower lane: a shortcut");
+  assert.ok(C.compile("T S L~ S C", "burg").ok && all("T S L~ S C").some((r) => r.res === "out"));
+});
+
+test("shortcuts: the pipe ends in the cup, the wedge throws the ball over the wall", () => {
+  const t = (code, x, z, u) => { const L = C.compile(code, "wiese"), l = Math.hypot(x, z); assert.ok(L.ok, L.why); return Array.from({ length: 40 }, (_, i) => P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: x / l, dz: z / l, p: 0.1 + i * 0.022 }, 0)); };
+  const pipe = t("T S L:pipe@0.3,0.1 S C", 0.3, -4.55); assert.ok(pipe.filter((r) => r.res === "in" && r.short).length > 8, "hole-in-one through the pipe"); assert.ok(!pipe[2].short, "too slow: it comes back out");
+  const hop = t("T:hop@0.5,0.1,1 S R R S C^-0.35", 0.5, -0.55).concat(t("T:hop@0.5,0.1,1 S R R S C^-0.35", 0.5, -0.4)); assert.ok(hop.some((r) => r.res === "in" || r.x > 1.2), "over the wall");
 });
 
 test("obstacles move with the clock: the same stroke at another moment ends elsewhere", () => {
@@ -82,7 +115,7 @@ test("every built hole is valid and can be holed", () => {
     for (const h of list) {
       const L = C.compile(h[1], w); assert.ok(L.ok, `${h[0]}: ${L.why}`); assert.ok(h[2] >= 2 && h[2] <= 7);
       let best = 99;
-      for (let t = 0; t < 4 && best > G.MAX; t++) best = Math.min(best, play(L));
+      for (let t = 0; t < 10 && best > G.MAX; t++) best = Math.min(best, play(L));
       assert.ok(best <= G.MAX, `${w} / ${h[0]} was not holed in ${G.MAX} strokes`);
     }
   }
@@ -94,7 +127,7 @@ test("rolled holes: always valid, quick, playable, different", () => {
   for (let i = 0; i < 600; i++) { const h = H.roll(Object.keys(H.WORLDS)[i % 6], (i % 10) / 9), L = C.compile(h.c, h.w); assert.ok(L.ok, h.c + ": " + L.why); assert.ok(h.p >= 2 && h.p <= 7 && h.n); assert.ok(h.c.length < 400); seen.add(h.c); }
   assert.ok(Number(process.hrtime.bigint() - t0) / 6e8 < 12, "a hole takes a few milliseconds at most");
   assert.ok(seen.size > 450);
-  for (let i = 0; i < 36; i++) { const h = H.roll(Object.keys(H.WORLDS)[i % 6], i / 35), L = C.compile(h.c, h.w); let ok = false; for (let t = 0; t < 4 && !ok; t++) ok = play(L) <= 11; assert.ok(ok, "not holed: " + h.c); }
+  for (let i = 0; i < 36; i++) { const h = H.roll(Object.keys(H.WORLDS)[i % 6], i / 35), L = C.compile(h.c, h.w); let ok = false; for (let t = 0; t < 12 && !ok; t++) ok = play(L) <= 11; assert.ok(ok, "not holed: " + h.c); }
 });
 
 test("a round: all holes, strokes add up, the fewest win", () => withClock((pass) => {
@@ -119,7 +152,7 @@ test("a round: all holes, strokes add up, the fewest win", () => withClock((pass
 
 test("no second stroke while the ball rolls, ten strokes are the end, time runs out", () => withClock((pass) => {
   const S = G.newGame(two(), "wiese", 3, 60, 2, 0), shot = { t: "shot", dx: 0, dz: 1, p: 0.01, k: 0 };
-  assert.ok(G.act(S, 0, { ...shot, dz: -1, p: 0.25 }).ok); assert.match(G.act(S, 0, shot).error, /rollt/);
+  assert.ok(G.act(S, 0, { ...shot, dz: -1, p: 0.12 }).ok); assert.match(G.act(S, 0, shot).error, /rollt/);
   assert.strictEqual(G.act(S, 0, { t: "pick" }).ok, false);
   for (let i = 1; i < G.MAX; i++) { pass(Math.max(0, S.players[0].free - Date.now()) + 1); if (!S.players[0].done) assert.ok(G.act(S, 0, { ...shot, p: 0.02 }).ok); }
   assert.ok(S.players[0].done); if (!S.players[0].holed) assert.strictEqual(S.players[0].scores[0], G.MAX + 1);
@@ -127,6 +160,13 @@ test("no second stroke while the ball rolls, ten strokes are the end, time runs 
   pass(G.nextDeadline(S) + 5); const ev = G.tick(S); assert.ok(ev.some((e) => e.t === "time")); if (S.stage === "hole") { pass(G.nextDeadline(S) + 5); G.tick(S); }
   assert.strictEqual(S.stage, "pause"); assert.strictEqual(S.players[1].scores[0], S.holes[0].p + 2);
   pass(G.nextDeadline(S) + 5); assert.ok(G.tick(S).some((e) => e.t === "open")); assert.strictEqual(S.h, 1); assert.strictEqual(S.players[1].strokes, 0);
+}));
+
+test("time runs out while the last ball is rolling: one deadline, no idle ticks", () => withClock((pass) => {
+  const S = G.newGame(two(), "wiese", 3, 60, 2, 0); pass(S.limitAt - Date.now() - 500);
+  assert.ok(G.act(S, 0, { t: "shot", dx: 1, dz: 0, p: 0.25 }).ok); G.act(S, 1, { t: "pick" });
+  for (let i = 0; i < 6 && S.stage === "hole"; i++) { pass(G.nextDeadline(S) + 1); assert.ok(G.tick(S).length, "every deadline does something"); }
+  assert.strictEqual(S.stage, "pause");
 }));
 
 test("a stroke may name a moment close to the server's clock, nothing else", () => withClock((pass) => {

@@ -69,7 +69,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 /* how hard, while pulling */
 .power{position:absolute;z-index:3;left:0;top:0;width:86px;height:12px;margin:0 0 0 -43px;border-radius:7px;background:rgba(10,10,20,.6);box-shadow:0 0 0 2px rgba(255,255,255,.85);overflow:hidden;pointer-events:none;opacity:0;transition:opacity .12s}
 .power.on{opacity:1}
-.power i{position:absolute;inset:0;transform-origin:left;transform:scaleX(var(--p,0));background:linear-gradient(90deg,#5ee06a,#ffd23f 55%,#ff3b30);background-size:86px 100%}
+.power i{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--p,0) * 100%) 0 0);background:linear-gradient(90deg,#5ee06a 15%,#ffd23f 55%,#ff3b30 92%)} /* the colours stay in place, more power uncovers yellow, then red */
 .tag{position:absolute;left:0;top:0;z-index:1;pointer-events:none;font-size:12px;font-weight:800;color:#fff;white-space:nowrap;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.6);will-change:transform}
 /* the name of the hole while the camera flies over it, and what a ball in the cup was worth */
 .title{position:absolute;z-index:3;left:50%;top:26%;transform:translate(-50%,-50%);width:max-content;max-width:92%;text-align:center;color:#fff;pointer-events:none;text-shadow:0 3px 14px rgba(0,0,0,.55);opacity:0;transition:opacity .35s}
@@ -260,6 +260,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
           <li>Fällt der Ball von der Bahn oder ins Wasser, liegt er wieder da, wo du geschlagen hast. Der Schlag zählt trotzdem.</li>
           <li>Nach <b>10 Schlägen</b> ist die Bahn vorbei und zählt 11. Ist die Zeit um, zählt sie zwei Schläge mehr, als du hast (mindestens Par + 2).</li>
           <li><b>Looping:</b> braucht Schwung, sonst fällt der Ball herunter. <b>Kanone</b> und <b>Portal</b> tragen ihn weiter, gelbe Pfeile geben Schub, Sand bremst, auf Eis rutscht er.</li>
+          <li>Ein <b>farbiger Streifen</b> am Rand heißt: Hier fehlt die Bande, der Ball kann herunterfallen. Manchmal landet er dabei auf einer tieferen Bahn, das spart Schläge.</li>
+          <li><b>Abkürzungen:</b> Wer die goldene Röhre trifft und genug Schwung hat, landet direkt vor dem Loch. Gelbe Schanzen werfen den Ball über die Bande.</li>
           <li><b>Gewürfelte Bahnen</b> entstehen jedes Mal neu. Allein spielst du gegen Par.</li>
           <li>Tasten: <b>← →</b> drehen, <b>↑ ↓</b> neigen, <b>Leertaste</b> halten und loslassen schlägt geradeaus, <b>Q</b> zeigt die ganze Bahn, <b>Esc</b> bricht ab.</li>
         </ul>

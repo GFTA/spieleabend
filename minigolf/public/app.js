@@ -98,19 +98,19 @@
   function showHole() { // a new hole is on: build it and put every ball where the view says
     const key = `${V.rid}:${V.h}`;
     if (key === shown || !world) return;
-    shown = key; level = C.compile(V.hole.c, V.hole.w); aim = null; watch = -1; overview = false; turned = false; cheerT = 0;
+    shown = key; level = C.compile(V.hole.c, V.hole.w); aim = null; watch = -1; overview = false; turned = false; swing = null; follow = -1; lifted = 0; cheerT = 0;
     world.load(level); world.arrow(null);
     B = V.players.map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2], q: new world.T.Quaternion(), film: null, queue: [], hide: p.holed || p.out, gone: 0 }));
     const b = B[V.me >= 0 ? V.me : 0], cam = world.cam;
-    Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z), pitch: 0.52, dist: 4.6 });
-    want.yaw = cam.yaw; want.pitch = cam.pitch; want.dist = 4.6;
+    Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z), pitch: 0.64, dist: 4 });
+    want.yaw = cam.yaw; want.pitch = cam.pitch; want.dist = 4;
     intro = clockMs() < G.INTRO - 300 && V.phase === "play" && V.stage === "hole" && !calm() ? { t: 0, from: Math.max(0, clockMs()) } : null;
     say(V.hole.n, `Bahn ${V.h + 1} von ${V.n} · Par ${V.hole.p}`, 2800, false);
   }
   // the direction (as camera yaw) in which the way goes on from here
   function wayYaw(x, z) {
     const c = level.cellAt(x, z); if (!c) return -level.tee.d * -Math.PI / 2;
-    const far = (q) => Math.hypot(q[0] - x, q[1] - z) > 0.5; let i = c.n, p = level.pieces[i], t = p.split && c !== p.split ? p.gate : p.exit;
+    const far = (q) => Math.hypot(q[0] - x, q[1] - z) > 1.3; let i = c.n, p = level.pieces[i], t = p.split && c !== p.split ? p.gate : p.exit;
     while (!far(t) && i < level.pieces.length - 1) { p = level.pieces[++i]; t = p.gate || p.exit; }
     return Math.atan2(t[0] - x, -(t[1] - z));
   }
@@ -159,6 +159,8 @@
     if (e.k === "bump") { sfx("bump"); buzz(12); }
     else if (e.k === "rim") sfx("rim");
     else if (e.k === "loop" || e.k === "tube") sfx("whoosh");
+    else if (e.k === "pipe") { sfx("whoosh"); toast("Abkürzung!"); }
+    else if (e.k === "hop") sfx("pad");
     else if (e.k === "cannon") sfx("fuse");
     else if (e.k === "boost" || e.k === "pad" || e.k === "portal" || e.k === "fire") sfx(e.k);
     return last;
@@ -178,7 +180,7 @@
       b.hide = true; b.gone = quick ? 1 : 550; [b.x, b.y, b.z] = ev.to;
       if (me && !ev.max) toast("Daneben! Der Ball liegt wieder am alten Platz.");
     } else [b.x, b.y, b.z] = ev.to;
-    if (me) turned = false;
+    if (me) { turned = false; swing = "look"; }
     if (ev.max) { b.hide = true; if (me) say("Schluss", `Nach ${G.MAX} Schlägen geht es weiter.`, 2400, false); }
     if (b.queue.length) startFilm(i, b.queue.shift());
     render();
@@ -243,7 +245,7 @@
   const canShoot = () => !!V && !!world && V.phase === "play" && V.stage === "hole" && V.me >= 0 && !V.players[V.me].done && !V.players[V.me].out && !!B[V.me] && !B[V.me].film && !B[V.me].gone && !(R && mode === "online" && R.members[R.you] && R.members[R.you].lobby);
   const at = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
   const nearBall = (x, y, touch) => { if (!canShoot()) return false; const b = B[V.me], q = world.project(b.x, b.y, b.z); return q[2] && Math.hypot(q[0] - x, q[1] - y) < (touch ? 74 : 46); };
-  const full = () => Math.min(270, Math.max(130, cv.clientHeight * 0.33));
+  const full = () => Math.min(240, Math.max(120, cv.clientHeight * 0.28));
 
   function setAim(x, y) {
     const b = B[V.me], q = world.project(b.x, b.y, b.z), cam = world.cam, px = x - drag.x0, py = y - drag.y0, len = Math.hypot(px, py), up = py / Math.max(0.35, Math.sin(cam.pitch)), l = Math.hypot(px, up);
@@ -278,7 +280,7 @@
     if (intro) { endIntro(); }
     if (ptr.size === 2) { cancelAim(); const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); drag = { what: "turn", id: e.pointerId, x, y }; return; }
     if (ptr.size > 2) return;
-    if (e.button === 0 && !overview && watch < 0 && nearBall(x, y, touch)) { drag = { what: "pull", id: e.pointerId, x0: x, y0: y }; buzz(6); }
+    if (e.button === 0 && !overview && watch < 0 && nearBall(x, y, touch)) { drag = { what: "pull", id: e.pointerId, x0: x, y0: y }; holdStill(); buzz(6); }
     else { drag = { what: "turn", id: e.pointerId, x, y, x0: x, y0: y, moved: false }; }
     cv.classList.add("drag");
   });
@@ -290,7 +292,7 @@
     if (!drag || drag.id !== e.pointerId) return;
     if (drag.what === "pull") { if (!canShoot()) { cancelAim(); return; } setAim(x, y); return; }
     if (!drag.moved && Math.hypot(x - drag.x0, y - drag.y0) < 5) return;
-    drag.moved = true; turnBy((x - drag.x) * 0.0062, (y - drag.y) * 0.0045); drag.x = x; drag.y = y;
+    drag.moved = true; turnBy((drag.x - x) * 0.0062, (y - drag.y) * 0.0045); drag.x = x; drag.y = y;
   });
   function letGo(e, lost) {
     if (!ptr.delete(e.pointerId)) return;
@@ -305,26 +307,31 @@
   cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(Math.sign(e.deltaY) * 0.12)); }, { passive: false });
 
   // ---------- camera ----------
-  const want = { yaw: 0, pitch: 0.52, dist: 4.6 }; // what the camera glides to
-  let intro = null, overview = false, turned = false, watch = -1; // watch: whose ball I look at (-1: mine)
+  const want = { yaw: 0, pitch: 0.64, dist: 4 }; // what the camera glides to
+  let intro = null, overview = false, turned = false, watch = -1; // turned: I moved the camera myself since my last stroke; watch: whose ball I look at (-1: mine)
+  let swing = null;       // the one turn after a stroke: "look" = check whether it is needed, else { from, by, t }
+  let follow = -1, lifted = 0; // who is watched after my ball is in; how long (ms) the camera still looks over a mill
   const axis = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
   let roll = null;
-  function turnBy(a, b) { turned = true; want.yaw += a; want.pitch = Math.max(0.16, Math.min(1.45, want.pitch + b)); }
+  function holdStill() { swing = null; want.yaw = world.cam.yaw; } // while I aim nothing turns
+  function turnBy(a, b) { turned = true; swing = null; want.yaw += a; want.pitch = Math.max(0.16, Math.min(1.45, want.pitch + b)); }
   function zoom(f) { want.dist = Math.max(1.8, Math.min(overview ? 60 : 16, want.dist * f)); }
-  function endIntro() { intro = null; const b = B[V.me >= 0 ? V.me : 0], c = world.cam; want.dist = 4.6; want.pitch = 0.52; want.yaw = c.yaw + turnDiff(c.yaw, wayYaw(b.x, b.z)); }
+  function endIntro() { intro = null; swing = null; const b = B[V.me >= 0 ? V.me : 0], c = world.cam; want.dist = 4; want.pitch = 0.64; want.yaw = c.yaw + turnDiff(c.yaw, wayYaw(b.x, b.z)); }
   const turnDiff = (from, to) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
-  function setOverview(on) {
-    overview = on; turned = true; const box = level.box, w = box.x1 - box.x0, d = box.z1 - box.z0;
-    if (on) { setOverview.old = { pitch: want.pitch, dist: want.dist }; want.pitch = 1.05; const ar = cv.clientWidth / Math.max(1, cv.clientHeight); want.yaw = world.cam.yaw + turnDiff(world.cam.yaw, 0); want.dist = Math.max(9, Math.max(d * 1.05, w / Math.min(1.7, ar)) * 1.02 + 3); }
-    else { want.pitch = 0.52; want.dist = (setOverview.old || {}).dist || 4.6; turned = false; }
+  function setOverview(on) { // from above, seen from the same side as before
+    const box = level.box, w = box.x1 - box.x0, d = box.z1 - box.z0, cs = Math.abs(Math.cos(world.cam.yaw)), sn = Math.abs(Math.sin(world.cam.yaw)), wide = cs * w + sn * d, deep = sn * w + cs * d;
+    holdStill(); overview = on;
+    if (on) { setOverview.old = { pitch: want.pitch, dist: want.dist }; want.pitch = 1.05; const ar = cv.clientWidth / Math.max(1, cv.clientHeight); want.dist = Math.max(9, Math.max(deep * 1.05, wide / Math.min(1.7, ar)) * 1.02 + 3); }
+    else { const o = setOverview.old || {}; want.pitch = o.pitch || 0.64; want.dist = o.dist || 4; }
     $("#viewBtn").setAttribute("aria-pressed", on ? "true" : "false");
   }
-  // my ball is in: look at somebody who still plays
+  // my ball is in: look at somebody who still plays, and stay with them until their ball is in too
   function eye() {
     if (watch >= 0 && B[watch]) return watch;
-    if (V.me >= 0 && !doneOf(V.me)) return V.me;
-    const i = V.players.findIndex((p, j) => !p.out && !doneOf(j) && !B[j].hide);
-    return i >= 0 ? i : -1;
+    if (V.me >= 0 && !doneOf(V.me)) return (follow = V.me);
+    const plays = (j) => j >= 0 && B[j] && !V.players[j].out && !doneOf(j);
+    if (!plays(follow)) follow = V.players.findIndex((p, j) => plays(j));
+    return follow;
   }
   function moveCamera(ms) {
     const cam = world.cam, q = calm() ? 1 : 1 - Math.exp(-ms / 130), portrait = cv.clientHeight > cv.clientWidth;
@@ -334,7 +341,7 @@
       const tx = way[i][0] + (way[i + 1][0] - way[i][0]) * r, tz = way[i][1] + (way[i + 1][1] - way[i][1]) * r, e = 1 - Math.exp(-ms / 260);
       if (!intro.on) { intro.on = true; Object.assign(cam, { x: level.cup.x, y: level.cup.y, z: level.cup.z, yaw: wayYaw(b.x, b.z) + 0.7, pitch: 0.75, dist: 6.5 }); }
       cam.x += ((u > 0.97 ? b.x : tx) - cam.x) * e; cam.z += ((u > 0.97 ? b.z : tz) - cam.z) * e; cam.y += (b.y + 0.2 - cam.y) * e;
-      cam.yaw += turnDiff(cam.yaw, wayYaw(b.x, b.z) + 0.7 * (1 - u)) * e; cam.pitch += (0.62 - cam.pitch) * e; cam.dist += ((u > 0.8 ? 4.6 : 7) - cam.dist) * e;
+      cam.yaw += turnDiff(cam.yaw, wayYaw(b.x, b.z) + 0.7 * (1 - u)) * e; cam.pitch += (0.62 - cam.pitch) * e; cam.dist += ((u > 0.8 ? 4 : 7) - cam.dist) * e;
       if (t >= 1) endIntro();
       return;
     }
@@ -343,13 +350,14 @@
     else {
       const i = eye(), b = i >= 0 ? B[i] : { x: level.cup.x, y: level.cup.y + 0.2, z: level.cup.z };
       tx = b.x; ty = b.y + 0.12; tz = b.z;
-      if (i < 0 && !drag) want.yaw += ms * 0.00022;
-      // the ball lies still: turn gently towards the way, unless I turned the camera myself
-      else if (i >= 0 && !turned && !b.film && !drag) want.yaw = cam.yaw + turnDiff(cam.yaw, wayYaw(b.x, b.z)) * 0.35;
-      if (Math.hypot(tx - cam.x, tz - cam.z) > 5 && !cam.far) cam.far = 1; if (cam.far && Math.hypot(tx - cam.x, tz - cam.z) < 0.5) cam.far = 0;
+      // My ball lies still after a stroke. Only when the way goes on somewhere else (around a corner) the camera turns there, once. It leaves
+      // the view alone when I turned it myself or already pull.
+      if (swing === "look" && i === V.me && !b.film && !b.gone) { const by = turnDiff(cam.yaw, wayYaw(b.x, b.z)); swing = !turned && !drag && Math.abs(by) > 0.75 && !doneOf(V.me) ? { from: cam.yaw, by, t: 0 } : null; }
+      if (swing && swing.t != null) { swing.t = Math.min(1, swing.t + ms / 900); const u = swing.t * swing.t * (3 - 2 * swing.t); cam.yaw = want.yaw = swing.from + swing.by * u; if (swing.t >= 1) swing = null; }
+      if (!turned && !(drag && drag.what === "pull") && inTheWay(tx, ty, tz)) lifted = 900; else if (!(drag && drag.what === "pull")) lifted = turned ? 0 : Math.max(0, lifted - ms);
     }
     cam.x += (tx - cam.x) * q; cam.y += (ty - cam.y) * q; cam.z += (tz - cam.z) * q;
-    cam.yaw += (want.yaw - cam.yaw) * q; cam.pitch += ((!overview && inTheWay(tx, ty, tz) ? Math.max(want.pitch, 1.2) : want.pitch) - cam.pitch) * q; cam.dist += (want.dist - cam.dist) * q;
+    cam.yaw += (want.yaw - cam.yaw) * q; cam.pitch += ((!overview && lifted ? Math.max(want.pitch, 1.2) : want.pitch) - cam.pitch) * (lifted ? 1 - Math.exp(-ms / 380) : q); cam.dist += (want.dist - cam.dist) * q;
   }
   // a windmill or gate stands between the ball and the camera: then it looks over it from higher up
   function inTheWay(x, y, z) {
@@ -367,7 +375,7 @@
   $("#viewBtn").addEventListener("click", () => { if (!world || !V) return; if (intro) endIntro(); setOverview(!overview); cv.focus({ preventScroll: true }); });
   $("#plates").addEventListener("click", (e) => { // whose ball to look at
     const b = e.target.closest("[data-seat]"); if (!b || !world || !V) return;
-    const i = +b.dataset.seat; watch = i === V.me || i === watch ? -1 : i; if (overview) setOverview(false); render();
+    const i = +b.dataset.seat; watch = i === V.me || i === watch ? -1 : i; holdStill(); if (overview) setOverview(false); render();
   });
 
   // ---------- pictures ----------
@@ -387,7 +395,7 @@
     tags(); paintClock();
     raf = requestAnimationFrame(frame);
   }
-  const under = (b, m) => Math.hypot(b.x - m.x, b.y - m.y, b.z - m.z) < 0.16; // balls lie inside each other (at the tee): only mine shows
+  const under = (b, m) => Math.hypot(b.x - m.x, b.y - m.y, b.z - m.z) < 0.12; // balls lie inside each other (at the tee): only mine shows
   const tagEls = [];
   function tags() {
     B.forEach((b, i) => {

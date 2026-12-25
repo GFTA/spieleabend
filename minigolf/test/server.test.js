@@ -65,8 +65,8 @@ test("rooms, ready-up, a full game, a spectator and a computer opponent over Web
 
   // both strike at the same time, the other one sees it and can replay it from the event alone
   const C = require("../public/course.js"), P = require("../public/physics.js"), S = rooms.get(joined.code).state, L = C.compile(S.holes[0].c, S.holes[0].w);
-  a.send({ t: "act", a: { t: "shot", dx: 0, dz: -1, p: 0.31, k: Math.floor((Date.now() - S.t0) * 0.24) } });
-  b.send({ t: "act", a: { t: "shot", dx: 0.1, dz: -1, p: 0.31 } });
+  a.send({ t: "act", a: { t: "shot", dx: 0, dz: -1, p: 0.12, k: Math.floor((Date.now() - S.t0) * 0.24) } });
+  b.send({ t: "act", a: { t: "shot", dx: 0.1, dz: -1, p: 0.12 } });
   const seen = (m, pi) => m.t === "room" && m.events.find((e) => e.t === "shot" && e.pi === pi);
   const e0 = seen(await b.next((m) => seen(m, 0)), 0), e1 = seen(await a.next((m) => seen(m, 1)), 1);
   for (const e of [e0, e1]) { const r = P.run(L, e.from, e.d, e.k); assert.deepStrictEqual([r.res, r.n, r.at], [e.res, e.n, e.to]); }

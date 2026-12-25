@@ -5,7 +5,7 @@ Tutorial.define({
   game: (a) => [a[0], "wiese", 3, 0, 1, 0],
   arrange: (S, G) => { // the first hole is always the plain straight one
     if (S.holes) S.holes[0] = { w: "wiese", n: "Zum Warmwerden", c: "T S2 C", p: 2 };
-    if (S.holes) { const L = MinigolfCourse.compile("T S2 C", "wiese"); for (const p of S.players) p.at = [L.tee.x, L.tee.y + 0.1, L.tee.z]; }
+    if (S.holes) { const L = MinigolfCourse.compile("T S2 C", "wiese"); for (const p of S.players) p.at = [L.tee.x, L.tee.y + MinigolfCourse.R, L.tee.z]; }
   },
   steps: [
     { title: "Minigolf in einer Minute", text: "Bring deinen Ball mit möglichst <b>wenigen Schlägen</b> ins Loch. Gleich startet eine Übungsrunde gegen einen Computer-Gegner." },
