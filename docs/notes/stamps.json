@@ -119,7 +119,7 @@
  },
  "minigolf": {
   "minigolf/server.js": "ce96310ffba0",
-  "minigolf/public/app.js": "3b2b8c086f6a",
+  "minigolf/public/app.js": "69a3a82778e8",
   "minigolf/public/course.js": "87229ff1fe4e",
   "minigolf/public/game.js": "6593b98bbe2d",
   "minigolf/public/holes.js": "2918b4b244fd",

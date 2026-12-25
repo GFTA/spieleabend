@@ -136,6 +136,8 @@
     const b = B[i], f = b.film; if (!f) { if (b.gone && (b.gone -= ms) <= 0) { b.gone = 0; b.hide = false; } return; }
     const S = f.sim, px = b.x, pz = b.z;
     let loud = null;
+    // the clock belongs to another hole by now (or jumped back): this film can never catch up, so it ends here
+    if (stepNow() < S.k - 2 * P.HZ) { if (f.ev.n) finishFilm(i, true); else b.film = null; return; }
     for (let n = Math.floor(stepNow()) - S.k; n > 0 && !S.res; n--) { // always as far as the hole's clock: balls and obstacles agree on every screen
       P.step(S);
       if (S.ev.length) { for (const e of S.ev) loud = noise(i, e, S, loud); S.ev.length = 0; }
@@ -455,7 +457,7 @@
 
   function render() {
     if (mode === "local" && L) {
-      if (!V || V.rid !== L.uid || V.phase !== L.phase) V = G.view(L, 0);
+      if (!V || V.rid !== L.uid || V.phase !== L.phase || V.h !== L.h) { V = G.view(L, 0); showHole(); }
       showScreen("game"); renderGame();
     } else if (mode === "online" && R) {
       const meM = R.members[R.you], waiting = !!(R.view && meM && meM.lobby);
