@@ -13,6 +13,11 @@
 // Streams: ":wind@u,v,turn,strength,halfwidth,halflength,beat" pushes the ball, on the floor and in the air (beat 0 = always, else gusts per second) · ":whirl@u,v,radius,pull" carries it round and round into its middle
 // Shortcuts: ":hop@u,v,turn" a wedge that throws the ball over a wall · ":pipe@u,v,turn" a tube to right in front of the cup
 // "~" behind a block: no walls, the ball can fall off ("~l" "~r" "~e": only left, right, at the end), e.g. "S2~" "B0.6~l" "C~e" "E3x3~"
+// Wide: "S4w3" "U1.6x3w3" "J2^0.8w3" "K3^1w3" "H0.4w3" are three cells wide (odd numbers), ">L" ">R" leaves a room to the side as wide as the next block
+// Storeys: a lane may cross another one if it runs at least CLEAR higher ("over" cells); a jump may always go over a lane
+// Beside the lane or on it: ":board@u,v,turn,halfwidth,height,lift" something big to bounce off · ":x_name@u,v,size,radius,height" a piece of scenery (PROPS in world.js), solid with a radius
+// Secret ways: ":in@u,v,turn,halfwidth,number,beat" a mouth, comes out at ":out@u,v,turn,speed,number" or, without one, right in front of the cup
+// ":spring@u,v,turn,up,ahead" throws the ball always the same way · ":grav@u,v,radius,strength" a black hole · ":log@u,v,halflength,speed,halfwidth" rolls towards the tee, again and again
 // Things on a block: ":name@u,v,…" (see ITEMS)
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
@@ -21,6 +26,7 @@
   "use strict";
 
   const R = 0.07, CUP = 0.17, WALL = 0.08, WH = 0.26; // ball, cup, half a wall's thickness, how high walls stand over the floor
+  const CLEAR = 1.25; // room under a lane that crosses another one
   const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];
   const PI = 3.141592653589793;
 
@@ -45,14 +51,14 @@
       case 1: { const t = (v + 1) / 2; if (t <= 0) return 0; if (t >= 1) return a; SL.v = a * 3 * t * (1 - t); return a * t * t * (3 - 2 * t); }          // ramp
       case 2: { const q = 1 - v * v; if (q <= 0) return 0; SL.v = -4 * a * v * q; return a * q * q; }                                                    // hump, dip
       case 3: { const w = v < 0 ? 2 * v + 1 : 2 * v - 1, s = v < 0 ? a : -a, q = 1 - w * w; if (q <= 0) return 0; SL.v = -8 * s * w * q; return s * q * q; } // waves
-      case 4: { const q = 1 - v * v; if (q <= 0) return 0; const b = a < 0 ? -a : a, k = a < 0 ? 1 - u : u + 1; SL.u = (a < 0 ? -b : b) / 2 * q * q; SL.v = -2 * b * k * v * q; return b * k / 2 * q * q; } // banked
+      case 4: { const q = 1 - v * v; if (q <= 0) return 0; const n = c.wn || 1, U = (u + 2 * (c.wi || 0)) / n, b = a < 0 ? -a : a, k = a < 0 ? 1 - U : U + 1; SL.u = (a < 0 ? -b : b) / 2 * q * q / n; SL.v = -2 * b * k * v * q; return b * k / 2 * q * q; } // banked
       case 5: { const p = 1 - u * u, q = 1 - v * v; if (p <= 0 || q <= 0) return 0; SL.u = -4 * a * u * p * q * q; SL.v = -4 * a * v * q * p * p; return a * p * p * q * q; } // mound
       case 6: { const x = u - c.ou, y = v - c.ov, q = 1 - (x * x + y * y) / c.rr; if (q <= 0) return 0; SL.u = -4 * a * x * q / c.rr; SL.v = -4 * a * y * q / c.rr; return a * q * q; } // bowl, hill (also over several cells)
       case 7: { const t = (v + 1) / 2; if (t <= 0) return 0; SL.v = a * t; return a * t * t; }                                                            // jump
       case 8: { const t = (v + 1 + 2 * c.i) / (2 * c.m); if (t <= 0) return 0; if (t >= 1) return a; SL.v = a * 3 * t * (1 - t) / c.m; return a * t * t * (3 - 2 * t); } // long ramp, slide (piece i of m)
       case 9: { // gutter: both sides curve up, flat at its two ends
-        const e = v + 1 + 2 * c.i, r = 2 * c.m - e, x = e < r ? e : r; if (x <= 0) return 0; const w = x >= 1 ? 1 : x * x * (3 - 2 * x), dw = x >= 1 ? 0 : 6 * x * (1 - x) * (e < r ? 1 : -1), q = u * u;
-        SL.u = 4 * a * u * q * w; SL.v = a * q * q * dw; return a * q * q * w;
+        const e = v + 1 + 2 * c.i, r = 2 * c.m - e, x = e < r ? e : r; if (x <= 0) return 0; const w = x >= 1 ? 1 : x * x * (3 - 2 * x), dw = x >= 1 ? 0 : 6 * x * (1 - x) * (e < r ? 1 : -1), n = c.wn || 1, U = (u + 2 * (c.wi || 0)) / n, q = U * U;
+        SL.u = 4 * a * U * q * w / n; SL.v = a * q * q * dw; return a * q * q * w;
       }
       case 10: { // banked corner: the further out, the higher; flat where it begins and ends
         const X = u - c.pu, Y = v + 1, s = X < 0 ? -1 : 1, D = X * X + Y * Y, d = Math.sqrt(D); if (d <= 0.7 || Y <= 0 || X * c.pu >= 0) return 0;
@@ -75,7 +81,7 @@
   // name: default numbers after u, v
   const ITEMS = {
     post: [0.13], bump: [0.2], block: [0.5, 0.15, 0], mill: [0.2], gate: [0.36], spin: [0.8, 0.22], slide: [0.55, 0.3, 0.3, 0.13], press: [0.35, 0.9], pend: [0.8, 0.35],
-    ice: [1, 1], sand: [0.7, 0.55], pond: [0.6, 0.45], boost: [0], pad: [4, 0.42, 0], hop: [0, 0.46, 0.42], pipe: [0], wall: [0.45, 0.92], tnt: [0.16], wind: [0, 5, 0.9, 0.9, 0], whirl: [1.4, 3], cup: [], rail: [0, 0, 0], deco: [0]
+    ice: [1, 1], sand: [0.7, 0.55], pond: [0.6, 0.45], boost: [0], pad: [4, 0.42, 0], hop: [0, 0.46, 0.42], pipe: [0], wall: [0.45, 0.92], tnt: [0.16], wind: [0, 5, 0.9, 0.9, 0], whirl: [1.4, 3], grav: [1.6, 9], spring: [0, 5, 6], board: [0, 0.8, 1.5, 0], log: [1.6, 0.25, 0.5], in: [0, 0.34, 0, 0], out: [0, 3, 0], cup: [], rail: [0, 0, 0], deco: [0]
   };
 
   const num = (s, d) => { const n = parseFloat(s); return n === n ? n : d; };
@@ -98,24 +104,27 @@
     let x = 0, z = 0, d = 0, y = 0;
     const bad = (w) => { if (L.ok) { L.ok = false; L.why = w; } };
     function cell(cx, cz, o) {
-      const k = K(cx, cz);
-      if (at.has(k)) bad(`Bahn kreuzt sich bei ${cx},${cz}`);
-      const c = Object.assign({ x: cx, z: cz, d, y, sh: 0, ty: 0, a: 0, open: [false, false, false, false], n: L.pieces.length }, o);
-      at.set(k, c); L.cells.push(c);
+      const k = K(cx, cz), old = at.get(k) || [], c = Object.assign({ x: cx, z: cz, d, y, sh: 0, ty: 0, a: 0, open: [false, false, false, false], n: L.pieces.length }, o);
+      { const p = c.ty === 8 ? shape(c, 0, -1) : 0, q = c.ty === 8 ? shape(c, 0, 1) : c.a; c.lo = c.y + Math.min(0, p, q); c.hi = c.y + Math.max(0, p, q); if (c.ty === 8) c.lo = c.y + Math.min(p, q); }
+      for (const q of old) if (q.sh !== -1 && c.sh !== -1 && Math.max(q.lo - c.hi, c.lo - q.hi) < CLEAR) bad(`Bahn kreuzt sich bei ${cx},${cz}`);
+      at.set(k, old.concat(c)); L.cells.push(c);
       return c;
     }
     const ahead = (n) => { x += DX[d] * (n || 1); z += DZ[d] * (n || 1); };
     const world = (cx, cz, dd, u, v) => { const e = (dd + 1) % 4; return [2 * cx + u * DX[e] + v * DX[dd], 2 * cz + u * DZ[e] + v * DZ[dd]]; };
     const back = () => (d + 2) % 4;
+    // a side cell of something wide: open to the row behind it, if that belongs to it or to the block before
+    const link = (c) => { const n = L.pieces.length; for (const q of at.get(K(c.x - DX[d], c.z - DZ[d])) || []) if (q !== c && q.n >= n - 1) { q.open[d] = true; c.open[back()] = true; } };
     // a wall inside a piece, from (u1, v1) to (u2, v2)
     const inner = (c, u1, v1, u2, v2, w, h) => { const p = world(c.x, c.z, c.d, u1, v1), q = world(c.x, c.z, c.d, u2, v2); L.walls.push({ ax: p[0], az: p[1], bx: q[0], bz: q[1], w: w || WALL, c, wh: h || WH }); };
     const door = (c, v, half) => { inner(c, -1, v, -half, v); inner(c, half, v, 1, v); };
 
     for (const tok of code.trim().split(/\s+/)) {
-      const [raw, ...things] = tok.split(":"), open = /~([lre]*)$/.exec(raw), head = open ? raw.slice(0, open.index) : raw, bare = open ? open[1] || "lre" : "", t = head[0], rest = head.slice(1), cy = y, cd = d;
+      const [raw, ...things] = tok.split(":"), open = /~([lre]*)$/.exec(raw), head0 = open ? raw.slice(0, open.index) : raw, wide = /w(\d)$/.exec(head0), head = wide ? head0.slice(0, wide.index) : head0, half0 = wide ? (+wide[1] - 1) / 2 : 0, bare = open ? open[1] || "lre" : "", t = head[0], rest = head.slice(1), cy = y, cd = d;
       let ox = 2 * x, oz = 2 * z, first = null, ends = null, end = false;
       const piece = { t, d, y }, from = L.cells.length;
-      const one = (o) => { const c = cell(x, z, o); c.open[back()] = true; c.open[d] = true; return c; };
+      const sides = (o) => { const e = (d + 1) % 4; for (let i = -half0; i <= half0; i++) if (i) { const c = cell(x + DX[e] * i, z + DZ[e] * i, Object.assign({}, o, { wi: i, wn: 2 * half0 + 1 })); c.open[e] = i < half0; c.open[(e + 2) % 4] = i > -half0; link(c); if (c.sh === -1) c.open = [true, true, true, true]; } };
+      const one = (o) => { const c = cell(x, z, half0 ? Object.assign({ wi: 0, wn: 2 * half0 + 1 }, o) : o); c.open[back()] = true; c.open[d] = true; if (half0) { c.open[(d + 1) % 4] = c.open[(d + 3) % 4] = true; sides(o || {}); } return c; };
       if (L.cup) { bad("nach dem Loch geht es weiter"); break; }
       if (t === "T") { first = one(); first.open[back()] = false; const p = world(x, z, d, 0, -0.45); L.tee = { x: p[0], z: p[1], d }; ahead(); }
       else if (t === "S") { const n = num(rest, 1); for (let i = 0; i < n; i++) { const c = one(); if (i === ((n - 1) >> 1)) { first = c; ox = 2 * x + (n % 2 ? 0 : DX[d]); oz = 2 * z + (n % 2 ? 0 : DZ[d]); } ahead(); } }
@@ -141,7 +150,7 @@
       else if (t === "J") {
         const m = /^(\d+)?(?:\^([\d.]+))?([+-][\d.]+)?/.exec(rest), n = num(m[1], 1);
         first = one({ ty: 7, a: num(m[2], 0.5) }); ahead();
-        for (let i = 0; i < n; i++) { const c = cell(x, z, { sh: -1 }); c.open = [true, true, true, true]; ahead(); }
+        for (let i = 0; i < n; i++) { const c = cell(x, z, { sh: -1 }); c.open = [true, true, true, true]; if (half0) sides({ sh: -1 }); ahead(); }
         y += num(m[3], 0);
       }
       else if (t === "N") {
@@ -182,7 +191,7 @@
         rl.to = [q[0], y + R, q[1]]; rl.y2 = y; ends = b;
       }
       else if (t === "A" || t === "E") {
-        const m = /^(\d)x(\d)(?:\^(-?[\d.]+))?(?:>([lr]|-?\d))?/.exec(rest) || [0, 3, 3], w = +m[1], l = +m[2], h = num(m[3], 0), half = (w - 1) / 2, e = (d + 1) % 4;
+        const m = /^(\d)x(\d)(?:\^(-?[\d.]+))?(?:>([lrLR]|-?\d))?/.exec(rest) || [0, 3, 3], w = +m[1], l = +m[2], h = num(m[3], 0), half = (w - 1) / 2, e = (d + 1) % 4;
         const mx = x + DX[d] * (l - 1) / 2, mz = z + DZ[d] * (l - 1) / 2;
         ox = 2 * mx; oz = 2 * mz;
         const rr = Math.min(w, l) * 0.97, room = [];
@@ -190,15 +199,16 @@
           const o = { ou: -2 * i, ov: -2 * (j - (l - 1) / 2), rr: rr * rr, room: [w, l] };
           if (h) { o.ty = 6; o.a = h; }
           const c = cell(x + DX[d] * j + DX[e] * i, z + DZ[d] * j + DZ[e] * i, o); room.push(c);
-          c.open[d] = j < l - 1; c.open[back()] = j > 0 || i === 0; c.open[e] = i < half; c.open[(e + 2) % 4] = i > -half;
+          c.open[d] = j < l - 1; c.open[back()] = j > 0 || i === 0; if (!j && i) link(c); c.open[e] = i < half; c.open[(e + 2) % 4] = i > -half;
           if (!first && i === 0 && j === (l >> 1)) first = c;
         }
         if (t === "A") {
           const ex = m[4] || "0";
-          if (ex === "l" || ex === "r") {
-            const s = ex === "r" ? 1 : -1, c = at.get(K(x + DX[d] * (l - 1) + DX[e] * half * s, z + DZ[d] * (l - 1) + DZ[e] * half * s)), nd = (d + s + 4) % 4;
+          const inRoom = (i, j) => room[j * w + i + half];
+          if (/[lrLR]/.test(ex)) {
+            const s = ex === "r" || ex === "R" ? 1 : -1, c = inRoom(half * s, ex === "l" || ex === "r" ? l - 1 : (l - 1) >> 1), nd = (d + s + 4) % 4;
             c.open[nd] = true; x = c.x; z = c.z; d = nd; ends = c; ahead();
-          } else { const i = +ex, c = at.get(K(x + DX[d] * (l - 1) + DX[e] * i, z + DZ[d] * (l - 1) + DZ[e] * i)); if (!c) { bad("Ausgang"); break; } c.open[d] = true; x = c.x; z = c.z; ends = c; ahead(); }
+          } else { const i = +ex, c = i >= -half && i <= half ? inRoom(i, l - 1) : null; if (!c) { bad("Ausgang"); break; } c.open[d] = true; x = c.x; z = c.z; ends = c; ahead(); }
         } else { end = true; const own = things.find((s) => s.startsWith("cup@")), q = own ? own.slice(4).split(",").map(Number) : [0, h ? 0 : l - 1]; L.cup = cupAt(q[0], q[1]); }
       }
       else if (t === "C") {
@@ -221,11 +231,11 @@
       piece.in = [ox, oz]; piece.d2 = d;
       L.pieces.push(piece);
       for (const s of things) {
-        const m = /^([a-z]+)(?:@(.*))?$/.exec(s);
-        if (!m || !Object.prototype.hasOwnProperty.call(ITEMS, m[1])) { bad("Unbekanntes Ding " + s); continue; }
+        const m = /^(x_[a-z0-9]+|[a-z]+)(?:@(.*))?$/.exec(s), scenery = m && m[1][0] === "x" && m[1][1] === "_";
+        if (!m || !scenery && !Object.prototype.hasOwnProperty.call(ITEMS, m[1])) { bad("Unbekanntes Ding " + s); continue; }
         if (m[1] === "cup") continue;
         const a = (m[2] || "").split(","), u = num(a[0], 0), v = num(a[1], 0), e = (cd + 1) % 4;
-        const it = { k: m[1], d: cd, x: ox + u * DX[e] + v * DX[cd], z: oz + u * DZ[e] + v * DZ[cd], p: ITEMS[m[1]].map((q, i) => num(a[i + 2], q)), n: L.pieces.length - 1, seed: L.items.length };
+        const it = { k: scenery ? "prop" : m[1], what: scenery ? m[1].slice(2) : "", d: cd, at: cy, x: ox + u * DX[e] + v * DX[cd], z: oz + u * DZ[e] + v * DZ[cd], p: (scenery ? [1, 0, 1.2] : ITEMS[m[1]]).map((q, i) => num(a[i + 2], q)), n: L.pieces.length - 1, seed: L.items.length };
         L.items.push(it);
       }
     }
@@ -243,13 +253,20 @@
     }
 
     if (!L.tee || !L.cup) { bad("Abschlag oder Loch fehlt"); return L; }
-    const cellAt = (wx, wz) => at.get(K(Math.floor((wx + 1) / 2), Math.floor((wz + 1) / 2)));
+    // storeys, the highest first; a gap only counts where nothing else is
+    for (const [k, l] of at) if (l.length > 1) { const q = l.filter((c) => c.sh !== -1).sort((a, b) => b.y - a.y); at.set(k, q.length ? q : l.slice(0, 1)); q.forEach((c, i) => { c.over = i < q.length - 1; }); }
+    // the cell at a place; with a height: the one a ball up there lies on or falls onto
+    const cellAt = (wx, wz, wy) => {
+      const l = at.get(K(Math.floor((wx + 1) / 2), Math.floor((wz + 1) / 2))); if (!l) return undefined;
+      if (l.length > 1 && wy != null) { for (const c of l) { const [u, v] = local(c, wx, wz); if (hasFloor(c, u, v) && wy >= c.y + shape(c, u, v) - 0.25) return c; } return l[l.length - 1]; }
+      return l[0];
+    };
     L.cellAt = cellAt;
-    const cc = cellAt(L.cup.x, L.cup.z);
+    const cc = L.cells.filter((c) => c.n === L.pieces.length - 1).find((c) => c.x === Math.floor((L.cup.x + 1) / 2) && c.z === Math.floor((L.cup.z + 1) / 2));
     if (!cc) { bad("Loch neben der Bahn"); return L; }
     { const [u, v] = local(cc, L.cup.x, L.cup.z); if (u > 0.75 || u < -0.75 || v > 0.75 || v < -0.75) bad("Loch auf einer Fuge"); }
     cc.cup = true; L.cup.c = cc; L.cup.y = floorAt(cc, L.cup.x, L.cup.z);
-    L.tee.y = floorAt(cellAt(L.tee.x, L.tee.z), L.tee.x, L.tee.z);
+    L.tee.y = floorAt(L.cells[0], L.tee.x, L.tee.z);
     for (const q of L.rails) if (q.pending) { // the cannon hits the middle of the cell behind the gap
       const p = L.pieces.findIndex((s) => s.t === "F" && s.exit[0] === q.gx && s.exit[1] === q.gz), c = L.cells.find((s) => s.n === p + 1);
       q.vy = (c ? (c.y + R - q.y0) / q.T : 0) + L.g * q.T / 2; q.pending = false;
@@ -265,15 +282,17 @@
         if (c.sh === 2 && !c.open[e]) { const k = 0.58, f = { ax: ax - DX[e] * k, az: az - DZ[e] * k, bx: bx - DX[e] * k, bz: bz - DZ[e] * k, c }; L.faces.push(f); continue; }
         if (!c.open[e] && c.bare && c.bare[e]) { L.faces.push({ ax, az, bx, bz, c, bare: true, e }); continue; }
         if (!c.open[e]) { L.walls.push({ ax, az, bx, bz, w: WALL, c, wh: WH, e }); continue; }
-        const o = at.get(K(c.x + DX[e], c.z + DZ[e])), mx = (ax + bx) / 2, mz = (az + bz) / 2, h = floorAt(c, mx, mz);
+        const mx = (ax + bx) / 2, mz = (az + bz) / 2, h = floorAt(c, mx, mz), o = (at.get(K(c.x + DX[e], c.z + DZ[e])) || []).slice().sort((p, q) => dy(p) - dy(q))[0];
+        function dy(q) { const w = floorAt(q, mx, mz) - h; return w < 0 ? -w : w; }
         if (!o || o.sh === -1 || floorAt(o, mx, mz) < h - 0.01) L.faces.push({ ax, az, bx, bz, c });
       }
     }
 
     // things
     for (const it of L.items) {
-      const c = cellAt(it.x, it.z); if (!c) { bad("Ding neben der Bahn: " + it.k); continue; }
-      it.y = floorAt(c, it.x, it.z);
+      const free = it.k === "board" || it.k === "prop", c = cellAt(it.x, it.z, it.at + 0.6);
+      if (!c && !free) { bad("Ding neben der Bahn: " + it.k); continue; }
+      it.c = c; it.y = c ? floorAt(c, it.x, it.z) : it.at;
       const e = (it.d + 1) % 4, ux = DX[e], uz = DZ[e], vx = DX[it.d], vz = DZ[it.d], p = it.p;
       const block = (u, v, hx, hz, turn, top) => { const cs = cosT(turn || 0), sn = sinT(turn || 0); L.blocks.push({ x: it.x + ux * u + vx * v, z: it.z + uz * u + vz * v, ax: ux * cs + vx * sn, az: uz * cs + vz * sn, hx, hz, top: it.y + top, bot: it.y - 1, it }); };
       const mover = (o) => L.movers.push(Object.assign({ k: it.k, x: it.x, z: it.z, y: it.y, ux, uz, vx, vz, ph: (it.seed * 0.37) % 1, it }, o));
@@ -292,9 +311,24 @@
         case "sand": case "pond": mat({ hx: p[0], hz: p[1] }); break;
         case "boost": { const q = (it.d + p[0] + 4) % 4; mat({ rect: true, hx: 0.55, hz: 0.6, bx: DX[q], bz: DZ[q] }); break; }
         case "pad": mat({ hx: p[1], hz: p[2] || p[1], up: p[0], rect: !!p[2] }); break;
+        case "board": { const cs = cosT(p[0] / 4), sn = sinT(p[0] / 4); L.blocks.push({ x: it.x, z: it.z, ax: ux * cs + vx * sn, az: uz * cs + vz * sn, hx: p[1], hz: 0.09, top: it.y + p[3] + p[2], bot: it.y + p[3] - 0.1, it, free: true }); break; }
+        case "prop": if (p[1]) L.posts.push({ x: it.x, z: it.z, r: p[1], top: (c ? it.y : it.at) + p[2], it, free: true }); break;
+        case "grav": mat({ hx: p[0], hz: p[0], up: p[1] }); break;
+        case "spring": { const cs = cosT(p[0] / 4), sn = sinT(p[0] / 4), bx = vx * cs + ux * sn, bz = vz * cs + uz * sn; mat({ hx: 0.3, hz: 0.3, bx: bx * p[2], bz: bz * p[2], up: p[1] }); break; } // any direction, also between the quarters
+        case "log": mover({ amp: p[0], f: p[1], hx: p[2], hz: 0.12, reach: p[2] + 0.2, rv: p[0] + 0.3 }); break;
+        case "out": break;
+        case "in": { // a mouth: whoever rolls in comes out somewhere else
+          const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4, o = L.items.find((k) => k.k === "out" && k.p[2] === p[2]), nd = L.pieces[L.pieces.length - 1].d2;
+          const out = o ? (o.d + o.p[0] + 4) % 4 : nd, x1 = o ? o.x : L.cup.x - DX[out] * 1.1, z1 = o ? o.z : L.cup.z - DZ[out] * 1.1, c1 = o ? cellAt(x1, z1, o.at + 0.6) : cellAt(x1, z1, L.cup.y + 0.6);
+          if (!c1) { bad("Geheimgang endet neben der Bahn"); break; }
+          const y1 = floorAt(c1, x1, z1), dx = x1 - it.x, dz = z1 - it.z, T = Math.max(0.5, Math.min(1.3, Math.sqrt(dx * dx + dz * dz) / 14));
+          rail("warp", null, [it.x, it.z], q, p[1], it.y, out, { n: it.n, it, to: [x1, y1 + R, z1], T, v: o ? o.p[1] : 2.2, f: p[3], ph: (it.seed * 0.37) % 1, open: !o });
+          for (const s of [-1, 1]) L.posts.push({ x: it.x + DX[r] * (p[1] + 0.1) * s, z: it.z + DZ[r] * (p[1] + 0.1) * s, r: 0.1, top: it.y + 0.6, it });
+          break;
+        }
         case "wind": { const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4; mat({ rect: true, hx: p[2], hz: p[3], ux: DX[r], uz: DZ[r], vx: DX[q], vz: DZ[q], bx: DX[q], bz: DZ[q], up: p[1], f: p[4], ph: (it.seed * 0.37) % 1 }); break; }
         case "whirl": mat({ hx: p[0], hz: p[0], up: p[1] }); break;
-        case "hop": { const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4; L.mats.push({ k: "hop", x: it.x, z: it.z, y: it.y, ux: DX[r], uz: DZ[r], vx: DX[q], vz: DZ[q], rect: true, hx: p[2], hz: 0.24, up: p[1], bx: DX[q], bz: DZ[q], it }); break; }
+        case "hop": { const cs = cosT(p[0] / 4), sn = sinT(p[0] / 4), bx = vx * cs + ux * sn, bz = vz * cs + uz * sn; L.mats.push({ k: "hop", x: it.x, z: it.z, y: it.y, ux: -bz, uz: bx, vx: bx, vz: bz, rect: true, hx: p[2], hz: 0.24, up: p[1], bx, bz, it }); break; } // turned any way, also between the quarters
         case "wall": block(0, 0, p[1], 0.13, 0, p[0]); L.mats.push({ k: "back", x: it.x - vx * 0.46, z: it.z - vz * 0.46, y: it.y, ux, uz, vx, vz, rect: true, hx: p[1], hz: 0.34, bx: -vx, bz: -vz, it }); break; // in front of it the floor leans back: nobody gets stuck between wedge and wall
         case "tnt": L.posts.push({ x: it.x, z: it.z, r: p[0], top: it.y + 0.5, boom: true, it }); break;
         case "pipe": { // straight in, up in a bow, and out towards the cup
@@ -312,13 +346,16 @@
       }
     }
 
+    // which storey an obstacle belongs to
+    for (const l of [L.blocks, L.movers, L.posts]) for (const o of l) if (!o.c && !o.free) o.c = o.it && o.it.c;
+
     // a grid of what is near each cell
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, lo = 1e9, hi = -1e9;
     for (const c of L.cells) { x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); z0 = Math.min(z0, c.z); z1 = Math.max(z1, c.z); if (c.sh !== -1) { lo = Math.min(lo, c.y, c.y + Math.min(0, c.a)); hi = Math.max(hi, c.y, c.y + Math.max(0, c.a)); } }
-    if (x1 - x0 > 24 || z1 - z0 > 24) bad("zu groß");
+    if (x1 - x0 > 30 || z1 - z0 > 30) bad("zu groß");
     L.box = { x0: 2 * x0 - 1, x1: 2 * x1 + 1, z0: 2 * z0 - 1, z1: 2 * z1 + 1, y0: lo, y1: hi };
     L.ground = lo - 0.8;
-    const gx = L.gx = x0 - 1, gz = L.gz = z0 - 1, gw = L.gw = x1 - x0 + 3, gh = L.gh = z1 - z0 + 3;
+    const gx = L.gx = x0 - 3, gz = L.gz = z0 - 3, gw = L.gw = x1 - x0 + 7, gh = L.gh = z1 - z0 + 7;
     L.grid = new Array(gw * gh).fill(null).map(() => ({ c: null, walls: [], faces: [], arcs: [], posts: [], blocks: [], movers: [], mats: [], rails: [] }));
     const cellOf = (v) => Math.floor((v + 1) / 2);
     const put = (list, o, ax, az, bx, bz, m) => {
@@ -327,7 +364,7 @@
         L.grid[(j - gz) * gw + i - gx][list].push(o);
       }
     };
-    for (const c of L.cells) L.grid[(c.z - gz) * gw + c.x - gx].c = c;
+    for (const l of at.values()) { const g = L.grid[(l[0].z - gz) * gw + l[0].x - gx]; g.c = l[0]; if (l.length > 1) g.cs = l; }
     for (const w of L.walls) put("walls", w, w.ax, w.az, w.bx, w.bz, 0.25);
     for (const w of L.faces) put("faces", w, w.ax, w.az, w.bx, w.bz, 0.15);
     for (const a of L.arcs) put("arcs", a, a.x, a.z, a.x + 2 * a.sx, a.z + 2 * a.sz, 0.25);
@@ -354,12 +391,12 @@
   }
 
   // how far a ball lying at (x, z) still has to go
-  function wayLeft(L, x, z) {
-    const c = L.cellAt(x, z); if (!c) return 1e3;
+  function wayLeft(L, x, z, y) {
+    const c = L.cellAt(x, z, y); if (!c) return 1e3;
     const p = L.pieces[c.n], d = (q) => { const dx = q[0] - x, dz = q[1] - z; return Math.sqrt(dx * dx + dz * dz); };
     if (p.split && c !== p.split) return d(p.gate) + 3 + p.rest;
     return d(p.exit) + p.rest;
   }
 
-  return { R, CUP, WALL, WH, DX, DZ, ITEMS, sinT, cosT, shape, SL, hasFloor, local, floorAt, compile, build, wayLeft };
+  return { R, CUP, WALL, WH, CLEAR, DX, DZ, ITEMS, sinT, cosT, shape, SL, hasFloor, local, floorAt, compile, build, wayLeft };
 });

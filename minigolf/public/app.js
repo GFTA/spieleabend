@@ -105,14 +105,14 @@
     world.load(level); world.arrow(null);
     B = V.players.map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2], q: new world.T.Quaternion(), film: null, queue: [], hide: p.holed || p.out, gone: 0 }));
     const b = B[V.me >= 0 ? V.me : 0], cam = world.cam;
-    Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z), pitch: 0.64, dist: 4 });
+    Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z, b.y), pitch: 0.64, dist: 4 });
     want.yaw = cam.yaw; want.pitch = cam.pitch; want.dist = 4;
     intro = clockMs() < G.INTRO - 300 && V.phase === "play" && V.stage === "hole" && !calm() ? { t: 0, from: Math.max(0, clockMs()) } : null;
     say(V.hole.n, `Bahn ${V.h + 1} von ${V.n} · Par ${V.hole.p}`, 2800, false);
   }
   // the direction (as camera yaw) in which the way goes on from here
-  function wayYaw(x, z) {
-    const c = level.cellAt(x, z); if (!c) return -level.tee.d * -Math.PI / 2;
+  function wayYaw(x, z, y) {
+    const c = level.cellAt(x, z, y); if (!c) return -level.tee.d * -Math.PI / 2;
     const far = (q) => Math.hypot(q[0] - x, q[1] - z) > 1.3; let i = c.n, p = level.pieces[i], t = p.split && c !== p.split ? p.gate : p.exit;
     while (!far(t) && i < level.pieces.length - 1) { p = level.pieces[++i]; t = p.gate || p.exit; }
     return Math.atan2(t[0] - x, -(t[1] - z));
@@ -146,7 +146,7 @@
       if (S.ev.length) { for (const e of S.ev) loud = noise(i, e, S, loud); S.ev.length = 0; }
       if (S.bumped) { world.squash(S.bumped.it); S.bumped = null; }
     }
-    b.x = S.x; b.y = S.y; b.z = S.z;
+    b.x = S.x; b.y = S.y; b.z = S.z; b.hide = !!(S.rail && S.rail.k === "warp"); // in a secret way nobody sees it
     if (!S.res && f.lx !== undefined) { // a picture falls between two steps: without this the ball stutters on 90 and 120 Hz screens
       const u = Math.max(0, Math.min(1, stepNow() - S.k)), ex = S.x - f.lx, ey = S.y - f.ly, ez = S.z - f.lz;
       if (Math.abs(ex) + Math.abs(ey) + Math.abs(ez) < 0.2) { b.x += ex * u; b.y += ey * u; b.z += ez * u; }
@@ -159,7 +159,7 @@
   }
   function noise(i, e, S, last) {
     const mine = heard(i);
-    if (e.k === "pad") for (const it of level.items) if (it.k === "pad" && Math.hypot(it.x - S.x, it.z - S.z) < 1.1) world.squash(it);
+    if (e.k === "pad") for (const it of level.items) if ((it.k === "pad" || it.k === "spring") && Math.hypot(it.x - S.x, it.z - S.z) < 1.1) world.squash(it);
     if (e.k === "fire") world.burst(S.x, S.y, S.z, 26, ["#ffffff", "#d8d8e0", "#ffb02e"], 2, 1.6, 1.6);
     if (e.k === "boom") world.burst(S.x, S.y + 0.1, S.z, 46, ["#ff8a1f", "#ffd23f", "#ff3b30", "#5a5a66"], 3.4, 2.6, 1.9);
     if (e.k === "portal") world.burst(S.x, S.y, S.z, 14, ["#3fa9ff", "#ffffff"], 1.5, 1);
@@ -170,6 +170,8 @@
     else if (e.k === "bump") { sfx("bump"); buzz(12); }
     else if (e.k === "rim") sfx("rim");
     else if (e.k === "loop" || e.k === "tube" || e.k === "wind" || e.k === "whirl") sfx("whoosh");
+    else if (e.k === "warp") { sfx("portal"); buzz(20); toast("Geheimgang!"); }
+    else if (e.k === "warp2") sfx("pop");
     else if (e.k === "pipe") { sfx("whoosh"); toast("Abkürzung!"); }
     else if (e.k === "hop") sfx("pad");
     else if (e.k === "cannon") sfx("fuse");
@@ -327,7 +329,7 @@
   function holdStill() { swing = null; want.yaw = world.cam.yaw; } // while I aim nothing turns
   function turnBy(a, b) { turned = true; swing = null; want.yaw += a; want.pitch = Math.max(0.16, Math.min(1.45, want.pitch + b)); }
   function zoom(f) { want.dist = Math.max(1.8, Math.min(overview ? 60 : 16, want.dist * f)); }
-  function endIntro() { intro = null; swing = null; const b = B[V.me >= 0 ? V.me : 0], c = world.cam; want.dist = 4; want.pitch = 0.64; want.yaw = c.yaw + turnDiff(c.yaw, wayYaw(b.x, b.z)); }
+  function endIntro() { intro = null; swing = null; const b = B[V.me >= 0 ? V.me : 0], c = world.cam; want.dist = 4; want.pitch = 0.64; want.yaw = c.yaw + turnDiff(c.yaw, wayYaw(b.x, b.z, b.y)); }
   const turnDiff = (from, to) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
   function setOverview(on) { // from above, seen from the same side as before
     const box = level.box, w = box.x1 - box.x0, d = box.z1 - box.z0, cs = Math.abs(Math.cos(world.cam.yaw)), sn = Math.abs(Math.sin(world.cam.yaw)), wide = cs * w + sn * d, deep = sn * w + cs * d;
@@ -350,9 +352,9 @@
     if (intro) { // from the cup back over the hole to the tee
       intro.t += ms; const t = Math.min(1, intro.t / 2700), u = t * t * (3 - 2 * t), way = level.pieces.map((p) => p.in).concat([[level.cup.x, level.cup.z]]), f = (1 - u) * (way.length - 1), i = Math.min(way.length - 2, Math.floor(f)), r = f - i, b = B[V.me >= 0 ? V.me : 0];
       const tx = way[i][0] + (way[i + 1][0] - way[i][0]) * r, tz = way[i][1] + (way[i + 1][1] - way[i][1]) * r, e = 1 - Math.exp(-ms / 260);
-      if (!intro.on) { intro.on = true; Object.assign(cam, { x: level.cup.x, y: level.cup.y, z: level.cup.z, yaw: wayYaw(b.x, b.z) + 0.7, pitch: 0.75, dist: 6.5 }); }
+      if (!intro.on) { intro.on = true; Object.assign(cam, { x: level.cup.x, y: level.cup.y, z: level.cup.z, yaw: wayYaw(b.x, b.z, b.y) + 0.7, pitch: 0.75, dist: 6.5 }); }
       cam.x += ((u > 0.97 ? b.x : tx) - cam.x) * e; cam.z += ((u > 0.97 ? b.z : tz) - cam.z) * e; cam.y += (b.y + 0.2 - cam.y) * e;
-      cam.yaw += turnDiff(cam.yaw, wayYaw(b.x, b.z) + 0.7 * (1 - u)) * e; cam.pitch += (0.62 - cam.pitch) * e; cam.dist += ((u > 0.8 ? 4 : 7) - cam.dist) * e;
+      cam.yaw += turnDiff(cam.yaw, wayYaw(b.x, b.z, b.y) + 0.7 * (1 - u)) * e; cam.pitch += (0.62 - cam.pitch) * e; cam.dist += ((u > 0.8 ? 4 : 7) - cam.dist) * e;
       if (t >= 1) endIntro();
       return;
     }
@@ -363,7 +365,7 @@
       tx = b.x; ty = b.y + 0.12; tz = b.z;
       // My ball lies still after a stroke. Only when the way goes on somewhere else (around a corner) the camera turns there, once. It leaves
       // the view alone when I turned it myself or already pull.
-      if (swing === "look" && i === V.me && !b.film && !b.gone) { const by = turnDiff(cam.yaw, wayYaw(b.x, b.z)); swing = !turned && !drag && Math.abs(by) > 0.75 && !doneOf(V.me) ? { from: cam.yaw, by, t: 0 } : null; }
+      if (swing === "look" && i === V.me && !b.film && !b.gone) { const by = turnDiff(cam.yaw, wayYaw(b.x, b.z, b.y)); swing = !turned && !drag && Math.abs(by) > 0.75 && !doneOf(V.me) ? { from: cam.yaw, by, t: 0 } : null; }
       if (swing && swing.t != null) { swing.t = Math.min(1, swing.t + ms / 900); const u = swing.t * swing.t * (3 - 2 * swing.t); cam.yaw = want.yaw = swing.from + swing.by * u; if (swing.t >= 1) swing = null; }
       if (!turned && !(drag && drag.what === "pull") && inTheWay(tx, ty, tz)) lifted = 900; else if (!(drag && drag.what === "pull")) lifted = turned ? 0 : Math.max(0, lifted - ms);
     }
@@ -379,8 +381,8 @@
   function inTheWay(x, y, z) {
     const cp = Math.cos(want.pitch) * want.dist, dx = -Math.sin(world.cam.yaw) * cp, dz = Math.cos(world.cam.yaw) * cp, dy = Math.sin(want.pitch) * want.dist;
     return level.items.some((it) => {
-      if (it.k !== "mill" && it.k !== "gate") return false;
-      const top = it.y + (it.k === "mill" ? 2.4 : 1.3), e = (it.d + 1) % 4;
+      const high = { mill: 2.4, gate: 1.3, in: 1.7, board: 1.8 }[it.k]; if (!high) return false;
+      const top = it.y + high, e = (it.d + 1) % 4;
       for (let i = 1; i <= 14; i++) {
         const t = i / 14, px = x + dx * t - it.x, pz = z + dz * t - it.z;
         if (y + dy * t < top && Math.abs(px * C.DX[e] + pz * C.DZ[e]) < 1.1 && Math.abs(px * C.DX[it.d] + pz * C.DZ[it.d]) < 0.55) return true;

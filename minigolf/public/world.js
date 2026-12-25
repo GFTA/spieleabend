@@ -294,8 +294,8 @@
       const r = span / 2 + 5; sun.target.position.set(cx, L.ground, cz); sun.position.set(cx + S.sun[2][0] * 30, L.ground + S.sun[2][1] * 30, cz + S.sun[2][2] * 30);
       Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 75 }); sun.shadow.camera.updateProjectionMatrix();
 
-      const solid = Pile(), floor = Pile(), glow = Pile(), glass = Pile();
-      lanes(floor, solid, glow);
+      const solid = Pile(), floor = Pile(), glow = Pile(), glass = Pile(), upFloor = Pile(), upSolid = Pile(); // up: lanes that run over another one
+      lanes(floor, solid, glow, upFloor, upSolid);
       things(solid, glow, glass);
       rails(solid, glow, glass);
       ground(solid);
@@ -306,17 +306,21 @@
       const add = (m) => { if (m) world.add(m); return m; };
       add(floor.mesh(fm, false)); add(solid.mesh(std({ side: T.DoubleSide }), true));
       add(glow.mesh(new T.MeshBasicMaterial({ vertexColors: true, fog: false }), false));
+      upper = [upFloor.mesh(new T.MeshLambertMaterial({ vertexColors: true, map: fm.map, transparent: true }), true), upSolid.mesh(std({ side: T.DoubleSide, transparent: true }), true)].filter(Boolean); upper.forEach(add); seeThrough = 1;
       const gm = add(glass.mesh(new T.MeshPhongMaterial({ vertexColors: true, transparent: true, opacity: 0.34, shininess: 90, side: T.DoubleSide, depthWrite: false }), false)); if (gm) gm.renderOrder = 3;
       if (S.snow || S.glow || S.drift) drift = add(flakes(cx, cz, r));
       scene.add(world);
     }
 
     const white = new T.Color("#fff");
-    const lowOf = (y) => (look.skirt[0] === "full" ? L.ground - 0.05 : y - 0.34);
-    function lanes(floor, solid, glow) {
+    const lowOf = (y, c) => (look.skirt[0] === "full" && !(c && c.over) ? L.ground - 0.05 : y - 0.34);
+    let upper = [], seeThrough = 1;
+    function lanes(lowFloor, lowSolid, glow, upFloor, upSolid) {
+      let floor = lowFloor, solid = lowSolid; const storey = (c) => { floor = c && c.over ? upFloor : lowFloor; solid = c && c.over ? upSolid : lowSolid; };
       // floors: a net of points over (u, v), dense only where the floor bends
       for (const c of L.cells) {
         if (c.sh === -1) continue;
+        storey(c);
         const bend = c.ty !== 0, n = bend ? (c.ty === 9 ? 18 : 14) : 2, e = (c.d + 1) % 4, ox = 2 * c.x, oz = 2 * c.z;
         const point = (u, v) => { const h = c.y + C.shape(c, u, v), gu = C.SL.u, gv = C.SL.v, sx = gu * DX[e] + gv * DX[c.d], sz = gu * DZ[e] + gv * DZ[c.d], l = Math.hypot(sx, 1, sz), x = ox + u * DX[e] + v * DX[c.d], z = oz + u * DZ[e] + v * DZ[c.d]; return floor.vert(x, h, z, -sx / l, 1 / l, -sz / l, white, x / 4 + 0.25, z / 4 + 0.25); };
         const net = (a, b, f) => { const id = []; for (let i = 0; i <= a; i++) for (let j = 0; j <= b; j++) id.push(f(i / a, j / b)); for (let i = 0; i < a; i++) for (let j = 0; j < b; j++) { const p = id[i * (b + 1) + j], q = id[(i + 1) * (b + 1) + j]; quad(p, q, id[i * (b + 1) + j + 1], id[(i + 1) * (b + 1) + j + 1]); } };
@@ -331,40 +335,47 @@
         } else if (c.sh === 1) net(10, 14, (s, t) => { const w = (c.pu > 0 ? 1 - t : t) * Math.PI / 2, q = s * 2; return point(c.pu - c.pu * Math.cos(w) * q, -1 + Math.sin(w) * q); });
         else if (c.sh === 2) net(1, 4, (s, t) => point(s * 0.84 - 0.42, t * 2 - 1));
         else net(n, n, (s, t) => point(s * 2 - 1, t * 2 - 1));
+        if (c.over) { // its underside
+          const e2 = (c.d + 1) % 4, under = c1.set(look.skirt[1]).clone(), m = bend ? 6 : 1, id = []; for (let i = 0; i <= m; i++) for (const u of [-1, 1]) { const v = i / m * 2 - 1; id.push(solid.vert(2 * c.x + u * DX[e2] + v * DX[c.d], c.y + C.shape(c, c.ty === 9 ? 0 : u, v) - 0.3, 2 * c.z + u * DZ[e2] + v * DZ[c.d], 0, -1, 0, under)); } for (let i = 0; i < m; i++) { solid.tri(id[2 * i], id[2 * i + 1], id[2 * i + 2]); solid.tri(id[2 * i + 1], id[2 * i + 3], id[2 * i + 2]); }
+        }
       }
       // walls, their round heads, and the sides of the lane below them
       const [side, top] = look.wall, ends = new Set();
       const prof = (h, w) => look.puff ? [[-w, null], [-w * 1.15, h * 0.35], [-w * 1.1, h * 0.72], [-w * 0.6, h * 0.97], [0, h * 1.05], [w * 0.6, h * 0.97], [w * 1.1, h * 0.72], [w * 1.15, h * 0.35], [w, null]] : [[-w, null], [-w, h - 0.05], [-w * 0.55, h], [w * 0.55, h], [w, h - 0.05], [w, null]], cols = [side, top, top, top, side];
-      const wall = (pts, w, wh) => {
-        const f = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1; return { p, x: [dz / l, 0, -dx / l], y: [0, 1, 0], low: lowOf(p[1]) }; });
+      const wall = (pts, w, wh, cell) => {
+        storey(cell);
+        const f = pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz) || 1; return { p, x: [dz / l, 0, -dx / l], y: [0, 1, 0], low: lowOf(p[1], cell) }; });
         solid.pull(f, prof(wh, w), cols, look.stripes || null);
         if (look.glow) glow.pull(f, [[-w * 0.5, wh + 0.012], [w * 0.5, wh + 0.012]], [top]);
         if (look.crown && w === WALL) for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], n = pts.length < 4 ? 4 : 1, sl = Math.atan2(b[1] - a[1], Math.hypot(b[0] - a[0], b[2] - a[2])); if (pts.length >= 4 && i % 3) continue; for (let j = 0; j < n; j++) { const t = (j + 0.5) / n; solid.add("box", top, a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t + wh + 0.05, a[2] + (b[2] - a[2]) * t, 0.22, 0.09, 2 * w, 0, -Math.atan2(b[2] - a[2], b[0] - a[0]), sl); } }
-        for (const p of [pts[0], pts[pts.length - 1]]) { const k = p.map((v) => v.toFixed(2)).join(); if (ends.has(k)) continue; ends.add(k); const lo = lowOf(p[1]), h = p[1] + wh - lo; solid.add("cyl", look.stripes || top, p[0], lo + h / 2, p[2], w * 1.12, h + 0.02, w * 1.12); if (look.puff) solid.add("ball", "#7b4bd0", p[0], p[1] + wh, p[2], w * 1.5); }
+        for (const p of [pts[0], pts[pts.length - 1]]) { const k = p.map((v) => v.toFixed(2)).join(); if (ends.has(k)) continue; ends.add(k); const lo = lowOf(p[1], cell), h = p[1] + wh - lo; solid.add("cyl", look.stripes || top, p[0], lo + h / 2, p[2], w * 1.12, h + 0.02, w * 1.12); if (look.puff) solid.add("ball", "#7b4bd0", p[0], p[1] + wh, p[2], w * 1.5); }
       };
       for (const w of L.walls) {
         const n = look.stripes ? Math.max(2, Math.round(Math.hypot(w.bx - w.ax, w.bz - w.az) * 4)) : w.c.ty ? 12 : 1, pts = [];
         for (let i = 0; i <= n; i++) { const x = w.ax + (w.bx - w.ax) * i / n, z = w.az + (w.bz - w.az) * i / n; pts.push([x, C.floorAt(w.c, x, z), z]); }
-        wall(pts, w.w, w.wh);
+        wall(pts, w.w, w.wh, w.c);
       }
-      for (const a of L.arcs) { const pts = [], n = 14; for (let i = 0; i <= n; i++) { const w = i / n * Math.PI / 2; const cx = a.x + a.sx * 2 * Math.cos(w), cz = a.z + a.sz * 2 * Math.sin(w); pts.push([cx, a.c.ty ? C.floorAt(a.c, a.x + (cx - a.x) * 0.98, a.z + (cz - a.z) * 0.98) : a.c.y, cz]); } wall(pts, WALL, WH); }
+      for (const a of L.arcs) { const pts = [], n = 14; for (let i = 0; i <= n; i++) { const w = i / n * Math.PI / 2; const cx = a.x + a.sx * 2 * Math.cos(w), cz = a.z + a.sz * 2 * Math.sin(w); pts.push([cx, a.c.ty ? C.floorAt(a.c, a.x + (cx - a.x) * 0.98, a.z + (cz - a.z) * 0.98) : a.c.y, cz]); } wall(pts, WALL, WH, a.c); }
       for (const f of L.faces) { // an open edge: the side of the lane
-        const n = f.c.ty ? 10 : 1, fr = []; for (let i = 0; i <= n; i++) { const x = f.ax + (f.bx - f.ax) * i / n, z = f.az + (f.bz - f.az) * i / n, y = C.floorAt(f.c, x, z); fr.push({ p: [x, y, z], x: [1, 0, 0], y: [0, 1, 0], low: f.c.sh === 2 ? y - 0.2 : lowOf(y) }); }
+        storey(f.c);
+        const n = f.c.ty ? 10 : 1, fr = []; for (let i = 0; i <= n; i++) { const x = f.ax + (f.bx - f.ax) * i / n, z = f.az + (f.bz - f.az) * i / n, y = C.floorAt(f.c, x, z); fr.push({ p: [x, y, z], x: [1, 0, 0], y: [0, 1, 0], low: f.c.sh === 2 ? y - 0.2 : lowOf(y, f.c) }); }
         solid.pull(fr, [[0, 0], [0, null]], [look.skirt[1]]);
         if (f.bare) edge(fr.map((q) => q.p), -DX[f.e], -DZ[f.e]);
       }
       for (const r of L.rims) { // a corner without its wall
+        storey(r.c);
         const s = C.local(r.c, r.x, r.z), pts = []; for (let i = 0; i <= 14; i++) { const w = i / 14 * Math.PI / 2, u = s[0] - r.c.pu * 2 * Math.cos(w), v = -1 + 2 * Math.sin(w), e = (r.c.d + 1) % 4; pts.push([2 * r.c.x + u * DX[e] + v * DX[r.c.d], r.c.y, 2 * r.c.z + u * DZ[e] + v * DZ[r.c.d]]); }
-        solid.pull(pts.map((p) => ({ p, x: [1, 0, 0], y: [0, 1, 0], low: lowOf(p[1]) })), [[0, 0], [0, null]], [look.skirt[1]]);
+        solid.pull(pts.map((p) => ({ p, x: [1, 0, 0], y: [0, 1, 0], low: lowOf(p[1], r.c) })), [[0, 0], [0, null]], [look.skirt[1]]);
         const f = pts.map((p) => { const l = Math.hypot(r.x - p[0], r.z - p[2]); return { p: [p[0], p[1] + 0.006, p[2]], x: [(r.x - p[0]) / l, 0, (r.z - p[2]) / l], y: [0, 1, 0], low: 0 }; }); (look.glow ? glow : solid).pull(f, [[0, 0], [0.09, 0]], [look.accent]);
       }
       function edge(pts, nx, nz) { (look.glow ? glow : solid).pull(pts.map((p) => ({ p: [p[0], p[1] + 0.006, p[2]], x: [nx, 0, nz], y: [0, 1, 0], low: 0 })), [[0, 0], [0.09, 0]], [look.accent]); }
+      storey(null);
       if (L.theme === "museum") for (const c of L.cells) if (c.sh === 2) { // the bridge is the back of a dinosaur
         const e = (c.d + 1) % 4, q = (u, h, v) => [2 * c.x + u * DX[e] + v * DX[c.d], c.y + h, 2 * c.z + u * DZ[e] + v * DZ[c.d]];
         for (let i = 0; i < 4; i++) { const v = -0.75 + i * 0.5; for (const s of [-1, 1]) { bone(solid, "#efe6cf", ...q(s * 0.38, -0.12, v), ...q(s * 0.95, -0.3, v), 0.06); bone(solid, "#efe6cf", ...q(s * 0.95, -0.3, v), ...q(s * 0.82, -0.95, v), 0.05); } }
       }
       // what one flies over in a jump
-      for (const c of L.cells) if (c.sh === -1) {
+      for (const c of L.cells) if (c.sh === -1 && !c.wi && L.cellAt(2 * c.x, 2 * c.z) === c) {
         const x = 2 * c.x, z = 2 * c.z, g = L.ground, T0 = L.theme;
         if (T0 === "pirat") { const a = rnd() * 6; solid.add("cone6", "#5d6b7a", x, g + 0.22, z, 0.32, 0.75, 0.09, 0, a, -0.25); solid.add("rock", "#c9d6de", x, g + 0.02, z, 0.6, 0.03, 0.3, 0, a); }
         else if (T0 === "burg") for (let i = 0; i < 7; i++) solid.add("cone6", "#8a8794", x + (rnd() - 0.5) * 1.5, g + 0.3, z + (rnd() - 0.5) * 1.5, 0.12, 0.9 + rnd() * 0.3, 0.12, 0, 0, 0, "#e6e4ee");
@@ -373,9 +384,9 @@
         else PROPS[{ tiefsee: "anemone", huepf: "beach", geister: "tentacle", wiese: "hay", winter: "snowman", zucker: "donut", museum: "mummy", wueste: "cactus" }[T0]](solid, x, g, z, { tiefsee: 1, huepf: 0.8, geister: 0.5, winter: 0.5, zucker: 0.75, museum: 0.42, wueste: 0.6, wiese: 0.9 }[T0], glow);
       }
       // what carries the lanes over water and lava
-      if (look.skirt[0] === "slab" && !look.glow) for (const c of L.cells) if (c.sh === 0 && (c.x + c.z) % 2 === 0) { for (const u of [-0.8, 0.8]) { const top = C.floorAt(c, 2 * c.x + u, 2 * c.z + u) - 0.3, h = top - L.ground + 0.6; solid.add("cyl6", look.post || "#5b3418", 2 * c.x + u, top - h / 2, 2 * c.z + u, look.post ? 0.15 : 0.09, h, look.post ? 0.15 : 0.09); } }
-      if (look.skirt[0] === "slab") for (const c of L.cells) if (c.sh === 0 && !c.ty) solid.add("box", look.skirt[1], 2 * c.x, c.y - 0.2, 2 * c.z, 1.98, 0.26, 1.98); // seen from below in a jump
-      if (look.glow) for (const c of L.cells) if (c.sh !== -1) glow.add("box", "#58f0ff", 2 * c.x, Math.min(c.y, C.floorAt(c, 2 * c.x, 2 * c.z), c.y + (c.ty === 6 ? Math.min(0, c.a) : 0)) - 0.42, 2 * c.z, 0.9, 0.03, 0.9);
+      if (look.skirt[0] === "slab" && !look.glow) for (const c of L.cells) if (c.sh === 0 && !c.over && (c.x + c.z) % 2 === 0) { for (const u of [-0.8, 0.8]) { const top = C.floorAt(c, 2 * c.x + u, 2 * c.z + u) - 0.3, h = top - L.ground + 0.6; solid.add("cyl6", look.post || "#5b3418", 2 * c.x + u, top - h / 2, 2 * c.z + u, look.post ? 0.15 : 0.09, h, look.post ? 0.15 : 0.09); } }
+      if (look.skirt[0] === "slab") for (const c of L.cells) if (c.sh === 0 && !c.ty && !c.over) solid.add("box", look.skirt[1], 2 * c.x, c.y - 0.2, 2 * c.z, 1.98, 0.26, 1.98); // seen from below in a jump
+      if (look.glow) for (const c of L.cells) if (c.sh !== -1 && !c.over) glow.add("box", "#58f0ff", 2 * c.x, Math.min(c.y, C.floorAt(c, 2 * c.x, 2 * c.z), c.y + (c.ty === 6 ? Math.min(0, c.a) : 0)) - 0.42, 2 * c.z, 0.9, 0.03, 0.9);
       // the tee
       const t = L.tee; solid.add("disc", "#ffffff", t.x, t.y + 0.004, t.z, 0.17, 0.01, 0.17); solid.add("disc", look.accent, t.x, t.y + 0.007, t.z, 0.12, 0.01, 0.12);
     }
@@ -416,7 +427,10 @@
         else if (L.theme === "huepf") { solid.add("cyl", "#ffffff", it.x, y + 0.13, it.z, r * 0.95, 0.28, r * 0.95); solid.add("ball", "#ffffff", it.x, y + 0.27, it.z, r * 0.95, r * 0.8, r * 0.95); solid.add("cyl", "#ff4f9a", it.x, y + 0.34, it.z, r * 0.52, 0.05, r * 0.52); solid.add("ball", "#ffffff", it.x, y + 0.47, it.z, r * 0.62); }
         else { solid.add("cyl", look.wall[0], it.x, y + 0.22, it.z, r, 0.46, r, 0, 0, 0, look.wall[1]); if (look.glow) glow.add("thin", look.accent, it.x, y + 0.46, it.z, r * 0.9, r * 0.9, r, Math.PI / 2); }
       };
+      const sights = window.MinigolfSights({ T, L, look, solid, glow, geos, part, bone, PROPS, swirl, springs, mix, group: (g) => world.add(g), move: (f) => moving.push(f), spin: (m) => spins.push(m) });
       for (const it of L.items) {
+        if (sights[it.k]) { sights[it.k](it); continue; }
+        if (it.k === "prop") { PROPS[it.what](solid, it.x, it.c ? it.y : L.ground, it.z, it.p[0], glow); continue; }
         const e = (it.d + 1) % 4, turn = -it.d * Math.PI / 2, p = it.p, at = (u, v) => [it.x + u * DX[e] + v * DX[it.d], it.z + u * DZ[e] + v * DZ[it.d]];
         const lay = (g, m, h) => { m.position.set(it.x, it.y + h, it.z); m.rotation.y = turn; world.add(m); return m; };
         if (it.k === "post" || it.k === "bump") post(it);
@@ -439,8 +453,8 @@
           const m = L.mats.find((q) => q.it === it), n = Math.max(6, Math.round(m.hx * m.hz * 12)), wet = L.theme === "tiefsee", frac = (i, q) => (i * q) % 1;
           const mat = new T.MeshBasicMaterial({ color: wet ? "#9ff4ff" : "#ffffff", transparent: true, opacity: 0.75, depthWrite: false }), g = new T.InstancedMesh(geos[wet ? "ball" : "box"].clone(), mat, n), bits = []; g.frustumCulled = false; world.add(g);
           for (let i = 0; i < n; i++) bits.push({ u: (frac(i, 0.618) * 2 - 1) * (m.hx - 0.12), h: wet ? 0.05 + frac(i, 0.37) * 0.4 : 0.04 + frac(i, 0.37) * 0.45, p: frac(i, 0.755), s: 0.7 + frac(i, 0.29) * 0.6 });
-          const at0 = L.cellAt(it.x, it.z), tex = drafts().clone(); tex.needsUpdate = true; worn.push(tex); tex.repeat.set(Math.round(m.hx * 3), Math.round(m.hz * 3));
-          const fg = new T.PlaneGeometry(2 * m.hx - 0.16, 2 * m.hz, 2, 24); fg.rotateX(-Math.PI / 2); fg.rotateY(Math.atan2(-m.vx, -m.vz)); { const q = fg.attributes.position; for (let i = 0; i < q.count; i++) { const x = it.x + q.getX(i), z = it.z + q.getZ(i), o = L.cellAt(x, z) || at0; if (o.sh !== -1) q.setY(i, C.floorAt(o, x, z) - it.y); } }
+          const at0 = it.c, tex = drafts().clone(); tex.needsUpdate = true; worn.push(tex); tex.repeat.set(Math.round(m.hx * 3), Math.round(m.hz * 3));
+          const fg = new T.PlaneGeometry(2 * m.hx - 0.16, 2 * m.hz, 2, 24); fg.rotateX(-Math.PI / 2); fg.rotateY(Math.atan2(-m.vx, -m.vz)); { const q = fg.attributes.position; for (let i = 0; i < q.count; i++) { const x = it.x + q.getX(i), z = it.z + q.getZ(i), o = L.cellAt(x, z, it.y + 1) || at0; if (o.sh !== -1) q.setY(i, C.floorAt(o, x, z) - it.y); } }
           const fm = new T.MeshBasicMaterial({ map: tex, color: mat.color, transparent: true, opacity: 0.5, depthWrite: false }), fl = new T.Mesh(fg, fm); fl.position.set(it.x, it.y + 0.011, it.z); world.add(fl);
           const back = (u, v) => [it.x + m.ux * u + m.vx * v, it.z + m.uz * u + m.vz * v], a = Math.atan2(m.vx, m.vz), y = it.y;
           let blades = null;
@@ -448,14 +462,14 @@
           let force = 0, was = 0, run = 0;
           moving.push((k) => { const on = P.gust(m, k) ? 1 : 0; force += (on - force) * 0.12; run = (run + Math.max(0, Math.min(40, k - was)) / P.HZ * (0.12 + force * 0.9) * (0.5 + m.up * 0.09)) % 100; was = k; mat.opacity = 0.08 + 0.67 * force; fm.opacity = 0.08 + 0.42 * force; tex.offset.y = -(run * tex.repeat.y) % 1;
             qu.setFromEuler(eu.set(0, a, 0));
-            bits.forEach((q, i) => { const v = (q.p + run) % 1, w = back(q.u, (v * 2 - 1) * m.hz), e = Math.min(1, v * 6, (1 - v) * 6) * q.s, c = L.cellAt(w[0], w[1]); m4.compose(v1.set(w[0], (c && c.sh !== -1 ? C.floorAt(c, w[0], w[1]) : y) + q.h, w[1]), qu, wet ? v2.setScalar(0.045 * e + 0.001) : v2.set(0.018 * e + 0.001, 0.012, (0.12 + 0.2 * force) * e + 0.001)); g.setMatrixAt(i, m4); });
+            bits.forEach((q, i) => { const v = (q.p + run) % 1, w = back(q.u, (v * 2 - 1) * m.hz), e = Math.min(1, v * 6, (1 - v) * 6) * q.s, c = L.cellAt(w[0], w[1], y + 1); m4.compose(v1.set(w[0], (c && c.sh !== -1 ? C.floorAt(c, w[0], w[1]) : y) + q.h, w[1]), qu, wet ? v2.setScalar(0.045 * e + 0.001) : v2.set(0.018 * e + 0.001, 0.012, (0.12 + 0.2 * force) * e + 0.001)); g.setMatrixAt(i, m4); });
             g.instanceMatrix.needsUpdate = true;
             if (blades) blades.rotation.z = run * 26; });
         }
         else if (it.k === "whirl") { // a disc that turns, with foam along its arms
           const c = L.theme === "geister" ? "#7a2bd0" : L.theme === "tiefsee" || L.theme === "pirat" ? "#1f9fd0" : look.accent, cup = Math.hypot(L.cup.x - it.x, L.cup.z - it.z) < 0.1;
           const g = new T.RingGeometry(cup ? CUP * 1.05 : 0.02, p[0], 48, 10); g.rotateX(-Math.PI / 2);
-          const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = it.x + q.getX(i), z = it.z + q.getZ(i), o = L.cellAt(x, z); if (o) q.setY(i, C.floorAt(o, x, z) - it.y); } // follows a bowl
+          const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = it.x + q.getX(i), z = it.z + q.getZ(i), o = L.cellAt(x, z, it.y + 0.8); if (o) q.setY(i, C.floorAt(o, x, z) - it.y); } // follows a bowl
           const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: swirl(c), transparent: true, opacity: 0.62, depthWrite: false })); m.position.set(it.x, it.y + 0.008, it.z); world.add(m); moving.push((k) => { m.rotation.y = -(k / P.HZ) * 1.5; });
         }
         else if (it.k === "boost") {
@@ -604,7 +618,7 @@
     // how far a point is from the nearest piece of lane
     function away(x, z) { let m = 1e9; for (const c of L.cells) { const dx = Math.max(0, Math.abs(x - 2 * c.x) - 1), dz = Math.max(0, Math.abs(z - 2 * c.z) - 1), d = dx * dx + dz * dz; if (d < m) m = d; } return Math.sqrt(m); }
     function decor(solid, glow) {
-      const B = L.box, land = look.ground[0] === "seabed" || look.ground[0] === "mist" || look.ground[0] === "grass" || look.ground[0] === "sand" || look.ground[0] === "snow" || look.ground[0] === "cream", taken = [];
+      const B = L.box, land = look.ground[0] === "seabed" || look.ground[0] === "mist" || look.ground[0] === "grass" || look.ground[0] === "sand" || look.ground[0] === "snow" || look.ground[0] === "cream", taken = L.items.filter((it) => it.k === "board" || it.k === "prop" || it.k === "in").map((it) => [it.x, it.z, 1.6]);
       for (const [name, n, s0, s1, room, out] of DECOR[L.theme]) for (let i = 0, tries = 0; i < n && tries < n * 12; tries++) {
         const x = B.x0 - out + rnd() * (B.x1 - B.x0 + 2 * out), z = B.z0 - out + rnd() * (B.z1 - B.z0 + 2 * out), s = s0 + rnd() * (s1 - s0), d = away(x, z), big = room > 1.9;
         if (name !== "flower" && Math.hypot(x - L.tee.x + 3 * DX[L.tee.d], z - L.tee.z + 3 * DZ[L.tee.d]) < 4.2) continue; // the camera stands there first
@@ -635,8 +649,8 @@
       if (b.color !== color) { b.color = color; b.m.material.map = ballTex(color); b.m.material.needsUpdate = true; b.c3 = new T.Color(color); }
       return b;
     }
-    const upV = new T.Vector3(0, 1, 0), flat = (o, x, z) => { // lay a disc on the floor, slopes too
-      const c = L.cellAt(x, z); v3.set(0, 1, 0);
+    const upV = new T.Vector3(0, 1, 0), flat = (o, x, z, y) => { // lay a disc on the floor, slopes too
+      const c = L.cellAt(x, z, y); v3.set(0, 1, 0);
       if (c && c.ty) { const [u, v] = C.local(c, x, z), e = (c.d + 1) % 4; C.shape(c, u, v); v3.set(-(C.SL.u * DX[e] + C.SL.v * DX[c.d]), 1, -(C.SL.u * DZ[e] + C.SL.v * DZ[c.d])).normalize(); }
       o.quaternion.setFromUnitVectors(upV, v3);
     };
@@ -647,8 +661,8 @@
         b.m.visible = b.s.visible = on; b.t.visible = on;
         if (!on) { b.pts.length = 0; return; }
         b.m.position.set(q.x, q.y, q.z); if (q.q) b.m.quaternion.copy(q.q);
-        const c = L.cellAt(q.x, q.z), [u, v] = c ? C.local(c, q.x, q.z) : [0, 0], fl = c && C.hasFloor(c, u, v) ? C.floorAt(c, q.x, q.z) : L.ground, h = q.y - R - fl;
-        b.s.position.set(q.x, fl + 0.014, q.z); flat(b.s, q.x, q.z); b.s.material.opacity = h > -0.05 && h < 4 ? 0.42 * (1 - h / 5) * (h > 0.04 || !c ? 1 : 0.5) : 0;
+        const c = L.cellAt(q.x, q.z, q.y), [u, v] = c ? C.local(c, q.x, q.z) : [0, 0], fl = c && C.hasFloor(c, u, v) ? C.floorAt(c, q.x, q.z) : L.ground, h = q.y - R - fl;
+        b.s.position.set(q.x, fl + 0.014, q.z); flat(b.s, q.x, q.z, q.y); b.s.material.opacity = h > -0.05 && h < 4 ? 0.42 * (1 - h / 5) * (h > 0.04 || !c ? 1 : 0.5) : 0;
         const last = b.pts[0]; if (!last || Math.hypot(last[0] - q.x, last[1] - q.y, last[2] - q.z) > 0.04) { if (last && Math.hypot(last[0] - q.x, last[1] - q.y, last[2] - q.z) > 1.2) b.pts.length = 0; b.pts.unshift([q.x, q.y, q.z]); if (b.pts.length > TRAIL) b.pts.pop(); } else if (b.pts.length > 1) b.pts.pop();
         const p = b.t.geometry.attributes.position, k = b.t.geometry.attributes.color, n = b.pts.length;
         for (let j = 0; j < TRAIL; j++) {
@@ -678,10 +692,10 @@
     const ring = new T.Mesh(new T.RingGeometry(R * 1.5, R * 1.9, 36).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: "#fff", transparent: true, opacity: 0.8, depthWrite: false })); ring.visible = false; scene.add(ring);
     function arrow(o) { // null or { x, y, z, dx, dz, p, ready }
       const on = !!o && o.p > 0.005; arrowMesh.count = 0; tip.visible = on; ring.visible = !!o && !!o.ready;
-      if (o && o.ready) { const s = 1 + 0.12 * Math.sin(performance.now() / 260); const c = L.cellAt(o.x, o.z); ring.position.set(o.x, (c ? C.floorAt(c, o.x, o.z) : o.y - R) + 0.018, o.z); ring.scale.set(s, 1, s); flat(ring, o.x, o.z); }
+      if (o && o.ready) { const s = 1 + 0.12 * Math.sin(performance.now() / 260); const c = L.cellAt(o.x, o.z, o.y); ring.position.set(o.x, (c ? C.floorAt(c, o.x, o.z) : o.y - R) + 0.018, o.z); ring.scale.set(s, 1, s); flat(ring, o.x, o.z, o.y); }
       if (!on) return;
       const len = 0.5 + 3 * o.p, n = Math.max(2, Math.min(DOTS, Math.round(len / 0.21))), col = o.p < 0.5 ? mix("#5ee06a", "#ffd23f", o.p * 2) : mix("#ffd23f", "#ff3b30", o.p * 2 - 1); let y = o.y - R;
-      const hAt = (x, z) => { const c = L.cellAt(x, z); if (!c) return y; const [u, v] = C.local(c, x, z); return C.hasFloor(c, u, v) ? (y = C.floorAt(c, x, z)) : y; };
+      const hAt = (x, z) => { const c = L.cellAt(x, z, y + 0.3); if (!c) return y; const [u, v] = C.local(c, x, z); return C.hasFloor(c, u, v) ? (y = C.floorAt(c, x, z)) : y; };
       for (let i = 0; i < n; i++) { const d = 0.2 + (len - 0.2) * i / n, x = o.x + o.dx * d, z = o.z + o.dz * d; m4.makeScale(0.045, 1, 0.045); m4.setPosition(x, hAt(x, z) + 0.03, z); arrowMesh.setMatrixAt(i, m4); arrowMesh.setColorAt(i, col); }
       arrowMesh.count = n; arrowMesh.instanceMatrix.needsUpdate = true; arrowMesh.instanceColor.needsUpdate = true;
       const x = o.x + o.dx * len, z = o.z + o.dz * len; tip.position.set(x, hAt(x, z) + 0.035, z); tip.rotation.y = Math.atan2(-o.dx, -o.dz); tip.material.color.copy(col);
@@ -709,11 +723,20 @@
         const p = u.cloth.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(u.base[i * 3] * 9 - time * 7) * 0.09 * u.base[i * 3]); p.needsUpdate = true;
       }
       drawBalls(list); drawBits(dt);
+      if (upper.length) { // a lane between the camera and the ball turns into glass
+        const aim = hidden() ? 0.22 : 1; seeThrough += (aim - seeThrough) * Math.min(1, dt * 9); if (Math.abs(aim - seeThrough) < 0.01) seeThrough = aim;
+        for (const m of upper) { m.material.opacity = seeThrough; m.material.depthWrite = seeThrough > 0.9; m.castShadow = seeThrough > 0.5; }
+      }
       const cp = Math.cos(cam.pitch), px = cam.x - Math.sin(cam.yaw) * cp * cam.dist, py = cam.y + Math.sin(cam.pitch) * cam.dist, pz = cam.z + Math.cos(cam.yaw) * cp * cam.dist;
       cam3.position.set(px, Math.max(py, L.ground + 0.4), pz); cam3.lookAt(cam.x, cam.y, cam.z);
       if (cam.lift) { cam3.setViewOffset(W, H, 0, cam.lift * H, W, H); } else if (cam3.view) cam3.clearViewOffset();
       sky.position.copy(cam3.position);
       gl.render(scene, cam3);
+    }
+    function hidden() {
+      const cp = Math.cos(cam.pitch) * cam.dist, dx = -Math.sin(cam.yaw) * cp, dz = Math.cos(cam.yaw) * cp, dy = Math.sin(cam.pitch) * cam.dist;
+      for (let i = 0; i <= 12; i++) { const t = i / 12, x = cam.x + dx * t, z = cam.z + dz * t, c = L.cellAt(x, z); if (!c || !c.over) continue; const h = C.floorAt(c, x, z); if (cam.y < h - 0.1 && cam.y + dy * Math.min(1, t + 0.2) > h - 0.5) return true; }
+      return false;
     }
     function project(x, y, z) { v1.set(x, y, z).project(cam3); return [(v1.x + 1) / 2 * W, (1 - v1.y) / 2 * H, v1.z < 1 && Math.abs(v1.x) < 1.1 && Math.abs(v1.y) < 1.1]; }
 

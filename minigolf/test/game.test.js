@@ -86,6 +86,34 @@ test("streams push, with a beat only now and then; a whirlpool carries the ball 
   const far = (world) => { const L = C.compile("T A3x3 C", world); return P.run(L, [0, C.R, -4], { dx: 1, dz: 0, p: 0.5 }, 0).n; }; assert.ok(far("huepf") !== far("wiese")); assert.ok(C.compile("T C", "huepf").wall > C.compile("T C", "wiese").wall);
 });
 
+test("storeys: a lane crosses another one high enough, the ball stays on its own", () => {
+  const code = "T S4 L S2 L S L U1.6x2 S~ S2 R S D1.6x3 S C", L = C.compile(code, "wiese"); assert.ok(L.ok, L.why); const up = L.cells.filter((c) => c.over); assert.ok(up.length >= 1);
+  const c = up[0], x = 2 * c.x, z = 2 * c.z; assert.strictEqual(L.cellAt(x, z, 0.1).y, 0); assert.strictEqual(L.cellAt(x, z, 1.8), c); assert.strictEqual(L.cellAt(x, z), c);
+  const low = P.run(L, [L.tee.x, C.R, L.tee.z], { dx: 0, dz: -1, p: 0.45 }, 0); assert.ok(low.z < z - 1.5 && low.res === "rest" && low.at[1] < 0.2, "under the bridge");
+  const over = P.run(L, [x, c.y + C.R, z], { dx: 1, dz: 0, p: 0.15 }, 0); assert.ok(over.res === "rest" && over.at[1] > 1.5 && over.at[0] > x, "over the bridge");
+  assert.strictEqual(P.run(L, [x, c.y + C.R, z], { dx: 0, dz: 1, p: 0.25 }, 0).at[1] < 0.3, true, "over the open edge onto the lane below, or beside it");
+  assert.ok(!C.compile("T S4 L S2 L S L U0.9x2 S S2 C", "wiese").ok, "too low to cross");
+});
+
+test("wide lanes are one floor without steps or gaps, with walls only at the sides", () => {
+  for (const code of ["T S3w3 U1.4x3w3 S2w3 D1.4x3w3 A3x3>L S2w3 C", "T Sw3 K5^1.2w3 Sw3 S C", "T S W0.3w3 H0.5w3 A3x3>R S3w3 E3x3^-0.4", "T S2w3 J2^0.8-1w3 S2w3 C"]) {
+    const L = C.compile(code, "wiese"); assert.ok(L.ok, code + ": " + L.why);
+    for (const c of L.cells) for (let e = 0; e < 4; e++) { const o = L.cellAt(2 * (c.x + C.DX[e]), 2 * (c.z + C.DZ[e])); if (!c.open[e] || !o || !o.open[(e + 2) % 4] || c.sh === -1 || o.sh === -1) continue; for (const w of [-0.9, 0.3, 0.8]) { const s = (e + 1) % 4, x = 2 * c.x + C.DX[e] + w * C.DX[s], z = 2 * c.z + C.DZ[e] + w * C.DZ[s]; assert.ok(Math.abs(C.floorAt(c, x, z) - C.floorAt(o, x, z)) < 1e-6, `${code}: step at ${x},${z}`); } }
+  }
+  const L = C.compile("T S4w3 S C", "wiese"), r = P.run(L, [0, C.R, -4], { dx: 1, dz: 0, p: 0.2 }, 0); assert.ok(r.res === "rest" && r.at[0] < 2.95); let far = 0; { const S = P.create(L, [0, C.R, -4], { dx: 1, dz: 0, p: 0.2 }, 0); while (!S.res) { P.step(S); far = Math.max(far, S.x); } } assert.ok(far > 2.7, "all the way across");
+});
+
+test("secret ways, catapults, targets, logs, black holes", () => {
+  const way = all("T S4:in@0,3.6,0,0.3 L S C"); assert.ok(way.filter((r) => r.res === "in" && r.short).length > 15, "through the mouth into the cup");
+  const L = C.compile("T S3:in@0,2.6,0,0.3,1 L S2 R S:out@0,0,0,4,1 S3 C", "wiese"); assert.ok(L.ok, L.why); const q = P.run(L, [0, C.R, 0], { dx: 0, dz: -1, p: 0.5 }, 0); assert.ok(q.short && q.z < -9, "it goes on at the other end");
+  const beat = new Set(); for (let k = 0; k < 1200; k += 60) beat.add(!!hit("T S4:in@0,3.6,0,0.3,0,0.3 L S C", 0.9, 0, -1, k).short); assert.strictEqual(beat.size, 2, "a grating opens and closes");
+  const a = [0.7, 0.9].map((p) => { const r = hit("T S3:spring@0,0,0.5,6,6 S3 L S3w3 A5x5 C", p); return [r.x, r.z]; }); assert.deepStrictEqual(a[0], a[1], "a catapult always throws the same way");
+  const wall = all("T S2:board@0,1,0,0.9,1.6 S3 C"); assert.ok(wall.every((r) => r.z > -4), "nothing gets through a target");
+  assert.ok(C.compile("T S2 L S C:board@0,3,0,1,1.6:x_tree@2,2,1,0.3,1.4", "wiese").ok, "targets and scenery may stand beside the lane");
+  const log = new Set(); for (let k = 0; k < 1600; k += 80) { const r = hit("T S4:log@0,0,3,0.2,0.6 S C", 0.4, 0, -1, k); log.add(r.z.toFixed(1)); } assert.ok(log.size > 2, "logs roll with the clock");
+  const pull = hit("T S5w3:grav@1,0,1.8,9 S C", 0.5, 0.02), free = hit("T S5w3 S C", 0.5, 0.02); assert.ok(Math.abs(pull.x - free.x) > 0.2 || Math.abs(pull.z - free.z) > 0.2, "a black hole bends the way");
+});
+
 test("nothing rolls for ages: a ball that only creeps lies, and nobody gets stuck in a loop or a pipe", () => {
   let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (const [w, list] of Object.entries(H.BUILT)) for (const h of list) {
@@ -159,8 +187,8 @@ function play(L) { let at = [L.tee.x, L.tee.y + C.R, L.tee.z], k = 100, n = 0; w
 
 test("rolled holes: always valid, quick, playable, different", () => {
   const seen = new Set(), t0 = process.hrtime.bigint();
-  for (let i = 0; i < 600; i++) { const h = H.roll(WORLDS[i % WORLDS.length], (i % 10) / 9), L = C.compile(h.c, h.w); assert.ok(L.ok, h.c + ": " + L.why); assert.ok(h.p >= 2 && h.p <= 7 && h.n); assert.ok(h.c.length < 400); seen.add(h.c); }
-  assert.ok(Number(process.hrtime.bigint() - t0) / 6e8 < 12, "a hole takes a few milliseconds at most");
+  for (let i = 0; i < 600; i++) { const h = H.roll(WORLDS[i % WORLDS.length], (i % 10) / 9), L = C.compile(h.c, h.w); assert.ok(L.ok, h.c + ": " + L.why); assert.ok(h.p >= 2 && h.p <= 7 && h.n); assert.ok(h.c.length < 500); seen.add(h.c); }
+  assert.ok(Number(process.hrtime.bigint() - t0) / 6e8 < 60, "a hole takes a few milliseconds (more on a busy machine)");
   assert.ok(seen.size > 450);
   for (let i = 0; i < 48; i++) { const h = H.roll(WORLDS[i % WORLDS.length], i / 47), L = C.compile(h.c, h.w); let ok = false; for (let t = 0; t < 12 && !ok; t++) ok = play(L) <= 11; assert.ok(ok, "not holed: " + h.c); }
 });

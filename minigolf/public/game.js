@@ -230,14 +230,14 @@
   const shake = () => (Math.random() + Math.random() + Math.random() - 1.5) / 0.75; // about -2..2, mostly near 0
 
   function think(L, at, k, sims, trick) {
-    const c = L.cellAt(at[0], at[2]), here = C.wayLeft(L, at[0], at[2]), aims = [];
+    const c = L.cellAt(at[0], at[2], at[1]), here = C.wayLeft(L, at[0], at[2], at[1]), aims = [];
     const n = c ? c.n : 0;
     for (let i = n; i < Math.min(L.pieces.length, n + 4); i++) {
       const q = L.pieces[i], add = (t, w) => { const x = t[0] - at[0], z = t[1] - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d, w }); };
       if (i === L.pieces.length - 1) add([L.cup.x, L.cup.z], 4);
       else { if (q.gate && !(q.split && c === q.split)) add(q.gate, 3); add(q.exit, 3 - (i - n) * 0.5); if (i > n) add(q.in, 1.5); }
     }
-    if (trick) for (const q of L.rails) if (q.k === "pipe" && q.n >= n && q.n < n + 2) { const x = q.gx - at[0], z = q.gz - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d: d + 6, w: 5 }); }
+    if (trick) for (const q of L.rails) if ((q.k === "pipe" || q.k === "warp") && q.n >= n && q.n < n + 2) { const x = q.gx - at[0], z = q.gz - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d: d + 6, w: 5 }); }
     if (!aims.length) aims.push({ x: C.DX[L.tee.d], z: C.DZ[L.tee.d], d: 3, w: 1 });
     const all = sum(aims.map((a) => a.w)), end = L.pieces.length - 1;
     let best = null;
@@ -249,7 +249,7 @@
       const d = { dx: a.x * cs - a.z * sn, dz: a.x * sn + a.z * cs, p: Math.max(0.03, Math.min(1, P.powerOf(v))) };
       const o = P.run(L, at, d, k, 9 * P.HZ);
       if (o.short && !trick) continue;
-      const score = o.res === "in" ? -5 + d.p * 0.5 : o.res === "out" ? here + 4 : C.wayLeft(L, o.at[0], o.at[2]) + 0.3;
+      const score = o.res === "in" ? -5 + d.p * 0.5 : o.res === "out" ? here + 4 : C.wayLeft(L, o.at[0], o.at[2], o.at[1]) + 0.3;
       if (!best || score < best.score) best = { score, d };
       if (best.score < -4.6 && i > sims / 3) break;
     }

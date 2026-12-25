@@ -34,6 +34,7 @@
     M.r = 0; M.w = 0; M.ax = m.ux; M.az = m.uz; M.bot = m.y - 1; M.top = m.y + 0.34; M.vx = M.vz = 0; M.x = m.x; M.z = m.z;
     if (m.k === "spin") { M.ax = m.ux * cosT(t) + m.vx * sinT(t); M.az = m.uz * cosT(t) + m.vz * sinT(t); M.hx = m.len; M.hz = 0.07; M.w = m.f * TAU * (m.ux * m.vz - m.uz * m.vx); M.top = m.y + 0.3; return true; }
     if (m.k === "slide") { const u = m.amp * sinT(t), v = m.amp * TAU * m.f * cosT(t); M.x += m.ux * u; M.z += m.uz * u; M.vx = m.ux * v; M.vz = m.uz * v; M.hx = m.hx; M.hz = m.hz; return true; }
+    if (m.k === "log") { const v = m.amp * (1 - 2 * (t - Math.floor(t))), w = -2 * m.amp * m.f; M.x += m.vx * v; M.z += m.vz * v; M.vx = m.vx * w; M.vz = m.vz * w; M.hx = m.hx; M.hz = m.hz; M.top = m.y + 0.26; return true; }
     if (m.k === "press") { const s = sinT(t), up = s < -0.2 ? 0 : s > 0.2 ? 1 : (s + 0.2) * 2.5; M.hx = m.hx; M.hz = m.hz; M.bot = m.y + 0.8 * up * up * (3 - 2 * up); M.top = M.bot + 1; return M.bot < m.y + 2 * R; }
     if (m.k === "pend") { const s = sinT(t), u = m.amp * s, v = m.amp * TAU * m.f * cosT(t); M.x += m.ux * u; M.z += m.uz * u; M.vx = m.ux * v; M.vz = m.uz * v; M.r = m.r; M.bot = m.y + 0.04 + 0.35 * s * s; M.top = M.bot + 0.5; return true; }
     if (m.k === "mill") { // blade 0..3; it only matters while it points down
@@ -131,12 +132,22 @@
     const gi = Math.floor((S.x + 1) / 2) - L.gx, gj = Math.floor((S.z + 1) / 2) - L.gz;
     S.on = false; S.mat = 0; S.flat = false;
     if (gi < 0 || gj < 0 || gi >= L.gw || gj >= L.gh) { if (S.y < L.ground + R) S.res = "out"; return; }
-    const g = L.grid[gj * L.gw + gi], c = g.c;
+    const g = L.grid[gj * L.gw + gi]; let c = g.c;
+    if (g.cs) { // storeys: the highest floor that is not over the ball; the others are its ceiling
+      for (let i = 0; i < g.cs.length; i++) {
+        c = g.cs[i]; const [u, v] = C.local(c, S.x, S.z); if (!hasFloor(c, u, v)) continue;
+        const h = c.y + shape(c, u, v); if (S.y >= h - 0.25) break;
+        if (i < g.cs.length - 1 && S.y + R > h - 0.34) { S.y = h - 0.34 - R; if (S.vy > 0) S.vy *= -0.4; }
+      }
+    }
+    const far = (m) => g.cs !== undefined && (S.y > m.y + 1.6 || S.y < m.y - 1.1); // lies on another storey
 
-    // walls and obstacles first, moving ones before standing ones: a wall always wins
+    // walls and obstacles first, moving ones before standing ones: a wall always wins. below: they belong to a storey over the ball
+    const below = (o) => o !== undefined && o.over && S.y < o.lo - 0.4;
     let near = false;
     for (let i = 0; i < g.movers.length; i++) {
-      const m = g.movers[i], x = S.x - m.x, z = S.z - m.z, u = x * m.ux + z * m.uz, v = x * m.vx + z * m.vz - (m.v || 0);
+      const m = g.movers[i]; if (below(m.c)) continue;
+      const x = S.x - m.x, z = S.z - m.z, u = x * m.ux + z * m.uz, v = x * m.vx + z * m.vz - (m.v || 0);
       if (u > m.reach || u < -m.reach || v > m.rv || v < -m.rv) continue;
       near = true;
       for (let b = m.k === "mill" ? 3 : 0; b >= 0; b--) if (moverAt(m, S.k, b)) {
@@ -146,27 +157,30 @@
         } else box(S, M, M.vx, M.vz, M.w, "mover");
       }
     }
-    for (let i = 0; i < g.blocks.length; i++) box(S, g.blocks[i], 0, 0, 0, "wall");
+    for (let i = 0; i < g.blocks.length; i++) if (!below(g.blocks[i].c)) box(S, g.blocks[i], 0, 0, 0, "wall");
     for (let i = 0; i < g.posts.length; i++) {
-      const p = g.posts[i];
+      const p = g.posts[i]; if (below(p.c)) continue;
       if (post(S, p.x, p.z, p.r, p.corner ? C.floorAt(p.c, p.x, p.z) + C.WH : p.top, p.kick ? 1 : L.wall, p.kick ? "bump" : "wall", p.kick || 0)) {
         if (p.kick) S.bumped = p;
         if (p.boom) { const x = S.x - p.x, z = S.z - p.z, l = Math.sqrt(x * x + z * z) || 1; S.vx = x / l * 5; S.vz = z / l * 5; S.vy = 4.2; S.y += 0.01; S.bumped = p; S.ev.push({ k: "boom", v: 1 }); }
       }
     }
     for (let i = 0; i < g.arcs.length; i++) {
-      const w = g.arcs[i], x = S.x - w.x, z = S.z - w.z; if (x * w.sx < 0 || z * w.sz < 0) continue;
+      const w = g.arcs[i]; if (below(w.c)) continue;
+      const x = S.x - w.x, z = S.z - w.z; if (x * w.sx < 0 || z * w.sz < 0) continue;
       const l = Math.sqrt(x * x + z * z); if (l < 1.5 || l > 2.5) continue;
       post(S, w.x + x / l * 2, w.z + z / l * 2, C.WALL, (w.c.ty ? C.floorAt(w.c, w.x + x / l * 1.96, w.z + z / l * 1.96) : w.c.y) + C.WH, L.wall, "wall", 0);
     }
     for (let i = 0; i < g.walls.length; i++) {
-      const w = g.walls[i], x = S.x - (w.ax + w.bx) / 2, z = S.z - (w.az + w.bz) / 2; if (x * x + z * z > 1.9) continue;
+      const w = g.walls[i]; if (below(w.c)) continue;
+      const x = S.x - (w.ax + w.bx) / 2, z = S.z - (w.az + w.bz) / 2; if (x * x + z * z > 1.9) continue;
       const dx = w.bx - w.ax, dz = w.bz - w.az; let t = ((S.x - w.ax) * dx + (S.z - w.az) * dz) / (dx * dx + dz * dz); t = t < 0 ? 0 : t > 1 ? 1 : t;
       const qx = w.ax + dx * t, qz = w.az + dz * t, ex = S.x - qx, ez = S.z - qz, m = w.w + R;
       if (ex * ex + ez * ez < m * m) post(S, qx, qz, w.w, C.floorAt(w.c, qx, qz) + w.wh, L.wall, "wall", 0);
     }
     for (let i = 0; i < g.faces.length; i++) {
-      const w = g.faces[i], dx = w.bx - w.ax, dz = w.bz - w.az; let t = ((S.x - w.ax) * dx + (S.z - w.az) * dz) / (dx * dx + dz * dz); t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const w = g.faces[i]; if (below(w.c)) continue;
+      const dx = w.bx - w.ax, dz = w.bz - w.az; let t = ((S.x - w.ax) * dx + (S.z - w.az) * dz) / (dx * dx + dz * dz); t = t < 0 ? 0 : t > 1 ? 1 : t;
       const qx = w.ax + dx * t, qz = w.az + dz * t, ex = S.x - qx, ez = S.z - qz;
       if (ex * ex + ez * ez < R * R) post(S, qx, qz, -0.002, C.floorAt(w.c, qx, qz), 0.4, "wall", 0);
     }
@@ -180,6 +194,11 @@
       if (gust(m, S.k) && S.vx * m.bx + S.vz * m.bz < 7) { S.vx += m.bx * m.up * DT; S.vz += m.bz * m.up * DT; if (S.gust !== m) { S.gust = m; S.ev.push({ k: "wind", v: 1 }); } }
     }
     if (!blown) S.gust = null;
+    for (let i = 0; i < g.mats.length; i++) if (g.mats[i].k === "grav") { // a black hole, also for a ball that flies by
+      const m = g.mats[i], x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z); if (l > m.hx || l < 0.06 || S.y > m.y + 2 || S.y < m.y - 0.3) continue;
+      const q = m.up * (1 - l / m.hx) * DT / l; S.vx -= x * q; S.vz -= z * q;
+      if (S.well !== m) { S.well = m; S.ev.push({ k: "whirl", v: 1 }); }
+    }
 
     // the floor, with a hole in it where the cup is
     if (c) {
@@ -202,7 +221,7 @@
               let e = 0;
               if (S.vx * S.hx + S.vy * n + S.vz * S.hz < -0.7) {
                 e = L.bounce;
-                for (let i = 0; i < g.mats.length; i++) if (g.mats[i].k === "sand" && lies(S, g.mats[i])) { e = 0.04; S.vx *= 0.2; S.vz *= 0.2; } // plop
+                for (let i = 0; i < g.mats.length; i++) if (g.mats[i].k === "sand" && !far(g.mats[i]) && lies(S, g.mats[i])) { e = 0.04; S.vx *= 0.2; S.vz *= 0.2; } // plop
               }
               hit(S, S.hx, n, S.hz, -gap, e, 0, 0, "floor");
             }
@@ -215,7 +234,7 @@
 
     // what lies on the floor
     if (S.on) for (let i = 0; i < g.mats.length; i++) {
-      const m = g.mats[i]; if (!lies(S, m)) continue;
+      const m = g.mats[i]; if (far(m) || !lies(S, m)) continue;
       if (m.k === "ice") S.mat = S.mat || 1;
       else if (m.k === "sand") S.mat = 2;
       else if (m.k === "pond") { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; }
@@ -228,13 +247,14 @@
         if (S.boost !== m) { S.boost = m; S.ev.push({ k: "whirl", v: 1 }); }
       }
       else if (m.k === "hop") { const v = S.vx * m.bx + S.vz * m.bz; if (v > 1.5) { S.vy = m.up * v; S.y += 0.006; S.on = false; S.ev.push({ k: "hop", v }); } }
+      else if (m.k === "spring") { S.x = m.x; S.z = m.z; S.vx = m.bx; S.vz = m.bz; S.vy = m.up; S.y += 0.006; S.on = false; S.ev.push({ k: "pad", v: 1 }); }
       else if (m.k === "pad") { S.vy = m.up; S.y += 0.006; S.on = false; S.ev.push({ k: "pad", v: 1 }); }
     } else S.boost = null;
 
     // loops, tubes, cannons, portals
     for (let i = 0; i < g.rails.length; i++) {
       const q = g.rails[i];
-      if (enter(S, q, px, pz, q.gx, q.gz, q.gy, q.d)) {
+      if ((q.k !== "warp" || !q.f || sinT(q.ph + S.k * DT * q.f) > 0) && enter(S, q, px, pz, q.gx, q.gz, q.gy, q.d)) {
         if (q.k === "portal") { // comes out as it went in: same place in the ring, same direction and speed
           const e = (q.d + 1) % 4, r = (q.out + 1) % 4, v = Math.max(1.2, S.vx * DX[q.d] + S.vz * DZ[q.d]), w = S.vx * DX[e] + S.vz * DZ[e], o = S.off > 0.25 ? 0.25 : S.off < -0.25 ? -0.25 : S.off;
           S.x = q.to[0] + DX[q.out] * 0.02 + DX[r] * o; S.y = q.to[1]; S.z = q.to[2] + DZ[q.out] * 0.02 + DZ[r] * o; S.vx = DX[q.out] * v + DX[r] * w; S.vz = DZ[q.out] * v + DZ[r] * w; S.vy = 0; S.off = 0; S.ev.push({ k: "portal", v: 1 }); return;
@@ -274,6 +294,12 @@
       const a = q.pts[0], b = q.pts[1], t = Math.min(1, S.s / 60);
       S.x = a[0] + (b[0] - a[0]) * t; S.y = a[1] + (b[1] - a[1]) * t; S.z = a[2] + (b[2] - a[2]) * t;
       if (S.s >= 0.9 * HZ) { S.rail = null; S.vx = DX[q.d] * q.vh; S.vz = DZ[q.d] * q.vh; S.vy = q.vy; S.on = false; S.ev.push({ k: "fire", v: 1 }); }
+      return;
+    }
+    if (q.k === "warp") { // out of sight until it comes out
+      S.s++; const t = Math.min(1, S.s * DT / q.T);
+      S.x = q.gx + (q.to[0] - q.gx) * t; S.z = q.gz + (q.to[2] - q.gz) * t; S.y = q.gy + R + (q.to[1] - q.gy - R) * t;
+      if (t >= 1) { S.x = q.to[0]; S.y = q.to[1]; S.z = q.to[2]; leave(S, DX[q.out], DZ[q.out], q.v); S.short = true; S.ev.push({ k: "warp2", v: 1 }); }
       return;
     }
     let i = Math.floor(S.s / q.ds); i = i < 0 ? 0 : i > q.pts.length - 2 ? q.pts.length - 2 : i;
