@@ -1,0 +1,693 @@
+// Minigolf UI: single player (against the computer or par) and online rooms share one 3D view (world.js).
+(() => {
+  "use strict";
+  const G = window.MinigolfGame, P = window.MinigolfPhysics, C = window.MinigolfCourse;
+  // An old cached game.js next to a new app.js: reload once without cache instead of breaking.
+  if (!G || !G.botMove || !G.AVATARS || !window.MinigolfWorld) {
+    let tried = false;
+    try { tried = sessionStorage.getItem("minigolf.reloaded") === "1"; sessionStorage.setItem("minigolf.reloaded", "1"); } catch (e) {}
+    if (!tried) { const u = new URL(location.href); u.searchParams.set("fresh", Date.now()); location.replace(u.toString()); }
+    else document.body.insertAdjacentHTML("afterbegin", '<p style="padding:16px;margin:0;background:#e0393e;color:#fff;font-weight:700">Alte Version im Speicher. Bitte die Seite neu laden (oder den Browser-Cache leeren).</p>');
+    return;
+  }
+  try { sessionStorage.removeItem("minigolf.reloaded"); } catch (e) {}
+  const $ = (s) => document.querySelector(s);
+  const K = { local: "minigolf.v1", online: "minigolf.online", me: "minigolf.me", course: "minigolf.course", holes: "minigolf.holes", kind: "minigolf.kind", limit: "minigolf.limit", level: "minigolf.level",
+    sound: "minigolf.sound", avatar: "minigolf.avatar", look: "minigolf.look" };
+  const store = Spieleabend.store;
+
+  // table design (shared, kit.js), applied before anything is drawn; the hole always fills the screen, so there is no size
+  const LOOK = Spieleabend.look({ key: K.look, sizeLabel: null });
+  const myAvatar = Spieleabend.identity({ me: K.me, avatar: K.avatar, avatars: G.AVATARS });
+  const avi = (a) => (a ? `<i class="av-i" aria-hidden="true">${a}</i>` : "");
+
+  // the settings: [key, choices, norm]
+  const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
+  const SET = {
+    course: [Object.entries(G.COURSES), G.normCourse], holes: [G.HOLES.map((n) => [n, String(n)]), G.normHoles], kind: [Object.entries(G.KINDS).map(([v, n]) => [+v, n]), G.normKind],
+    limit: [G.LIMITS.map((n) => [n, n ? `${n} s` : "Ohne"]), G.normLimit], level: [LEVELS, G.normLevel]
+  };
+  const own = {}; // my settings for single player
+  for (const k of Object.keys(SET)) { const v = store.get(K[k]); own[k] = SET[k][1](v == null ? undefined : v); }
+
+  let mode = null;        // "local" | "online" | null
+  let L = null;           // local engine state
+  let R = null;           // last online room message
+  let watching = false;   // in the waiting room, but watching the game that runs
+  let V = null;           // view currently on screen
+  let peek = false;       // round over, looking at the hole
+  let server = null;      // server info once found ({} when only the WebSocket answered)
+  let serverState = "checking"; // "checking" | "ok" | "none"
+  const webHost = /^https?:$/.test(location.protocol);
+  const HOME = window.HomeUI({ key: "minigolf.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, min: 0, start: 2, onChange: () => renderHome() });
+
+  // ---------- helpers ----------
+  const esc = (s) => String(s).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const { toast, confetti, showBubble } = Spieleabend;
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const hits = (n) => `${n} ${n === 1 ? "Schlag" : "Schläge"}`;
+  const rel = (n) => (n === 0 ? "Par" : n > 0 ? `+${n}` : `−${-n}`);
+
+  const { sfx, buzz, wake } = Spieleabend.sound({
+    key: K.sound,
+    effects: ({ tone, noise }) => ({
+      putt: (p) => { noise(0, 0.03, 0.1 + 0.3 * p, 2600); tone(620 + 200 * p, 0, 0.06, "triangle", 0.08 + 0.12 * p, 260); },
+      wall: (v) => { const a = Math.min(1, v / 6); noise(0, 0.04, 0.04 + 0.2 * a, 1700); tone(260 + 120 * a, 0, 0.06, "triangle", 0.03 + 0.12 * a, 140); },
+      floor: (v) => { const a = Math.min(1, v / 5); tone(180, 0, 0.07, "sine", 0.03 + 0.12 * a, 90); },
+      bump: () => { tone(420, 0, 0.16, "sine", 0.2, 980); tone(840, 0.03, 0.1, "triangle", 0.08, 1500); },
+      rim: () => tone(1300, 0, 0.05, "sine", 0.08, 900),
+      cup: () => { tone(900, 0, 0.05, "sine", 0.12, 500); [0.07, 0.13, 0.18, 0.22].forEach((t, i) => tone(520 - i * 50, t, 0.05, "triangle", 0.13 - i * 0.02, 300)); },
+      splash: () => { noise(0, 0.45, 0.3, 900); tone(330, 0, 0.3, "sine", 0.08, 90); },
+      boost: () => { noise(0, 0.3, 0.12, 3200); tone(300, 0, 0.3, "sawtooth", 0.05, 1100); },
+      pad: () => tone(190, 0, 0.3, "sine", 0.22, 760),
+      whoosh: () => { noise(0, 0.4, 0.14, 1500); tone(240, 0, 0.35, "sine", 0.06, 620); },
+      portal: () => { tone(900, 0, 0.3, "sine", 0.1, 220); tone(300, 0.12, 0.3, "sine", 0.1, 1200); },
+      fuse: () => noise(0, 0.8, 0.07, 5200),
+      fire: () => { noise(0, 0.4, 0.5, 500); tone(130, 0, 0.35, "sine", 0.3, 45); },
+      low: () => tone(700, 0, 0.05, "sine", 0.06),
+      pop: () => tone(740, 0, 0.06, "sine", 0.12),
+      turn: () => { tone(660, 0, 0.12); tone(880, 0.12, 0.18); },
+      bad: () => { tone(300, 0, 0.14, "sawtooth", 0.08); tone(200, 0.14, 0.24, "sawtooth", 0.08); },
+      cheer: () => [659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.2, "triangle", 0.14)),
+      win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.25, "triangle", 0.16))
+    })
+  });
+
+  // ---------- the hole's clock ----------
+  // Local: the engine's own times, which stand still while the menu or an explaining card is open. Online: the server's clock, taken from
+  // the message that needed the shortest way (the clock only ever jumps forward a little).
+  let base = 0, baseKey = "", pausedAt = 0;
+  const clockMs = () => (mode === "local" && L ? (pausedAt || Date.now()) - L.t0 : performance.now() + base);
+  const stepNow = () => clockMs() * P.HZ / 1000;
+  function syncClock(v) { const b = v.clock - performance.now(), k = `${v.rid}:${v.h}`; if (k !== baseKey || Math.abs(b - base) > 700) { baseKey = k; base = b; } else base = Math.max(base, b); }
+
+  // ---------- balls ----------
+  const PALETTE = ["#ff5a4d", "#3fa9ff", "#ffd23f", "#5ee06a", "#c77dff", "#ff9d2e", "#4de0d0", "#ff7fc4"];
+  let B = [];             // one per player: { x, y, z, q, film, queue, hide }
+  let world = null, level = null, shown = ""; // the 3D view, the compiled hole and its key
+  function colorOf(i) {
+    const m = mode === "online" && R ? R.members[i] : null, me = mode === "local" && i === 0 ? Spieleabend.profile.get().col : "";
+    const c = (m && m.color) || me || "";
+    const used = new Set(V.players.map((_, j) => (mode === "online" && R && R.members[j] && R.members[j].color) || "").filter(Boolean)), own = c && (!m || R.members.findIndex((x) => x.color === c) === i);
+    const free = PALETTE.filter((x) => !used.has(x));
+    return Spieleabend.cbColor(own ? c : free[i % free.length] || PALETTE[i % 8]);
+  }
+  const rolling = () => B.some((b) => b.film || b.queue.length);
+  const doneOf = (i) => !!V && V.players[i].done && !(B[i] && (B[i].film || B[i].queue.length));
+
+  function showHole() { // a new hole is on: build it and put every ball where the view says
+    const key = `${V.rid}:${V.h}`;
+    if (key === shown || !world) return;
+    shown = key; level = C.compile(V.hole.c, V.hole.w); aim = null; watch = -1; overview = false; turned = false; cheerT = 0;
+    world.load(level); world.arrow(null);
+    B = V.players.map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2], q: new world.T.Quaternion(), film: null, queue: [], hide: p.holed || p.out, gone: 0 }));
+    const b = B[V.me >= 0 ? V.me : 0], cam = world.cam;
+    Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z), pitch: 0.52, dist: 4.6 });
+    want.yaw = cam.yaw; want.pitch = cam.pitch; want.dist = 4.6;
+    intro = clockMs() < G.INTRO - 300 && V.phase === "play" && V.stage === "hole" && !calm() ? { t: 0, from: Math.max(0, clockMs()) } : null;
+    say(V.hole.n, `Bahn ${V.h + 1} von ${V.n} · Par ${V.hole.p}`, 2800, false);
+  }
+  // the direction (as camera yaw) in which the way goes on from here
+  function wayYaw(x, z) {
+    const c = level.cellAt(x, z); if (!c) return -level.tee.d * -Math.PI / 2;
+    const far = (q) => Math.hypot(q[0] - x, q[1] - z) > 0.5; let i = c.n, p = level.pieces[i], t = p.split && c !== p.split ? p.gate : p.exit;
+    while (!far(t) && i < level.pieces.length - 1) { p = level.pieces[++i]; t = p.gate || p.exit; }
+    return Math.atan2(t[0] - x, -(t[1] - z));
+  }
+
+  function startFilm(i, ev) {
+    const b = B[i]; b.hide = false; b.gone = 0;
+    b.film = { ev, sim: P.create(level, ev.from, ev.d, ev.k), k: ev.k, s: ev.s, wait: 0 };
+    [b.x, b.y, b.z] = ev.from;
+    if (heard(i)) sfx("putt", ev.d.p);
+  }
+  const heard = (i) => i === (watch >= 0 ? watch : V.me) || (V.me < 0 && i === Math.max(0, watch));
+  function gotShot(ev) {
+    if (!world || ev.h !== V.h) return;
+    const b = B[ev.pi]; if (!b) return;
+    if (b.film && !b.film.ev.n && b.film.s === ev.s) { // the answer to my own stroke, which already runs
+      if (b.film.k === ev.k) { b.film.ev = ev; return; }
+      b.film = null; startFilm(ev.pi, ev); return;
+    }
+    if (b.film) { b.queue.push(ev); if (b.queue.length > 1) { finishFilm(ev.pi, true); } return; }
+    startFilm(ev.pi, ev);
+  }
+  function advance(i, ms) {
+    const b = B[i], f = b.film; if (!f) { if (b.gone && (b.gone -= ms) <= 0) { b.gone = 0; b.hide = false; } return; }
+    const S = f.sim, px = b.x, pz = b.z;
+    let loud = null;
+    for (let n = Math.floor(stepNow()) - S.k; n > 0 && !S.res; n--) { // always as far as the hole's clock: balls and obstacles agree on every screen
+      P.step(S);
+      if (S.ev.length) { for (const e of S.ev) loud = noise(i, e, S, loud); S.ev.length = 0; }
+      if (S.bumped) { world.squash(S.bumped.it); S.bumped = null; }
+    }
+    b.x = S.x; b.y = S.y; b.z = S.z;
+    const dx = b.x - px, dz = b.z - pz, d = Math.hypot(dx, dz);
+    if (d > 1e-5 && d < 2) { roll.setFromAxisAngle(axis.set(dz / d, 0, -dx / d), d / C.R); b.q.premultiply(roll); }
+    if (!S.res) return;
+    if (!f.ev.n) { f.wait += ms; if (f.wait > 5000) { b.film = null; [b.x, b.y, b.z] = V.players[i].at; } return; } // no answer yet
+    finishFilm(i, false);
+  }
+  function noise(i, e, S, last) {
+    const mine = heard(i);
+    if (e.k === "pad") for (const it of level.items) if (it.k === "pad" && Math.hypot(it.x - S.x, it.z - S.z) < 0.6) world.squash(it);
+    if (e.k === "fire") world.burst(S.x, S.y, S.z, 26, ["#ffffff", "#d8d8e0", "#ffb02e"], 2, 1.6, 1.6);
+    if (e.k === "portal") world.burst(S.x, S.y, S.z, 14, ["#3fa9ff", "#ffffff"], 1.5, 1);
+    if (!mine) return last;
+    if (e.k === "wall" || e.k === "mover") { if (e.v > 0.5 && last !== "w") sfx("wall", e.v); if (e.v > 4) buzz(8); return "w"; }
+    if (e.k === "floor") { if (e.v > 1.2) sfx("floor", e.v); return last; }
+    if (e.k === "bump") { sfx("bump"); buzz(12); }
+    else if (e.k === "rim") sfx("rim");
+    else if (e.k === "loop" || e.k === "tube") sfx("whoosh");
+    else if (e.k === "cannon") sfx("fuse");
+    else if (e.k === "boost" || e.k === "pad" || e.k === "portal" || e.k === "fire") sfx(e.k);
+    return last;
+  }
+  function finishFilm(i, quick) {
+    const b = B[i], ev = b.film.ev, me = i === V.me;
+    b.film = null;
+    if (ev.res === "in") {
+      b.hide = true; const q = level.cup;
+      world.burst(q.x, q.y + 0.15, q.z, me || ev.s === 1 ? 70 : 24, [colorOf(i), "#ffffff", "#ffd23f", "#5ee06a", "#3fa9ff"], 4.2, 1.7);
+      if (!quick && heard(i)) sfx("cup");
+      if (me) { say(ev.name || hits(ev.s), ev.name && ev.s > 1 ? hits(ev.s) : ev.s === 1 ? "Mit dem ersten Schlag!" : "", 2400, true); if (ev.s <= V.hole.p) setTimeout(() => sfx("cheer"), 250); buzz([30, 50, 60]); }
+      else if (ev.s === 1) toast(`${V.players[i].name}: Hole-in-one!`);
+    } else if (ev.res === "out") {
+      const wet = level.theme === "pirat" || b.y > level.ground + 0.5; world.burst(b.x, Math.max(b.y, level.ground), b.z, 26, level.theme === "burg" ? ["#ff8a1f", "#ffd23f"] : wet || level.theme === "winter" ? ["#bfeaff", "#ffffff"] : ["#ffffff", "#e8e0d0"], 3, 1.4);
+      if (!quick && heard(i)) { sfx("splash"); buzz([20, 40, 20]); }
+      b.hide = true; b.gone = quick ? 1 : 550; [b.x, b.y, b.z] = ev.to;
+      if (me && !ev.max) toast("Daneben! Der Ball liegt wieder am alten Platz.");
+    } else [b.x, b.y, b.z] = ev.to;
+    if (me) turned = false;
+    if (ev.max) { b.hide = true; if (me) say("Schluss", `Nach ${G.MAX} Schlägen geht es weiter.`, 2400, false); }
+    if (b.queue.length) startFilm(i, b.queue.shift());
+    render();
+  }
+
+  function handleEvents(events) {
+    for (const ev of events || []) {
+      const p = V.players[ev.pi], who = p ? p.name : "", me = ev.pi === V.me;
+      if (ev.t === "shot") gotShot(ev);
+      if (ev.t === "time") { toast("Die Zeit ist um!"); sfx("bad"); }
+      if (ev.t === "skip") { toast(me ? "Du wurdest übersprungen." : `${who} wird übersprungen.`); if (B[ev.pi]) B[ev.pi].hide = true; }
+      if (ev.t === "pick") { if (B[ev.pi]) B[ev.pi].hide = true; toast(me ? "Ball aufgehoben." : `${who} hebt den Ball auf.`); }
+      if (ev.t === "giveup") { if (B[ev.pi]) B[ev.pi].hide = true; toast(me ? "Du hast aufgegeben." : `${who} gibt auf.`); }
+      if (ev.t === "hole") sfx("pop");
+      if (ev.t === "ready" && !me) sfx("low");
+      if (ev.t === "open") { peek = false; sfx("turn"); }
+      if (ev.t === "end") setTimeout(() => sfx("win"), 300);
+    }
+  }
+  // the new state first (the hole may be a different one), then what led to it
+  function receive(events, view) {
+    V = view;
+    if (mode === "online") syncClock(view);
+    showHole();
+    handleEvents(events);
+  }
+
+  // ---------- actions ----------
+  function doAct(a) {
+    if (mode === "local") {
+      const res = G.act(L, 0, a);
+      if (!res.ok) { toast(res.error); sfx("bad"); return false; }
+      saveLocal(); receive(res.events, G.view(L, 0)); render();
+      return true;
+    }
+    if (mode === "online") {
+      if (!wsSend({ t: "act", a })) { toast("Keine Verbindung zum Server."); return false; }
+      return true;
+    }
+    return false;
+  }
+  function saveLocal() { L.savedAt = pausedAt || Date.now(); store.set(K.local, L); }
+
+  // single player: the engine's clock and the computers. Everything stands still while the menu or an explaining card is open.
+  const still = () => document.hidden || !world || !$("#menu").hidden || !$("#settings").hidden || !!(window.Tutorial && Tutorial.held());
+  function localTick() {
+    if (mode !== "local" || !L) return;
+    if (still()) { if (!pausedAt) pausedAt = Date.now(); return; }
+    if (pausedAt) { G.shift(L, Date.now() - pausedAt); pausedAt = 0; }
+    if (L.phase !== "play") return;
+    let events = G.tick(L);
+    const plan = events.length ? null : G.botPlan(L);
+    if (plan && plan.delay <= 60) { const a = G.botMove(L, plan.pi), res = a ? G.act(L, plan.pi, a) : null; if (res && res.ok) events = res.events; }
+    if (events.length) { saveLocal(); receive(events, G.view(L, 0)); render(); }
+  }
+  setInterval(localTick, 90);
+
+  // ---------- aiming ----------
+  let aim = null;         // { dx, dz, p } while I pull; dx, dz point where the ball will go
+  let ptr = new Map(), drag = null, pinch = 0, charge = null;
+  const cv = $("#table"), power = $("#power");
+  const canShoot = () => !!V && !!world && V.phase === "play" && V.stage === "hole" && V.me >= 0 && !V.players[V.me].done && !V.players[V.me].out && !!B[V.me] && !B[V.me].film && !B[V.me].gone && !(R && mode === "online" && R.members[R.you] && R.members[R.you].lobby);
+  const at = (e) => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+  const nearBall = (x, y, touch) => { if (!canShoot()) return false; const b = B[V.me], q = world.project(b.x, b.y, b.z); return q[2] && Math.hypot(q[0] - x, q[1] - y) < (touch ? 74 : 46); };
+  const full = () => Math.min(270, Math.max(130, cv.clientHeight * 0.33));
+
+  function setAim(x, y) {
+    const b = B[V.me], q = world.project(b.x, b.y, b.z), cam = world.cam, px = x - drag.x0, py = y - drag.y0, len = Math.hypot(px, py), up = py / Math.max(0.35, Math.sin(cam.pitch)), l = Math.hypot(px, up);
+    if (len < 14) { aim = null; paintPower(q, 0); return; }
+    const f = up / l, r = -px / l, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
+    aim = { dx: s * f + c * r, dz: -c * f + s * r, p: Math.min(1, (len - 14) / full()) };
+    paintPower(q, aim.p);
+  }
+  function paintPower(q, p) { power.classList.toggle("on", p > 0); if (p > 0) { power.style.setProperty("--p", p.toFixed(3)); power.style.transform = `translate(${q[0].toFixed(0)}px,${(q[1] + 26).toFixed(0)}px)`; } }
+  const rnd6 = (v) => Math.round(v * 1e6) / 1e6;
+  function shoot() {
+    const a0 = aim; aim = null; paintPower([0, 0], 0);
+    if (!a0 || !canShoot() || a0.p < 0.01) return;
+    const k = Math.max(0, Math.floor(stepNow())), a = { t: "shot", dx: rnd6(a0.dx), dz: rnd6(a0.dz), p: rnd6(a0.p), k };
+    if (mode === "local" && pausedAt) return;
+    buzz(15); intro = null; overview = false; watch = -1;
+    if (mode === "online") { // the film starts at once, the server's answer joins it
+      const b = B[V.me], from = V.players[V.me].at.slice(), l = Math.sqrt(a.dx * a.dx + a.dz * a.dz);
+      if (!wsSend({ t: "act", a })) { toast("Keine Verbindung zum Server."); return; }
+      b.film = null; startFilm(V.me, { from, d: { dx: a.dx / l, dz: a.dz / l, p: a.p }, k, s: V.players[V.me].strokes + 1, pi: V.me, h: V.h });
+      render();
+    } else doAct(a);
+  }
+  function cancelAim() { aim = null; drag = null; charge = null; paintPower([0, 0], 0); cv.classList.remove("drag"); }
+
+  cv.addEventListener("pointerdown", (e) => {
+    if (!world || !V || (e.button > 0 && e.button !== 2)) return;
+    e.preventDefault(); cv.focus({ preventScroll: true });
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    const [x, y] = at(e), touch = e.pointerType !== "mouse";
+    ptr.set(e.pointerId, [x, y]);
+    if (intro) { endIntro(); }
+    if (ptr.size === 2) { cancelAim(); const [a, b] = [...ptr.values()]; pinch = Math.hypot(a[0] - b[0], a[1] - b[1]); drag = { what: "turn", id: e.pointerId, x, y }; return; }
+    if (ptr.size > 2) return;
+    if (e.button === 0 && !overview && watch < 0 && nearBall(x, y, touch)) { drag = { what: "pull", id: e.pointerId, x0: x, y0: y }; buzz(6); }
+    else { drag = { what: "turn", id: e.pointerId, x, y, x0: x, y0: y, moved: false }; }
+    cv.classList.add("drag");
+  });
+  cv.addEventListener("pointermove", (e) => {
+    const [x, y] = at(e);
+    if (!ptr.has(e.pointerId)) { if (e.pointerType === "mouse" && world && V) cv.classList.toggle("onball", !overview && nearBall(x, y, false)); return; }
+    ptr.set(e.pointerId, [x, y]);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch > 0 && d > 0) zoom(pinch / d); pinch = d; }
+    if (!drag || drag.id !== e.pointerId) return;
+    if (drag.what === "pull") { if (!canShoot()) { cancelAim(); return; } setAim(x, y); return; }
+    if (!drag.moved && Math.hypot(x - drag.x0, y - drag.y0) < 5) return;
+    drag.moved = true; turnBy((x - drag.x) * 0.0062, (y - drag.y) * 0.0045); drag.x = x; drag.y = y;
+  });
+  function letGo(e, lost) {
+    if (!ptr.delete(e.pointerId)) return;
+    pinch = 0;
+    if (!drag || drag.id !== e.pointerId) return;
+    const d = drag; drag = null; cv.classList.remove("drag");
+    if (d.what === "pull") { if (!lost && aim) shoot(); else { const none = !aim && !lost; cancelAim(); if (none && !store.get("minigolf.pulltip")) { store.set("minigolf.pulltip", 1); toast("Vom Ball nach hinten ziehen und loslassen."); } } }
+  }
+  cv.addEventListener("pointerup", (e) => letGo(e, false));
+  cv.addEventListener("pointercancel", (e) => letGo(e, true));
+  cv.addEventListener("contextmenu", (e) => e.preventDefault());
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(Math.sign(e.deltaY) * 0.12)); }, { passive: false });
+
+  // ---------- camera ----------
+  const want = { yaw: 0, pitch: 0.52, dist: 4.6 }; // what the camera glides to
+  let intro = null, overview = false, turned = false, watch = -1; // watch: whose ball I look at (-1: mine)
+  const axis = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
+  let roll = null;
+  function turnBy(a, b) { turned = true; want.yaw += a; want.pitch = Math.max(0.16, Math.min(1.45, want.pitch + b)); }
+  function zoom(f) { want.dist = Math.max(1.8, Math.min(overview ? 60 : 16, want.dist * f)); }
+  function endIntro() { intro = null; const b = B[V.me >= 0 ? V.me : 0], c = world.cam; want.dist = 4.6; want.pitch = 0.52; want.yaw = c.yaw + turnDiff(c.yaw, wayYaw(b.x, b.z)); }
+  const turnDiff = (from, to) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
+  function setOverview(on) {
+    overview = on; turned = true; const box = level.box, w = box.x1 - box.x0, d = box.z1 - box.z0;
+    if (on) { setOverview.old = { pitch: want.pitch, dist: want.dist }; want.pitch = 1.05; const ar = cv.clientWidth / Math.max(1, cv.clientHeight); want.yaw = world.cam.yaw + turnDiff(world.cam.yaw, 0); want.dist = Math.max(9, Math.max(d * 1.05, w / Math.min(1.7, ar)) * 1.02 + 3); }
+    else { want.pitch = 0.52; want.dist = (setOverview.old || {}).dist || 4.6; turned = false; }
+    $("#viewBtn").setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  // my ball is in: look at somebody who still plays
+  function eye() {
+    if (watch >= 0 && B[watch]) return watch;
+    if (V.me >= 0 && !doneOf(V.me)) return V.me;
+    const i = V.players.findIndex((p, j) => !p.out && !doneOf(j) && !B[j].hide);
+    return i >= 0 ? i : -1;
+  }
+  function moveCamera(ms) {
+    const cam = world.cam, q = calm() ? 1 : 1 - Math.exp(-ms / 130), portrait = cv.clientHeight > cv.clientWidth;
+    cam.lift = portrait ? -0.1 : -0.06;
+    if (intro) { // from the cup back over the hole to the tee
+      intro.t += ms; const t = Math.min(1, intro.t / 2700), u = t * t * (3 - 2 * t), way = level.pieces.map((p) => p.in).concat([[level.cup.x, level.cup.z]]), f = (1 - u) * (way.length - 1), i = Math.min(way.length - 2, Math.floor(f)), r = f - i, b = B[V.me >= 0 ? V.me : 0];
+      const tx = way[i][0] + (way[i + 1][0] - way[i][0]) * r, tz = way[i][1] + (way[i + 1][1] - way[i][1]) * r, e = 1 - Math.exp(-ms / 260);
+      if (!intro.on) { intro.on = true; Object.assign(cam, { x: level.cup.x, y: level.cup.y, z: level.cup.z, yaw: wayYaw(b.x, b.z) + 0.7, pitch: 0.75, dist: 6.5 }); }
+      cam.x += ((u > 0.97 ? b.x : tx) - cam.x) * e; cam.z += ((u > 0.97 ? b.z : tz) - cam.z) * e; cam.y += (b.y + 0.2 - cam.y) * e;
+      cam.yaw += turnDiff(cam.yaw, wayYaw(b.x, b.z) + 0.7 * (1 - u)) * e; cam.pitch += (0.62 - cam.pitch) * e; cam.dist += ((u > 0.8 ? 4.6 : 7) - cam.dist) * e;
+      if (t >= 1) endIntro();
+      return;
+    }
+    let tx, ty, tz;
+    if (overview) { const o = level.box; tx = (o.x0 + o.x1) / 2; ty = o.y0; tz = (o.z0 + o.z1) / 2; }
+    else {
+      const i = eye(), b = i >= 0 ? B[i] : { x: level.cup.x, y: level.cup.y + 0.2, z: level.cup.z };
+      tx = b.x; ty = b.y + 0.12; tz = b.z;
+      if (i < 0 && !drag) want.yaw += ms * 0.00022;
+      // the ball lies still: turn gently towards the way, unless I turned the camera myself
+      else if (i >= 0 && !turned && !b.film && !drag) want.yaw = cam.yaw + turnDiff(cam.yaw, wayYaw(b.x, b.z)) * 0.35;
+      if (Math.hypot(tx - cam.x, tz - cam.z) > 5 && !cam.far) cam.far = 1; if (cam.far && Math.hypot(tx - cam.x, tz - cam.z) < 0.5) cam.far = 0;
+    }
+    cam.x += (tx - cam.x) * q; cam.y += (ty - cam.y) * q; cam.z += (tz - cam.z) * q;
+    cam.yaw += (want.yaw - cam.yaw) * q; cam.pitch += ((!overview && inTheWay(tx, ty, tz) ? Math.max(want.pitch, 1.2) : want.pitch) - cam.pitch) * q; cam.dist += (want.dist - cam.dist) * q;
+  }
+  // a windmill or gate stands between the ball and the camera: then it looks over it from higher up
+  function inTheWay(x, y, z) {
+    const cp = Math.cos(want.pitch) * want.dist, dx = -Math.sin(world.cam.yaw) * cp, dz = Math.cos(world.cam.yaw) * cp, dy = Math.sin(want.pitch) * want.dist;
+    return level.items.some((it) => {
+      if (it.k !== "mill" && it.k !== "gate") return false;
+      const top = it.y + (it.k === "mill" ? 2.4 : 1.3), e = (it.d + 1) % 4;
+      for (let i = 1; i <= 14; i++) {
+        const t = i / 14, px = x + dx * t - it.x, pz = z + dz * t - it.z;
+        if (y + dy * t < top && Math.abs(px * C.DX[e] + pz * C.DZ[e]) < 1.1 && Math.abs(px * C.DX[it.d] + pz * C.DZ[it.d]) < 0.55) return true;
+      }
+      return false;
+    });
+  }
+  $("#viewBtn").addEventListener("click", () => { if (!world || !V) return; if (intro) endIntro(); setOverview(!overview); cv.focus({ preventScroll: true }); });
+  $("#plates").addEventListener("click", (e) => { // whose ball to look at
+    const b = e.target.closest("[data-seat]"); if (!b || !world || !V) return;
+    const i = +b.dataset.seat; watch = i === V.me || i === watch ? -1 : i; if (overview) setOverview(false); render();
+  });
+
+  // ---------- pictures ----------
+  let raf = 0, lastT = 0, cheerT = 0;
+  function wakeUp() { if (!raf && !document.hidden && world && !$("#game").hidden) { lastT = 0; raf = requestAnimationFrame(frame); } }
+  function frame(now) {
+    raf = 0;
+    if ($("#game").hidden || !V || !world || !level) return;
+    const ms = lastT ? Math.min(100, now - lastT) : 16; lastT = now;
+    if (!pausedAt || mode !== "local") for (let i = 0; i < B.length; i++) advance(i, ms);
+    if (charge) { charge.t += ms; const w = (charge.t / 1100) % 2, p = w < 1 ? w : 2 - w; aim = { dx: Math.sin(world.cam.yaw), dz: -Math.cos(world.cam.yaw), p }; if (!canShoot()) cancelAim(); }
+    moveCamera(ms);
+    const mine = V.me >= 0 ? B[V.me] : null, ready = canShoot() && !overview && !intro;
+    world.arrow(mine && ready ? { x: mine.x, y: mine.y, z: mine.z, dx: aim ? aim.dx : 0, dz: aim ? aim.dz : 0, p: aim ? aim.p : 0, ready: !aim } : null);
+    world.frame(stepNow(), ms, B.map((b, i) => ({ x: b.x, y: b.y, z: b.z, q: b.q, hide: b.hide || (!!mine && !mine.hide && b !== mine && under(b, mine)), color: b.color || (b.color = colorOf(i)), me: i === V.me })));
+    if (aim && mine) paintPower(world.project(mine.x, mine.y, mine.z), aim.p);
+    tags(); paintClock();
+    raf = requestAnimationFrame(frame);
+  }
+  const under = (b, m) => Math.hypot(b.x - m.x, b.y - m.y, b.z - m.z) < 0.16; // balls lie inside each other (at the tee): only mine shows
+  const tagEls = [];
+  function tags() {
+    B.forEach((b, i) => {
+      let el = tagEls[i]; if (!el) { el = tagEls[i] = document.createElement("span"); el.className = "tag"; $("#tags").append(el); }
+      const q = i !== V.me && !b.hide && !intro && !(V.me >= 0 && !B[V.me].hide && under(b, B[V.me])) ? world.project(b.x, b.y + 0.3, b.z) : null, on = !!q && q[2];
+      if (el._on !== on) { el._on = on; el.hidden = !on; }
+      if (!on) return;
+      if (el._n !== V.players[i].name) { el._n = V.players[i].name; el.textContent = el._n; }
+      el.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px) translate(-50%,-100%)`;
+    });
+    for (let i = B.length; i < tagEls.length; i++) if (tagEls[i]._on !== false) { tagEls[i]._on = false; tagEls[i].hidden = true; }
+  }
+  let clockText = null, lowAt = -1, leftAt = 0;
+  function paintClock() {
+    const el = $("#clock"); if (!el || !V) return;
+    let s = null;
+    if (V.phase === "play" && V.stage === "hole" && V.left != null) s = Math.max(0, Math.ceil(Math.min((V.clock + V.left - clockMs()) / 1000, V.limit)));
+    const t = s == null ? "" : `${s / 60 | 0}:${String(s % 60).padStart(2, "0")}`;
+    if (t === clockText) return; clockText = t; el.textContent = t; el.classList.toggle("low", s != null && s <= 10);
+    if (s != null && s <= 5 && s > 0 && s !== lowAt && V.me >= 0 && !doneOf(V.me)) sfx("low"); lowAt = s;
+  }
+  let sayT = 0;
+  function say(big, small, ms, cheer) {
+    const el = $("#title"); clearTimeout(sayT); el.classList.remove("show", "cheer"); void el.offsetWidth;
+    el.firstElementChild.textContent = big; el.lastElementChild.textContent = small; el.classList.toggle("cheer", !!cheer); el.classList.add("show");
+    sayT = setTimeout(() => el.classList.remove("show"), ms);
+  }
+  function layout() { const a = $("#arena"); if (world && a.clientWidth && a.clientHeight) world.size(a.clientWidth, a.clientHeight); }
+  if (window.ResizeObserver) new ResizeObserver(layout).observe($("#arena")); else addEventListener("resize", layout);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) wakeUp(); });
+
+  // three.js is only fetched when a game starts (and quietly in advance while somebody looks at the start screen)
+  let loading = null;
+  function need3D() {
+    return loading = loading || new Promise((ok, no) => {
+      const s = document.createElement("script"); s.src = "three.min.js"; s.onload = ok; s.onerror = () => { loading = null; s.remove(); no(new Error("three.min.js")); }; document.head.append(s);
+    });
+  }
+  setTimeout(() => need3D().catch(() => {}), 1200);
+  let failed = "";
+  async function openWorld() {
+    if (world || failed) return;
+    try { await need3D(); } catch (e) { $("#loading").textContent = "Die 3D-Ansicht lädt nicht. Bitte die Seite neu laden."; setTimeout(() => { if (mode) openWorld(); }, 3000); return; }
+    if (world) return;
+    try { world = window.MinigolfWorld(cv); } catch (e) { failed = "Dieser Browser zeigt kein 3D (WebGL fehlt oder ist ausgeschaltet)."; $("#loading").textContent = failed; return; }
+    roll = new world.T.Quaternion();
+    $("#loading").hidden = true;
+    cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); toast("Die 3D-Ansicht startet neu …"); setTimeout(() => location.reload(), 800); });
+    layout(); shown = ""; if (V) { showHole(); render(); } wakeUp();
+  }
+
+  // ---------- rendering ----------
+  function showScreen(id) { for (const s of ["home", "lobby", "game"]) $("#" + s).hidden = s !== id; }
+  function reset() { shown = ""; B = []; level = null; cancelAim(); intro = null; watch = -1; overview = false; $("#pause").hidden = true; $("#title").classList.remove("show"); }
+
+  function render() {
+    if (mode === "local" && L) {
+      if (!V || V.rid !== L.uid || V.phase !== L.phase) V = G.view(L, 0);
+      showScreen("game"); renderGame();
+    } else if (mode === "online" && R) {
+      const meM = R.members[R.you], waiting = !!(R.view && meM && meM.lobby);
+      if (!waiting) watching = false;
+      if (!R.view || (waiting && !watching)) { reset(); V = null; showScreen("lobby"); UI.renderLobby(); $("#roundEnd").hidden = true; }
+      else { if (!V) { V = R.view; syncClock(V); } showScreen("game"); renderGame(); }
+    } else {
+      reset(); V = null;
+      $("#roundEnd").hidden = true;
+      showScreen("home"); renderHome();
+    }
+    UI.update();
+  }
+
+  // totals only count holes whose last stroke has been seen
+  const parTo = (n) => V.pars.slice(0, n).reduce((a, b) => a + b, 0);
+  const seen = (i) => V.players[i].scores.length - (V.players[i].done && !doneOf(i) ? 1 : 0);
+  const totalOf = (i) => V.players[i].scores.slice(0, seen(i)).reduce((a, b) => a + b, 0);
+  function plateHTML(i) {
+    const p = V.players[i], members = mode === "online" && R ? R.members : null, away = members && members[i] && !members[i].online, n = seen(i), d = doneOf(i);
+    const cls = ["plate", watch === i ? "watch" : "", away ? "away" : "", p.out ? "outp" : ""].filter(Boolean).join(" ");
+    const now = away ? "offline" : p.out ? "raus" : d ? `<b>✓ ${p.scores[V.h]}</b>` : `<b>${hits(p.strokes)}</b>`;
+    return `<button type="button" class="${cls}" data-seat="${i}"${i === V.me ? "" : ` title="Ball von ${esc(p.name)} ansehen"`}><span class="pav" aria-hidden="true">${p.avatar}<i class="dot" style="--c:${colorOf(i)}"></i></span>` +
+      `<span class="pinfo"><span class="pname">${i === V.me ? "Du" : esc(p.name)}</span><span class="pmeta">${now}${n ? ` · ${rel(totalOf(i) - parTo(n))}` : ""}</span></span></button>`;
+  }
+
+  function renderDock() {
+    let who = "", hint = "";
+    const p = V.me >= 0 ? V.players[V.me] : null, can = canShoot(), i = world && level && B.length ? eye() : -1;
+    if (V.phase === "roundEnd") { who = "Runde vorbei"; }
+    else if (!p) { who = "Du schaust zu"; hint = "Tippe oben auf einen Spieler, um seinem Ball zu folgen."; }
+    else if (watch >= 0) { who = `Ball von ${V.players[watch].name}`; hint = "Tippe oben noch einmal für deinen Ball."; }
+    else if (doneOf(V.me)) { who = p.out ? "Aufgegeben" : p.holed ? `Drin mit ${p.scores[V.h]} ${p.scores[V.h] === 1 ? "Schlag" : "Schlägen"}` : "Bahn vorbei"; const left = V.players.filter((q, j) => !doneOf(j) && !q.out).length; hint = left ? (i >= 0 ? `Du siehst jetzt ${V.players[i].name} zu.` : "") : "Gleich geht es weiter."; }
+    else if (can) { who = p.strokes ? `Schlag ${p.strokes + 1}` : "Abschlag"; hint = p.strokes < 1 && V.h === 0 ? "Vom Ball nach hinten ziehen und loslassen." : p.strokes >= G.MAX - 1 ? "Das ist der letzte Schlag auf dieser Bahn." : ""; }
+    else { who = hits(p.strokes); }
+    $("#whoName").textContent = who; $("#whoHint").textContent = hint; $("#whoHint").hidden = !hint;
+    $("#dock").classList.toggle("myturn", can);
+    $("#who").hidden = V.phase === "roundEnd" && peek;
+    $("#resultBtn").hidden = !(V.phase === "roundEnd" && peek);
+    $("#reactBtn").hidden = mode !== "online";
+  }
+
+  function cardHTML() {
+    const n = V.n, cols = Array.from({ length: n }, (_, h) => h), cls = (s, p) => (s == null ? "s" : s < p ? "s u" : s > p ? "s o" : "s");
+    const order = V.players.map((_, i) => i).sort((a, b) => V.players[a].out - V.players[b].out || V.players[a].total - V.players[b].total);
+    return `<thead><tr><th scope="col">Bahn</th>${cols.map((h) => `<th scope="col">${h + 1}</th>`).join("")}<th scope="col">Σ</th></tr></thead><tbody><tr class="par"><td>Par</td>${cols.map((h) => `<td>${V.pars[h]}</td>`).join("")}<td>${parTo(n)}</td></tr>` +
+      order.map((i) => { const p = V.players[i]; return `<tr><td>${avi(p.avatar)}${i === V.me ? "Du" : esc(p.name)}</td>${cols.map((h) => `<td class="${cls(p.scores[h], V.pars[h])}${h === V.h ? " now" : ""}">${p.scores[h] == null ? "" : p.scores[h]}</td>`).join("")}<td>${p.total}</td></tr>`; }).join("") + "</tbody>";
+  }
+
+  function renderGame() {
+    if (!world) { openWorld(); if (!failed) $("#loading").hidden = false; }
+    if (V.phase !== "roundEnd") peek = false;
+    const head = `<span>Bahn ${V.h + 1}/${V.n}</span><small>Par ${V.hole.p}</small>${V.limit ? '<span id="clock"></span>' : ""}`;
+    if (renderGame.head !== head) { renderGame.head = head; $("#roundInfo").innerHTML = head; clockText = null; }
+    const plates = V.players.map((_, i) => plateHTML(i)).join("");
+    if (renderGame.plates !== plates) { renderGame.plates = plates; $("#plates").innerHTML = plates; }
+    B.forEach((b, i) => { b.color = colorOf(i); });
+    renderDock(); wakeUp();
+
+    // between two holes
+    const calmNow = !rolling(), pause = V.phase === "play" && V.stage === "pause" && calmNow;
+    if (pause) {
+      const me = V.me >= 0 ? V.players[V.me] : null, s = me ? me.scores[V.h] : null, d = s == null ? 0 : s - V.hole.p;
+      $("#paLabel").textContent = `Bahn ${V.h + 1} von ${V.n} geschafft`;
+      $("#paTitle").textContent = me && me.holed ? `${G.nameOf(s, V.hole.p) || hits(s)}!` : V.hole.n;
+      $("#paCard").innerHTML = cardHTML();
+      const wait = V.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.me).length;
+      $("#paBtn").hidden = !me || me.out; $("#paBtn").disabled = !!(me && me.ready);
+      $("#paBtn").textContent = me && me.ready ? (wait ? "Warte auf die anderen …" : "Gleich geht es weiter …") : "Nächste Bahn";
+      if ($("#pause").hidden) { $("#pause").hidden = false; const now = $("#paCard .now"); if (now) now.scrollIntoView({ block: "nearest", inline: "center" }); }
+    } else $("#pause").hidden = true;
+
+    const over = V.phase === "roundEnd" && calmNow;
+    $("#roundEnd").hidden = !over || peek;
+    if (over) {
+      if (!peek) renderRoundEnd();
+      const k = `${V.rid}:${V.last.winners.join(",")}`; // the round's own number first: the same key never comes twice
+      if (confettiFor !== k) { confettiFor = k; record(k); if (V.me < 0 || V.last.winners.includes(V.me)) setTimeout(() => confetti(), 500); }
+    }
+  }
+  let confettiFor = null;
+  $("#paBtn").addEventListener("click", () => { if (mode === "online") { $("#paBtn").disabled = true; } doAct({ t: "ready" }); });
+  $("#resultBtn").addEventListener("click", () => { peek = false; render(); });
+
+  // keys: arrows turn the camera, space (hold and let go) strikes straight ahead, Q the whole hole, Esc closes or cancels
+  const held = new Set();
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+    const open = ["#menu", "#reactBar"].find((s) => !$(s).hidden);
+    if (e.key === "Escape") { if (open) $(open).hidden = true; else if (aim || charge) cancelAim(); else if (overview) setOverview(false); return; }
+    if (open || $("#game").hidden || !$("#roundEnd").hidden || !$("#pause").hidden || !world || !V || !level) return;
+    const k = e.key.toLowerCase(), t = e.shiftKey ? 0.008 : 0.04;
+    if (k === "arrowleft" || k === "arrowright") { e.preventDefault(); turnBy(k === "arrowleft" ? -t : t, 0); }
+    else if (k === "arrowup" || k === "arrowdown") { e.preventDefault(); turnBy(0, k === "arrowup" ? 0.05 : -0.05); }
+    else if (k === "+" || k === "-") zoom(k === "+" ? 0.88 : 1.14);
+    else if (k === "q") $("#viewBtn").click();
+    else if (k === " ") { if (e.target.closest("button")) return; e.preventDefault(); if (e.repeat || held.has(" ")) return; held.add(" "); if (intro) endIntro(); else if (canShoot() && !drag) { overview = false; watch = -1; charge = { t: 0 }; } }
+  });
+  document.addEventListener("keyup", (e) => { if (e.key !== " ") return; held.delete(" "); if (charge) { charge = null; shoot(); } });
+  addEventListener("blur", () => { held.clear(); if (charge) cancelAim(); });
+
+  // ---------- reactions (online) ----------
+  function bubble(pi, e, who) {
+    const host = pi >= 0 ? document.querySelector(`#plates [data-seat="${pi}"]`) : $("#dock");
+    if (!host) return;
+    const b = document.createElement("span");
+    b.className = "bubble" + (e.length > 3 ? " say" : ""); b.textContent = pi < 0 && who ? `${who}: ${e}` : e;
+    showBubble(host, b);
+    setTimeout(() => b.remove(), 2800);
+    sfx("pop");
+  }
+  $("#reactBtn").addEventListener("click", (e) => { e.stopPropagation(); $("#reactBar").hidden = !$("#reactBar").hidden; });
+  $("#reactBar").addEventListener("click", (e) => { const b = e.target.closest("[data-e]"); if (!b) return; $("#reactBar").hidden = true; wsSend({ t: "react", e: b.dataset.e }); });
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest("#reactBar, #reactBtn")) $("#reactBar").hidden = true; });
+
+  function scoreList(el, winners) {
+    const n = V.phase === "roundEnd" ? V.h + 1 : 0, order = V.players.map((_, i) => i).sort((a, b) => V.players[a].out - V.players[b].out || V.players[a].total - V.players[b].total);
+    el.innerHTML = order.map((i) => {
+      const p = V.players[i], m = p.scores.length, you = mode === "online" && i === V.me ? " (du)" : "";
+      return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${you}<small>${p.out ? "aufgegeben" : (m || n ? rel(p.total - parTo(m)) : "") + (p.aces ? ` · ${p.aces} Hole-in-one` : "")}</small></span><b>${p.total}</b></li>`;
+    }).join("");
+  }
+  function renderRoundEnd() {
+    const last = V.last, w = last.winners, mine = w.includes(V.me), names = w.map((i) => V.players[i].name).join(" und "), n = w.length ? V.players[w[0]].total : V.players[0].total;
+    $("#reLabel").textContent = "Spiel vorbei";
+    $("#reTitle").textContent = last.alone ? (w.length ? (n < last.par ? "Unter Par!" : "Genau Par!") : "Geschafft!") : mine ? (w.length > 1 ? "Ihr gewinnt!" : "Du gewinnst!") : w.length ? `${names} ${w.length > 1 ? "gewinnen" : "gewinnt"}!` : "Niemand gewinnt";
+    $("#reText").textContent = `${hits(n)} auf ${V.h + 1} ${V.h ? "Bahnen" : "Bahn"}, Par ist ${last.par}.`;
+    scoreList($("#reScores"), w);
+    $("#reCard").innerHTML = cardHTML();
+    UI.roundEndFooter({ over: true, next: "Nochmal" });
+  }
+
+  // Statistik lebt im Profil (shared/profile.js, gilt für alle Spiele)
+  const profile = Spieleabend.profile;
+  function record(key) {
+    const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
+    if (i < 0) return;
+    profile.result("minigolf", key, { won: V.last.winners.includes(i), draw: V.last.winners.length > 1 && V.last.winners.includes(i), online: mode === "online" });
+  }
+
+  const segHTML = (list, cur) => list.map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${a}</button>`).join("");
+  function renderHome() {
+    LOOK.render();
+    for (const k of Object.keys(SET)) $(`#${k}Local`).innerHTML = segHTML(SET[k][0], own[k]);
+    const s = store.get(K.local);
+    HOME.resume(s && s.players && s.phase === "play" ? `${G.COURSES[s.course] || ""} · Bahn ${s.h + 1} von ${s.n}` : "");
+    HOME.render();
+  }
+
+  // ---------- waiting room and menu: shared (room-ui.js), plus this game's own parts ----------
+  const UI = window.RoomUI({
+    room: () => R, view: () => V, mode: () => mode, server: () => server,
+    watching: (v) => (v === undefined ? watching : (watching = v)),
+    onlineKey: K.online,
+    on: {
+      opened() { if (serverState !== "ok") { serverState = "ok"; server = server || {}; } },
+      joined(m) { mode = "online"; wake(); },
+      room(m) {
+        const meM = m.members[m.you], waiting = !!(m.view && meM && meM.lobby) && !watching;
+        R = m; mode = "online";
+        if (m.view && !waiting) receive(m.events, m.view);
+        render();
+      },
+      react(m) { bubble(m.pi, m.e, m.name); },
+      error() { const b = V && B[V.me]; if (b && b.film && !b.film.ev.n) { b.film = null; [b.x, b.y, b.z] = V.players[V.me].at; render(); } }, // my stroke was refused
+      left() { R = null; mode = null; }
+    },
+    bubble: (pi, text, name) => bubble(pi, text, name),
+    toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
+    id: "minigolf",
+    // "Jetzt beenden und werten": how far the game is (0..1) and how it stands
+    early: (V) => ({ part: Math.min(0.95, V.players.reduce((n, p) => n + p.scores.length, 0) / (V.players.length * V.n)), low: true, score: V.players.map((p) => p.total + V.pars.slice(p.scores.length).reduce((a, b) => a + b, 0) + (p.out ? 99 : 0)), show: (i) => V.players[i].total + " Schläge" }),
+    // the settings the host picks in the waiting room; everyone sees them
+    renderSettings(host) {
+      for (const id of Object.keys(SET)) {
+        const el = $(`#${id}Online`), k = R[id] + ":" + host;
+        if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = segHTML(SET[id][0], R[id]); for (const b of el.children) b.disabled = !host; }
+      }
+    },
+    menu: {
+      open() {
+        LOOK.render();
+        if (V) scoreList($("#menuScores"), []);
+        $("#menuRules").textContent = V ? `${G.COURSES[V.course]}, ${V.n} Bahnen${V.kind ? ", gewürfelt" : ""}${V.limit ? `, ${V.limit} Sekunden pro Bahn` : ""}.` : "";
+      },
+      local(box) {
+        if (V && V.phase === "play" && V.stage === "hole" && !V.players[0].done) box.append(UI.armed("Diese Bahn auslassen (zählt 11)", () => { localTick(); doAct({ t: "pick" }); }));
+        box.append(
+          UI.armed("Neu starten", () => { L.round--; G.startRound(L); pausedAt = 0; peek = false; saveLocal(); receive([], G.view(L, 0)); render(); }),
+          UI.endGame(() => { store.del(K.local); L = null; mode = null; render(); })
+        );
+      },
+      player(box) {
+        if (!V || V.phase !== "play" || V.me < 0 || V.players[V.me].out) return;
+        if (V.stage === "hole" && !V.players[V.me].done) box.append(UI.armed("Diese Bahn auslassen (zählt 11)", () => wsSend({ t: "act", a: { t: "pick" } })));
+        if (R && R.you === R.host && V.stage === "hole" && V.players.some((p, i) => i !== V.me && !p.done)) box.append(UI.armed("Bahn für die anderen beenden", () => wsSend({ t: "act", a: { t: "skip" } })));
+        box.append(UI.armed("Aufgeben", () => wsSend({ t: "act", a: { t: "giveup" } })));
+      },
+      skip: () => false
+    }
+  });
+  function wsSend(m) { return UI.send(m); }
+
+  // ---------- start screen ----------
+  for (const k of Object.keys(SET)) {
+    const val = (b) => SET[k][1](b.dataset.v);
+    $(`#${k}Online`).addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b && R && R.you === R.host) wsSend({ t: "settings", [k]: val(b) }); });
+    $(`#${k}Local`).addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { own[k] = val(b); store.set(K[k], own[k]); renderHome(); } });
+  }
+  function startLocal(state) {
+    L = state; mode = "local"; peek = false; watching = false; reset(); V = null;
+    if (L.savedAt) G.shift(L, Date.now() - L.savedAt); // the clock stood still while the game was closed
+    pausedAt = 0; saveLocal(); V = G.view(L, 0); showHole(); render(); wake();
+  }
+  $("#startLocal").addEventListener("click", () => {
+    const { names, bots } = HOME.roster();
+    const list = names.map((name, i) => ({ name, bot: bots[i], avatar: bots[i] ? G.BOT_AVATAR : myAvatar }));
+    startLocal(G.newGame(list, own.course, own.holes, own.limit, own.level, own.kind));
+  });
+  $("#resumeBtn").addEventListener("click", () => { const s = store.get(K.local); if (!s) return render(); startLocal(s); });
+
+  // ---------- round end ----------
+  $("#reBtn").addEventListener("click", () => { peek = false; doAct({ t: "next" }); });
+  $("#reLook").addEventListener("click", () => { peek = true; render(); });
+  $("#reBack").addEventListener("click", () => {
+    if (mode === "local") { store.del(K.local); L = null; mode = null; render(); }
+    else if (R && R.members[R.you] && R.members[R.you].lobby) { watching = false; render(); }
+    else if (V && V.phase === "roundEnd" && V.last && V.last.over) wsSend({ t: "lobby" });
+    else wsSend({ t: "end" });
+  });
+
+  // keep the screen on while playing (needs HTTPS; silently skipped otherwise)
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && mode) wake(); });
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+
+  // ---------- boot ----------
+  const code = UI.roomCode();
+  render();
+  if (webHost && (store.get(K.online) && !code)) UI.resume();
+  UI.detectServer("minigolf-server", "minigolf").then((info) => {
+    if (info) { server = Object.assign(server || {}, info); serverState = "ok"; }
+    else if (serverState !== "ok") serverState = "none";
+    render();
+  });
+})();

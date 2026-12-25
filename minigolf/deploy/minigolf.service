@@ -1,0 +1,21 @@
+# systemd unit for running Minigolf without Docker.
+# Copy ~/spieleabend/minigolf to /opt/minigolf, run `npm ci --omit=dev` there, then:
+#   sudo cp ~/spieleabend/minigolf/deploy/minigolf.service /etc/systemd/system/
+#   sudo systemctl enable --now minigolf
+[Unit]
+Description=Minigolf game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/minigolf
+ExecStart=/usr/bin/node server.js
+Environment=PORT=8120
+Environment=DATA_DIR=/var/lib/minigolf
+StateDirectory=minigolf
+DynamicUser=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

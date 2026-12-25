@@ -1,0 +1,45 @@
+# Minigolf
+
+3D-Minigolf für den Spieleabend: bis zu 8 Leute schlagen gleichzeitig, online oder allein gegen Computer (oder nur gegen Par).
+Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, siehe [`ARCHITECTURE.md`](../ARCHITECTURE.md).
+
+- **Sechs Welten** mit je neun gebauten Bahnen: Mühlenwiese, Piratenbucht, Winterwald, Drachenburg, Weltraum (weniger Schwerkraft), Zuckerland. „Bunt gemischt“ wechselt die Welt mit jeder Bahn.
+- **Gewürfelte Bahnen**: Der Generator baut jedes Mal neue, von leicht nach schwer.
+- **Schlagen**: vom Ball nach hinten ziehen und loslassen, mit Finger oder Maus. Daneben ziehen dreht die Kamera, zwei Finger oder das Mausrad zoomen. Tastatur: Pfeile und Leertaste.
+- **Auf den Bahnen**: Rampen, Hügel, Sprünge, Loopings, Röhren, Kanonen, Portale, Windmühlen, Drehbalken, Fallgitter, Pendel, Eis, Sand, Wasser, Schubpfeile, Trampoline.
+
+## Regeln
+
+- Die wenigsten Schläge gewinnen. Allein zählt die Runde als gewonnen, wenn sie höchstens Par braucht.
+- Von der Bahn gefallen oder im Wasser: Der Ball liegt wieder am alten Platz, der Schlag zählt, einen Strafschlag gibt es nicht.
+- Nach 10 Schlägen zählt die Bahn 11. Ist die Zeit um, zählt sie zwei Schläge mehr als gemacht, mindestens Par + 2.
+- Bälle stoßen sich nicht an.
+
+## Physik
+
+`public/physics.js` rechnet eine Kugel in festen Schritten von 1/240 s, `public/course.js` liefert Böden, Wände und Hindernisse. Beide nutzen nur
+Grundrechenarten und Wurzeln: Die liefern in jedem Browser dasselbe Ergebnis bis aufs letzte Bit. Der Server rechnet einen Schlag sofort aus und
+schickt nur Startlage und Schlag, die Browser spielen ihn nach. Bewegte Hindernisse hängen allein an der Uhr der Bahn (Schritt `k`).
+**Dort kein `Math.sin`, `Math.pow` oder `Math.hypot` einbauen**, sonst laufen die Geräte auseinander (ein Test passt auf).
+
+## Eigene Bahnen
+
+Eine Bahn ist eine Zeile aus Bausteinen, zum Beispiel `T S S:mill S R S C`: Abschlag, gerade, gerade mit Mühle, gerade, Rechtskurve, gerade, Loch.
+Alle Bausteine stehen oben in `public/course.js`, die gebauten Bahnen in `public/holes.js`. Neue Bahn eintragen, dann misst
+`node test/par.js <welt>`, wie viele Schläge der Computer braucht (daraus kommt das Par).
+
+## Entwicklung
+
+    cd minigolf
+    npm ci && npm start          # http://localhost:8080 (PORT ändert das)
+    npm test
+
+| Datei | Inhalt |
+| --- | --- |
+| `public/course.js` | Bausteine → Zellen, Wände, Hindernisse, Weg zum Loch |
+| `public/physics.js` | Ball: Rollen, Springen, Looping, Röhre, Loch |
+| `public/holes.js` | Welten, gebaute Bahnen, Generator, Par |
+| `public/game.js` | Regeln, Zeit, Computer, Ansicht (`view`) |
+| `public/world.js` | 3D-Bild (Three.js): Welten, Deko, Bälle, Effekte |
+| `public/app.js` | Eingabe, Kamera, Film eines Schlags, Online |
+| `public/three.min.js` | Three.js r170 (MIT), auf das Nötige gekürzt, nichts wird von außen geladen |

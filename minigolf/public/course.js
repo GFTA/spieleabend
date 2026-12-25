@@ -1,0 +1,325 @@
+// Minigolf holes: a hole is a short line of building blocks ("T S U L S:mill C"), walked like a turtle. compile() turns it into cells,
+// walls, movers and rails for the physics (physics.js), the picture (world.js) and the computer player (game.js). No DOM.
+//
+// Deterministic like physics.js: only + - * / and Math.sqrt, because server and browsers build the same hole from the same line.
+//
+// Units: a cell is 2 x 2, the ball has a radius of 0.1. World: x right, y up, z towards the viewer; direction 0 = -z, 1 = +x, 2 = +z, 3 = -x.
+// Inside a piece: u to the right, v ahead (seen in walking direction), both from -1 to 1 in a single cell.
+//
+// Blocks:  T tee · S<n> straight · L / R corner · U<h> / D<h> ramp · H<h> hump · V<h> dip · W<h> waves · B<h> banked (+ right side up) · M<h> mound
+//          J<n> jump over n cells · N<n> narrow bridge without walls · P<h> step down · Q loop · I<n>[+-h] tube over n cells · F<n> cannon over n cells
+//          X<n>,<m>,<h> portal (n ahead, m to the right, h up) · A<w>x<l>[^h][>exit] open space · C[^h] cup · E<w>x<l>[^h] green with the cup
+// Things on a block: ":name@u,v,…" (see ITEMS)
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.MinigolfCourse = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  const R = 0.1, CUP = 0.24, WALL = 0.08, WH = 0.26; // ball, cup, half a wall's thickness, how high walls stand over the floor
+  const DX = [0, 1, 0, -1], DZ = [-1, 0, 1, 0];
+  const PI = 3.141592653589793;
+
+  // sine of a turn (1 = once around) from plain arithmetic: the same number in every browser
+  function sinT(x) {
+    x -= Math.floor(x);
+    let s = 1;
+    if (x >= 0.5) { x -= 0.5; s = -1; }
+    if (x > 0.25) x = 0.5 - x;
+    const a = 2 * PI * x, q = a * a;
+    return s * a * (1 - q / 6 * (1 - q / 20 * (1 - q / 42 * (1 - q / 72))));
+  }
+  const cosT = (x) => sinT(x + 0.25);
+
+  // ---------- floors ----------
+  // height of the floor over the cell's own level at (u, v); the slope goes into SL
+  const SL = { u: 0, v: 0 };
+  function shape(c, u, v) {
+    const a = c.a;
+    SL.u = 0; SL.v = 0;
+    switch (c.ty) {
+      case 1: { const t = (v + 1) / 2; if (t <= 0) return 0; if (t >= 1) return a; SL.v = a * 3 * t * (1 - t); return a * t * t * (3 - 2 * t); }          // ramp
+      case 2: { const q = 1 - v * v; if (q <= 0) return 0; SL.v = -4 * a * v * q; return a * q * q; }                                                    // hump, dip
+      case 3: { const w = v < 0 ? 2 * v + 1 : 2 * v - 1, s = v < 0 ? a : -a, q = 1 - w * w; if (q <= 0) return 0; SL.v = -8 * s * w * q; return s * q * q; } // waves
+      case 4: { const q = 1 - v * v; if (q <= 0) return 0; const b = a < 0 ? -a : a, k = a < 0 ? 1 - u : u + 1; SL.u = (a < 0 ? -b : b) / 2 * q * q; SL.v = -2 * b * k * v * q; return b * k / 2 * q * q; } // banked
+      case 5: { const p = 1 - u * u, q = 1 - v * v; if (p <= 0 || q <= 0) return 0; SL.u = -4 * a * u * p * q * q; SL.v = -4 * a * v * q * p * p; return a * p * p * q * q; } // mound
+      case 6: { const x = u - c.ou, y = v - c.ov, q = 1 - (x * x + y * y) / c.rr; if (q <= 0) return 0; SL.u = -4 * a * x * q / c.rr; SL.v = -4 * a * y * q / c.rr; return a * q * q; } // bowl, hill (also over several cells)
+      case 7: { const t = (v + 1) / 2; if (t <= 0) return 0; SL.v = a * t; return a * t * t; }                                                            // jump
+    }
+    return 0;
+  }
+  const hasFloor = (c, u, v) => {
+    if (!c || c.sh === -1) return false;
+    if (c.sh === 1) { const x = u - c.pu, y = v - c.pv; return x * x + y * y < 4; }
+    if (c.sh === 2) return u > -0.42 && u < 0.42;
+    return true;
+  };
+  const local = (c, x, z) => { const d = c.d, e = (d + 1) % 4, px = x - 2 * c.x, pz = z - 2 * c.z; return [px * DX[e] + pz * DZ[e], px * DX[d] + pz * DZ[d]]; };
+  const floorAt = (c, x, z) => { const [u, v] = local(c, x, z); return c.y + shape(c, u, v); };
+
+  // ---------- things on the lane ----------
+  // name: default numbers after u, v
+  const ITEMS = {
+    post: [0.13], bump: [0.2], block: [0.5, 0.15, 0], mill: [0.2], gate: [0.36], spin: [0.8, 0.22], slide: [0.55, 0.3, 0.3, 0.13], press: [0.35, 0.9], pend: [0.8, 0.35],
+    ice: [1, 1], sand: [0.7, 0.55], pond: [0.6, 0.45], boost: [0], pad: [5], cup: [], rail: [0, 0, 0], deco: [0]
+  };
+
+  const num = (s, d) => { const n = parseFloat(s); return n === n ? n : d; };
+
+  // ---------- turtle ----------
+  const cache = new Map();
+  function compile(code, theme) {
+    const key = theme + "|" + code, old = cache.get(key);
+    if (old) return old;
+    const L = build(code, theme);
+    if (cache.size > 40) cache.delete(cache.keys().next().value);
+    cache.set(key, L);
+    return L;
+  }
+
+  function build(code, theme) {
+    const space = theme === "weltraum";
+    const L = { code, theme, g: space ? 6 : 9.8, ok: true, why: "", cells: [], walls: [], arcs: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], cup: null, tee: null };
+    const at = new Map(), K = (x, z) => x * 4096 + z;
+    let x = 0, z = 0, d = 0, y = 0;
+    const bad = (w) => { if (L.ok) { L.ok = false; L.why = w; } };
+    function cell(cx, cz, o) {
+      const k = K(cx, cz);
+      if (at.has(k)) bad(`Bahn kreuzt sich bei ${cx},${cz}`);
+      const c = Object.assign({ x: cx, z: cz, d, y, sh: 0, ty: 0, a: 0, open: [false, false, false, false], n: L.pieces.length }, o);
+      at.set(k, c); L.cells.push(c);
+      return c;
+    }
+    const ahead = (n) => { x += DX[d] * (n || 1); z += DZ[d] * (n || 1); };
+    const world = (cx, cz, dd, u, v) => { const e = (dd + 1) % 4; return [2 * cx + u * DX[e] + v * DX[dd], 2 * cz + u * DZ[e] + v * DZ[dd]]; };
+    const back = () => (d + 2) % 4;
+    // a wall inside a piece, from (u1, v1) to (u2, v2)
+    const inner = (c, u1, v1, u2, v2, w, h) => { const p = world(c.x, c.z, c.d, u1, v1), q = world(c.x, c.z, c.d, u2, v2); L.walls.push({ ax: p[0], az: p[1], bx: q[0], bz: q[1], w: w || WALL, c, wh: h || WH }); };
+    const door = (c, v, half) => { inner(c, -1, v, -half, v); inner(c, half, v, 1, v); };
+
+    for (const tok of code.trim().split(/\s+/)) {
+      const [head, ...things] = tok.split(":"), t = head[0], rest = head.slice(1), cy = y, cd = d;
+      let ox = 2 * x, oz = 2 * z, first = null, ends = null, end = false;
+      const piece = { t, d, y };
+      const one = (o) => { const c = cell(x, z, o); c.open[back()] = true; c.open[d] = true; return c; };
+      if (L.cup) { bad("nach dem Loch geht es weiter"); break; }
+      if (t === "T") { first = one(); first.open[back()] = false; const p = world(x, z, d, 0, -0.45); L.tee = { x: p[0], z: p[1], d }; ahead(); }
+      else if (t === "S") { const n = num(rest, 1); for (let i = 0; i < n; i++) { const c = one(); if (i === ((n - 1) >> 1)) { first = c; ox = 2 * x + (n % 2 ? 0 : DX[d]); oz = 2 * z + (n % 2 ? 0 : DZ[d]); } ahead(); } }
+      else if (t === "L" || t === "R") {
+        const side = t === "R" ? 1 : -1, c = first = cell(x, z, { sh: 1, pu: side, pv: -1 }), nd = (d + side + 4) % 4;
+        c.open[back()] = true; c.open[nd] = true;
+        const p = world(x, z, d, side, -1), m = world(x, z, d, -side, 1); // the pivot, and the corner that is cut off
+        L.arcs.push({ x: p[0], z: p[1], sx: m[0] > p[0] ? 1 : -1, sz: m[1] > p[1] ? 1 : -1, c });
+        L.posts.push({ x: p[0], z: p[1], r: WALL, c, corner: true });
+        d = nd; ahead();
+      }
+      else if (t === "U" || t === "D") { const h = num(rest, 0.7) * (t === "U" ? 1 : -1); first = one({ ty: 1, a: h }); y += h; ahead(); }
+      else if (t === "H" || t === "V") { first = one({ ty: 2, a: num(rest, 0.4) * (t === "H" ? 1 : -1) }); ahead(); }
+      else if (t === "W") { first = one({ ty: 3, a: num(rest, 0.16) }); ahead(); }
+      else if (t === "B") { first = one({ ty: 4, a: num(rest, 0.5) }); ahead(); }
+      else if (t === "M") { first = one({ ty: 5, a: num(rest, 0.35) }); ahead(); }
+      else if (t === "J") {
+        const n = num(rest, 1);
+        first = one({ ty: 7, a: 0.5 }); ahead();
+        for (let i = 0; i < n; i++) { const c = cell(x, z, { sh: -1 }); c.open = [true, true, true, true]; ahead(); }
+      }
+      else if (t === "N") {
+        const n = num(rest, 1);
+        for (let i = 0; i < n; i++) { const c = one({ sh: 2 }); if (!first) { first = c; inner(c, -1, -1, -0.5, -1); inner(c, 0.5, -1, 1, -1); } if (i === n - 1) { inner(c, -1, 1, -0.5, 1); inner(c, 0.5, 1, 1, 1); } ahead(); }
+      }
+      else if (t === "P") { y -= num(rest, 0.5); continue; }
+      else if (t === "Q") {
+        const c = first = one(), rho = 0.72, N = 60, pts = [];
+        inner(c, -1, -1, -0.72, -1); inner(c, 0.12, -1, 1, -1); inner(c, 0.02, -1, 0, -0.12, 0.04);
+        for (let i = 0; i <= N; i++) { const s = i / N, p = world(x, z, d, -0.3 + 0.6 * s * s * (3 - 2 * s), rho * sinT(s)); pts.push([p[0], y + R + rho * (1 - cosT(s)), p[1]]); }
+        rail("loop", pts, world(x, z, d, -0.3, 0), d, 0.4, y, d, { rho, cy: y + R + rho });
+        ahead();
+      }
+      else if (t === "I") {
+        const m = /^(\d+)([+-][\d.]+)?/.exec(rest) || [0, 2], n = +m[1], h = num(m[2], 0), N = 12 * n, pts = [];
+        const c = first = one(), a = world(x, z, d, 0, 1); door(c, 1, 0.4);
+        for (let i = 0; i <= N; i++) { const s = i / N; pts.push([a[0] + DX[d] * 2 * n * s, y + R + h * s * s * (3 - 2 * s), a[1] + DZ[d] * 2 * n * s]); }
+        rail("tube", pts, a, d, 0.36, y, d);
+        ahead(n + 1); y += h;
+        const b = one(); door(b, -1, 0.4); ahead();
+        ends = b;
+      }
+      else if (t === "F") {
+        const n = num(rest, 3), c = first = one(); c.open[d] = false;
+        inner(c, -1, 0.1, -0.4, 0.1); inner(c, 0.4, 0.1, 1, 0.1);
+        const e = world(x, z, d, 0, 0.1), m = world(x, z, d, 0, 0.75), D = 2 * (n + 1) - 0.75, T = 0.4 + 0.1 * D, y0 = y + 0.95;
+        const rl = rail("cannon", [[e[0], y + R, e[1]], [m[0], y0, m[1]]], e, d, 0.36, y, d);
+        ahead(n + 1);
+        rl.vh = D / T; rl.T = T; rl.y0 = y0; rl.vy = 0; rl.pending = true; // aimed at the middle of the next cell, once its height is known
+      }
+      else if (t === "X") {
+        const [n, m, h] = rest.split(",").map((s) => num(s, 0)), c = first = one(), a = world(x, z, d, 0, 1);
+        door(c, 1, 0.45);
+        const rl = rail("portal", null, a, d, 0.4, y, d);
+        ahead(n + 1); { const e = (d + 1) % 4; x += DX[e] * (m || 0); z += DZ[e] * (m || 0); } y += h || 0;
+        const b = one(), q = world(x, z, d, 0, -1); door(b, -1, 0.45); ahead();
+        rl.to = [q[0], y + R, q[1]]; rl.y2 = y; ends = b;
+      }
+      else if (t === "A" || t === "E") {
+        const m = /^(\d)x(\d)(?:\^(-?[\d.]+))?(?:>([lr]|-?\d))?/.exec(rest) || [0, 3, 3], w = +m[1], l = +m[2], h = num(m[3], 0), half = (w - 1) / 2, e = (d + 1) % 4;
+        const mx = x + DX[d] * (l - 1) / 2, mz = z + DZ[d] * (l - 1) / 2;
+        ox = 2 * mx; oz = 2 * mz;
+        const rr = Math.min(w, l) * 0.97, room = [];
+        for (let j = 0; j < l; j++) for (let i = -half; i <= half; i++) {
+          const o = { ou: -2 * i, ov: -2 * (j - (l - 1) / 2), rr: rr * rr, room: [w, l] };
+          if (h) { o.ty = 6; o.a = h; }
+          const c = cell(x + DX[d] * j + DX[e] * i, z + DZ[d] * j + DZ[e] * i, o); room.push(c);
+          c.open[d] = j < l - 1; c.open[back()] = j > 0 || i === 0; c.open[e] = i < half; c.open[(e + 2) % 4] = i > -half;
+          if (!first && i === 0 && j === (l >> 1)) first = c;
+        }
+        if (t === "A") {
+          const ex = m[4] || "0";
+          if (ex === "l" || ex === "r") {
+            const s = ex === "r" ? 1 : -1, c = at.get(K(x + DX[d] * (l - 1) + DX[e] * half * s, z + DZ[d] * (l - 1) + DZ[e] * half * s)), nd = (d + s + 4) % 4;
+            c.open[nd] = true; x = c.x; z = c.z; d = nd; ends = c; ahead();
+          } else { const i = +ex, c = at.get(K(x + DX[d] * (l - 1) + DX[e] * i, z + DZ[d] * (l - 1) + DZ[e] * i)); if (!c) { bad("Ausgang"); break; } c.open[d] = true; x = c.x; z = c.z; ends = c; ahead(); }
+        } else { end = true; const own = things.find((s) => s.startsWith("cup@")), q = own ? own.slice(4).split(",").map(Number) : [0, h ? 0 : l - 1]; L.cup = cupAt(q[0], q[1]); }
+      }
+      else if (t === "C") {
+        const h = num(rest.replace("^", ""), 0);
+        first = one(h ? { ty: 6, a: h, ou: 0, ov: 0, rr: 0.94 } : {}); first.open[d] = false; end = true;
+        const own = things.find((s) => s.startsWith("cup@")), q = own ? own.slice(4).split(",").map(Number) : [0, h ? 0 : 0.15];
+        L.cup = cupAt(q[0], q[1]);
+      }
+      else { bad("Unbekannter Baustein " + tok); break; }
+
+      function cupAt(u, v) { const e = (cd + 1) % 4, px = ox + u * DX[e] + v * DX[cd], pz = oz + u * DZ[e] + v * DZ[cd]; return { x: px, z: pz, y: 0 }; }
+      // where this piece hands over to the next one
+      const ec = ends || L.cells[L.cells.length - 1];
+      piece.exit = end ? null : t === "J" || t === "F" ? null : [x * 2 - DX[d], z * 2 - DZ[d]];
+      if (t === "J") { const q = world(first.x, first.z, first.d, 0, 1); piece.exit = [q[0], q[1]]; }
+      if (t === "F") piece.exit = world(first.x, first.z, first.d, 0, 0.1);
+      if (t === "I" || t === "X") { piece.split = ec; piece.gate = world(first.x, first.z, first.d, 0, 1); }
+      piece.in = [ox, oz]; piece.d2 = d;
+      L.pieces.push(piece);
+      for (const s of things) {
+        const m = /^([a-z]+)(?:@(.*))?$/.exec(s);
+        if (!m || !Object.prototype.hasOwnProperty.call(ITEMS, m[1])) { bad("Unbekanntes Ding " + s); continue; }
+        if (m[1] === "cup") continue;
+        const a = (m[2] || "").split(","), u = num(a[0], 0), v = num(a[1], 0), e = (cd + 1) % 4;
+        const it = { k: m[1], d: cd, x: ox + u * DX[e] + v * DX[cd], z: oz + u * DZ[e] + v * DZ[cd], p: ITEMS[m[1]].map((q, i) => num(a[i + 2], q)), n: L.pieces.length - 1, seed: L.items.length };
+        L.items.push(it);
+      }
+    }
+
+    function rail(k, pts, gate, dir, half, gy, out, more) {
+      const q = Object.assign({ k, i: L.rails.length, gx: gate[0], gz: gate[1], gy, d: dir, half, out }, more);
+      if (pts) { // the same distance between all points
+        const N = pts.length - 1; let len = 0; const cum = [0];
+        for (let i = 0; i < N; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; len += Math.sqrt(dx * dx + dy * dy + dz * dz); cum.push(len); }
+        q.len = len; q.ds = len / N; q.pts = [];
+        for (let i = 0, j = 0; i <= N; i++) { const s = Math.min(len, i * q.ds); while (j < N - 1 && cum[j + 1] < s) j++; const f = (s - cum[j]) / (cum[j + 1] - cum[j] || 1), a = pts[j], b = pts[j + 1]; q.pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f]); }
+      }
+      L.rails.push(q);
+      return q;
+    }
+
+    if (!L.tee || !L.cup) { bad("Abschlag oder Loch fehlt"); return L; }
+    const cellAt = (wx, wz) => at.get(K(Math.floor((wx + 1) / 2), Math.floor((wz + 1) / 2)));
+    L.cellAt = cellAt;
+    const cc = cellAt(L.cup.x, L.cup.z);
+    if (!cc) { bad("Loch neben der Bahn"); return L; }
+    { const [u, v] = local(cc, L.cup.x, L.cup.z); if (u > 0.75 || u < -0.75 || v > 0.75 || v < -0.75) bad("Loch auf einer Fuge"); }
+    cc.cup = true; L.cup.c = cc; L.cup.y = floorAt(cc, L.cup.x, L.cup.z);
+    L.tee.y = floorAt(cellAt(L.tee.x, L.tee.z), L.tee.x, L.tee.z);
+    for (const q of L.rails) if (q.pending) { // the cannon hits the middle of the cell behind the gap
+      const p = L.pieces.findIndex((s) => s.t === "F" && s.exit[0] === q.gx && s.exit[1] === q.gz), c = L.cells.find((s) => s.n === p + 1);
+      q.vy = (c ? (c.y + R - q.y0) / q.T : 0) + L.g * q.T / 2; q.pending = false;
+    }
+
+    // walls along closed edges, faces where one floor ends higher than the next (or over nothing)
+    L.faces = [];
+    for (const c of L.cells) {
+      if (c.sh === -1) continue;
+      for (let e = 0; e < 4; e++) {
+        const s = (e + 1) % 4, ax = 2 * c.x + DX[e] - DX[s], az = 2 * c.z + DZ[e] - DZ[s], bx = 2 * c.x + DX[e] + DX[s], bz = 2 * c.z + DZ[e] + DZ[s];
+        if (c.sh === 1 && !c.open[e]) continue; // the arc stands there
+        if (c.sh === 2 && !c.open[e]) { const k = 0.58, f = { ax: ax - DX[e] * k, az: az - DZ[e] * k, bx: bx - DX[e] * k, bz: bz - DZ[e] * k, c }; L.faces.push(f); continue; }
+        if (!c.open[e]) { L.walls.push({ ax, az, bx, bz, w: WALL, c, wh: WH, e }); continue; }
+        const o = at.get(K(c.x + DX[e], c.z + DZ[e])), mx = (ax + bx) / 2, mz = (az + bz) / 2, h = floorAt(c, mx, mz);
+        if (!o || o.sh === -1 || floorAt(o, mx, mz) < h - 0.01) L.faces.push({ ax, az, bx, bz, c });
+      }
+    }
+
+    // things
+    for (const it of L.items) {
+      const c = cellAt(it.x, it.z); if (!c) { bad("Ding neben der Bahn: " + it.k); continue; }
+      it.y = floorAt(c, it.x, it.z);
+      const e = (it.d + 1) % 4, ux = DX[e], uz = DZ[e], vx = DX[it.d], vz = DZ[it.d], p = it.p;
+      const block = (u, v, hx, hz, turn, top) => { const cs = cosT(turn || 0), sn = sinT(turn || 0); L.blocks.push({ x: it.x + ux * u + vx * v, z: it.z + uz * u + vz * v, ax: ux * cs + vx * sn, az: uz * cs + vz * sn, hx, hz, top: it.y + top, bot: it.y - 1, it }); };
+      const mover = (o) => L.movers.push(Object.assign({ k: it.k, x: it.x, z: it.z, y: it.y, ux, uz, vx, vz, ph: (it.seed * 0.37) % 1, it }, o));
+      const mat = (o) => L.mats.push(Object.assign({ k: it.k, x: it.x, z: it.z, y: it.y, ux, uz, vx, vz, it }, o));
+      switch (it.k) {
+        case "post": L.posts.push({ x: it.x, z: it.z, r: p[0], top: it.y + 0.45, it }); break;
+        case "bump": L.posts.push({ x: it.x, z: it.z, r: p[0], top: it.y + 0.4, kick: 3.4, it }); break;
+        case "block": block(0, 0, p[0], p[1], p[2], 0.34); break;
+        case "gate": block(-(1 + p[0]) / 2, 0, (1 - p[0]) / 2, 0.14, 0, 0.8); block((1 + p[0]) / 2, 0, (1 - p[0]) / 2, 0.14, 0, 0.8); break;
+        case "mill": block(-0.69, 0.1, 0.31, 0.34, 0, 2.2); block(0.69, 0.1, 0.31, 0.34, 0, 2.2); mover({ f: p[0], v: -0.42, reach: 0.95, rv: 0.3 }); break;
+        case "spin": L.posts.push({ x: it.x, z: it.z, r: 0.12, top: it.y + 0.4, it }); mover({ f: p[1], len: p[0], reach: p[0] + 0.25, rv: p[0] + 0.25 }); break;
+        case "slide": mover({ amp: p[0], f: p[1], hx: p[2], hz: p[3], reach: p[0] + p[2] + 0.2, rv: p[3] + 0.2 }); break;
+        case "press": mover({ f: p[0], hx: p[1], hz: 0.26, reach: 1, rv: 0.46 }); break;
+        case "pend": mover({ amp: p[0], f: p[1], r: 0.24, reach: p[0] + 0.4, rv: 0.4 }); break;
+        case "ice": mat({ rect: true, hx: p[0], hz: p[1] }); break;
+        case "sand": case "pond": mat({ hx: p[0], hz: p[1] }); break;
+        case "boost": { const q = (it.d + p[0] + 4) % 4; mat({ rect: true, hx: 0.55, hz: 0.6, bx: DX[q], bz: DZ[q] }); break; }
+        case "pad": mat({ hx: 0.42, hz: 0.42, up: p[0] }); break;
+        case "rail": break;
+      }
+    }
+
+    // a grid of what is near each cell
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, lo = 1e9, hi = -1e9;
+    for (const c of L.cells) { x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); z0 = Math.min(z0, c.z); z1 = Math.max(z1, c.z); if (c.sh !== -1) { lo = Math.min(lo, c.y, c.y + Math.min(0, c.a)); hi = Math.max(hi, c.y, c.y + Math.max(0, c.a)); } }
+    if (x1 - x0 > 24 || z1 - z0 > 24) bad("zu groß");
+    L.box = { x0: 2 * x0 - 1, x1: 2 * x1 + 1, z0: 2 * z0 - 1, z1: 2 * z1 + 1, y0: lo, y1: hi };
+    L.ground = lo - 0.8;
+    const gx = L.gx = x0 - 1, gz = L.gz = z0 - 1, gw = L.gw = x1 - x0 + 3, gh = L.gh = z1 - z0 + 3;
+    L.grid = new Array(gw * gh).fill(null).map(() => ({ c: null, walls: [], faces: [], arcs: [], posts: [], blocks: [], movers: [], mats: [], rails: [] }));
+    const cellOf = (v) => Math.floor((v + 1) / 2);
+    const put = (list, o, ax, az, bx, bz, m) => {
+      for (let i = cellOf(Math.min(ax, bx) - m); i <= cellOf(Math.max(ax, bx) + m); i++) for (let j = cellOf(Math.min(az, bz) - m); j <= cellOf(Math.max(az, bz) + m); j++) {
+        if (i < gx || j < gz || i >= gx + gw || j >= gz + gh) continue;
+        L.grid[(j - gz) * gw + i - gx][list].push(o);
+      }
+    };
+    for (const c of L.cells) L.grid[(c.z - gz) * gw + c.x - gx].c = c;
+    for (const w of L.walls) put("walls", w, w.ax, w.az, w.bx, w.bz, 0.25);
+    for (const w of L.faces) put("faces", w, w.ax, w.az, w.bx, w.bz, 0.15);
+    for (const a of L.arcs) put("arcs", a, a.x, a.z, a.x + 2 * a.sx, a.z + 2 * a.sz, 0.25);
+    for (const p of L.posts) put("posts", p, p.x, p.z, p.x, p.z, p.r + 0.15);
+    for (const b of L.blocks) { const r = b.hx + b.hz + 0.15; put("blocks", b, b.x - r, b.z - r, b.x + r, b.z + r, 0); }
+    for (const m of L.movers) { const r = Math.max(m.reach, m.rv) + 0.5; put("movers", m, m.x - r, m.z - r, m.x + r, m.z + r, 0); }
+    for (const m of L.mats) { const r = Math.max(m.hx, m.hz); put("mats", m, m.x - r, m.z - r, m.x + r, m.z + r, 0); }
+    for (const q of L.rails) {
+      put("rails", q, q.gx, q.gz, q.gx, q.gz, 0.5);
+      if (q.k === "tube") { const e = q.pts[q.pts.length - 1]; put("rails", q, e[0], e[2], e[0], e[2], 0.5); }
+    }
+
+    // the way to the cup: how far it still is from the end of every piece
+    let to = 0;
+    const dist = (a, b) => { const dx = a[0] - b[0], dz = a[1] - b[1]; return Math.sqrt(dx * dx + dz * dz); };
+    for (let i = L.pieces.length - 1; i >= 0; i--) {
+      const p = L.pieces[i], n = L.pieces[i + 1];
+      if (!n) { p.exit = [L.cup.x, L.cup.z]; p.rest = 0; continue; }
+      const nin = n.split ? n.gate : n.exit;
+      p.rest = to = (n.split ? n.rest + 2 + 1 : n.rest) + (p.t === "J" || p.t === "F" ? dist(p.exit, n.in) * 0.4 + dist(n.in, nin) : dist(p.exit, nin));
+    }
+    L.length = L.pieces[0].rest + 1.4;
+    return L;
+  }
+
+  // how far a ball lying at (x, z) still has to go
+  function wayLeft(L, x, z) {
+    const c = L.cellAt(x, z); if (!c) return 1e3;
+    const p = L.pieces[c.n], d = (q) => { const dx = q[0] - x, dz = q[1] - z; return Math.sqrt(dx * dx + dz * dz); };
+    if (p.split && c !== p.split) return d(p.gate) + 3 + p.rest;
+    return d(p.exit) + p.rest;
+  }
+
+  return { R, CUP, WALL, WH, DX, DZ, ITEMS, sinT, cosT, shape, SL, hasFloor, local, floorAt, compile, build, wayLeft };
+});
