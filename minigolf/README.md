@@ -3,7 +3,7 @@
 3D-Minigolf für den Spieleabend: bis zu 8 Leute schlagen gleichzeitig, online oder allein gegen Computer (oder nur gegen Par).
 Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, siehe [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-- **Zwölf Welten** mit je neun gebauten Bahnen: Mühlenwiese, Piratenbucht, Winterwald, Drachenburg, Weltraum (weniger Schwerkraft), Zuckerland, Museum, Wüste, Tiefsee, Olymp, Hüpfburg (Banden federn), Geisterwald. „Bunt gemischt“ wechselt die Welt mit jeder Bahn.
+- **Zwölf Welten** mit je 18 gebauten Bahnen: Mühlenwiese, Piratenbucht, Winterwald, Drachenburg, Weltraum (weniger Schwerkraft), Zuckerland, Museum, Wüste, Tiefsee, Olymp, Hüpfburg (Banden federn), Geisterwald. „Bunt gemischt“ wechselt die Welt mit jeder Bahn.
 - **Gewürfelte Bahnen**: Der Generator baut jedes Mal neue, von leicht nach schwer.
 - **Schlagen**: vom Ball nach hinten ziehen und loslassen, mit Finger oder Maus. Daneben ziehen dreht die Kamera, zwei Finger oder das Mausrad zoomen. Tastatur: Pfeile und Leertaste.
 - **Höhe**: Rutschen, Steilkurven, Rinnen, Schneckenbahnen, Sprünge von oben nach unten.

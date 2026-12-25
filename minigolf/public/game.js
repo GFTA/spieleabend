@@ -46,15 +46,15 @@
     const list = [], used = new Set();
     for (let i = 0; i < n; i++) {
       const w = course === "mix" ? worlds[i % worlds.length] : course, hard = n > 1 ? i / (n - 1) : 0;
-      if (kind === 1 || (course !== "mix" && i >= H.BUILT[w].length)) { list.push(H.roll(w, hard, Math.random)); continue; } // 18 holes in one world: the second nine are rolled
-      const all = H.BUILT[w].map((h, j) => j).filter((j) => !used.has(w + j));
-      let j;
-      if (course !== "mix") j = n < 9 ? Math.round(hard * 8) : i; // easy to hard through the whole world
-      else j = all.slice().sort((a, b) => Math.abs(a - hard * 8) - Math.abs(b - hard * 8))[0]; // every world lists its holes from easy to hard
+      if (kind === 1) { list.push(H.roll(w, hard, Math.random)); continue; }
+      // every world lists its holes from easy to hard: take one near the right place. Which one differs from game to game, except when all of them are played
+      const last = H.BUILT[w].length - 1, near = H.BUILT[w].map((h, j) => j).filter((j) => !used.has(w + j)).sort((a, b) => Math.abs(a - hard * last) - Math.abs(b - hard * last));
+      const j = near[course !== "mix" && n > last ? 0 : rand(Math.min(3, near.length))];
       used.add(w + j);
       const h = H.BUILT[w][j];
       list.push({ w, n: h[0], c: h[1], p: h[2] });
     }
+    if (course !== "mix" && kind !== 1) { const names = H.BUILT[course].map((h) => h[0]); list.sort((a, b) => names.indexOf(a.n) - names.indexOf(b.n)); }
     return list;
   }
 

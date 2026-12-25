@@ -146,7 +146,7 @@ test("no stroke escapes, hangs or turns into NaN", () => {
 
 test("every built hole is valid and can be holed", () => {
   for (const [w, list] of Object.entries(H.BUILT)) {
-    assert.strictEqual(list.length, 9);
+    assert.strictEqual(list.length, 18); assert.strictEqual(new Set(list.map((h) => h[0])).size, 18);
     for (const h of list) {
       const L = C.compile(h[1], w); assert.ok(L.ok, `${h[0]}: ${L.why}`); assert.ok(h[2] >= 2 && h[2] <= 7);
       let best = 99;
@@ -163,6 +163,15 @@ test("rolled holes: always valid, quick, playable, different", () => {
   assert.ok(Number(process.hrtime.bigint() - t0) / 6e8 < 12, "a hole takes a few milliseconds at most");
   assert.ok(seen.size > 450);
   for (let i = 0; i < 48; i++) { const h = H.roll(WORLDS[i % WORLDS.length], i / 47), L = C.compile(h.c, h.w); let ok = false; for (let t = 0; t < 12 && !ok; t++) ok = play(L) <= 11; assert.ok(ok, "not holed: " + h.c); }
+});
+
+test("which holes: no hole twice, from easy to hard, all 18 of a world in order, shorter rounds differ", () => {
+  for (const w of WORLDS) assert.deepStrictEqual(G.newGame(two(), w, 18, 0, 2, 0).holes.map((h) => h.n), H.BUILT[w].map((h) => h[0]));
+  for (const n of G.HOLES) for (let t = 0; t < 40; t++) {
+    const m = G.newGame(two(), "mix", n, 0, 2, 0).holes; assert.strictEqual(m.length, n); assert.strictEqual(new Set(m.map((h) => h.w + h.n)).size, n); assert.strictEqual(new Set(m.slice(0, 12).map((h) => h.w)).size, Math.min(n, 12));
+    const at = G.newGame(two(), "burg", n, 0, 2, 0).holes.map((h) => H.BUILT.burg.findIndex((b) => b[0] === h.n)); assert.strictEqual(new Set(at).size, n); for (let i = 1; i < n; i++) assert.ok(at[i] > at[i - 1], `${n}: ${at}`);
+  }
+  assert.ok(new Set(Array.from({ length: 30 }, () => G.newGame(two(), "burg", 6, 0, 2, 0).holes.map((h) => h.n).join())).size > 5);
 });
 
 test("a round: all holes, strokes add up, the fewest win", () => withClock((pass) => {

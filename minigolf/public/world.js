@@ -430,7 +430,7 @@
         else if (it.k === "mill") mill(it, at, turn, solid, part);
         else if (it.k === "spin" || it.k === "slide" || it.k === "press" || it.k === "pend") mover(it, at, turn, solid, part);
         else if (it.k === "ice") { const g = new T.PlaneGeometry(2 * p[0], 2 * p[1]); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, new T.MeshPhongMaterial({ color: "#a9e2fb", transparent: true, opacity: 0.72, shininess: 140, specular: "#ffffff" })); m.receiveShadow = true; lay(g, m, 0.006); }
-        else if (it.k === "sand") { const g = new T.CircleGeometry(1, 36); g.scale(p[0], p[1], 1); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, new T.MeshLambertMaterial({ color: L.theme === "burg" ? "#b8936a" : "#f0d592", map: groundTex("sand") })); m.receiveShadow = true; lay(g, m, 0.008); }
+        else if (it.k === "sand") { const g = new T.CircleGeometry(1, 36); g.scale(p[0], p[1], 1); g.rotateX(-Math.PI / 2); const m = new T.Mesh(g, new T.MeshLambertMaterial({ color: { burg: "#b8936a", wueste: "#c4823c", geister: "#5a4630" }[L.theme] || "#f0d592", map: groundTex("sand") })); m.receiveShadow = true; lay(g, m, 0.008); }
         else if (it.k === "pond") {
           const g = new T.CircleGeometry(1, 40); g.scale(p[0], p[1], 1); g.rotateX(-Math.PI / 2); const choc = L.theme === "zucker", mt = waves("water", choc ? "#8a4b2d" : "#37c4e0", choc ? "#5c2f1a" : "#1583b8"); mt.uniforms.fc.value.set(look.fog[0]); mt.uniforms.fn.value = look.fog[1]; mt.uniforms.ff.value = look.fog[2]; fluids.push(mt); lay(g, new T.Mesh(g, mt), 0.01);
           for (let i = 0; i < 26; i++) { const w = i / 26 * TAU, q = at(Math.cos(w) * p[0], Math.sin(w) * p[1]); solid.add("rock", choc ? "#ffd3e8" : "#c9b48a", q[0], it.y, q[1], 0.08, 0.035, 0.08, 0, i, 0); }
@@ -453,7 +453,7 @@
             if (blades) blades.rotation.z = run * 26; });
         }
         else if (it.k === "whirl") { // a disc that turns, with foam along its arms
-          const c = L.theme === "geister" ? "#7a2bd0" : L.theme === "tiefsee" ? "#1f9fd0" : look.accent, cup = Math.hypot(L.cup.x - it.x, L.cup.z - it.z) < 0.1;
+          const c = L.theme === "geister" ? "#7a2bd0" : L.theme === "tiefsee" || L.theme === "pirat" ? "#1f9fd0" : look.accent, cup = Math.hypot(L.cup.x - it.x, L.cup.z - it.z) < 0.1;
           const g = new T.RingGeometry(cup ? CUP * 1.05 : 0.02, p[0], 48, 10); g.rotateX(-Math.PI / 2);
           const q = g.attributes.position; for (let i = 0; i < q.count; i++) { const x = it.x + q.getX(i), z = it.z + q.getZ(i), o = L.cellAt(x, z); if (o) q.setY(i, C.floorAt(o, x, z) - it.y); } // follows a bowl
           const m = new T.Mesh(g, new T.MeshBasicMaterial({ map: swirl(c), transparent: true, opacity: 0.62, depthWrite: false })); m.position.set(it.x, it.y + 0.008, it.z); world.add(m); moving.push((k) => { m.rotation.y = -(k / P.HZ) * 1.5; });

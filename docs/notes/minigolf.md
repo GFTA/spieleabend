@@ -13,7 +13,7 @@
 - Hüpfburg: `L.wall` 0,96 statt 0,78, Banden schlucken kaum Tempo.
 - Neue Welt: `WORLDS`, `BUILT`, `SPECIAL`, `WORDS` in `holes.js`, dazu `LOOKS`, `DECOR` und `overs` in `world.js`. Eigene Formen für Pfosten, Schieber, Fallgitter und Pendel hängen an `L.theme` (`post`, `mover`), was in der Lücke steht an `lanes`. Dreiecke mitzählen (`W.tris()`): unter 200 000, für Kleines `blob` statt `ball`.
 - Hinter einer Kanone braucht der Raum Sand an der Landestelle (`sand@0,-1.7,1.6,1.1`), Sand schluckt den Aufprall.
-- Gebaute Bahnen: `BUILT` = 9 Zeilen je Welt `[Name, Code, Par]`, leicht → schwer. `roll` würfelt neue (0,2 ms). `parOf` schätzt das Par, `node test/par.js [welt|roll]` misst es mit dem Computer.
+- Gebaute Bahnen: `BUILT` = 18 Zeilen je Welt `[Name, Code, Par]`, nach Messung leicht → schwer. `plan` nimmt bei 18 Bahnen einer Welt alle der Reihe nach, sonst zufällig eine von drei, die zur Schwierigkeit passen. `roll` würfelt neue (wenige ms). `parOf` schätzt das Par, `node test/par.js [welt|roll]` misst es mit dem Computer.
 - `wayLeft(L, x, z)`: Restweg zum Loch, das Ziel des Computers und der Kamera.
 
 ## Physik (`public/physics.js`)
