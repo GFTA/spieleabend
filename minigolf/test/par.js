@@ -21,6 +21,6 @@ function row(name, code, w, par) {
   return [out[0].avg, out[1].avg, H.parOf(L)];
 }
 if (require.main === module) {
-  if (only === "roll") for (let i = 0; i < N * 6; i++) { const w = Object.keys(H.WORLDS)[i % 6], h = H.roll(w, (i % 13) / 12); row(h.c.slice(0, 80), h.c, w, h.p); }
+  if (only === "roll") for (let i = 0; i < N * 8; i++) { const w = Object.keys(H.WORLDS)[i % 8], h = H.roll(w, (i % 13) / 12); row(h.c.slice(0, 80), h.c, w, h.p); }
   else for (const w of Object.keys(H.BUILT)) if (!only || only === w) { console.log("== " + w); for (const h of H.BUILT[w]) row(h[0], h[1], w, h[2]); }
 }

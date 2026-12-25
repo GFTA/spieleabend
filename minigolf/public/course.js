@@ -7,8 +7,9 @@
 // Inside a piece: u to the right, v ahead (seen in walking direction), both from -1 to 1 in a single cell.
 //
 // Blocks:  T tee · S<n> straight · L / R corner · U<h> / D<h> ramp · H<h> hump · V<h> dip · W<h> waves · B<h> banked (+ right side up) · M<h> mound
-//          J<n> jump over n cells · N<n> narrow bridge without walls · P<h> step down · Q loop (Q- mirrored) · I<n>[+-h] tube over n cells · F<n> cannon over n cells
+//          J<n>[^a][+-h] ramp (a = how steep, 0.5) and jump over n cells, landing h higher or lower · N<n> narrow bridge without walls · P<h> step down (P-<h> up) · Q loop (Q- mirrored) · I<n>[+-h] tube over n cells · F<n> cannon over n cells
 //          X<n>,<m>,<h> portal (n ahead, m to the right, h up) · A<w>x<l>[^h][>exit] open space · C[^h] cup · E<w>x<l>[^h] green with the cup
+// Jumping: ":hop@u,v,turn,strength,halfwidth" a wedge · ":wall@u,v,height,halfwidth" something to jump over · ":pad@u,v,strength" throws it up · ":tnt@u,v" blows it away
 // Shortcuts: ":hop@u,v,turn" a wedge that throws the ball over a wall · ":pipe@u,v,turn" a tube to right in front of the cup
 // "~" behind a block: no walls, the ball can fall off ("~l" "~r" "~e": only left, right, at the end), e.g. "S2~" "B0.6~l" "C~e" "E3x3~"
 // Things on a block: ":name@u,v,…" (see ITEMS)
@@ -63,7 +64,7 @@
   // name: default numbers after u, v
   const ITEMS = {
     post: [0.13], bump: [0.2], block: [0.5, 0.15, 0], mill: [0.2], gate: [0.36], spin: [0.8, 0.22], slide: [0.55, 0.3, 0.3, 0.13], press: [0.35, 0.9], pend: [0.8, 0.35],
-    ice: [1, 1], sand: [0.7, 0.55], pond: [0.6, 0.45], boost: [0], pad: [4], hop: [0], pipe: [0], cup: [], rail: [0, 0, 0], deco: [0]
+    ice: [1, 1], sand: [0.7, 0.55], pond: [0.6, 0.45], boost: [0], pad: [4, 0.42, 0], hop: [0, 0.46, 0.42], pipe: [0], wall: [0.45, 0.92], tnt: [0.16], cup: [], rail: [0, 0, 0], deco: [0]
   };
 
   const num = (s, d) => { const n = parseFloat(s); return n === n ? n : d; };
@@ -121,9 +122,10 @@
       else if (t === "B") { first = one({ ty: 4, a: num(rest, 0.5) }); ahead(); }
       else if (t === "M") { first = one({ ty: 5, a: num(rest, 0.35) }); ahead(); }
       else if (t === "J") {
-        const n = num(rest, 1);
-        first = one({ ty: 7, a: 0.5 }); ahead();
+        const m = /^(\d+)?(?:\^([\d.]+))?([+-][\d.]+)?/.exec(rest), n = num(m[1], 1);
+        first = one({ ty: 7, a: num(m[2], 0.5) }); ahead();
         for (let i = 0; i < n; i++) { const c = cell(x, z, { sh: -1 }); c.open = [true, true, true, true]; ahead(); }
+        y += num(m[3], 0);
       }
       else if (t === "N") {
         const n = num(rest, 1);
@@ -272,8 +274,10 @@
         case "ice": mat({ rect: true, hx: p[0], hz: p[1] }); break;
         case "sand": case "pond": mat({ hx: p[0], hz: p[1] }); break;
         case "boost": { const q = (it.d + p[0] + 4) % 4; mat({ rect: true, hx: 0.55, hz: 0.6, bx: DX[q], bz: DZ[q] }); break; }
-        case "pad": mat({ hx: 0.42, hz: 0.42, up: p[0] }); break;
-        case "hop": { const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4; L.mats.push({ k: "hop", x: it.x, z: it.z, y: it.y, ux: DX[r], uz: DZ[r], vx: DX[q], vz: DZ[q], rect: true, hx: 0.42, hz: 0.24, bx: DX[q], bz: DZ[q], it }); break; }
+        case "pad": mat({ hx: p[1], hz: p[2] || p[1], up: p[0], rect: !!p[2] }); break;
+        case "hop": { const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4; L.mats.push({ k: "hop", x: it.x, z: it.z, y: it.y, ux: DX[r], uz: DZ[r], vx: DX[q], vz: DZ[q], rect: true, hx: p[2], hz: 0.24, up: p[1], bx: DX[q], bz: DZ[q], it }); break; }
+        case "wall": block(0, 0, p[1], 0.13, 0, p[0]); L.mats.push({ k: "back", x: it.x - vx * 0.46, z: it.z - vz * 0.46, y: it.y, ux, uz, vx, vz, rect: true, hx: p[1], hz: 0.34, bx: -vx, bz: -vz, it }); break; // in front of it the floor leans back: nobody gets stuck between wedge and wall
+        case "tnt": L.posts.push({ x: it.x, z: it.z, r: p[0], top: it.y + 0.5, boom: true, it }); break;
         case "pipe": { // straight in, up in a bow, and out towards the cup
           const q = (it.d + p[0] + 4) % 4, r = (q + 1) % 4, o = L.pieces[L.pieces.length - 1].d2, x1 = L.cup.x - DX[o] * 1.1, z1 = L.cup.z - DZ[o] * 1.1, c1 = cellAt(x1, z1); if (!c1) { bad("Röhre endet neben der Bahn"); break; }
           const y1 = floorAt(c1, x1, z1), dx = x1 - it.x, dz = z1 - it.z, k = Math.min(4, 0.55 * Math.sqrt(dx * dx + dz * dz)), N = 72, pts = [];

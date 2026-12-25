@@ -150,13 +150,15 @@
   }
   function noise(i, e, S, last) {
     const mine = heard(i);
-    if (e.k === "pad") for (const it of level.items) if (it.k === "pad" && Math.hypot(it.x - S.x, it.z - S.z) < 0.6) world.squash(it);
+    if (e.k === "pad") for (const it of level.items) if (it.k === "pad" && Math.hypot(it.x - S.x, it.z - S.z) < 1.1) world.squash(it);
     if (e.k === "fire") world.burst(S.x, S.y, S.z, 26, ["#ffffff", "#d8d8e0", "#ffb02e"], 2, 1.6, 1.6);
+    if (e.k === "boom") world.burst(S.x, S.y + 0.1, S.z, 46, ["#ff8a1f", "#ffd23f", "#ff3b30", "#5a5a66"], 3.4, 2.6, 1.9);
     if (e.k === "portal") world.burst(S.x, S.y, S.z, 14, ["#3fa9ff", "#ffffff"], 1.5, 1);
     if (!mine) return last;
     if (e.k === "wall" || e.k === "mover") { if (e.v > 0.5 && last !== "w") sfx("wall", e.v); if (e.v > 4) buzz(8); return "w"; }
     if (e.k === "floor") { if (e.v > 1.2) sfx("floor", e.v); return last; }
-    if (e.k === "bump") { sfx("bump"); buzz(12); }
+    if (e.k === "boom") { sfx("fire"); buzz([40, 30, 60]); }
+    else if (e.k === "bump") { sfx("bump"); buzz(12); }
     else if (e.k === "rim") sfx("rim");
     else if (e.k === "loop" || e.k === "tube") sfx("whoosh");
     else if (e.k === "pipe") { sfx("whoosh"); toast("Abkürzung!"); }

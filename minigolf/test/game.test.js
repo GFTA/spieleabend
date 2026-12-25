@@ -84,6 +84,14 @@ test("open edges: the ball falls off, only where the wall is missing", () => {
   assert.ok(C.compile("T S L~ S C", "burg").ok && all("T S L~ S C").some((r) => r.res === "out"));
 });
 
+test("jumping: over things, up to higher floors, blown away by a barrel, and never trapped", () => {
+  const over = "S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55", o = all(`T ${over} S2 C`); assert.ok(o.some((r) => r.res === "in" || r.at[2] < -3), "over the wall"); assert.ok(o.slice(0, 12).every((r) => r.z > -2.5), "too weak: not over it");
+  assert.ok(all(`T ${over} S2 C`).every((r) => r.res !== "rest" || r.at[2] > -2.32 || r.at[2] < -2.7), "nobody lies between wedge and wall");
+  const up = all("T J1+0.5 S2 C"); assert.ok(up.some((r) => r.res === "in" || (r.res === "rest" && r.at[1] > 0.5)), "one floor up"); assert.ok(up.some((r) => r.res === "out"), "too weak: into the gap");
+  const pad = all("T S:pad@0,0.3,4.6,0.88,0.6 P-0.7 S2 C"); assert.ok(pad.some((r) => r.res === "in" || r.at[1] > 0.7), "the trampoline lifts it"); assert.ok(pad.every((r) => r.res !== "rest" || r.at[2] > -1.8 || r.at[2] < -2.9));
+  const L = C.compile("T S3:tnt@0,0 S C", "pirat"), S = P.create(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: 0, dz: -1, p: 0.6 }, 0), seen = new Set(); let top = 0; while (!S.res) { P.step(S); for (const e of S.ev) seen.add(e.k); S.ev.length = 0; top = Math.max(top, S.y); } assert.ok(seen.has("boom") && top > 1, "boom");
+});
+
 test("shortcuts: the pipe ends in the cup, the wedge throws the ball over the wall", () => {
   const t = (code, x, z, u) => { const L = C.compile(code, "wiese"), l = Math.hypot(x, z); assert.ok(L.ok, L.why); return Array.from({ length: 40 }, (_, i) => P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: x / l, dz: z / l, p: 0.1 + i * 0.022 }, 0)); };
   const pipe = t("T S L:pipe@0.3,0.1 S C", 0.3, -4.55); assert.ok(pipe.filter((r) => r.res === "in" && r.short).length > 8, "hole-in-one through the pipe"); assert.ok(!pipe[2].short, "too slow: it comes back out");
@@ -124,10 +132,10 @@ function play(L) { let at = [L.tee.x, L.tee.y + C.R, L.tee.z], k = 100, n = 0; w
 
 test("rolled holes: always valid, quick, playable, different", () => {
   const seen = new Set(), t0 = process.hrtime.bigint();
-  for (let i = 0; i < 600; i++) { const h = H.roll(Object.keys(H.WORLDS)[i % 6], (i % 10) / 9), L = C.compile(h.c, h.w); assert.ok(L.ok, h.c + ": " + L.why); assert.ok(h.p >= 2 && h.p <= 7 && h.n); assert.ok(h.c.length < 400); seen.add(h.c); }
+  for (let i = 0; i < 600; i++) { const h = H.roll(Object.keys(H.WORLDS)[i % 8], (i % 10) / 9), L = C.compile(h.c, h.w); assert.ok(L.ok, h.c + ": " + L.why); assert.ok(h.p >= 2 && h.p <= 7 && h.n); assert.ok(h.c.length < 400); seen.add(h.c); }
   assert.ok(Number(process.hrtime.bigint() - t0) / 6e8 < 12, "a hole takes a few milliseconds at most");
   assert.ok(seen.size > 450);
-  for (let i = 0; i < 36; i++) { const h = H.roll(Object.keys(H.WORLDS)[i % 6], i / 35), L = C.compile(h.c, h.w); let ok = false; for (let t = 0; t < 12 && !ok; t++) ok = play(L) <= 11; assert.ok(ok, "not holed: " + h.c); }
+  for (let i = 0; i < 48; i++) { const h = H.roll(Object.keys(H.WORLDS)[i % 8], i / 47), L = C.compile(h.c, h.w); let ok = false; for (let t = 0; t < 12 && !ok; t++) ok = play(L) <= 11; assert.ok(ok, "not holed: " + h.c); }
 });
 
 test("a round: all holes, strokes add up, the fewest win", () => withClock((pass) => {

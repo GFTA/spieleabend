@@ -139,7 +139,10 @@
     for (let i = 0; i < g.blocks.length; i++) box(S, g.blocks[i], 0, 0, 0, "wall");
     for (let i = 0; i < g.posts.length; i++) {
       const p = g.posts[i];
-      if (post(S, p.x, p.z, p.r, p.corner ? C.floorAt(p.c, p.x, p.z) + C.WH : p.top, p.kick ? 1 : E_WALL, p.kick ? "bump" : "wall", p.kick || 0) && p.kick) S.bumped = p;
+      if (post(S, p.x, p.z, p.r, p.corner ? C.floorAt(p.c, p.x, p.z) + C.WH : p.top, p.kick ? 1 : E_WALL, p.kick ? "bump" : "wall", p.kick || 0)) {
+        if (p.kick) S.bumped = p;
+        if (p.boom) { const x = S.x - p.x, z = S.z - p.z, l = Math.sqrt(x * x + z * z) || 1; S.vx = x / l * 5; S.vz = z / l * 5; S.vy = 4.2; S.y += 0.01; S.bumped = p; S.ev.push({ k: "boom", v: 1 }); }
+      }
     }
     for (let i = 0; i < g.arcs.length; i++) {
       const w = g.arcs[i], x = S.x - w.x, z = S.z - w.z; if (x * w.sx < 0 || z * w.sz < 0) continue;
@@ -197,7 +200,8 @@
       else if (m.k === "sand") S.mat = 2;
       else if (m.k === "pond") { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; }
       else if (m.k === "boost") { if (S.vx * m.bx + S.vz * m.bz < 8.5) { S.vx += m.bx * 22 * DT; S.vz += m.bz * 22 * DT; } if (S.boost !== m) { S.boost = m; S.ev.push({ k: "boost", v: 1 }); } }
-      else if (m.k === "hop") { const v = S.vx * m.bx + S.vz * m.bz; if (v > 1.5) { S.vy = 0.46 * v; S.y += 0.006; S.on = false; S.ev.push({ k: "hop", v }); } }
+      else if (m.k === "back") { if (S.vx * m.bx + S.vz * m.bz < 1.8) { S.vx += m.bx * 9 * DT; S.vz += m.bz * 9 * DT; } }
+      else if (m.k === "hop") { const v = S.vx * m.bx + S.vz * m.bz; if (v > 1.5) { S.vy = m.up * v; S.y += 0.006; S.on = false; S.ev.push({ k: "hop", v }); } }
       else if (m.k === "pad") { S.vy = m.up; S.y += 0.006; S.on = false; S.ev.push({ k: "pad", v: 1 }); }
     } else S.boost = null;
 

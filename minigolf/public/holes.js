@@ -1,4 +1,4 @@
-// Minigolf: the six worlds with their built holes, and the generator for rolled ones. Both write the same building blocks (course.js).
+// Minigolf: the eight worlds with their built holes, and the generator for rolled ones. Both write the same building blocks (course.js).
 // Pars are measured, not guessed: scripts in test/par.js let the strong computer play every hole.
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./course.js"));
@@ -7,7 +7,7 @@
   "use strict";
 
   const WORLDS = {
-    wiese: "Mühlenwiese", pirat: "Piratenbucht", winter: "Winterwald", burg: "Drachenburg", weltraum: "Weltraum", zucker: "Zuckerland"
+    wiese: "Mühlenwiese", pirat: "Piratenbucht", winter: "Winterwald", burg: "Drachenburg", weltraum: "Weltraum", zucker: "Zuckerland", museum: "Museum", wueste: "Wüste"
   };
 
   // [name, blocks, par], easy ones first
@@ -19,7 +19,7 @@
       ["Alte Mühle", "T S:mill S C", 2],
       ["Blumenbeet", "T A3x3:post@-0.9,-1:post@0.9,0.2:post@-0.2,1.3 C", 2],
       ["Auf die Alm", "T U L:pipe@0.3,0.1 D~ S C", 3],
-      ["Heuballen", "T A3x3>r:block@-0.6,0,0.9,0.2,0.125:bump@1.6,-1.5 L C^-0.35", 3],
+      ["Heuballen", "T S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 L C^-0.35", 2],
       ["Zwei Mühlen", "T S:mill L:pipe@0.3,0.1 S:mill@0,0,0.26 E3x3~e", 3],
       ["Looping auf dem Land", "T S Q R:pipe@-0.3,0.1 W~ E3x3^-0.35", 3]
     ],
@@ -30,7 +30,7 @@
       ["Klar zum Feuern", "T F2 A3x3>r:sand@0,-1.7,1.6,1.1 L C~e", 3],
       ["Haifischbecken", "T A3x5:pond@-1.2,-1.8,1.1,0.8:pond@1.2,1.2,1.1,0.8 C", 3],
       ["Zwei Planken", "T N L:pipe@0.3,0.1 N C~", 3],
-      ["Fässer an Deck", "T S:post@-0.4,0:post@0.45,0.3 R S:slide C^-0.35", 2],
+      ["Fässer an Deck", "T S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 R S:tnt@0.4,0 C^-0.35", 3],
       ["Durchs Wrack", "T I3-0.9 A3x3>1:post@-0.5,-0.6:post@0.9,0.4 C", 3],
       ["Kapitänsprüfung", "T S:spin J1 S R:pipe@-0.3,0.1 F2 A3x3:sand@0,-1.7,1.6,1.1 E3x3^-0.3~", 4]
     ],
@@ -69,7 +69,7 @@
     ],
     zucker: [
       ["Zuckerguss", "T:hop@-0.5,0.1,3 L L C^-0.35", 2],
-      ["Wackelpudding", "T S:pad S2 C", 2],
+      ["Wackelpudding", "T S:pad@0,0.3,4.4,0.88,0.6 P-0.6 S C", 2],
       ["Karussell", "T A3x3~:spin@0,0,1.5,0.16 C", 2],
       ["Gummibären", "T A3x3~lr:bump@-1,-0.8:bump@1,-0.8:bump@0,1 C", 3],
       ["Zuckerstangen", "T S:post@-0.5,0:post@0.5,0 S:post C", 2],
@@ -77,6 +77,28 @@
       ["Turbobonbon", "T S:boost Q L:pipe@0.3,0.1 S U1~ C", 3],
       ["Tortenschichten", "T S~r R~ P0.5 R S C", 2],
       ["Zuckerschock", "T S:boost J2 A3x3>l:spin@0,0,1.4,0.2 W I2-0.8 E3x3^0.35", 4]
+    ],
+    museum: [
+      ["Eingangshalle", "T S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 S C", 2],
+      ["Dinorücken", "T N2 S C", 2],
+      ["Erster Stock", "T J1+0.5 S C", 2],
+      ["Vasensammlung", "T A3x3:post@-0.9,-1:post@0.9,-1:post@0,0.2:post@-1.1,1.4:post@1.1,1.4 C", 3],
+      ["Vitrinenhüpfer", "T S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 S C", 2],
+      ["Der große Sprung", "T S J2^0.8 A3x3 C", 2],
+      ["Mumiengang", "T S:press L:pipe@0.3,0.1 S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 S C", 3],
+      ["Treppenhaus", "T S:pad@0,0.3,4.8,0.88,0.6 P-0.8 S L S:pad@0,0.3,4.8,0.88,0.6 P-0.8 E3x3^-0.35", 3],
+      ["Nachts im Museum", "T J1+0.5 S R:pipe@-0.3,0.1 J1^0.8 S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 E3x3", 4]
+    ],
+    wueste: [
+      ["Dünenhüpfer", "T H H0.5 S C", 2],
+      ["Kaktusreihe", "T S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 S~ C", 2],
+      ["Pyramidenstufen", "T J1+0.4 S J1+0.4 S C", 3],
+      ["Oase", "T A3x3:hop@0,-2.4,0,0.62,0.85:pond@0,-0.4,1.4,1 C", 3],
+      ["Pulverfass", "T A3x3:tnt@-0.8,-0.4:tnt@0.8,-0.4:tnt@0,1.3 C", 3],
+      ["Canyon", "T S J3^0.9 A3x3 C^-0.35", 3],
+      ["Tal der Könige", "T W~ L:pipe@0.3,0.1 S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 S~ C", 3],
+      ["Skorpionstachel", "T S J1+0.5 R J1-0.5 S~:tnt@0.45,0 C^-0.35", 4],
+      ["Fluch des Pharao", "T S:press J1^0.7+0.5 S L:pipe@0.3,0.1 S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 J1 E3x3^-0.35", 4]
     ]
   };
 
@@ -91,11 +113,16 @@
     weltraum: [[4, 0.1, "S J1 S"], [3, 0.4, "S J2 S"], [4, 0.1, "X2,2 S"], [3, 0.1, "X2,-2 S"], [3, 0.2, "A3x3:bump@$,-0.9:bump@$,0.9"], [2, 0.4, "Q S"], [2, 0.3, "S:spin S"]],
     zucker: [[4, 0.1, "S:pad S2"], [3, 0.2, "A3x3:spin@0,0,1.5,0.16"], [3, 0.1, "A3x3:bump@$,-0.9:bump@$,0.9"], [3, 0.2, "S:boost"], [2, 0.4, "S:boost Q S"], [2, 0.1, "S:post@$2,0 S"], [2, 0.3, "S:slide S"]]
   };
+  const JUMPS = [[4, 0.1, "S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55 S"], [3, 0.2, "J1+0.5 S"], [2, 0.3, "J1-0.6 S"], [2, 0.4, "J2^0.8 A3x3"], [3, 0.2, "S:pad@0,0.3,4.6,0.88,0.6 P-0.7 S"], [2, 0.2, "S:tnt@$2,0.2 S"]];
+  for (const w of ["wiese", "pirat", "winter", "burg", "weltraum", "zucker"]) SPECIAL[w].push(...JUMPS.map(([n, h, c]) => [n * 0.55, h, c]));
+  SPECIAL.museum = [[4, 0.1, "S:press S"], [3, 0.1, "N2"], [3, 0.1, "A3x3:post@$,-1:post@$,0.2:post@$,1.4"], ...JUMPS.map(([n, h, c]) => [n * 1.5, h, c])];
+  SPECIAL.wueste = [[3, 0.1, "S:sand@0.4,0,0.5,0.6"], [3, 0.1, "H H0.5"], [3, 0.2, "A3x3:tnt@$,-0.6:tnt@$,0.9"], [2, 0.5, "J3^0.9 A3x3"], ...JUMPS.map(([n, h, c]) => [n * 1.5, h, c])];
   const ENDS = [[4, 0, "C"], [3, 0, "C^-0.35"], [3, 0.1, "E3x3"], [3, 0.1, "E3x3^-0.35"], [1, 0.5, "C^0.22"], [2, 0.6, "E3x3^0.35"]];
   const WORDS = {
     wiese: ["Gänseblümchen", "Maulwurfs", "Heuschrecken", "Kuhfladen", "Bienen", "Traktor"], pirat: ["Papageien", "Schatzkisten", "Säbel", "Kokosnuss", "Kraken", "Enterhaken"],
     winter: ["Eiszapfen", "Pinguin", "Schlitten", "Lawinen", "Bommelmützen", "Rentier"], burg: ["Ritter", "Drachen", "Fackel", "Kerker", "Zugbrücken", "Schwert"],
-    weltraum: ["Kometen", "Raketen", "Alien", "Mond", "Laser", "Satelliten"], zucker: ["Lakritz", "Marzipan", "Brause", "Waffel", "Kaugummi", "Streusel"]
+    weltraum: ["Kometen", "Raketen", "Alien", "Mond", "Laser", "Satelliten"], zucker: ["Lakritz", "Marzipan", "Brause", "Waffel", "Kaugummi", "Streusel"],
+    museum: ["Mumien", "Dino", "Vasen", "Wächter", "Gemälde", "Fossilien"], wueste: ["Kaktus", "Pharaonen", "Skorpion", "Kamel", "Sandsturm", "Pyramiden"]
   };
   const PLACES = ["pfad", "kurve", "sprint", "schleife", "gasse", "runde", "rennen", "parcours"];
 
@@ -119,7 +146,7 @@
         else if (/^B/.test(p) && rnd() < 0.5) p += p[1] === "-" ? "~r" : "~l"; // too slow: it slides off the low side
         parts.push(spots(p));
       }
-      parts.push(pick(ENDS) + (rnd() < 0.12 + hard * 0.3 ? ["~", "~e"][Math.floor(rnd() * 2)] : ""));
+      parts.push(pick(ENDS) + (!/pad|J|hop|F\d/.test(parts[parts.length - 1]) && rnd() < 0.12 + hard * 0.3 ? ["~", "~e"][Math.floor(rnd() * 2)] : ""));
       const c = parts.join(" "), L = C.compile(c, world);
       if (L.ok && L.box.x1 - L.box.x0 <= 26 && L.box.z1 - L.box.z0 <= 30) { code = c; break; }
     }
@@ -128,7 +155,7 @@
   }
 
   // a fair par for a rolled hole: its length and what stands in the way (compared with measured holes in test/par.js)
-  const WEIGHT = { mill: 0.5, spin: 0.55, slide: 0.35, press: 0.35, pend: 0.35, sand: 0.3, pond: 0.4, gate: 0.4, post: 0.12, bump: 0.12 };
+  const WEIGHT = { mill: 0.5, spin: 0.55, slide: 0.35, press: 0.35, pend: 0.35, sand: 0.3, pond: 0.4, gate: 0.4, post: 0.12, bump: 0.12, wall: 0.3, tnt: 0.25, pad: 0.2 };
   const PIECE = { L: 0.45, R: 0.45, U: 0.1, N: 0.3, J: 0.45, Q: 0.35, F: 0.6, I: 0.2, X: 0.3, B: 0.15, M: 0.2, A: 0.25, W: 0.05, H: 0.05 };
   function parOf(L) {
     let s = 1.3 + L.length / 40;

@@ -245,7 +245,7 @@
       let a = aims[0], r = Math.random() * all; for (const x of aims) if ((r -= x.w) < 0) { a = x; break; }
       const lost = i > sims / 3 && best && best.score > here + 1, wide = lost ? 3 : Math.random() < 0.2 ? 0.7 : Math.random() < 0.6 ? 0.03 : 0.16, t = shake() * wide / 2, cs = Math.cos(t), sn = Math.sin(t);
       const reach = n === end && Math.random() < 0.6 ? a.d + 0.4 : a.d * (0.9 + Math.random() * 1.6) + Math.random() * 3;
-      const v = Math.sqrt(2 * (P.ROLL + 0.4) * reach + (Math.random() < 0.35 ? Math.random() * 45 : 0));
+      const v = Math.sqrt(2 * (P.ROLL + 0.4) * reach + (Math.random() < 0.35 ? Math.random() * 80 : 0));
       const d = { dx: a.x * cs - a.z * sn, dz: a.x * sn + a.z * cs, p: Math.max(0.03, Math.min(1, P.powerOf(v))) };
       const o = P.run(L, at, d, k, 9 * P.HZ);
       if (o.short && !trick) continue;
