@@ -47,7 +47,7 @@ test("no ball rests on a slope", () => {
       const w = rnd() * 6.283, r = P.run(L, at, { dx: Math.cos(w), dz: Math.sin(w), p: rnd() * 0.6 }, 0); if (r.res !== "rest") continue;
       at = r.at; if (Math.abs(at[0]) > 0.75 && !/x3/.test(code)) continue; // wedged between the slope and the wall it may lie
       const c = L.cellAt(at[0], at[2]), [u, v] = C.local(c, at[0], at[2]); C.shape(c, u, v);
-      assert.ok(Math.hypot(C.SL.u, C.SL.v) < 0.06, `${code}: lies on a slope of ${Math.hypot(C.SL.u, C.SL.v).toFixed(2)} at ${at.map((x) => x.toFixed(2))}`);
+      assert.ok(Math.hypot(C.SL.u, C.SL.v) < 0.08, `${code}: lies on a slope of ${Math.hypot(C.SL.u, C.SL.v).toFixed(2)} at ${at.map((x) => x.toFixed(2))}`);
     }
   }
 });

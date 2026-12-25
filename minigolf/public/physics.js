@@ -10,9 +10,9 @@
 
   const { R, CUP, DX, DZ, sinT, cosT, shape, SL, hasFloor } = C;
   const HZ = 240, DT = 1 / HZ, TAU = 6.283185307179586;
-  const ROLL = 1.05, ICE = 0.22, SAND = 8.5;       // how fast a rolling ball slows down
+  const ROLL = 1.3, DRAG = 0.13, ICE = 0.22, SAND = 8.5;       // how fast a rolling ball slows down
   const E_WALL = 0.78;                              // (how a floor bounces: L.bounce, in space less because the ball stays up so long)
-  const HOLD = 0.2;                                 // a slope that pulls harder than this (about 3 degrees) never holds a ball
+  const HOLD = 0.32;                                // a slope that pulls harder than this (about 4 degrees) never holds a ball
   const V_MIN = 0.35, V_MAX = 12;
   const MAX_K = 24 * HZ, WAIT_K = 7 * HZ;          // no stroke runs longer; how long a ball may lie in the way of an obstacle
 
@@ -108,8 +108,11 @@
       S.vx -= tx * DT * 2 / 7; S.vy -= ty * DT * 2 / 7; S.vz -= tz * DT * 2 / 7;
       slope = Math.sqrt(tx * tx + ty * ty + tz * tz) * 5 / 7;
       if (S.mat) a = S.mat === 1 ? ICE : SAND;
-      if (slope > HOLD && S.mat !== 2 && a > slope * 0.6) a = slope * 0.6; // on a slope it always rolls on, only sand holds it
-      const vn = S.vx * nx + S.vy * ny + S.vz * nz, wx = S.vx - vn * nx, wy = S.vy - vn * ny, wz = S.vz - vn * nz, v = Math.sqrt(wx * wx + wy * wy + wz * wz), cut = a * DT;
+      const vn = S.vx * nx + S.vy * ny + S.vz * nz, wx = S.vx - vn * nx, wy = S.vy - vn * ny, wz = S.vz - vn * nz, v = Math.sqrt(wx * wx + wy * wy + wz * wz);
+      if (S.mat !== 1) a += DRAG * v; // a fast ball loses more
+      // On a slope it never comes to rest (only sand holds it): the slower it gets there, the less the floor brakes it
+      if (slope > HOLD && S.mat !== 2 && a > slope * 0.5 && v < 1) a = slope * 0.5 + (a - slope * 0.5) * v;
+      const cut = a * DT;
       const f = v <= cut ? 1 : cut / v;
       S.vx -= wx * f; S.vy -= wy * f; S.vz -= wz * f;
     }
