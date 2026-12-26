@@ -16,7 +16,7 @@
   const SITE = {
     id: "muehltal", ground: -0.12,
     stream: { w: 1.7, pts: [[-5.4, -40], [-4.6, -26], [-4.1, -14], [-4.1, -3], [-3.4, 4], [0.5, 9.5], [4, 15], [5, 30]] },
-    paths: [[[-15.2, 8], [-15.5, 4]], [[-9.2, -13.5], [-6.5, -16.2], [-1.8, -17], [4, -17.8], [8.4, -17]], [[12.6, 2], [9, 4.6], [3.6, 4.6], [0.4, 3.4]], [[1.6, -14.6], [3.2, -16.8]]],
+paths: [[[-15.2, 8], [-15.5, 4]], [[-9.2, -13.5], [-6.5, -16.2], [-1.8, -17], [4, -16.6], [8.6, -13.6], [9, -7], [8.95, -1], [10.6, 2.6]], [[19.6, 5], [17, 8], [9, 7.6], [3, 5], [0.3, 2.2]]],
     holes: [
       { // one bank around the corner: the wedge fills only half of it, so one has to aim at it
         name: "Der Mühlstein", par: 2, place: [-15.5, 1, 0], tee: [0, 0, 0], cup: [4.53, -11.95, "a"],
@@ -26,46 +26,42 @@
         stones: [{ on: "a", at: [1.0, -9.35], r: 0.55 }],
         hints: [[-0.93, -9.53], [0.4, -9.9]]
       },
-      { // down, around the millstone and up again (safe), or over a bare plank across the mill pond and off the wedge to the cup: who falls off is in the water
-        name: "Die Planke", par: 3, place: [9, -13.6, 0.5], tee: [0, 0, 0.02], cup: [-2.2, -13.77, "green"],
+      { // a wide lane around the mill pond, over a hump bridge, the cup lies on the other bank. Beside the tee, a little behind it, an old broken
+        // jetty sticks out into the water: it looks like scenery, but with enough speed a ball flies over the gap
+        name: "Rund um den Teich", par: 3, place: [12.4, -2, 0], tee: [0, 0, 0], cup: [7.2, -0.6, "east"],
         floors: [
-          { id: "tee", y: 1, out: [[-1.9, 2.3], [1.75, 2.3], [1.75, -3], [-1.9, -3]] },
-          { id: "down", ramp: [[0, -3], [0, -5.6], 1, 0], out: [[-0.1, -3], [1.75, -3], [1.75, -5.6], [-0.1, -5.6]] },
-          { id: "yard", y: 0, out: [[-1.2, -5.6], [1.75, -5.6], [1.75, -9.5], [-1.2, -9.5]] },
-          { id: "up", ramp: [[0, -9.5], [0, -12.1], 0, 0.9], out: [[-0.1, -9.5], [1.75, -9.5], [1.75, -12.1], [-0.1, -12.1]] },
-          { id: "green", y: 0.9, out: [[-5.2, -9.5], [-1.2, -9.5], [-1.2, -12.1], [1.75, -12.1], [1.75, -15], [-5.2, -15]] },
-          { id: "plank", ramp: [[-1, -3], [-3.17, -9.5], 1, 0.9], over: 1, wood: 0.22, grid: 0.9488, out: [[-1.116, -2.98], [-0.884, -2.98], [-3.054, -9.52], [-3.286, -9.52]] }
+          { id: "west", y: 0, out: [[-1.6, 2.4], [1.6, 2.4], [1.6, -6], [1.9, -6], [1.9, -9.2], [-1.6, -9.2]] },
+          { id: "up", ramp: [[1.9, -7], [3.6, -7], 0, 0.45], out: [[1.9, -6], [3.6, -6], [3.6, -9.2], [1.9, -9.2]] },
+          { id: "down", ramp: [[3.6, -7], [5.3, -7], 0.45, 0], out: [[3.6, -6], [5.3, -6], [5.3, -9.2], [3.6, -9.2]] },
+          { id: "east", y: 0, out: [[5.3, -6], [5.6, -6], [5.6, 5.2], [8.8, 5.2], [8.8, -9.2], [5.3, -9.2]] },
+          { id: "jetty", ramp: [[1.58, 0.543], [3.05, 1.048], 0, 0.2], wood: 0.16, old: 1, out: [[1.554, 0.619], [1.606, 0.467], [3.076, 0.972], [3.024, 1.124]] },
+          { id: "stump", ramp: [[4.05, 1.391], [5.63, 1.934], 0.03, 0], wood: 0.24, old: 1, out: [[4.011, 1.504], [4.089, 1.278], [5.669, 1.821], [5.591, 2.047]] }
         ],
         walls: [
-          { on: "tee", pts: [[-1.32, -3], [-1.9, -3], [-1.9, 2.3], [1.75, 2.3], [1.75, -3]] }, { on: "tee", pts: [[-0.1, -3], [-0.68, -3]] },
-          { on: "down", pts: [[1.75, -3], [1.75, -5.6]] }, { on: "down", pts: [[-0.1, -5.6], [-0.1, -3]] },
-          { on: "yard", pts: [[1.75, -5.6], [1.75, -9.5]] }, { on: "yard", pts: [[-0.1, -9.5], [-1.2, -9.5], [-1.2, -5.6], [-0.1, -5.6]] },
-          { on: "up", pts: [[1.75, -9.5], [1.75, -12.1]] }, { on: "up", pts: [[-0.1, -12.1], [-0.1, -9.5]] },
-          { on: "green", pts: [[1.75, -12.1], [1.75, -15], [-5.2, -15], [-5.2, -9.5], [-3.507, -9.5]] }, { on: "green", pts: [[-2.833, -9.5], [-1.2, -9.5], [-1.2, -12.1], [-0.1, -12.1]] }
+          { on: "west", pts: [[1.6, 0.2], [1.6, -6], [1.9, -6]] }, { on: "up", pts: [[1.9, -6], [3.6, -6]] }, { on: "down", pts: [[3.6, -6], [5.3, -6]] }, { on: "east", pts: [[5.3, -6], [5.6, -6], [5.6, 1.58]] },
+          { on: "east", pts: [[5.6, 2.29], [5.6, 5.2], [8.8, 5.2], [8.8, -9.2], [5.3, -9.2]] }, { on: "down", pts: [[5.3, -9.2], [3.6, -9.2]] }, { on: "up", pts: [[3.6, -9.2], [1.9, -9.2]] }, { on: "west", pts: [[1.9, -9.2], [-1.6, -9.2], [-1.6, 2.4], [1.6, 2.4], [1.6, 0.9]] }
         ],
-        wedges: [{ on: "green", pts: [[-5.2, -12.92], [-3.7, -15]], back: [-5.2, -15] }], stones: [{ on: "yard", at: [-0.55, -7.5], r: 0.45 }],
-        ponds: [[[-5.2, -3.18], [-0.28, -3.18], [-0.28, -5.42], [-1.5, -5.42], [-1.5, -9.32], [-5.2, -9.32]]],
-        faces: [{ on: "tee", pts: [[-1.32, -3], [-0.68, -3]] }, { on: "green", pts: [[-3.507, -9.5], [-2.833, -9.5]] }],
-        hints: [[-1, -3], [0.85, -9.5], [0.9, -13.4]]
+        wedges: [{ on: "west", pts: [[-1.6, -7.4], [0.2, -9.2]], back: [-1.6, -9.2] }, { on: "east", pts: [[7, -9.2], [8.8, -7.4]], back: [8.8, -9.2] }, { on: "east", pts: [[8.255, 3.17], [8.745, 2.67]], back: [8.8, 3.25] }],
+        ponds: [[[1.98, -5.62], [5.22, -5.62], [5.22, 4.9], [1.98, 4.9]], [[3, -9.58], [4.2, -9.58], [4.6, -14], [3.4, -14]]],
+        cut: { aim: [1.6, 0.55], floors: ["jetty", "stump"], near: 5.5 }, hints: [[-0.7, -8.3], [7.9, -8.3], [7.2, -3]]
       },
-      { // the wheel in the stream drives a scoop wheel: a jetty without rails leads over the mill race to its gate. When a bucket comes down the shutter opens and lifts the ball to the deck; shut, it throws the ball into the water. The ramp goes around
-        name: "Das Schöpfrad", par: 3, place: [0, 0, 0], tee: [0.36, 0, 0], cup: [1.85, -11.82, "deck"],
+      { // the wheel is the way: it lifts the ball to a gallery that runs back to the tee, one storey higher. From the gallery a narrow chute for sacks
+        // leans down beside the tee; up it goes, too: too weak and the ball comes back, too hard and it shoots over the open loading edge
+        name: "Das Mühlrad", par: 3, place: [0, -1.3, 0], tee: [0, 0, 0], cup: [6.2, -6.2, "gallery"],
         floors: [
-          { id: "yard", y: 0, out: [[-1.75, 2.4], [1.75, 2.4], [1.75, -0.6], [4, -0.6], [4, -2.7], [1.75, -2.7], [1.75, -4.4], [-1.75, -4.4]] },
-          { id: "pier", ramp: [[-0.5, -4.38], [-0.5, -6.52], 0, 0], wood: 0.36, out: [[-0.68, -4.38], [-0.32, -4.38], [-0.32, -6.52], [-0.68, -6.52]] },
-          { id: "ramp", ramp: [[0, -2.7], [0, -8.2], 0, 1.15], out: [[2.1, -2.7], [4, -2.7], [4, -8.2], [2.1, -8.2]] },
-          { id: "deck", y: 1.15, out: [[-1.75, -7.9], [0.75, -7.9], [0.75, -8.2], [4, -8.2], [4, -13.2], [-1.75, -13.2]] }
+          { id: "yard", y: 0, out: [[-1.75, 2.4], [1.75, 2.4], [1.75, -5.2], [-1.75, -5.2]] },
+          { id: "gallery", y: 1.15, out: [[-1.75, -6.6], [4.6, -6.6], [4.6, 2.9], [7.6, 2.9], [7.6, -10], [-1.75, -10]] },
+          { id: "chute", ramp: [[1.72, 0.49], [4.62, 1.32], 0, 1.15], wood: 0.18, out: [[1.695, 0.577], [1.745, 0.403], [4.645, 1.233], [4.595, 1.407]] }
         ],
         walls: [
-          { on: "yard", pts: [[2.1, -2.7], [1.75, -2.7], [1.75, -4.4], [0.02, -4.4]] }, { on: "yard", pts: [[-1.02, -4.4], [-1.75, -4.4], [-1.75, 2.4], [1.75, 2.4], [1.75, -0.6], [4, -0.6], [4, -2.7]] },
-          { on: "ramp", pts: [[4, -2.7], [4, -8.2]] }, { on: "ramp", pts: [[2.1, -8.2], [2.1, -2.7]] },
-          { on: "deck", pts: [[4, -8.2], [4, -13.2], [-1.75, -13.2], [-1.75, -7.9], [-0.9, -7.9]] }, { on: "deck", pts: [[-0.1, -7.9], [0.75, -7.9], [0.75, -8.2], [2.1, -8.2]] }
+          { on: "yard", pts: [[1.75, 0.2], [1.75, -5.2], [0.5, -5.2]] }, { on: "yard", pts: [[-0.5, -5.2], [-1.75, -5.2], [-1.75, 2.4], [1.75, 2.4], [1.75, 0.8]] },
+          { on: "gallery", pts: [[0.5, -6.6], [4.6, -6.6], [4.6, 1]] }, { on: "gallery", pts: [[4.6, 1.63], [4.6, 2.9], [7.6, 2.9]] }, { on: "gallery", pts: [[7.6, 0.4], [7.6, -10], [-1.75, -10], [-1.75, -6.6], [-0.5, -6.6]] }
         ],
-        faces: [{ on: "deck", pts: [[-0.9, -7.9], [-0.1, -7.9]] }],
-        wedges: [{ on: "deck", pts: [[-1.75, -11.28], [0.6, -13.2]], back: [-1.75, -13.2] }], stones: [{ on: "deck", at: [2.9, -10.6], r: 0.5 }],
-        ponds: [[[-3.3, -4.72], [1.55, -4.72], [1.55, -7.72], [-3.3, -7.72]]],
-        lifts: [{ on: "pier", gate: [-0.5, -6.5], half: 0.17, hub: [-0.5, 0.85, -7.15], rho: 0.7, n: 3, w: 0.115, open: [-0.022, 0.036], top: 0.42 }],
-        hints: [[-0.5, -6.5], [3, -1.8], [3, -9]]
+        faces: [{ on: "gallery", pts: [[-0.5, -6.6], [0.5, -6.6]] }],
+        wedges: [{ on: "yard", pts: [[-1.75, -4.1], [-0.65, -5.2]], back: [-1.75, -5.2] }, { on: "yard", pts: [[0.65, -5.2], [1.75, -4.1]], back: [1.75, -5.2] }, { on: "gallery", pts: [[-1.75, -7.75], [0.5, -10]], back: [-1.75, -10] }, { on: "gallery", pts: [[5.9, -10], [7.6, -8.3]], back: [7.6, -10] }, { on: "gallery", pts: [[7.187, 2.248], [7.513, 1.952]], back: [7.62, 2.36] }],
+        ponds: [[[-3.3, -5.56], [1.5, -5.56], [1.5, -6.28], [-3.3, -6.28]]],
+        lifts: [{ on: "yard", gate: [0, -5.2], half: 0.42, hub: [0, 0.85, -5.85], rho: 0.7, n: 3, w: 0.115, open: [-0.04, 0.07], top: 0.42 }],
+        cut: { aim: [1.75, 0.5], floors: ["chute"], near: 5 }, hints: [[0, -5.2], [6.7, -9]]
       }
     ]
   };
@@ -78,12 +74,14 @@
   const len = (a, b) => { const x = b[0] - a[0], z = b[1] - a[1]; return Math.sqrt(x * x + z * z); };
 
   // the i-th hole of the site, everything moved to its place
+  // The top of a wedge is a floor of its own: a ball that hops over the cushion lies on it and can be played down again, instead of being trapped behind it
+  const TOP = 0.25;
   function lay(i) {
     const H = SITE.holes[i], [px, pz, t] = H.place, c = cosT(t), s = sinT(t), at = (p) => [px + p[0] * c - p[1] * s, pz + p[0] * s + p[1] * c].concat(p.slice(2)), all = (l) => l.map(at);
     return {
       name: H.name, par: H.par, turn: t, tee: (() => { const q = at(H.tee); return [q[0], q[1], H.tee[2] + t]; })(), cup: at(H.cup),
-      floors: H.floors.map((f) => { // the height and the slope at a point; ramps are smooth at both ends
-        const out = all(f.out), o = { id: f.id, out, over: !!f.over, wood: f.wood || 0, grid: (f.grid || 0) + t, y: f.y, has: (x, z) => inside(out, x, z) };
+      floors: H.floors.concat((H.wedges || []).map((w, k) => ({ id: "wedge" + k, y: H.floors.find((f) => f.id === w.on).y + TOP, out: [w.pts[0], w.pts[1], w.back], roof: 1 }))).map((f) => { // the height and the slope at a point; ramps are smooth at both ends
+        const out = all(f.out), o = { id: f.id, out, over: !!f.over, wood: f.wood || 0, old: !!f.old, roof: !!f.roof, grid: (f.grid || 0) + t, y: f.y, has: (x, z) => inside(out, x, z) };
         if (f.ramp) {
           const a = at(f.ramp[0]), b = at(f.ramp[1]), y0 = f.ramp[2], h = f.ramp[3] - y0, dx = b[0] - a[0], dz = b[1] - a[1], q = dx * dx + dz * dz; o.ramp = [a, b, y0, y0 + h];
           o.height = (x, z) => { const w = ((x - a[0]) * dx + (z - a[1]) * dz) / q; if (w <= 0) return [y0, 0, 0]; if (w >= 1) return [y0 + h, 0, 0]; const k = 6 * w * (1 - w) * h / q; return [y0 + h * w * w * (3 - 2 * w), k * dx, k * dz]; };
@@ -93,8 +91,8 @@
       }),
       walls: H.walls.map((w) => ({ on: w.on, kind: w.kind || "log", closed: !!w.closed, pts: all(w.pts) })), faces: (H.faces || []).map((w) => ({ on: w.on, pts: all(w.pts) })),
       wedges: (H.wedges || []).map((w) => ({ on: w.on, pts: all(w.pts), back: at(w.back) })), ponds: (H.ponds || []).map(all), stones: (H.stones || []).map((q) => ({ on: q.on, at: at(q.at), r: q.r })),
-      lifts: (H.lifts || []).map((q) => { const g = at(q.gate), h = at([q.hub[0], q.hub[2]]); return { on: q.on, gate: g, dir: [s, -c], half: q.half, hub: [h[0], q.hub[1], h[1]], rho: q.rho, n: q.n, w: q.w, open: q.open, top: q.top }; }),
-      hints: all(H.hints || [])
+      lifts: (H.lifts || []).map((q) => { const g = at(q.gate), h = at([q.hub[0], q.hub[2]]); return { on: q.on, gate: g, dir: [s, -c], half: q.half, hub: [h[0], q.hub[1], h[1]], rho: q.rho, n: q.n, w: q.w, open: q.open, top: q.top, bow: !!q.bow }; }),
+      hints: all(H.hints || []), cut: H.cut ? { aim: at(H.cut.aim), near: H.cut.near } : null
     };
   }
 
@@ -132,9 +130,9 @@
       }
     }
     for (const w of H.faces) for (let k = 0; k + 1 < w.pts.length; k++) piece(L.faces, w.pts[k], w.pts[k + 1], { c: of[w.on] });
-    for (const w of H.wedges) { const [a, b] = w.pts, l = len(a, b), q = side(a, b, w.back) > 0 ? 1 : -1, nx = -(b[1] - a[1]) / l * 0.06 * q, nz = (b[0] - a[0]) / l * 0.06 * q; piece(L.walls, [a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], { w: 0.06, c: of[w.on], wh: HIGH, spring: 0.92 }); }
+    for (const w of H.wedges) { const [a, b] = w.pts, l = len(a, b), q = side(a, b, w.back) > 0 ? 1 : -1, nx = -(b[1] - a[1]) / l * 0.06 * q, nz = (b[0] - a[0]) / l * 0.06 * q; piece(L.walls, [a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], { w: 0.06, c: of[w.on], wh: TOP - 0.065, spring: 0.92 }); }
     for (const q of H.stones) { const y = floorOf(q.on).height(q.at[0], q.at[1])[0]; L.posts.push({ x: q.at[0], z: q.at[1], r: q.r, top: y + 0.34, c: of[q.on] }); }
-    for (const q of H.lifts) L.rails.push({ k: "lift", i: L.rails.length, on: q.on, gx: q.gate[0], gz: q.gate[1], gy: floorOf(q.on).height(q.gate[0], q.gate[1])[0], dx: q.dir[0], dz: q.dir[1], d: 0, half: q.half, hx: q.hub[0], hy: q.hub[1], hz: q.hub[2], rho: q.rho, n: q.n, w: q.w, open: q.open, top: q.top, ph: 0 });
+    for (const q of H.lifts) L.rails.push({ k: "lift", i: L.rails.length, on: q.on, gx: q.gate[0], gz: q.gate[1], gy: floorOf(q.on).height(q.gate[0], q.gate[1])[0], dx: q.dir[0], dz: q.dir[1], d: 0, half: q.half, hx: q.hub[0], hy: q.hub[1], hz: q.hub[2], rho: q.rho, n: q.n, w: q.w, open: q.open, top: q.top, bow: q.bow, ph: 0 });
 
     for (const q of H.lifts) for (const s of [-1, 1]) L.posts.push({ x: q.gate[0] - q.dir[1] * s * (q.half + 0.09), z: q.gate[1] + q.dir[0] * s * (q.half + 0.09), r: 0.07, top: floorOf(q.on).lo + 0.6, c: of[q.on] }); // the posts of the gate
 
@@ -155,9 +153,10 @@
   // The computer and the camera ask it.
   function field(L, H) {
     const N = 0.34, nodes = [], at = new Map(), B = L.box, key = (i, j, f) => i + ":" + j + ":" + f;
-    H.floors.forEach((f, q) => { for (let i = 0; B.x0 + i * N <= B.x1; i++) for (let j = 0; B.z0 + j * N <= B.z1; j++) { const x = B.x0 + i * N, z = B.z0 + j * N; if (f.has(x, z)) { at.set(key(i, j, q), nodes.length); nodes.push({ x, z, y: f.height(x, z)[0], i, j, over: f.over, left: 1e9, next: -1, from: [] }); } } });
+    H.floors.forEach((f, q) => { for (let i = 0; B.x0 + i * N <= B.x1; i++) for (let j = 0; B.z0 + j * N <= B.z1; j++) { const x = B.x0 + i * N, z = B.z0 + j * N; if (f.has(x, z)) { at.set(key(i, j, q), nodes.length); nodes.push({ x, z, y: f.height(x, z)[0], i, j, over: f.over, narrow: f.wood > 0, left: 1e9, next: -1, from: [] }); } } });
     const blocked = (a, b) => L.walls.some((w) => !(w.c.over && !a.over && !b.over) && Math.max(a.y, b.y) > w.c.reg.lo - 0.4 && Math.min(a.y, b.y) < w.c.reg.hi + 0.3 && cross([a.x, a.z], [b.x, b.z], [w.ax, w.az], [w.bx, w.bz])) || L.posts.some((p) => len([p.x, p.z], [b.x, b.z]) < p.r + R && b.y < p.top);
-    nodes.forEach((a, n) => { for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (di || dj) for (let q = 0; q < H.floors.length; q++) { const m = at.get(key(a.i + di, a.j + dj, q)); if (m === undefined) continue; const b = nodes[m]; if (b.y - a.y > 0.3 || blocked(a, b)) continue; b.from.push([n, len([a.x, a.z], [b.x, b.z]) + Math.max(0, b.y - a.y) * 1.5 + (a.y - b.y > 0.4 ? 1 : 0)]); } });
+    nodes.forEach((a, n) => { for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (di || dj) for (let q = 0; q < H.floors.length; q++) { const m = at.get(key(a.i + di, a.j + dj, q)); if (m === undefined) continue; const b = nodes[m]; if (b.y - a.y > 0.3 || blocked(a, b)) continue; b.from.push([n, len([a.x, a.z], [b.x, b.z]) * (a.narrow || b.narrow ? 6 : 1) + Math.max(0, b.y - a.y) * 1.5 + (a.y - b.y > 0.4 ? 1 : 0)]); } });
+    for (const q of L.rails) { const top = [q.hx + q.dx * 1.1, q.hz + q.dz * 1.1]; let up = null, m = 1; nodes.forEach((a) => { const d = len([a.x, a.z], top); if (d < m && a.y > q.gy + 0.5) { m = d; up = a; } }); if (up) nodes.forEach((a, n) => { if (Math.abs(a.y - q.gy) < 0.1 && len([a.x, a.z], [q.gx, q.gz]) < 0.6) up.from.push([n, 3]); }); } // the wheel is a step up
     const open = []; nodes.forEach((a, n) => { const d = len([a.x, a.z], [L.cup.x, L.cup.z]); if (d < 0.5 && Math.abs(a.y - L.cup.y) < 0.1) { a.left = d; open.push(n); } });
     while (open.length) { let k = 0; for (let q = 1; q < open.length; q++) if (nodes[open[q]].left < nodes[open[k]].left) k = q; const n = open.splice(k, 1)[0]; for (const [m, d] of nodes[n].from) if (nodes[n].left + d < nodes[m].left - 1e-9) { if (nodes[m].left > 1e8) open.push(m); nodes[m].left = nodes[n].left + d; nodes[m].next = n; } }
     const near = (x, z, y) => { let best = null, m = 1e9; for (const a of nodes) { const d = len([a.x, a.z], [x, z]) + Math.abs(a.y - (y - R)) * 2; if (d < m && a.left < 1e8) { m = d; best = a; } } return best; };

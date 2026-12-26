@@ -27,8 +27,9 @@
     function lane(H) {
       const free = H.free, byId = Object.fromEntries(free.floors.map((f) => [f.id, f])), q = H.cup;
       for (const f of free.floors) {
+        if (f.roof) continue;
         const co = Math.cos(f.grid * TAU), si = Math.sin(f.grid * TAU), pile = f.wood ? solid : floor, col = f.wood ? new T.Color(PLANK) : white;
-        const vert = (x, z) => { const [y, sx, sz] = f.height(x, z), l = Math.hypot(sx, 1, sz); return pile.vert(x, y, z, -sx / l, 1 / l, -sz / l, col, (x * co + z * si) / 2, (z * co - x * si) / 2); };
+        const wc = f.old ? ["#8c8679", "#7b766a", "#9a9486", "#5f5b52"] : ["#8f6236", "#bd8a52", "#b27f48", "#6e4a28"], vert = (x, z) => { const [y, sx, sz] = f.height(x, z), l = Math.hypot(sx, 1, sz); return pile.vert(x, y, z, -sx / l, 1 / l, -sz / l, col, (x * co + z * si) / 2, (z * co - x * si) / 2); };
         const fan = (o) => { if (o.length < 3) return; const id = o.map(([x, z]) => vert(x, z)); for (let i = 1; i + 1 < o.length; i++) pile.tri(id[0], id[i + 1], id[i]); };
         const strips = (o) => { if (!f.ramp) { fan(o); return; } const [a, b] = f.ramp, j = Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? 0 : 1; const lo = Math.min(...o.map((p) => p[j])), hi = Math.max(...o.map((p) => p[j])), n = Math.ceil((hi - lo) / 0.22); for (let i = 0; i < n; i++) fan(cut(cut(o, j, lo + (hi - lo) * i / n, 1), j, lo + (hi - lo) * (i + 1) / n, -1)); };
         const cup = f.id === q.c.reg.id, h = 0.5;
@@ -40,10 +41,11 @@
           for (const w of [45, 135, 225, 315]) { const c = Math.sign(Math.cos(w * TAU / 360)), d = Math.sign(Math.sin(w * TAU / 360)); /* the rays hit the corners exactly (N is a multiple of 8) */ void c; void d; } }
         if (f.wood) { // a bare plank of two boards on trestles
           const [a, b, y0, y1] = f.ramp, l = F.len(a, b), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, w = f.wood / 2 + 0.01, fr = []; for (let k = 0; k <= 12; k++) { const u = -0.02 + (l + 0.04) * k / 12, x = a[0] + dx * u, z = a[1] + dz * u; fr.push({ p: [x, f.height(x, z)[0], z], x: [-dz, 0, dx], y: [0, 1, 0], low: 0 }); }
-          for (const s of [-1, 1]) solid.pull(fr, s < 0 ? [[-w, -0.07], [-w, 0.003], [-0.008, 0.003], [-0.008, -0.07]] : [[0.008, -0.07], [0.008, 0.003], [w, 0.003], [w, -0.07]], s < 0 ? ["#8f6236", "#bd8a52", "#6e4a28"] : ["#6e4a28", "#b27f48", "#8f6236"]);
+          for (const s of [-1, 1]) solid.pull(fr, s < 0 ? [[-w, -0.07], [-w, 0.003], [-0.008, 0.003], [-0.008, -0.07]] : [[0.008, -0.07], [0.008, 0.003], [w, 0.003], [w, -0.07]], s < 0 ? [wc[0], wc[1], wc[3]] : [wc[3], wc[2], wc[0]]);
           for (const u of [0.18, l - 0.18]) for (const s of [-1, 1]) solid.add("rock", IRON, a[0] + dx * u - dz * s * w * 0.5, y0 + (y1 - y0) * u / l + 0.008, a[1] + dz * u + dx * s * w * 0.5, 0.02, 0.008, 0.02);
-          if (y0 < 0.3) for (let u = 0.3; u < l; u += 0.62) for (const s of [-1, 1]) solid.add("cyl6", DARK, a[0] + dx * u - dz * s * w * 0.92, y0 - 0.12, a[1] + dz * u + dx * s * w * 0.92, 0.045, 0.3, 0.045);
-          for (let u = 1.3; u < l - 0.6 && y0 > 0.3; u += 1.42) { const x = a[0] + dx * u, z = a[1] + dz * u, y = f.height(x, z)[0] - 0.09; for (const s of [-1, 1]) bone(solid, LOG, x + dz * s * 0.1, y, z - dx * s * 0.1, x + dz * s * 0.36, G0, z - dx * s * 0.36, 0.05); solid.add("box", DARK, x, y - 0.01, z, 2 * w + 0.1, 0.07, 0.1, 0, Math.atan2(dx, dz)); }
+          if (f.old) for (let u = 0.35; u < l + 0.1; u += 0.62) for (const s of [-1, 1]) { const x = a[0] + dx * u - dz * s * (w + 0.05), z = a[1] + dz * u + dx * s * (w + 0.05), y = f.height(x, z)[0]; solid.add("cyl6", "#6d675a", x, (y + 0.05 + G0 - 0.1) / 2 + (s > 0 ? 0.05 : 0), z, 0.045, y - G0 + 0.25, 0.045); } // the old jetty stands on posts
+          else if (y0 < 0.3 && y1 < 0.3) for (let u = 0.3; u < l; u += 0.62) for (const s of [-1, 1]) solid.add("cyl6", DARK, a[0] + dx * u - dz * s * w * 0.92, y0 - 0.12, a[1] + dz * u + dx * s * w * 0.92, 0.045, 0.3, 0.045);
+          for (let u = 0.9; u < l - 0.2 && Math.max(y0, y1) > 0.3; u += 0.95) { const x = a[0] + dx * u, z = a[1] + dz * u, y = f.height(x, z)[0] - 0.09; for (const s of [-1, 1]) bone(solid, LOG, x + dz * s * 0.1, y, z - dx * s * 0.1, x + dz * s * 0.36, G0, z - dx * s * 0.36, 0.05); solid.add("box", DARK, x, y - 0.01, z, 2 * w + 0.1, 0.07, 0.1, 0, Math.atan2(dx, dz)); }
         }
       }
       // beams with their stone footing
@@ -72,7 +74,7 @@
       const t = H.tee; solid.add("disc", "#f4ead8", t.x, t.y + 0.004, t.z, 0.17, 0.01, 0.17); solid.add("disc", FELT, t.x, t.y + 0.007, t.z, 0.12, 0.01, 0.12);
       for (const r of H.rails) if (r.k === "lift") wheel(H, r);
       { // the sign beside the tee
-        const a = t.d / 4 * TAU, rx = Math.cos(a), rz = Math.sin(a), sx = t.x + rx * -2.75 + Math.sin(a) * 0.6, sz = t.z + rz * -2.75 - Math.cos(a) * 0.6; bone(solid, LOG, sx, G0, sz, sx, 1.05 + t.y * 0.7, sz, 0.07); const g = new T.Group(); g.position.set(sx + Math.sin(a) * -0.09, 0.85 + t.y * 0.7, sz + Math.cos(a) * 0.09); g.rotation.y = -a + 0.25;
+        const a = t.d / 4 * TAU, rx = Math.cos(a), rz = Math.sin(a), sx = t.x + rx * -2.4 + Math.sin(a) * 0.6, sz = t.z + rz * -2.4 - Math.cos(a) * 0.6; bone(solid, LOG, sx, G0, sz, sx, 1.05 + t.y * 0.7, sz, 0.07); const g = new T.Group(); g.position.set(sx + Math.sin(a) * -0.09, 0.85 + t.y * 0.7, sz + Math.cos(a) * 0.09); g.rotation.y = -a + 0.25;
         const tex = X.paint("sign" + H.at, 256, (c, s) => { c.fillStyle = "#8a5730"; c.fillRect(0, 0, s, s); c.fillStyle = "#754625"; c.fillRect(0, s * 0.48, s, 5); c.fillStyle = "#fff6df"; c.textAlign = "center"; c.font = `bold ${s * 0.27}px sans-serif`; c.fillText("Bahn", s / 2, s * 0.36); c.font = `bold ${s * 0.44}px sans-serif`; c.fillText(String(H.at + 1), s / 2, s * 0.87); }, false);
 const back = new T.Mesh(X.geo.box.clone(), new T.MeshLambertMaterial({ color: LOG })); back.scale.set(0.72, 0.56, 0.07); back.castShadow = true; g.add(back);
         const m = new T.Mesh(new T.PlaneGeometry(0.72, 0.56), new T.MeshLambertMaterial({ map: tex })); m.position.z = 0.037; g.add(m); X.group(g);
@@ -85,15 +87,15 @@ const back = new T.Mesh(X.geo.box.clone(), new T.MeshLambertMaterial({ color: LO
       const { part } = X, x0 = q.hx, WX = -3.25, UP = Math.PI / 2;
       const make = (x, draw) => { const p = X.Pile(); draw(p); const m = p.mesh(new T.MeshLambertMaterial({ vertexColors: true }), true); m.position.set(x, q.hy, q.hz); X.group(m); X.move((k) => { m.rotation.x = (q.ph + k * P.DT * q.w) * TAU; }); }; // one mesh for each wheel
       make(x0, (p) => { // few buckets, bright yellow: one sees them come down in front
-        const r = q.rho; for (const s of [-1, 1]) p.add("ring", "#6e4526", s * 0.36, 0, 0, r * 0.8, r * 0.8, 0.4, 0, UP);
-        for (let i = 0; i < q.n; i++) { const w = i / q.n * TAU, c = Math.cos(w), d = Math.sin(w), b = (col, x, y, z, sx, sy, sz) => p.add("box", col, x, y * c - z * d, y * d + z * c, sx, sy, sz, w); b("#f2b21d", 0, -r - 0.05, 0, 0.66, 0.05, 0.4); b("#e09a12", 0, -r + 0.07, -0.19, 0.66, 0.24, 0.04); for (const s of [-1, 1]) b("#d18c0e", s * 0.32, -r + 0.05, 0, 0.04, 0.2, 0.4); b("#6e4526", 0, -r * 0.42, 0, 0.1, r * 0.84, 0.1); }
+        const r = q.rho; for (const s of [-1, 1]) p.add("ring", "#6e4526", s * (q.half + 0.14), 0, 0, r * 0.8, r * 0.8, 0.4, 0, UP);
+        for (let i = 0; i < q.n; i++) { const w = i / q.n * TAU, c = Math.cos(w), d = Math.sin(w), b = (col, x, y, z, sx, sy, sz) => p.add("box", col, x, y * c - z * d, y * d + z * c, sx, sy, sz, w); const bw = 2 * q.half + 0.2; b("#f2b21d", 0, -r - 0.05, 0, bw, 0.05, 0.4); b("#e09a12", 0, -r + 0.07, -0.19, bw, 0.24, 0.04); for (const s of [-1, 1]) b("#d18c0e", s * (bw / 2 - 0.02), -r + 0.05, 0, 0.04, 0.2, 0.4); b("#6e4526", 0, -r * 0.42, 0, 0.1, r * 0.84, 0.1); }
       });
       make(WX, (p) => { const r = 1.32; for (const s of [-1, 1]) p.add("ring", "#5b3a22", s * 0.34, 0, 0, r * 0.9, r * 0.9, 0.45, 0, UP); for (let i = 0; i < 12; i++) { const w = i / 12 * TAU, y = -Math.cos(w), z = -Math.sin(w); /* the same way round */ p.add("box", i % 2 ? "#7a4f2c" : "#6a4326", 0, y * r * 0.92, z * r * 0.92, 0.72, r * 0.34, 0.05, w); if (i % 3 === 0) p.add("box", "#5b3a22", 0, y * r * 0.45, z * r * 0.45, 0.1, r * 0.9, 0.1, w); } });
-      const l = x0 + 0.62 - (HUT.x + HUT.w / 2 - 0.2), ax = part("cyl", "#4a2d1a", x0 + 0.62 - l / 2, q.hy, q.hz, 0.075, l, 0.075); ax.rotation.z = Math.PI / 2; X.group(ax);
-      for (const [x, z0] of [[x0 + 0.55, 0], [x0 - 0.55, 0], [WX + 0.72, 0]]) for (const s of [-1, 1]) bone(solid, LOG, x, q.hy + 0.05, q.hz + z0, x, G0, q.hz + s * 0.42, 0.065);
-      for (const x of [x0 + 0.55, x0 - 0.55, WX + 0.72]) solid.add("cyl", IRON, x, q.hy, q.hz, 0.12, 0.16, 0.12, 0, 0, Math.PI / 2);
+      const pw = q.half + 0.36, l = x0 + pw + 0.07 - (HUT.x + HUT.w / 2 - 0.2), ax = part("cyl", "#4a2d1a", x0 + pw + 0.07 - l / 2, q.hy, q.hz, 0.075, l, 0.075); ax.rotation.z = Math.PI / 2; X.group(ax);
+      for (const [x, z0] of [[x0 + pw, 0], [x0 - pw, 0], [WX + 0.72, 0]]) for (const s of [-1, 1]) bone(solid, LOG, x, q.hy + 0.05, q.hz + z0, x, G0, q.hz + s * 0.42, 0.065);
+      for (const x of [x0 + pw, x0 - pw, WX + 0.72]) solid.add("cyl", IRON, x, q.hy, q.hz, 0.12, 0.16, 0.12, 0, 0, Math.PI / 2);
       { // the slide at the gate: striped, it sinks into the ground while a bucket stands behind it; two lamps say the same from afar
-        const g = new T.Group(), H0 = 0.34, n = 4; g.position.set(q.gx, q.gy, q.gz - 0.02); for (let i = 0; i < n; i++) for (const s of [-1, 1]) { const m = part("box", i % 2 ? "#f4ead8" : "#d3262e", s * (q.half + 0.02) / 2, H0 * (i + 0.5) / n, 0.03, (q.half + 0.02) * 1.16, H0 / n, 0.05); m.rotation.y = s * -0.52; g.add(m); } X.group(g);
+        const g = new T.Group(), H0 = 0.34, n = 4; g.position.set(q.gx, q.gy, q.gz - 0.02); for (let i = 0; i < n; i++) if (!q.bow) g.add(part("box", i % 2 ? "#f4ead8" : "#d3262e", 0, H0 * (i + 0.5) / n, 0, 2 * q.half + 0.1, H0 / n, 0.06)); else for (const s of [-1, 1]) { const m = part("box", i % 2 ? "#f4ead8" : "#d3262e", s * (q.half + 0.02) / 2, H0 * (i + 0.5) / n, 0.03, (q.half + 0.02) * 1.16, H0 / n, 0.05); m.rotation.y = s * -0.52; g.add(m); } X.group(g);
         const lamp = [-1, 1].map((s) => { const m = new T.Mesh(X.geo.ball.clone(), new T.MeshBasicMaterial({ color: "#d3262e" })); m.position.set(q.gx + s * (q.half + 0.09), q.gy + 0.66, q.gz); m.scale.setScalar(0.075); X.group(m); return m; }); for (const s of [-1, 1]) solid.add("cyl", LOG, q.gx + s * (q.half + 0.09), q.gy + 0.24, q.gz, 0.07, 0.72, 0.07);
         let y = 0, was = null; X.move((k) => { const on = P.isOpen(q, k); y += ((on ? -H0 - 0.02 : 0) - y) * 0.35; g.position.y = q.gy + y; if (on !== was) { was = on; for (const m of lamp) m.material.color.set(on ? "#5dff6e" : "#d3262e"); } });
       }
@@ -138,7 +140,15 @@ const back = new T.Mesh(X.geo.box.clone(), new T.MeshLambertMaterial({ color: LO
       for (const [x, z, a] of [[-9.6, 1.2, 0.4], [5.7, -4.6, 1.4], [-2.6, -15.6, 0.2]]) for (const [u, h] of [[-0.2, 0.17], [0.2, 0.17], [0, 0.5]]) { const p = [x + Math.cos(a) * u, z + Math.sin(a) * u], q = [-Math.sin(a) * 0.85, Math.cos(a) * 0.85]; bone(solid, LOG, p[0] - q[0], G0 + h, p[1] - q[1], p[0] + q[0], G0 + h, p[1] + q[1], 0.19); for (const s of [-1, 1]) solid.add("disc", CUT, p[0] + s * q[0], G0 + h, p[1] + s * q[1], 0.17, 0.02, 0.17, Math.PI / 2, 0, a); } // piles of logs
     }
 
-    all.forEach(lane); mill(); land();
+    // what stands around the two ways, so that the short ones look like a part of the place
+    function props() {
+      const sack = (x, y, z, k) => { solid.add("ball", "#e8dcc2", x, y + 0.2 * k, z, 0.22 * k, 0.24 * k, 0.18 * k); solid.add("ball", "#cdbf9f", x, y + 0.43 * k, z, 0.06, 0.06, 0.06); };
+      { const [px, pz] = S.holes[2].place; for (const [x, z, y, k] of [[2.5, 2.05, 0, 1], [2.95, 2.2, 0, 1.05], [2.7, 2.1, 0.36, 0.9], [3.5, 1.95, 0, 0.95], [2.6, -0.5, 0, 1]]) sack(px + x, G0 + y, pz + z, k);
+        const cx = px + 3.2, cz = pz - 1.6; solid.add("box", "#8a5a34", cx, G0 + 0.42, cz, 0.75, 0.08, 1.15); for (const s of [-1, 1]) { solid.add("box", "#a06a3c", cx + s * 0.36, G0 + 0.55, cz, 0.05, 0.24, 1.15); solid.add("ring", "#5b3a22", cx + s * 0.46, G0 + 0.3, cz, 0.26, 0.26, 0.2, 0, Math.PI / 2); bone(solid, "#7a4f2c", cx + s * 0.3, G0 + 0.42, cz + 0.55, cx + s * 0.26, G0 + 0.08, cz + 1.25, 0.035); } sack(cx - 0.1, G0 + 0.46, cz - 0.2, 1); sack(cx + 0.15, G0 + 0.46, cz + 0.22, 0.95); } // a cart
+      { const [px, pz] = S.holes[1].place, bx = px + 3.4, bz = pz - 2.6, a = 0.5; for (let i = -4; i <= 4; i++) { const w = 0.34 * Math.sqrt(1 - (i / 4.7) ** 2), x = bx + Math.sin(a) * i * 0.17, z = bz + Math.cos(a) * i * 0.17; solid.add("box", "#7a4d2b", x, G0 + 0.1, z, 2 * w, 0.06, 0.18, 0, a); for (const s of [-1, 1]) solid.add("box", "#96643c", x + Math.cos(a) * s * w, G0 + 0.2, z - Math.sin(a) * s * w, 0.05, 0.2, 0.19, 0, a); } solid.add("box", "#a87442", bx, G0 + 0.24, bz, 0.62, 0.04, 0.16, 0, a); bone(solid, "#b98a55", bx - 0.3, G0 + 0.27, bz + 0.5, bx + 0.45, G0 + 0.3, bz - 0.7, 0.025); // a rowing boat
+        for (const [x, z] of [[2.25, 1.75], [4.75, 0.7], [2.3, -0.6]]) { bone(solid, "#6d675a", px + x, G0 - 0.05, pz + z, px + x + 0.05, G0 + 0.42, pz + z, 0.045); } } // left-over posts
+    }
+    all.forEach(lane); mill(); props(); land();
     L.big = [{ x: HUT.x, z: HUT.z, ax: 1, az: 0, hx: HUT.w / 2 + 0.3, hz: HUT.d / 2 + 0.4, top: 4.4, bot: G0 }]; // what the camera must not stand in
   };
 })();
