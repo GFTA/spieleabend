@@ -899,14 +899,21 @@
         const aim = hidden() ? 0.22 : 1; seeThrough += (aim - seeThrough) * Math.min(1, dt * 9); if (Math.abs(aim - seeThrough) < 0.01) seeThrough = aim;
         for (const m of upper) { m.material.opacity = seeThrough; m.material.depthWrite = seeThrough > 0.9; m.castShadow = seeThrough > 0.5; }
       }
-      const free = roomBehind(); pulled += (free - pulled) * (1 - Math.exp(-ms / (free < pulled ? 40 : 260))); const dist = cam.dist * pulled;
+      const free = 1 - (1 - roomBehind()) * self.fly; pulled += (free - pulled) * (1 - Math.exp(-ms / (free < pulled ? 40 : 260))); const dist = cam.dist * pulled;
       const cp = Math.cos(cam.pitch), px = cam.x - Math.sin(cam.yaw) * cp * dist, py = cam.y + Math.sin(cam.pitch) * dist, pz = cam.z + Math.cos(cam.yaw) * cp * dist;
-      { const need = tooLow(px, py, pz); over += (need - over) * (1 - Math.exp(-ms / (need > over ? 90 : 240))); }
+      { const need = tooLow(px, py, pz) * self.fly; over += (need - over) * (1 - Math.exp(-ms / (need > over ? 90 : 240))); }
       cam3.position.set(px, Math.max(py + over, L.ground + 0.4), pz); cam3.lookAt(cam.x, cam.y, cam.z);
       if (cam.lift) { cam3.setViewOffset(W, H, 0, cam.lift * H, W, H); } else if (cam3.view) cam3.clearViewOffset();
       sky.position.copy(cam3.position);
       if (warm) { warm = false; gl.compile(scene, cam3); } // also what only shows up later (confetti, arrow): else the first stroke jerks
       gl.info.reset(); shadows(); gl.render(scene, cam3); keep();
+    }
+    // Would the camera there see that point, past everything high (towers, trees, gates)? For the flight over a new hole
+    function sees(x, y, z, yaw, pitch, dist) {
+      const cp = Math.cos(pitch) * dist, dx = -Math.sin(yaw) * cp, dz = Math.cos(yaw) * cp, dy = Math.sin(pitch) * dist, N = 16;
+      for (const o of L.tall || []) { if (Math.hypot(o.x - x, o.z - z) > o.r + cp + 0.5) continue; for (let i = 2; i <= N; i++) { const t = i / N, h = y + dy * t; if (h > o.top + 0.25 || h < o.bot - 0.2) continue; if (Math.hypot(x + dx * t - o.x, z + dz * t - o.z) < (o.cone ? o.r * (1 - 0.85 * Math.max(0, h - o.bot) / (o.top - o.bot)) : o.r) + 0.3) return false; } }
+      if (!L.free) for (const b of L.blocks) { if (b.top - y < 0.6) continue; for (let i = 2; i <= N; i++) { const t = i / N, h = y + dy * t, u = x + dx * t - b.x, v = z + dz * t - b.z; if (h < b.top + 0.2 && h > b.bot && Math.abs(u * b.ax + v * b.az) < b.hx + 0.25 && Math.abs(-u * b.az + v * b.ax) < b.hz + 0.25) return false; } }
+      return true;
     }
     // Something high (a head, a plank wall) stands between the ball and the camera: it comes closer, as far as there is room (1 = as wanted)
     function roomBehind() {
@@ -953,7 +960,8 @@
     function project(x, y, z) { v1.set(x, y, z).project(cam3); return [(v1.x + 1) / 2 * W, (1 - v1.y) / 2 * H, v1.z < 1 && Math.abs(v1.x) < 1.1 && Math.abs(v1.y) < 1.1]; }
 
     const self = {
-      hold: false, // true: something lies over the picture, its times say nothing
+      fly: 1, // 0: the opening flight, it has planned its way and nothing pulls at it; in between: it hands over
+      sees, hold: false, // true: something lies over the picture, its times say nothing
       screen: 16.7, calm: () => ran < calm, // ms between two pictures of this screen; true: only every other one, please
       about: () => { const x = gl.getContext(), d = x.getExtension("WEBGL_debug_renderer_info"); return { q: quality, px: FINENESS[quality][0], shade: FINENESS[quality][1] ? mapSize() : 0, calls: gl.info.render.calls, tris: gl.info.render.triangles, progs: gl.info.programs.length, geo: gl.info.memory.geometries, gpu: d ? x.getParameter(d.UNMASKED_RENDERER_WEBGL) : "", story }; },
       cam, load, size, frame, project, burst, arrow, T,

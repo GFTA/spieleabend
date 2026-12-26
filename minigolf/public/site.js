@@ -184,16 +184,16 @@
         deco: [["hay", 3.2, -6.2, 0.1, 1], ["hay", 3.9, -5.8, 0.3, 1.1], ["sacks", -2.6, -5, 0.2]],
         hints: [[0, -6.1], [-0.7, -10.5]]
       },
-      { // the ramp winds up around the granary; the cup lies on the loading deck high above the tee, and a steep board leads up there, too
+      { // the ramp winds up around the granary to the loading deck beside the tee. On the inner side, where the way is shortest, the grain hatch stands
+        // open: whoever cuts the corner too closely falls through the granary and comes out of the chute at the foot of the ramp again
         name: "Der Kornspeicher", par: 4, place: [11, 28, 0.25], tee: [0, 0, 0], cup: [4.5, 4.1, "deck"],
         floors: [{ id: "a", y: 0, out: [[-1.4, 2.4], [1.4, 2.4], [1.4, -4], [-1.4, -4]] },
           { id: "n", arc: { c: [4.2, -4], r: 4.2, w: 2.8, from: 0.75, sweep: 0.375, y: [0, 0.45], side: 0.12 } },
           { id: "s", arc: { c: [4.2, -4], r: 4.2, w: 2.8, from: 1.125, sweep: 0.375, y: [0.45, 0.8], side: 0.12 } },
-          { id: "deck", y: 0.8, out: [[4.2, -1.2], [3.6, -1.2], [3.6, 4.8], [6.8, 4.8], [6.8, 2.2], [5.6, 1.9], [4.2, 1.6]] },
-          { id: "board", ramp: [[1.37, 0.872], [3.63, 2.311], 0, 0.8], wood: 0.17, out: [[1.324, 0.944], [1.416, 0.8], [3.676, 2.239], [3.584, 2.383]] }],
-        gaps: [[1.4, 0.891, 0.72], [3.6, 2.292, 0.85]],
-        cut: { aim: [1.4, 0.891], floors: ["board"], near: 5 }, deco: [["silo", 4.2, -4, 0.5, 1.75, 3.1], ["sacks", 2.3, -0.6, 0.1]],
-        hints: [[1, -7], [7, -7], [7.2, -1.1], [4.4, 0.4]]
+          { id: "deck", y: 0.8, out: [[4.2, -1.2], [3.6, -1.2], [3.6, 4.8], [6.8, 4.8], [6.8, 2.2], [5.6, 1.9], [4.2, 1.6]] }],
+        drains: [{ on: "s", at: [7.4, -2.9], r: 0.3, out: "n", to: [2.35, -6.35], dir: 0.875, v: 1.4, more: 0.1, T: 1.1 }],
+        deco: [["silo", 4.2, -4, 0.5, 1.75, 3.1], ["sacks", 2.5, 1.4, 0.1]],
+        hints: [[1, -7.2], [7.4, -7.2], [8.75, -3.2], [4.4, 0.4]]
       },
       { // the long way home in a double bend: down from the hill, around the pond, over the hump, past the last sack and up to the mill.
         name: "Der Heimweg", par: 4, place: [-16.9, 16.9, 0], tee: [0, 0, 0], cup: [10.5, -19.2, "door"],

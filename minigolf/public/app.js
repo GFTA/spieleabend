@@ -103,7 +103,7 @@
     const key = `${V.rid}:${V.h}`;
     if (key === shown || !world) return;
     shown = key; level = C.compile(V.hole.c, V.hole.w); aim = null; watch = -1; overview = false; turned = false; swing = null; follow = -1; lifted = 0; cheerT = 0;
-    world.load(level); world.arrow(null);
+    world.load(level); world.fly = 1; world.arrow(null);
     B = V.players.map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2], q: new world.T.Quaternion(), film: null, queue: [], hide: p.holed || p.out, gone: 0 }));
     const b = B[V.me >= 0 ? V.me : 0], cam = world.cam;
     Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z, b.y), pitch: homePitch(), dist: homeDist() });
@@ -307,7 +307,7 @@
     const seenAt = lastT ? Math.max(0, Math.min(60, performance.now() - lastT)) : 0; // from the moment of the picture I let go at: else the next one would still show a ball at rest
     const k = Math.max(0, Math.floor(stepNow() - seenAt * P.HZ / 1000)), a = { t: "shot", dx: rnd6(a0.dx), dz: rnd6(a0.dz), p: rnd6(a0.p), k };
     if (mode === "local" && pausedAt) return;
-    buzz(15); intro = null; overview = false; watch = -1;
+    buzz(15); intro = null; world.fly = 1; overview = false; watch = -1;
     if (mode === "online") { // the film starts at once, the server's answer joins it
       const b = B[V.me], from = V.players[V.me].at.slice(), l = Math.sqrt(a.dx * a.dx + a.dz * a.dz);
       if (!wsSend({ t: "act", a })) { toast("Keine Verbindung zum Server."); return; }
@@ -403,7 +403,22 @@
   function holdStill() { swing = null; want.yaw = world.cam.yaw; } // while I aim nothing turns
   function turnBy(a, b) { turned = true; swing = null; want.yaw += a; want.pitch = Math.max(0.16, Math.min(1.45, want.pitch + b)); }
   function zoom(f) { want.dist = Math.max(pc ? 1.2 : 1.8, Math.min(overview ? 60 : 16, want.dist * f)); }
-  function endIntro() { intro = null; swing = null; const b = B[V.me >= 0 ? V.me : 0], c = world.cam; want.dist = homeDist(); want.pitch = homePitch(); want.yaw = c.yaw + turnDiff(c.yaw, wayYaw(b.x, b.z, b.y)); }
+  // The opening flight is planned before it starts: along the way from the cup to the tee, turned nearly as at the tee; where something high
+  // would stand in the picture it swings around it or climbs and looks down more steeply, both in good time. It ends exactly where the camera stands for the first stroke.
+  function flight() {
+    const N = 60, b = B[V.me >= 0 ? V.me : 0], o = level.box, far = Math.max(7, Math.min(12, 0.55 * Math.max(o.x1 - o.x0, o.z1 - o.z0) + 1)), pts = level.pieces.slice(0, level.end + 1).map((p) => p.in).concat([[level.cup.x, level.cup.z]]).reverse(), yaw = wayYaw(b.x, b.z, b.y), ease = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    pts[pts.length - 1] = [b.x, b.z]; const sum = [0]; for (let i = 1; i < pts.length; i++) sum.push(sum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const raw = [], all = sum[sum.length - 1] || 1; for (let k = 0, i = 1; k <= N; k++) { const d = all * k / N; while (i < sum.length - 1 && sum[i] < d) i++; const r = (d - sum[i - 1]) / (sum[i] - sum[i - 1] || 1), x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * r, z = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * r; raw.push([x, level.cup.y + (b.y - level.cup.y) * k / N, z]); }
+    const soft = (get, n) => raw.map((q, k) => { const w = Math.min(n, k, N - k); let s = 0; for (let j = -w; j <= w; j++) s += get(k + j); return s / (2 * w + 1); }); // both ends stay where they are
+    const x = soft((k) => raw[k][0], 7), y = soft((k) => raw[k][1], 7), z = soft((k) => raw[k][2], 7), way = x.map((q, k) => { const e = ease((k / N - 0.4) / 0.6); return { x: x[k], y: y[k] + 0.12, z: z[k], yaw: yaw + 0.5 * (1 - ease(k / N)), pitch: 0.92 + (homePitch() - 0.92) * e, dist: far + (homeDist() - far) * e }; });
+    // for every point and every turn to the side: how much steeper must it look down? Then the easiest row of turns, without jumps, back to none at the tee
+    const SIDE = [-1.2, -0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9, 1.2], steep = way.map((q) => SIDE.map((a) => { let p = q.pitch; while (p < 1.4 && !world.sees(q.x, q.y, q.z, q.yaw + a, p, q.dist)) p += 0.05; return p - q.pitch; })), sum2 = [], from = [];
+    for (let k = 0; k <= N; k++) { sum2.push([]); from.push([]); SIDE.forEach((a, i) => { let m = k ? 1e9 : 0, w = i; if (k) SIDE.forEach((c, j) => { const v = sum2[k - 1][j] + (Math.abs(i - j) > 1 ? 1e6 : Math.abs(i - j) * 0.7); if (v < m) { m = v; w = j; } }); sum2[k].push(m + steep[k][i] * 1.6 + Math.abs(a) * 0.12); from[k].push(w); }); }
+    const turn = [], more = []; for (let k = N, i = 4; k >= 0; k--) { turn[k] = SIDE[i]; more[k] = steep[k][i]; i = from[k][i]; }
+    const wide = more.map((q, k) => Math.max(...more.slice(Math.max(0, k - 4), k + 5))); wide[N] = 0;
+    const up = soft((k) => wide[k], 6), by = soft((k) => turn[k], 7); way.forEach((q, k) => { q.pitch += up[k]; q.yaw += by[k]; }); return way;
+  }
+  function endIntro() { intro = null; swing = null; world.fly = 1; const b = B[V.me >= 0 ? V.me : 0], c = world.cam; want.dist = homeDist(); want.pitch = homePitch(); want.yaw = c.yaw + turnDiff(c.yaw, wayYaw(b.x, b.z, b.y)); }
   const turnDiff = (from, to) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
   function setOverview(on) { // from above, seen from the same side as before
     const box = level.box, w = box.x1 - box.x0, d = box.z1 - box.z0, cs = Math.abs(Math.cos(world.cam.yaw)), sn = Math.abs(Math.sin(world.cam.yaw)), wide = cs * w + sn * d, deep = sn * w + cs * d;
@@ -424,11 +439,9 @@
     const cam = world.cam, q = calm() ? 1 : 1 - Math.exp(-ms / 130);
     cam.lift = upright ? -0.1 : -0.06;
     if (intro) { // from the cup back over the hole to the tee
-      intro.t += ms; const t = Math.min(1, intro.t / 2700), u = t * t * (3 - 2 * t), way = level.pieces.slice(0, level.end + 1).map((p) => p.in).concat([[level.cup.x, level.cup.z]]), f = (1 - u) * (way.length - 1), i = Math.min(way.length - 2, Math.floor(f)), r = f - i, b = B[V.me >= 0 ? V.me : 0];
-      const tx = way[i][0] + (way[i + 1][0] - way[i][0]) * r, tz = way[i][1] + (way[i + 1][1] - way[i][1]) * r, e = 1 - Math.exp(-ms / 260);
-      if (!intro.on) { intro.on = true; Object.assign(cam, { x: level.cup.x, y: level.cup.y, z: level.cup.z, yaw: wayYaw(b.x, b.z, b.y) + 0.7, pitch: 0.75, dist: 6.5 }); }
-      cam.x += ((u > 0.97 ? b.x : tx) - cam.x) * e; cam.z += ((u > 0.97 ? b.z : tz) - cam.z) * e; cam.y += (b.y + 0.2 - cam.y) * e;
-      cam.yaw += turnDiff(cam.yaw, wayYaw(b.x, b.z, b.y) + 0.7 * (1 - u)) * e; cam.pitch += (homePitch() - cam.pitch) * e; cam.dist += ((u > 0.8 ? homeDist() : 7) - cam.dist) * e;
+      intro.t += ms; const t = Math.min(1, intro.t / 2700), u = t * t * (3 - 2 * t), way = intro.way = intro.way || flight(), f = u * (way.length - 1), i = Math.min(way.length - 2, Math.floor(f)), r = f - i;
+      for (const k of ["x", "y", "z", "yaw", "pitch", "dist"]) cam[k] = way[i][k] + (way[i + 1][k] - way[i][k]) * r;
+      const h = Math.max(0, (u - 0.75) / 0.25); world.fly = h * h * (3 - 2 * h);
       if (t >= 1) endIntro();
       return;
     }
