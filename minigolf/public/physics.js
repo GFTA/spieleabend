@@ -16,7 +16,7 @@
   const CUP_G = 34;                                 // gravity over the cup
   const HOLD = 0.32;                                // a slope that pulls harder than this (about 4 degrees) never holds a ball
   const V_MIN = 0.35, V_MAX = 14.5;
-  const MAX_K = 24 * HZ, WAIT_K = 7 * HZ;          // no stroke runs longer; how long a ball may lie in the way of an obstacle
+  const MAX_K = 24 * HZ, WAIT_K = 7 * HZ, SOON = 1.2 * HZ; // no stroke runs longer; how long a ball lies where the sea will take it; how long it waits for an obstacle that is just coming
 
   // The way a ball rolls grows with the square of its speed. So the speed rises quickly at first and flatter later: half a pull is a real stroke.
   const speedOf = (p) => V_MIN + (V_MAX - V_MIN) * p * (1.2 - 0.2 * p);
@@ -45,6 +45,18 @@
     }
     return false;
   }
+
+  // does the obstacle stand where the ball is?
+  function touches(m, k, x, y, z) {
+    for (let b = m.k === "mill" ? 3 : 0; b >= 0; b--) if (moverAt(m, k, b)) {
+      const dx = x - M.x, dz = z - M.z; if (y - R >= M.top || y + R <= M.bot) continue;
+      if (M.r) { if (dx * dx + dz * dz < (M.r + R) * (M.r + R)) return true; continue; }
+      let u = dx * M.ax + dz * M.az, v = -dx * M.az + dz * M.ax; u = (u < 0 ? -u : u) - M.hx; v = (v < 0 ? -v : v) - M.hz; if (u < 0) u = 0; if (v < 0) v = 0; if (u * u + v * v < R * R) return true;
+    }
+    return false;
+  }
+  // will one of them get to the ball in a moment? Else it counts as lying at once, and nobody has to wait for nothing
+  function soon(S, g) { for (let i = 0; i < g.movers.length; i++) for (let k = 0; k <= SOON - S.wait; k += 12) if (touches(g.movers[i], S.k + k, S.x, S.y, S.z)) return true; return false; }
 
   // does a stream blow at step k? With a beat: a good half of the time
   const gust = (m, k) => !m.f || sinT(m.ph + k * DT * m.f) > -0.2;
@@ -154,12 +166,14 @@
 
     // walls and obstacles first, moving ones before standing ones: a wall always wins. below: they belong to a storey over the ball
     const below = (o) => o !== undefined && o.over && S.y < o.lo - 0.4;
-    let near = false;
+    let near = false, washed = false;
     for (let i = 0; i < g.movers.length; i++) {
       const m = g.movers[i]; if (below(m.c)) continue;
       const x = S.x - m.x, z = S.z - m.z, u = x * m.ux + z * m.uz, v = x * m.vx + z * m.vz - (m.v || 0);
       if (u > m.reach || u < -m.reach || v > m.rv || v < -m.rv) continue;
       near = true;
+      if (S.k === S.k0 + 1 && touches(m, S.k, S.x, S.y, S.z)) S.ghost = (S.ghost || []).concat(m); // the ball lay in its way: it passes, until the ball is out of it
+      if (S.ghost && S.ghost.includes(m)) { if (touches(m, S.k, S.x, S.y, S.z)) continue; S.ghost = S.ghost.filter((q) => q !== m); }
       for (let b = m.k === "mill" ? 3 : 0; b >= 0; b--) if (moverAt(m, S.k, b)) {
         if (M.r) {
           const dx = S.x - M.x, dz = S.z - M.z, q = Math.sqrt(dx * dx + dz * dz), n = M.r + R;
@@ -200,7 +214,7 @@
     for (let i = 0; i < g.mats.length; i++) {
       const m = g.mats[i]; if (m.k !== "wind" || S.y > m.y + 1.5 || S.y < m.y - 0.3 || !lies(S, m)) continue;
       blown = m;
-      if (m.f) near = true; // the next gust is coming
+      if (m.f) near = washed = true; // the next gust is coming
       if (gust(m, S.k) && S.vx * m.bx + S.vz * m.bz < 7) { S.vx += m.bx * m.up * DT; S.vz += m.bz * m.up * DT; if (S.gust !== m) { S.gust = m; S.ev.push({ k: "wind", v: 1 }); } }
     }
     if (!blown) S.gust = null;
@@ -252,12 +266,12 @@
       else if (m.k === "belt") { if (S.mat !== 3) { S.fx = S.fz = 0; S.mat = 3; } S.fx = m.bx; S.fz = m.bz; S.grip = BELT; if (S.boost !== m) { S.boost = m; S.ev.push({ k: "belt", v: 1 }); } }
       else if (m.k === "disc") { // it turns the ball and throws it outwards: nobody stays on it
         const x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z) || 1; S.mat = 3; S.grip = DISC; S.fx = -z * m.up; S.fz = x * m.up; S.vx += x / l * 1.6 * DT; S.vz += z / l * 1.6 * DT; if (S.boost !== m) { S.boost = m; S.ev.push({ k: "belt", v: 1 }); } }
-      else if (m.k === "tide") { if (isHigh(m, S.k)) { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; } near = true; } // whoever lies there is washed away with the next flood
+      else if (m.k === "tide") { const u = (S.x - m.x) * m.ux + (S.z - m.z) * m.uz - waveAt(m, S.k); if (u < 0.3 && u > -0.3) { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; } near = washed = true; } // whoever lies there is washed away by the next wave
       else if (m.k === "pit") { if (S.vx * S.vx + S.vz * S.vz < 49) { S.rail = m.rail; S.s = 0; S.sv = Math.sqrt(S.vx * S.vx + S.vz * S.vz); S.on = false; S.ev.push({ k: m.rail.k === "gun" ? "cannon" : "pit", v: 1 }); ride(S); return; } }
       else if (m.k === "back") { if (S.vx * m.bx + S.vz * m.bz < 1.8) { S.vx += m.bx * 9 * DT; S.vz += m.bz * 9 * DT; } }
       else if (m.k === "whirl") { // round and round, faster further out, and inwards
         const x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z); if (l < 0.05) continue;
-        const nx = x / l, nz = z / l, t = (l * 1.5 - (S.vz * nx - S.vx * nz)) * 3 * DT, q = m.up * DT;
+        const nx = x / l, nz = z / l, t = (l * (m.spin || 1.5) - (S.vz * nx - S.vx * nz)) * (m.grip || 3) * DT, q = m.up * DT;
         S.vx -= nz * t + nx * q; S.vz += nx * t - nz * q;
         if (S.boost !== m) { S.boost = m; S.ev.push({ k: "whirl", v: 1 }); }
       }
@@ -287,14 +301,14 @@
     const v2 = S.vx * S.vx + S.vy * S.vy + S.vz * S.vz;
     if (S.on && v2 < 0.0016 && (slope <= a + 0.001 || ++S.slow > HZ)) { // (wedged between a slope and a wall it only creeps: that counts as lying, too)
       if (++S.still < 14) return;
-      if (near && ++S.wait < WAIT_K) return; // an obstacle is going to push it
+      if (near && ++S.wait < WAIT_K && (washed || S.wait < SOON && soon(S, g))) return; // something is about to push it
       S.res = "rest"; S.vx = S.vy = S.vz = 0;
     } else { S.still = 0; if (v2 >= 0.0016) S.slow = 0; }
   }
 
   function lies(S, m) { const x = S.x - m.x, z = S.z - m.z, u = (x * m.ux + z * m.uz) / m.hx, v = (x * m.vx + z * m.vz) / m.hz; return m.rect ? u <= 1 && u >= -1 && v <= 1 && v >= -1 : u * u + v * v <= 1; }
-  // Is the sandbank under water?
-  const isHigh = (m, k) => sinT(m.ph + k * DT * m.f) > 0.25;
+  // The surf: where across the sandbank the crest of the wave is at step k (it comes from one side and runs out on the other)
+  const waveAt = (m, k) => { const t = m.ph + k * DT * m.f; return m.run * (2 * (t - Math.floor(t)) - 1); };
   // The raft: how far it is from the near bank at step k (0..way); it waits a while at both
   const raftAt = (q, k) => { let u = 0.5 - 0.75 * cosT(q.ph + k * DT * q.f); u = u < 0 ? 0 : u > 1 ? 1 : u; return q.way * u * u * (3 - 2 * u); };
   function board(S, q, px, pz) {
@@ -390,5 +404,5 @@
     return { res: S.res, n: S.k - S.k0, at: S.res === "rest" ? [S.x, S.y, S.z] : at.slice(), x: S.x, z: S.z, short: !!S.short };
   }
 
-  return { bucket, isOpen, isHigh, raftAt, gunAt, HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, gust, M };
+  return { bucket, isOpen, waveAt, raftAt, gunAt, HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, gust, M };
 });

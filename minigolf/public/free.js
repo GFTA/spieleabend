@@ -129,7 +129,7 @@
     for (const w of H.walls) {
       const t = w.kind === "board" || w.kind === "trunk" ? 0.03 : LOG, n = w.pts.length, seg = w.closed ? n : n - 1, c = of[w.on], off = [];
       for (let k = 0; k < seg; k++) { const a = w.pts[k], b = w.pts[(k + 1) % n], l = len(a, b), nx = (b[1] - a[1]) / l * -t, nz = (b[0] - a[0]) / l * t; off.push([[a[0] - nx, a[1] - nz], [b[0] - nx, b[1] - nz]]); }
-      off.forEach(([a, b], k) => { piece(L.walls, a, b, { w: t, c, wh: w.kind === "board" ? 0.13 : w.kind === "trunk" || w.kind === "hull" ? 0.9 : HIGH }); L.beams.push({ a, b, on: w.on, kind: w.kind }); });
+      off.forEach(([a, b], k) => { piece(L.walls, a, b, { w: t, c, wh: w.kind === "board" ? 0.13 : w.kind === "trunk" || w.kind === "hull" ? 0.9 : w.kind === "crate" ? 0.75 : HIGH }); L.beams.push({ a, b, on: w.on, kind: w.kind }); });
       if (w.kind === "log") for (let k = 0; k < n; k++) { // a stump at every corner and at both ends
         const p = off[(k - 1 + seg) % seg], q = off[k % seg], turn = w.closed || (k > 0 && k < n - 1), bend = turn ? side(p[0], p[1], q[1]) / (len(p[0], p[1]) * len(q[0], q[1])) : 1, m = turn ? [(p[1][0] + q[0][0]) / 2, (p[1][1] + q[0][1]) / 2] : k ? off[seg - 1][1] : off[0][0];
         if (bend < 0.3 && bend > -0.3) continue; // a round edge: no stump at every little bend
@@ -160,8 +160,8 @@
     for (const b of H.belts) { const l = len(b.from, b.to), vx = (b.to[0] - b.from[0]) / l, vz = (b.to[1] - b.from[1]) / l, x = (b.from[0] + b.to[0]) / 2, z = (b.from[1] + b.to[1]) / 2; L.mats.push({ k: "belt", rect: true, x, z, y: Y(b.on, [x, z]), ux: -vz, uz: vx, vx, vz, hx: b.w / 2, hz: l / 2, bx: vx * b.v, bz: vz * b.v, it: {} }); }
     for (const d of H.discs) L.mats.push({ k: "disc", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, up: d.w * 6.283185307179586, it: {} });
     for (const d of H.sands) L.mats.push({ k: "sand", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: cosT(d.turn), uz: sinT(d.turn), vx: sinT(d.turn), vz: -cosT(d.turn), hx: d.r[0], hz: d.r[1], it: {} });
-    for (const d of H.whirls) L.mats.push({ k: "whirl", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, up: d.pull, it: {} });
-    for (const d of H.tides) { const l = len(d.from, d.to), vx = (d.to[0] - d.from[0]) / l, vz = (d.to[1] - d.from[1]) / l, x = (d.from[0] + d.to[0]) / 2, z = (d.from[1] + d.to[1]) / 2; L.mats.push({ k: "tide", rect: true, x, z, y: Y(d.on, [x, z]), ux: -vz, uz: vx, vx, vz, hx: d.w / 2, hz: l / 2, f: d.f, ph: d.ph || 0, it: {} }); }
+    for (const d of H.whirls) L.mats.push({ k: "whirl", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, up: d.pull, spin: d.spin, grip: d.grip, it: {} });
+    for (const d of H.tides) { const l = len(d.from, d.to), vx = (d.to[0] - d.from[0]) / l, vz = (d.to[1] - d.from[1]) / l, x = (d.from[0] + d.to[0]) / 2, z = (d.from[1] + d.to[1]) / 2; L.mats.push({ k: "tide", rect: true, x, z, y: Y(d.on, [x, z]), ux: -vz, uz: vx, vx, vz, hx: d.w / 2, hz: l / 2, f: d.f, ph: d.ph || 0, run: d.run, it: {} }); }
     for (const d of H.guns) { // a cannon that swings to and fro: what rolls into it is fired after a short fuse, wherever it points by then
       const y = Y(d.on, d.at), q = { k: "gun", fair: "gun", i: L.rails.length, gx: d.at[0], gz: d.at[1], gy: y, d: 0, half: 0, out: 0, dir: d.dir, amp: d.amp, f: d.f, ph: d.ph || 0, vh: d.v[0], vy: d.v[1], to: [d.land[0], Y(d.out, d.land) + R, d.land[1]] };
       L.rails.push(q); L.mats.push({ k: "pit", x: d.at[0], z: d.at[1], y, ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, rail: q, it: {} });
@@ -169,7 +169,7 @@
     for (const d of H.rafts) { const o = heading(d.dir), y = Y(d.on, [d.gate[0] - o.vx * 0.05, d.gate[1] - o.vz * 0.05]); L.rails.push({ k: "raft", fair: "raft", i: L.rails.length, gx: d.gate[0], gz: d.gate[1], gy: y, dx: o.vx, dz: o.vz, d: 0, half: d.half, way: d.way, size: d.size, f: d.f, ph: d.ph || 0, to: [d.gate[0] + o.vx * (d.way + d.size + 0.15), y + R, d.gate[1] + o.vz * (d.way + d.size + 0.15)] }); }
     for (const d of H.drains) { // a hole in the floor; what falls in comes out of a pipe, the quicker it went in the quicker it comes
       const y = Y(d.on, d.at), y1 = Y(d.out, d.to), o = heading(d.dir), q = { k: "warp", pit: true, fair: "pit", i: L.rails.length, gx: d.at[0], gz: d.at[1], gy: y, d: 0, half: 0, out: 0, ox: o.vx, oz: o.vz, to: [d.to[0], y1 + R, d.to[1]], T: d.T || 0.7, v: d.v, more: d.more || 0, f: 0, ph: 0, lift: false };
-      L.rails.push(q); L.mats.push({ k: "pit", x: d.at[0], z: d.at[1], y, ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, rail: q, it: {} });
+      L.rails.push(q); L.mats.push({ k: "pit", x: d.at[0], z: d.at[1], y, ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, rail: q, it: {}, color: d.color || "" });
     }
 
     const [tx, tz, look] = H.tee, tc = L.cellAt(tx, tz, 99), [cx, cz, on] = H.cup, cc = L.cells.find((c) => c.reg.id === on && c.x === Math.floor((cx + 1) / 2) && c.z === Math.floor((cz + 1) / 2));
