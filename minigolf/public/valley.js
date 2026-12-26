@@ -38,9 +38,11 @@
         }
         if (cup) { const N = 40, ring = (i, k) => { const w = i / N * TAU, dx = Math.cos(w), dz = Math.sin(w), m = h / Math.max(Math.abs(dx), Math.abs(dz)), r = k ? m : CUP; return vert(q.x + dx * r, q.z + dz * r); }; for (let i = 0; i < N; i++) { const a = ring(i, 0), b = ring(i + 1, 0), c = ring(i, 1), d = ring(i + 1, 1); floor.tri(a, b, c); floor.tri(b, d, c); }
           for (const w of [45, 135, 225, 315]) { const c = Math.sign(Math.cos(w * TAU / 360)), d = Math.sign(Math.sin(w * TAU / 360)); /* the rays hit the corners exactly (N is a multiple of 8) */ void c; void d; } }
-        if (f.wood) { // the flume stands on trestles, its floor is of planks
-          const [a, b, y0, y1] = f.ramp, l = F.len(a, b), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, turn = Math.atan2(dx, dz), w = 0.34; for (let u = 0.12; u < l; u += 0.24) { const x = a[0] + dx * u, z = a[1] + dz * u, y = f.height(x, z)[0]; solid.add("box", ["#a87442", "#9a6838", "#b48050"][Math.floor(u * 7) % 3], x, y - 0.028, z, 2 * w, 0.05, 0.225, 0, turn); }
-          for (let u = 0.9; u < l; u += 1.55) { const x = a[0] + dx * u, z = a[1] + dz * u, y = y0 + (y1 - y0) * u / l - 0.06; for (const s of [-1, 1]) bone(solid, LOG, x + dz * s * 0.3, y, z - dx * s * 0.3, x + dz * s * 0.52, G0, z - dx * s * 0.52, 0.055); bone(solid, DARK, x + dz * 0.42, y * 0.5, z - dx * 0.42, x - dz * 0.42, y * 0.5, z + dx * 0.42, 0.04); }
+        if (f.wood) { // a bare plank of two boards on trestles
+          const [a, b, y0, y1] = f.ramp, l = F.len(a, b), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, w = f.wood / 2 + 0.01, fr = []; for (let k = 0; k <= 12; k++) { const u = -0.02 + (l + 0.04) * k / 12, x = a[0] + dx * u, z = a[1] + dz * u; fr.push({ p: [x, f.height(x, z)[0], z], x: [-dz, 0, dx], y: [0, 1, 0], low: 0 }); }
+          for (const s of [-1, 1]) solid.pull(fr, s < 0 ? [[-w, -0.07], [-w, 0.003], [-0.008, 0.003], [-0.008, -0.07]] : [[0.008, -0.07], [0.008, 0.003], [w, 0.003], [w, -0.07]], s < 0 ? ["#8f6236", "#bd8a52", "#6e4a28"] : ["#6e4a28", "#b27f48", "#8f6236"]);
+          for (const u of [0.18, l - 0.18]) for (const s of [-1, 1]) solid.add("rock", IRON, a[0] + dx * u - dz * s * w * 0.5, y0 + (y1 - y0) * u / l + 0.008, a[1] + dz * u + dx * s * w * 0.5, 0.02, 0.008, 0.02);
+          for (let u = 1.3; u < l - 0.6; u += 1.42) { const x = a[0] + dx * u, z = a[1] + dz * u, y = f.height(x, z)[0] - 0.09; for (const s of [-1, 1]) bone(solid, LOG, x + dz * s * 0.1, y, z - dx * s * 0.1, x + dz * s * 0.36, G0, z - dx * s * 0.36, 0.05); solid.add("box", DARK, x, y - 0.01, z, 2 * w + 0.1, 0.07, 0.1, 0, Math.atan2(dx, dz)); }
         }
       }
       // beams with their stone footing
@@ -80,13 +82,20 @@ const back = new T.Mesh(X.geo.box.clone(), new T.MeshLambertMaterial({ color: LO
     // ---------- the machine: the water wheel in the stream drives the scoop wheel, both sit on one axle that comes out of the mill ----------
     function wheel(H, q) {
       const { part } = X, x0 = q.hx, WX = -3.25, UP = Math.PI / 2;
-      const make = (x, draw) => { const p = X.Pile(); draw(p); const m = p.mesh(new T.MeshLambertMaterial({ vertexColors: true }), true); m.position.set(x, q.hy, q.hz); X.group(m); X.move((k) => { m.rotation.x = -(q.ph + k * P.DT * q.w) * TAU; }); }; // one mesh for each wheel
-      make(x0, (p) => { const r = q.rho; for (const s of [-1, 1]) p.add("ring", "#8a5a34", s * 0.4, 0, 0, r * 0.93, r * 0.93, 0.45, 0, UP); for (let i = 0; i < q.n; i++) { const w = -i / q.n * TAU, c = Math.cos(w), d = Math.sin(w), at = (y, z) => [y * c - z * d, y * d + z * c], b = (col, y, z, sx, sy, sz) => { const [a, e] = at(y, z); p.add("box", col, 0, a, e, sx, sy, sz, w); }; b("#b07f4c", -r * 1.02, 0, 0.78, 0.05, 0.36); b("#96683a", -r * 0.9, -0.2, 0.78, 0.3, 0.05); b("#7a4f2c", -r * 0.5, 0, 0.09, r, 0.09); } });
-      make(WX, (p) => { const r = 1.32; for (const s of [-1, 1]) p.add("ring", "#5b3a22", s * 0.34, 0, 0, r * 0.9, r * 0.9, 0.45, 0, UP); for (let i = 0; i < 12; i++) { const w = i / 12 * TAU, y = -Math.cos(w), z = -Math.sin(w); p.add("box", i % 2 ? "#7a4f2c" : "#6a4326", 0, y * r * 0.92, z * r * 0.92, 0.72, r * 0.34, 0.05, w); if (i % 3 === 0) p.add("box", "#5b3a22", 0, y * r * 0.45, z * r * 0.45, 0.1, r * 0.9, 0.1, w); } });
+      const make = (x, draw) => { const p = X.Pile(); draw(p); const m = p.mesh(new T.MeshLambertMaterial({ vertexColors: true }), true); m.position.set(x, q.hy, q.hz); X.group(m); X.move((k) => { m.rotation.x = (q.ph + k * P.DT * q.w) * TAU; }); }; // one mesh for each wheel
+      make(x0, (p) => { // few buckets, bright yellow: one sees them come down in front
+        const r = q.rho; for (const s of [-1, 1]) p.add("ring", "#6e4526", s * 0.36, 0, 0, r * 0.8, r * 0.8, 0.4, 0, UP);
+        for (let i = 0; i < q.n; i++) { const w = i / q.n * TAU, c = Math.cos(w), d = Math.sin(w), b = (col, x, y, z, sx, sy, sz) => p.add("box", col, x, y * c - z * d, y * d + z * c, sx, sy, sz, w); b("#f2b21d", 0, -r - 0.05, 0, 0.66, 0.05, 0.4); b("#e09a12", 0, -r + 0.07, -0.19, 0.66, 0.24, 0.04); for (const s of [-1, 1]) b("#d18c0e", s * 0.32, -r + 0.05, 0, 0.04, 0.2, 0.4); b("#6e4526", 0, -r * 0.42, 0, 0.1, r * 0.84, 0.1); }
+      });
+      make(WX, (p) => { const r = 1.32; for (const s of [-1, 1]) p.add("ring", "#5b3a22", s * 0.34, 0, 0, r * 0.9, r * 0.9, 0.45, 0, UP); for (let i = 0; i < 12; i++) { const w = i / 12 * TAU, y = -Math.cos(w), z = -Math.sin(w); /* the same way round */ p.add("box", i % 2 ? "#7a4f2c" : "#6a4326", 0, y * r * 0.92, z * r * 0.92, 0.72, r * 0.34, 0.05, w); if (i % 3 === 0) p.add("box", "#5b3a22", 0, y * r * 0.45, z * r * 0.45, 0.1, r * 0.9, 0.1, w); } });
       const l = x0 + 0.62 - (HUT.x + HUT.w / 2 - 0.2), ax = part("cyl", "#4a2d1a", x0 + 0.62 - l / 2, q.hy, q.hz, 0.075, l, 0.075); ax.rotation.z = Math.PI / 2; X.group(ax);
-      for (const [x, z0] of [[x0 + 0.62, 0], [x0 - 0.62, 0], [WX + 0.72, 0]]) for (const s of [-1, 1]) bone(solid, LOG, x, q.hy + 0.05, q.hz + z0, x, G0, q.hz + s * 0.42, 0.065);
-      for (const x of [x0 + 0.62, x0 - 0.62, WX + 0.72]) solid.add("cyl", IRON, x, q.hy, q.hz, 0.12, 0.16, 0.12, 0, 0, Math.PI / 2);
-      for (const s of [-1, 1]) solid.add("box", LOGTOP, q.gx + s * (q.half + 0.06), q.gy + 0.38, q.gz - 0.14, 0.1, 0.8, 0.24); solid.add("box", "#c08d58", q.gx, q.gy + 0.83, q.gz - 0.14, 2 * q.half + 0.42, 0.12, 0.28); solid.add("box", FELT, q.gx, q.gy + 0.83, q.gz + 0.006, 2 * q.half + 0.2, 0.05, 0.02);
+      for (const [x, z0] of [[x0 + 0.55, 0], [x0 - 0.55, 0], [WX + 0.72, 0]]) for (const s of [-1, 1]) bone(solid, LOG, x, q.hy + 0.05, q.hz + z0, x, G0, q.hz + s * 0.42, 0.065);
+      for (const x of [x0 + 0.55, x0 - 0.55, WX + 0.72]) solid.add("cyl", IRON, x, q.hy, q.hz, 0.12, 0.16, 0.12, 0, 0, Math.PI / 2);
+      { // the slide at the gate: striped, it sinks into the ground while a bucket stands behind it; two lamps say the same from afar
+        const g = new T.Group(), H0 = 0.34, n = 4; g.position.set(q.gx, q.gy, q.gz - 0.1); for (let i = 0; i < n; i++) g.add(part("box", i % 2 ? "#f4ead8" : "#d3262e", 0, H0 * (i + 0.5) / n, 0, 2 * q.half + 0.16, H0 / n, 0.06)); X.group(g);
+        const lamp = [-1, 1].map((s) => { const m = new T.Mesh(X.geo.ball.clone(), new T.MeshBasicMaterial({ color: "#d3262e" })); m.position.set(q.gx + s * (q.half + 0.2), q.gy + 0.56, q.gz - 0.12); m.scale.setScalar(0.085); X.group(m); return m; }); for (const s of [-1, 1]) solid.add("cyl6", IRON, q.gx + s * (q.half + 0.2), q.gy + 0.42, q.gz - 0.12, 0.03, 0.24, 0.03);
+        let y = 0, was = null; X.move((k) => { const on = P.isOpen(q, k); y += ((on ? -H0 - 0.02 : 0) - y) * 0.35; g.position.y = q.gy + y; if (on !== was) { was = on; for (const m of lamp) m.material.color.set(on ? "#5dff6e" : "#d3262e"); } });
+      }
     }
 
     // ---------- the mill ----------

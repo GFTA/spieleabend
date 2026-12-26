@@ -64,6 +64,7 @@
       portal: () => { tone(900, 0, 0.3, "sine", 0.1, 220); tone(300, 0.12, 0.3, "sine", 0.1, 1200); },
       fuse: () => noise(0, 0.8, 0.07, 5200),
       fire: () => { noise(0, 0.4, 0.5, 500); tone(130, 0, 0.35, "sine", 0.3, 45); },
+      click: () => { noise(0, 0.03, 0.1, 1500); tone(480, 0, 0.07, "triangle", 0.09, 330); },
       low: () => tone(700, 0, 0.05, "sine", 0.06),
       pop: () => tone(740, 0, 0.06, "sine", 0.12),
       turn: () => { tone(660, 0, 0.12); tone(880, 0.12, 0.18); },
@@ -394,6 +395,7 @@
   // ---------- camera ----------
   const want = { yaw: 0, pitch: homePitch(), dist: homeDist() }; // what the camera glides to
   let intro = null, overview = false, turned = false, watch = -1; // turned: I moved the camera myself since my last stroke; watch: whose ball I look at (-1: mine)
+  let ride = 0;            // 0..1: my ball is being carried by a wheel
   let swing = null;       // the one turn after a stroke: "look" = check whether it is needed, else { from, by, t }
   let follow = -1, lifted = 0; // who is watched after my ball is in; how long (ms) the camera still looks over a mill
   const axis = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
@@ -447,7 +449,8 @@
     cam.glide = Math.max(0, (cam.glide || 0) - ms); const g = cam.glide / 500;
     const near = calm() ? 1 : 1 - Math.exp(-ms / (12 + 150 * g)), soft = calm() ? 1 : 1 - Math.exp(-ms / (60 + 100 * g)), hand = calm() || push || locked() && !overview ? 1 : 1 - Math.exp(-ms / (drag ? 40 : 130)); // a caught mouse turns the camera at once: any gliding feels like a delay
     cam.x += (tx - cam.x) * near; cam.y += (ty - cam.y) * soft; cam.z += (tz - cam.z) * near;
-    cam.yaw += (want.yaw - cam.yaw) * hand; cam.pitch += ((!overview && lifted ? Math.max(want.pitch, 1.2) : want.pitch) - cam.pitch) * (lifted ? 1 - Math.exp(-ms / 380) : hand); cam.dist += (want.dist - cam.dist) * q;
+    { const i = overview ? -1 : eye(), f = i >= 0 && B[i].film, on = !!(f && f.sim.rail && f.sim.rail.k === "lift"); ride += ((on ? 1 : 0) - ride) * (1 - Math.exp(-ms / (on ? 160 : 420))); if (ride < 0.002) ride = 0; } // in a bucket: from further away and above
+    cam.yaw += (want.yaw - cam.yaw) * hand; cam.pitch += ((!overview && lifted ? Math.max(want.pitch, 1.2) : want.pitch + ride * Math.max(0, 0.78 - want.pitch)) - cam.pitch) * (lifted ? 1 - Math.exp(-ms / 380) : hand); cam.dist += (want.dist + ride * Math.max(0, 4.2 - want.dist) - cam.dist) * (ride ? 1 - Math.exp(-ms / 60) : q);
   }
   // a windmill or gate stands between the ball and the camera: then it looks over it from higher up
   function inTheWay(x, y, z) {
@@ -496,6 +499,7 @@
     if (base < baseTo) base = Math.min(baseTo, base + ms * 0.05);
     if (!pausedAt || mode !== "local") for (let i = 0; i < B.length; i++) advance(i, ms);
     if (charge) { charge.t += ms; const w = (charge.t / 1100) % 2, p = w < 1 ? w : 2 - w; aim = { dx: Math.sin(world.cam.yaw), dz: -Math.cos(world.cam.yaw), p }; if (!canShoot()) cancelAim(); }
+    if (level.free) for (const q of level.rails) if (q.k === "lift") { const on = P.isOpen(q, Math.floor(stepNow())); if (on !== q.was) { const b = V.me >= 0 ? B[V.me] : null; if (q.was !== undefined && on && b && canShoot() && !document.hidden && b.y < q.gy + 0.5 && Math.hypot(b.x - q.gx, b.z - q.gz) < 9) sfx("click"); q.was = on; } } // one hears the slide open
     moveCamera(ms);
     const mine = V.me >= 0 ? B[V.me] : null, ready = canShoot() && !overview && !intro;
     world.arrow(mine && ready ? { x: mine.x, y: mine.y, z: mine.z, dx: aim ? aim.dx : 0, dz: aim ? aim.dz : 0, p: aim ? aim.p : 0, ready: !aim, ahead: pc && (locked() || !!push) ? [Math.sin(world.cam.yaw), -Math.cos(world.cam.yaw)] : null } : null);
