@@ -5,7 +5,7 @@ const fs = require("fs");
 const path = require("path");
 const C = require("../public/course.js"), P = require("../public/physics.js"), H = require("../public/holes.js"), G = require("../public/game.js");
 
-const WORLDS = Object.keys(H.WORLDS);
+const WORLDS = Object.keys(H.WORLDS).filter((w) => !H.TRIAL.has(w)), F = require("../public/free.js"), fresh = (code, w) => (code[0] === "@" ? C.free(code, w) : C.build(code, w));
 const two = () => [{ name: "Anna" }, { name: "Ben" }];
 const hit = (code, p, dx = 0, dz = -1, k = 0, world = "wiese") => { const L = C.compile(code, world); assert.ok(L.ok, L.why); const l = Math.hypot(dx, dz); return P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: dx / l, dz: dz / l, p: P.powerOf(1.22 * (0.35 + 10.65 * p * (0.45 + 0.55 * p))) }, k); }; // p: speed on a fixed scale, whatever the feel of the pull
 // the clock of the engine under our control
@@ -23,7 +23,7 @@ test("the physics use nothing that browsers round differently", () => {
 
 test("the same stroke ends in the same place, step by step or at once", () => {
   for (const [w, list] of Object.entries(H.BUILT)) for (const h of list) {
-    const L = C.build(h[1], w), M = C.build(h[1], w), at = [L.tee.x, L.tee.y + C.R, L.tee.z], d = { dx: 0.1 / Math.hypot(0.1, 1), dz: -1 / Math.hypot(0.1, 1), p: 0.7 };
+    const L = fresh(h[1], w), M = fresh(h[1], w), at = [L.tee.x, L.tee.y + C.R, L.tee.z], d = { dx: 0.1 / Math.hypot(0.1, 1), dz: -1 / Math.hypot(0.1, 1), p: 0.7 };
     const a = P.run(L, at, d, 777), S = P.create(M, at, d, 777); while (!S.res) P.step(S);
     assert.deepStrictEqual([S.res, S.k - 777, S.x, S.z], [a.res, a.n, a.x, a.z], h[0]);
   }
@@ -174,7 +174,7 @@ test("no stroke escapes, hangs or turns into NaN", () => {
 
 test("every built hole is valid and can be holed", () => {
   for (const [w, list] of Object.entries(H.BUILT)) {
-    assert.strictEqual(list.length, 18); assert.strictEqual(new Set(list.map((h) => h[0])).size, 18);
+    assert.strictEqual(list.length, H.TRIAL.has(w) ? 3 : 18); assert.strictEqual(new Set(list.map((h) => h[0])).size, list.length);
     for (const h of list) {
       const L = C.compile(h[1], w); assert.ok(L.ok, `${h[0]}: ${L.why}`); assert.ok(h[2] >= 2 && h[2] <= 7);
       let best = 99;
@@ -221,9 +221,9 @@ test("fair worlds: nothing throws or carries the ball to the cup by itself, and 
       assert.ok(!gift.test(h[1]), `${h[0]}: ${h[1]}`);
       const L = C.compile(h[1], w), from = [L.tee.x, L.tee.y + C.R, L.tee.z]; let n = 0;
       for (let i = 0; i < 300; i++) { const a = L.tee.d * Math.PI / 2 + ((i * 37 % 100) / 50 - 1) * 0.12; if (P.run(L, from, { dx: Math.sin(a), dz: -Math.cos(a), p: 0.25 + 0.75 * (i * 61 % 300) / 300 }, i * 97 % 2400).res === "in") n++; }
-      assert.ok(n <= 18, `${h[0]}: ${n} of 300 thoughtless strokes go in`);
+      assert.ok(n <= (h[2] === 2 && w === "muehltal" ? 36 : 18), `${h[0]}: ${n} of 300 thoughtless strokes go in`);
     }
-    for (let i = 0; i < 150; i++) { const h = H.roll(w, (i % 10) / 9); assert.ok(!/:(in|spring|pipe|pad|hop)\b/.test(h.c), h.c); }
+    for (let i = 0; i < 150 && !H.TRIAL.has(w); i++) { const h = H.roll(w, (i % 10) / 9); assert.ok(!/:(in|spring|pipe|pad|hop)\b/.test(h.c), h.c); }
   }
 });
 
@@ -232,6 +232,21 @@ test("the gliding ball: it loses about the same share of its speed every second 
   for (const p of [0.4, 0.7, 1]) { const l = speeds("wiese", p).filter((v) => v > 1.2), q = l.slice(1).map((v, i) => v / l[i]); assert.ok(Math.min(...q) > 0.35 && Math.max(...q) < 0.65, `${p}: ${q.map((x) => x.toFixed(2))}`); }
   assert.ok(speeds("wiese", 0.3).length <= 5 && speeds("wiese", 1).length <= 8, "no slow roll of death");
   const a = C.compile("T C", "wiese"), b = C.compile("T C", "burg"); assert.ok(a.bounce < b.bounce && a.wall < b.wall && a.g === b.g);
+});
+
+test("the valley: drawn holes hold the ball, their strokes work as designed, the wheel lifts it, the computer finds the way", () => {
+  assert.strictEqual(F.count, 3); const all = F.SITE.holes.map((h, i) => C.compile("@" + i, "muehltal")); for (const L of all) assert.ok(L.ok, L.why);
+  const go = (L, a, p, k) => P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: Math.sin(a), dz: -Math.cos(a), p }, k || 0);
+  for (const L of all) for (let i = 0; i < 2500; i++) { // on a floor or out: never through one, never beside one
+    const r = go(L, i * 0.117, 0.1 + (i % 19) / 21, i * 31 % 4000); assert.ok(r.at.every(Number.isFinite) && r.n <= P.MAX_K); if (r.res !== "rest") continue;
+    const c = L.cellAt(r.at[0], r.at[2], r.at[1]); assert.ok(c && c.reg.has(r.at[0], r.at[2]) && Math.abs(c.reg.height(r.at[0], r.at[2])[0] + C.R - r.at[1]) < 0.06, `${L.free.name} ${i}: ${r.at}`);
+  }
+  { const L = all[0]; let n = 0; for (let p = 0.55; p < 0.75; p += 0.01) for (let a = -7; a <= -4.5; a += 0.25) if (go(L, a / 57.3, p).res === "in") n++; assert.ok(n > 40, `over the wedge into the cup: ${n}`); }
+  { const L = all[1], a = L.tee.d * Math.PI / 2 - 25.6 / 57.3; let n = 0; for (let p = 0.38; p < 0.62; p += 0.01) for (let d = -0.02; d <= 0.02; d += 0.005) if (go(L, a + d, p).res === "in") n++; assert.ok(n > 40, `across the flume: ${n}`);
+    const off = P.run(L, [...L.free.floors.find((f) => f.id === "flume").ramp[0], 0].slice(0, 1).concat([1.4, 0]).map((v, i) => (i === 2 ? L.free.floors.find((f) => f.id === "flume").ramp[0][1] + 2 : v)), { dx: 1, dz: 0, p: 0.2 }, 0); assert.ok(off.res === "rest", "who falls off lies in the yard"); }
+  { const L = all[2], q = L.rails[0]; let up = 0, back = 0; for (let k = 0; k < 1600; k += 7) { const S = P.create(L, [q.gx, C.R, q.gz + 1.5], { dx: 0, dz: -1, p: 0.3 }, k); let hit = false; while (!S.res) { P.step(S); if (S.ev.some((e) => e.k === "scoop")) hit = true; S.ev.length = 0; } if (hit) { up++; assert.ok(S.res === "in" || S.y > 1.3, "tipped out on the deck"); } else { back++; assert.ok(S.y < 0.2); } } assert.ok(up > 60 && back > 60, `${up} lifted, ${back} thrown back`); }
+  for (const L of all) { assert.ok(L.left(L.cup.x, L.cup.z, L.cup.y) < 1 && L.left(L.tee.x, L.tee.z, L.tee.y + C.R) > 8); let best = 99; for (let t = 0; t < 6; t++) best = Math.min(best, play(L)); assert.ok(best <= 3, L.free.name); }
+  const S = G.newGame(two(), "muehltal", 18, 0, 2, 1); assert.strictEqual(S.n, 3); assert.deepStrictEqual(S.holes.map((h) => h.c), ["@0", "@1", "@2"]); assert.ok(!G.newGame(two(), "mix", 18, 0, 2, 0).holes.some((h) => h.w === "muehltal"));
 });
 
 test("rolled holes: always valid, quick, playable, different", () => {

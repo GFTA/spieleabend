@@ -267,6 +267,7 @@
     // loops, tubes, cannons, portals
     for (let i = 0; i < g.rails.length; i++) {
       const q = g.rails[i];
+      if (q.k === "lift") { if (scoop(S, q, px, pz)) return; continue; }
       if ((q.k !== "warp" || !q.f || sinT(q.ph + S.k * DT * q.f) > 0) && enter(S, q, px, pz, q.gx, q.gz, q.gy, q.d)) {
         if (q.k === "portal") { // comes out as it went in: same place in the ring, same direction and speed
           const e = (q.d + 1) % 4, r = (q.out + 1) % 4, v = Math.max(1.2, S.vx * DX[q.d] + S.vz * DZ[q.d]), w = S.vx * DX[e] + S.vz * DZ[e], o = S.off > 0.25 ? 0.25 : S.off < -0.25 ? -0.25 : S.off;
@@ -288,6 +289,16 @@
   }
 
   function lies(S, m) { const x = S.x - m.x, z = S.z - m.z, u = (x * m.ux + z * m.uz) / m.hx, v = (x * m.vx + z * m.vz) / m.hz; return m.rect ? u <= 1 && u >= -1 && v <= 1 && v >= -1 : u * u + v * v <= 1; }
+  // The scoop wheel: buckets go round, take the ball at the bottom, carry it up in front and tip it out on top. Between two buckets a paddle is in
+  // the way. q: gate (gx, gz) with direction (dx, dz), hub (hx, hy, hz), radius, n buckets, w turns a second. An angle of 0 is the lowest point, it grows towards the player.
+  const bucket = (q, k) => { let a = (q.ph + k * DT * q.w) * q.n; a -= Math.floor(a); return a / q.n; }; // angle of the bucket that passed the bottom last (turns)
+  function scoop(S, q, px, pz) {
+    const f = (S.x - q.gx) * q.dx + (S.z - q.gz) * q.dz, f0 = (px - q.gx) * q.dx + (pz - q.gz) * q.dz, l = (S.z - q.gz) * q.dx - (S.x - q.gx) * q.dz;
+    if (f < -R || f0 >= -R + 1e-9 || S.y - q.gy > 0.5 || S.y < q.gy || l > q.half || l < -q.half) return false;
+    const v = S.vx * q.dx + S.vz * q.dz; if (v <= 0) return false;
+    const a = bucket(q, S.k); if (a < q.open[0] || a > q.open[1]) { S.x = px; S.z = pz; S.vx -= 1.45 * v * q.dx; S.vz -= 1.45 * v * q.dz; S.ev.push({ k: "wall", v }); return false; }
+    S.rail = q; S.s = 0; S.sv = v; S.off = l; S.on = false; S.ev.push({ k: "scoop", v: 1 }); return true;
+  }
   // did the ball just cross the line through (gx, gz) in direction d?
   function enter(S, q, px, pz, gx, gz, gy, d) {
     const f = (S.x - gx) * DX[d] + (S.z - gz) * DZ[d];
@@ -302,6 +313,13 @@
   function leave(S, dx, dz, v) { S.rail = null; S.vx = dx * v; S.vz = dz * v; S.vy = 0; S.off = 0; S.x += dx * 0.02; S.z += dz * 0.02; S.hx = S.hz = 0; S.hy = 1; S.on = true; }
   function ride(S) {
     const q = S.rail, g = S.L.g, e = (q.d + 1) % 4;
+    if (q.k === "lift") { // with its bucket, wherever the clock has that one; on top it leaves with a part of the speed it came with, and twice as far aside
+      if (!S.s) S.a0 = bucket(q, S.k) - q.w * DT; S.s++;
+      const a = S.a0 + S.s * DT * q.w, t = Math.min(1, S.s / 40), sn = sinT(a) * q.rho, y = q.hy - cosT(a) * q.rho, x = q.hx - q.dx * sn - q.dz * S.off, z = q.hz - q.dz * sn + q.dx * S.off;
+      S.x += (x - S.x) * t; S.y += (y - S.y) * t; S.z += (z - S.z) * t;
+      if (a >= q.top) { const v = 0.9 + 0.45 * Math.min(9, S.sv), o = S.off * 0.6; S.rail = null; S.on = false; S.vx = q.dx * v - q.dz * o * v; S.vz = q.dz * v + q.dx * o * v; S.vy = 0; S.off = 0; S.ev.push({ k: "tip", v: 1 }); }
+      return;
+    }
     if (q.k === "cannon") { // in, a short fuse, bang
       S.s++;
       const a = q.pts[0], b = q.pts[1], t = Math.min(1, S.s / 60);
@@ -340,5 +358,5 @@
     return { res: S.res, n: S.k - S.k0, at: S.res === "rest" ? [S.x, S.y, S.z] : at.slice(), x: S.x, z: S.z, short: !!S.short };
   }
 
-  return { HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, gust, M };
+  return { bucket, HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, gust, M };
 });

@@ -112,6 +112,7 @@
   }
   // the direction (as camera yaw) in which the way goes on from here
   function wayYaw(x, z, y) {
+    if (level.free) { if (Math.hypot(x - level.tee.x, z - level.tee.z) < 0.05) return level.tee.d * Math.PI / 2; const q = level.lead(x, z, y, 3); return Math.atan2(q[0] - x, -(q[1] - z)); }
     const c = level.cellAt(x, z, y); if (!c) return -level.tee.d * -Math.PI / 2;
     const far = (q) => Math.hypot(q[0] - x, q[1] - z) > 1.3; let p = level.pieces[c.n], t = p.split && c !== p.split ? p.gate : p.exit;
     while (!far(t) && p.next >= 0) { p = level.pieces[p.next]; t = p.gate || p.exit; }
@@ -176,6 +177,8 @@
     else if (e.k === "mouth") sfx("whoosh");
     else if (e.k === "pit") { sfx("splash"); buzz([30, 40]); }
     else if (e.k === "belt") sfx("low");
+    else if (e.k === "scoop") { sfx("wall", 3); buzz(15); }
+    else if (e.k === "tip") sfx("pop");
     else if (e.k === "pipe") { sfx("whoosh"); toast("Abkürzung!"); }
     else if (e.k === "hop") sfx("pad");
     else if (e.k === "cannon") sfx("fuse");
@@ -319,7 +322,7 @@
   const FULL = 330;       // so far (in points) the mouse is pushed for full power
   let wantLock = false, noLock = false, push = null; // push: { y } while the button is held; noLock: this browser does not catch the mouse, then dragging does the same
   const pc = matchMedia("(hover:hover) and (pointer:fine)").matches, locked = () => document.pointerLockElement === cv;
-  const homeDist = () => (pc ? 1.9 : 4), homePitch = () => (pc ? 0.4 : 0.64);
+  const homeDist = () => (pc ? 1.9 : 4), homePitch = () => (level && level.free ? (pc ? 0.28 : 0.42) : pc ? 0.4 : 0.64); // drawn holes show the flag from the tee: look further ahead
   function catchMouse() { // refused at times (just after Esc, no click yet): then the next click does it
     if (locked() || noLock) return;
     if (!cv.requestPointerLock) { noLock = true; if (V) renderDock(); return; }

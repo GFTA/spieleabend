@@ -17,6 +17,7 @@
   // floor: colours of the lane, wall: [side, top], skirt "full" (down to the ground) or "slab", ground: what lies below. post: what carries the lanes, drift: what floats in the air [colour, size, speed up]
   const LOOKS = {
     wiese: { sky: ["#4aa3e8", "#cfeefc"], fog: ["#cfeefc", 34, 120], sun: ["#fff1d0", 2.6, [-0.55, 1, 0.7]], hemi: ["#dff2ff", "#6d8f4a", 1.35], floor: ["#4fb34c", "#5cc257", "check"], wall: ["#b5643c", "#f4e6cf"], skirt: ["full", "#a4552f"], ground: ["grass", "#7cc35a", "#5ba844"], accent: "#e0393e", flag: "#e0393e", block: "#e2b64f", clouds: 1 },
+    muehltal: { sky: ["#5b93b8", "#cfdcc4"], fog: ["#8fa98c", 26, 88], sun: ["#ffeec8", 2.75, [-0.5, 1, 0.62]], hemi: ["#dcead8", "#3d5a35", 1.15], floor: ["#4f9e35", "#63b843", "check"], wall: ["#7d4a28", "#96603a"], skirt: ["full", "#57524a"], ground: ["wood", "#3c6a30", "#4d7a38"], accent: "#b3262e", flag: "#d3262e", block: "#a87442" },
     pirat: { sky: ["#2f9fe0", "#d9f5f5"], fog: ["#c9eef2", 34, 130], sun: ["#fff0cf", 2.8, [0.5, 1, 0.75]], hemi: ["#e6fbff", "#b79a62", 1.3], floor: ["#c98f55", "#d9a266", "planks"], wall: ["#7a4a28", "#a86b3c"], skirt: ["slab", "#6b3f22"], ground: ["water", "#1fb4c8", "#0d7fa8"], accent: "#e0393e", flag: "#1b1b22", block: "#a86b3c", clouds: 1 },
     winter: { sky: ["#5f8fc9", "#eaf4ff"], fog: ["#e3effb", 28, 100], sun: ["#fff6ea", 2.3, [-0.45, 1, 0.75]], hemi: ["#eef6ff", "#9fb6d4", 1.5], floor: ["#d7e8f8", "#e9f3fd", "check"], wall: ["#4d7fb8", "#ffffff"], skirt: ["full", "#8fb0d6"], ground: ["snow", "#ffffff", "#e2eefb"], accent: "#e0393e", flag: "#e0393e", block: "#9ad1ee", snow: 1 },
     burg: { sky: ["#2a1b3a", "#e0703c"], fog: ["#8a3f35", 26, 95], sun: ["#ffd9b0", 3.1, [0.6, 0.9, 0.7]], hemi: ["#ffe0d2", "#a35a48", 2.1], floor: ["#a09bab", "#b3aebd", "bricks"], wall: ["#6d6878", "#928ca0"], skirt: ["full", "#4c4754"], ground: ["lava", "#ff8a1f", "#b3240f"], accent: "#f2c230", flag: "#e0393e", block: "#6e6879", crown: 1 },
@@ -182,7 +183,7 @@
       if (kind === "dots") { const cols = ["#ff7fb6", "#ffffff", "#7fd8ff", "#ffe27a", "#a9e6b0"]; for (let i = 0; i < 170; i++) { const x = Math.random() * s, y = Math.random() * s, r = Math.random() * 3.1; g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = cols[i % 5]; g.beginPath(); g.roundRect(-8, -2.4, 16, 4.8, 2.4); g.fill(); g.restore(); } }
       if (kind === "neon") { g.fillStyle = b; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(i * q, j * q, q, q); g.strokeStyle = w === "tiefsee" ? "rgba(120,255,225,.3)" : "rgba(120,235,255,.42)"; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * q, 0); g.lineTo(i * q, s); g.moveTo(0, i * q); g.lineTo(s, i * q); g.stroke(); } }
     });
-    const groundTex = (w, a, b) => paint("ground" + w, 256, (g, s) => { g.fillStyle = "#fff"; g.fillRect(0, 0, s, s); speckle(g, s, 3500, w === "wiese" || w === "huepf" ? 0.13 : 0.045); });
+    const groundTex = (w, a, b) => paint("ground" + w, 256, (g, s) => { g.fillStyle = "#fff"; g.fillRect(0, 0, s, s); speckle(g, s, 3500, w === "wiese" || w === "huepf" || w === "muehltal" ? 0.13 : 0.045); });
     // A golf ball: white, with dimples, and a printed line and two dots in the player's colour (so everybody knows theirs and sees it roll).
     // The dimples sit evenly on the ball (a spiral from pole to pole); near the poles the picture is stretched, so they are painted wider there.
     function dimples(g, s, draw) {
@@ -355,7 +356,7 @@
     function load(level) {
       clear();
       L = level; look = LOOKS[L.theme]; world = new T.Group(); moving = []; fluids = []; spins = []; boosts = []; springs = new Map(); drift = null;
-      seed = 7; for (const ch of L.code) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) | 0;
+      seed = 7; for (const ch of L.free ? "valley" : L.code) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) | 0;
       const S = look, B = L.box, cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2, span = Math.max(B.x1 - B.x0, B.z1 - B.z0);
       skyMat.uniforms.a.value.set(S.sky[0]); skyMat.uniforms.b.value.set(S.sky[1]); skyMat.uniforms.stars.value = S.stars ? 1 : 0;
       scene.fog = new T.Fog(S.fog[0], S.fog[1], S.fog[2]);
@@ -364,11 +365,16 @@
       Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 75 }); sun.shadow.camera.updateProjectionMatrix();
 
       const solid = Pile(), floor = Pile(), glow = Pile(), glass = Pile(), upFloor = Pile(), upSolid = Pile(); // up: lanes that run over another one
-      lanes(floor, solid, glow, upFloor, upSolid);
-      things(solid, glow, glass);
-      rails(solid, glow, glass);
-      ground(solid);
-      decor(solid, glow);
+      if (L.free) { // holes that were drawn lie together in one landscape (valley.js)
+        const under = Pile(); window.MinigolfValley({ T, L, look, solid, floor, glow, under, Pile, waves, fluid: (m) => { m.uniforms.fc.value.set(S.fog[0]); m.uniforms.fn.value = S.fog[1]; m.uniforms.ff.value = S.fog[2]; fluids.push(m); }, paint, part: (g, color, x, y, z, sx, sy, sz) => { const m = new T.Mesh(geos[g].clone(), new T.MeshLambertMaterial({ color })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; return m; }, bone, rnd, group: (g) => world.add(g), move: (f) => moving.push(f), soft, groundTex, tiles, geo: geos, mix });
+        const u = under.mesh(soft(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), false); if (u) { u.renderOrder = 1; world.add(u); }
+      } else {
+        lanes(floor, solid, glow, upFloor, upSolid);
+        things(solid, glow, glass);
+        rails(solid, glow, glass);
+        ground(solid);
+        decor(solid, glow);
+      }
       cup(solid);
 
       const fm = soft(new T.MeshLambertMaterial({ vertexColors: true, map: floorTex(L.theme, S.floor) }));
@@ -727,7 +733,7 @@
     }
     const upV = new T.Vector3(0, 1, 0), flat = (o, x, z, y) => { // lay a disc on the floor, slopes too
       const c = L.cellAt(x, z, y); v3.set(0, 1, 0);
-      if (c && c.ty) { const [u, v] = C.local(c, x, z), e = (c.d + 1) % 4; C.shape(c, u, v); v3.set(-(C.SL.u * DX[e] + C.SL.v * DX[c.d]), 1, -(C.SL.u * DZ[e] + C.SL.v * DZ[c.d])).normalize(); }
+      if (c && c.ty && C.hasFloor(c, ...C.local(c, x, z))) { const [u, v] = C.local(c, x, z), e = (c.d + 1) % 4; C.shape(c, u, v); v3.set(-(C.SL.u * DX[e] + C.SL.v * DX[c.d]), 1, -(C.SL.u * DZ[e] + C.SL.v * DZ[c.d])).normalize(); }
       o.quaternion.setFromUnitVectors(upV, v3);
     };
     function drawBalls(list) {
@@ -906,7 +912,7 @@
     function roomBehind() {
       if (cam.dist > 8) return 1;
       const cp = Math.cos(cam.pitch) * cam.dist, dx = -Math.sin(cam.yaw) * cp, dz = Math.cos(cam.yaw) * cp, dy = Math.sin(cam.pitch) * cam.dist; let best = 1;
-      for (const b of L.blocks) {
+      for (const b of L.big ? L.blocks.concat(L.big) : L.blocks) {
         if (b.top - cam.y < 0.35 || Math.abs(b.x - cam.x) > 9 || Math.abs(b.z - cam.z) > 9) continue;
         const x = cam.x - b.x, z = cam.z - b.z, u = x * b.ax + z * b.az, v = -x * b.az + z * b.ax, du = dx * b.ax + dz * b.az, dv = -dx * b.az + dz * b.ax, m = 0.12; let t0 = 0, t1 = best;
         for (const [o, d, h] of [[u, du, b.hx + m], [v, dv, b.hz + m]]) { if (Math.abs(d) < 1e-6) { if (Math.abs(o) > h) t1 = -1; continue; } const a = (-h - o) / d, c = (h - o) / d; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); }
@@ -916,6 +922,12 @@
     }
     // Close behind the ball the camera would dip into a slope, or a wall would hide the ball: how much higher it has to be to look over them
     function tooLow(px, py, pz) {
+      if (L.free) { // over every beam that crosses the line of sight, and over the floor
+        let need = 0; const low = (x, z) => { const c = L.cellAt(x, z, cam.y + 0.6); return c && !c.over && c.reg.has(x, z) ? c.reg.height(x, z)[0] : L.ground; };
+        for (const w of L.walls) { if (w.c.over) continue; const dx = px - cam.x, dz = pz - cam.z, ex = w.bx - w.ax, ez = w.bz - w.az, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-9) continue; const t = ((w.ax - cam.x) * ez - (w.az - cam.z) * ex) / q, s = ((w.ax - cam.x) * dz - (w.az - cam.z) * dx) / q; if (t < 0.04 || t > 1 || s < -0.1 || s > 1.1) continue; const top = C.floorAt(w.c, cam.x + dx * t, cam.z + dz * t) + w.wh + 0.1; if (top < cam.y + 1.6) need = Math.max(need, cam.y + (top - cam.y) / t - py); }
+        for (const t of [0.35, 0.7, 1]) need = Math.max(need, cam.y + (low(cam.x + (px - cam.x) * t, cam.z + (pz - cam.z) * t) + (t === 1 ? 0.35 : 0.05) - cam.y) / t - py);
+        return Math.min(need, cam.dist * 0.75);
+      }
       const floor = (c, x, z) => { const [u, v] = C.local(c, x, z); return C.hasFloor(c, u, v) ? C.floorAt(c, x, z) : null; };
       let need = 0, was = L.cellAt(cam.x, cam.z, cam.y + 0.3); if (!was || was.sh === -1) return 0;
       let low = floor(was, cam.x, cam.z); if (low === null) low = cam.y - 0.19;
@@ -930,6 +942,7 @@
       return Math.min(need, cam.dist * 0.75);
     }
     function hidden() {
+      if (L.free) return false;
       const cp = Math.cos(cam.pitch) * cam.dist, dx = -Math.sin(cam.yaw) * cp, dz = Math.cos(cam.yaw) * cp, dy = Math.sin(cam.pitch) * cam.dist;
       for (let i = 0; i <= 12; i++) { const t = i / 12, x = cam.x + dx * t, z = cam.z + dz * t, c = L.cellAt(x, z); if (!c || !c.over) continue; const h = C.floorAt(c, x, z); if (cam.y < h - 0.1 && cam.y + dy * Math.min(1, t + 0.2) > h - 0.5) return true; }
       return false;

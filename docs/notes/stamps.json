@@ -119,17 +119,19 @@
  },
  "minigolf": {
   "minigolf/server.js": "ce96310ffba0",
-  "minigolf/public/app.js": "21d48c10f21e",
-  "minigolf/public/course.js": "0bb04f2226af",
-  "minigolf/public/game.js": "3ac9b94d2883",
-  "minigolf/public/holes.js": "05e6fd78b20a",
-  "minigolf/public/index.html": "a5e714a59b05",
-  "minigolf/public/physics.js": "c4661b869cea",
+  "minigolf/public/app.js": "3aa4c701b31c",
+  "minigolf/public/course.js": "24195240b631",
+  "minigolf/public/free.js": "2314637bac74",
+  "minigolf/public/game.js": "5663a5a12a9b",
+  "minigolf/public/holes.js": "c51d2c0d57c1",
+  "minigolf/public/index.html": "b0bc2d311289",
+  "minigolf/public/physics.js": "985f92e95cea",
   "minigolf/public/sights.js": "6fdcb8225c62",
-  "minigolf/public/think.js": "7fa182e8c52a",
+  "minigolf/public/think.js": "80a953066a2a",
   "minigolf/public/three.min.js": "00b57592f871",
   "minigolf/public/tour.js": "5dca0faf82a6",
-  "minigolf/public/world.js": "fa313ae3239a"
+  "minigolf/public/valley.js": "6b184400d4ad",
+  "minigolf/public/world.js": "f3145adf3e9a"
  },
  "monopoly": {
   "monopoly/server.js": "dc4e4a9e237e",

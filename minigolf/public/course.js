@@ -55,6 +55,7 @@
     const a = c.a;
     SL.u = 0; SL.v = 0;
     switch (c.ty) {
+      case 11: { const [h, sx, sz] = c.reg.height(2 * c.x + u, 2 * c.z - v); SL.u = sx; SL.v = -sz; return h; } // a free hole (free.js): the floor of its region
       case 1: { const t = (v + 1) / 2; if (t <= 0) return 0; if (t >= 1) return a; SL.v = a * 3 * t * (1 - t); return a * t * t * (3 - 2 * t); }          // ramp
       case 2: { const q = 1 - v * v; if (q <= 0) return 0; SL.v = -4 * a * v * q; return a * q * q; }                                                    // hump, dip
       case 3: { const w = v < 0 ? 2 * v + 1 : 2 * v - 1, s = v < 0 ? a : -a, q = 1 - w * w; if (q <= 0) return 0; SL.v = -8 * s * w * q; return s * q * q; } // waves
@@ -79,6 +80,7 @@
     if (!c || c.sh === -1) return false;
     if (c.sh === 1) { const x = u - c.pu, y = v - c.pv; return x * x + y * y < 4; }
     if (c.sh === 2) return u > -0.42 && u < 0.42;
+    if (c.sh === 9) return c.reg.has(2 * c.x + u, 2 * c.z - v);
     if (c.sh === 3) return u * c.kx + v * c.ky > 0;
     return true;
   };
@@ -99,21 +101,26 @@
   function compile(code, theme) {
     const key = theme + "|" + code, old = cache.get(key);
     if (old) return old;
-    const L = build(code, theme);
+    const L = code[0] === "@" && api.free ? api.free(code, theme) : build(code, theme);
     if (cache.size > 40) cache.delete(cache.keys().next().value);
     cache.set(key, L);
     return L;
   }
 
-  function build(code, theme) {
+  // an empty hole with the feel of its world
+  function base(code, theme) {
     const space = theme === "weltraum", soft = theme === "huepf"; // the bouncy castle throws everything back
     // How the ball feels. glide: it loses about the same SHARE of its speed every second (drag), like the ball in Golf With Your Friends (Unity
     // damps in proportion; its patch notes fight a "slow roll of death"), and roll is only what finally stops it. A floor that brakes with a constant
     // force does the opposite: nothing to feel at first, and then the rest of the speed is gone at once (Artur 2026-12-25: "exponentiell total
     // schnell weg"). Gravity stays, it bounces a little less than the old one. kick: struck a little harder, or it would not get as far.
     // First only on the meadow; the other worlds still have catapults whose numbers were worked out for the old ball.
-    const glide = theme === "wiese";
-    const L = { code, theme, g: space ? 5.2 : 8.2, bounce: space ? 0.28 : soft ? 0.55 : glide ? 0.34 : 0.42, wall: soft ? 0.96 : glide ? 0.74 : 0.78, roll: glide ? 0.45 : 1.9, drag: glide ? 0.5 : 0.15, kick: glide ? 1.12 : 1, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], forks: [], diag: [], end: -1, cup: null, tee: null };
+    const glide = theme === "wiese" || theme === "muehltal";
+    return { code, theme, g: space ? 5.2 : 8.2, bounce: space ? 0.28 : soft ? 0.55 : glide ? 0.34 : 0.42, wall: soft ? 0.96 : glide ? 0.74 : 0.78, roll: glide ? 0.45 : 1.9, drag: glide ? 0.5 : 0.15, kick: glide ? 1.12 : 1, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], forks: [], diag: [], end: -1, cup: null, tee: null };
+  }
+
+  function build(code, theme) {
+    const L = base(code, theme);
     const at = new Map(), K = (x, z) => x * 4096 + z;
     let x = 0, z = 0, d = 0, y = 0;
     const bad = (w) => { if (L.ok) { L.ok = false; L.why = w; } };
@@ -429,6 +436,25 @@
     // which storey an obstacle belongs to
     for (const l of [L.blocks, L.movers, L.posts]) for (const o of l) if (!o.c && !o.free) o.c = o.it && o.it.c;
 
+    index(L, at, bad);
+
+    // the way to the cup: how far it still is from the end of every piece
+    let to = 0;
+    const dist = (a, b) => { const dx = a[0] - b[0], dz = a[1] - b[1]; return Math.sqrt(dx * dx + dz * dz); };
+    const order = []; for (let i = L.end; i >= 0; i--) order.push(i); for (let i = L.pieces.length - 1; i > L.end; i--) order.push(i); // first the main way, then the others: they end in it
+    for (const f of L.forks) for (let i = f.first; i < L.pieces.length && L.pieces[i].next > L.end; i++) if (L.pieces[i].next === i + 1 && L.forks.some((g) => g !== f && g.first === i + 1)) bad("Abzweig ohne Ende");
+    for (const i of order) {
+      const p = L.pieces[i], n = p.next >= 0 ? L.pieces[p.next] : null;
+      if (!n) { p.exit = [L.cup.x, L.cup.z]; p.rest = 0; continue; }
+      const nin = n.split ? n.gate : n.exit;
+      p.rest = to = (n.split ? n.rest + 2 + 1 : n.rest) + (p.t === "J" || p.t === "F" ? dist(p.exit, n.in) * 0.4 + dist(n.in, nin) : dist(p.exit, nin));
+    }
+    L.length = L.pieces[0].rest + 1.4;
+    return L;
+  }
+
+  // which cells, walls and things are near each square: the physics only looks there
+  function index(L, at, bad) {
     // a grid of what is near each cell
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, lo = 1e9, hi = -1e9;
     for (const c of L.cells) { x0 = Math.min(x0, c.x); x1 = Math.max(x1, c.x); z0 = Math.min(z0, c.z); z1 = Math.max(z1, c.z); if (c.sh !== -1) { lo = Math.min(lo, c.y, c.y + Math.min(0, c.a)); hi = Math.max(hi, c.y, c.y + Math.max(0, c.a)); } }
@@ -456,29 +482,17 @@
       put("rails", q, q.gx, q.gz, q.gx, q.gz, 0.5);
       if (q.k === "tube") { const e = q.pts[q.pts.length - 1]; put("rails", q, e[0], e[2], e[0], e[2], 0.5); }
     }
-
-    // the way to the cup: how far it still is from the end of every piece
-    let to = 0;
-    const dist = (a, b) => { const dx = a[0] - b[0], dz = a[1] - b[1]; return Math.sqrt(dx * dx + dz * dz); };
-    const order = []; for (let i = L.end; i >= 0; i--) order.push(i); for (let i = L.pieces.length - 1; i > L.end; i--) order.push(i); // first the main way, then the others: they end in it
-    for (const f of L.forks) for (let i = f.first; i < L.pieces.length && L.pieces[i].next > L.end; i++) if (L.pieces[i].next === i + 1 && L.forks.some((g) => g !== f && g.first === i + 1)) bad("Abzweig ohne Ende");
-    for (const i of order) {
-      const p = L.pieces[i], n = p.next >= 0 ? L.pieces[p.next] : null;
-      if (!n) { p.exit = [L.cup.x, L.cup.z]; p.rest = 0; continue; }
-      const nin = n.split ? n.gate : n.exit;
-      p.rest = to = (n.split ? n.rest + 2 + 1 : n.rest) + (p.t === "J" || p.t === "F" ? dist(p.exit, n.in) * 0.4 + dist(n.in, nin) : dist(p.exit, nin));
-    }
-    L.length = L.pieces[0].rest + 1.4;
-    return L;
   }
 
   // how far a ball lying at (x, z) still has to go
   function wayLeft(L, x, z, y) {
+    if (L.left) return L.left(x, z, y);
     const c = L.cellAt(x, z, y); if (!c) return 1e3;
     const p = L.pieces[c.n], d = (q) => { const dx = q[0] - x, dz = q[1] - z; return Math.sqrt(dx * dx + dz * dz); };
     if (p.split && c !== p.split) return d(p.gate) + 3 + p.rest;
     return d(p.exit) + p.rest;
   }
 
-  return { R, CUP, WALL, WH, CLEAR, DX, DZ, ITEMS, sinT, cosT, shape, SL, hasFloor, local, floorAt, compile, build, wayLeft };
+  const api = { R, CUP, WALL, WH, CLEAR, DX, DZ, ITEMS, sinT, cosT, shape, SL, hasFloor, local, floorAt, compile, build, base, index, wayLeft, free: null };
+  return api;
 });

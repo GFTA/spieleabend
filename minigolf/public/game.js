@@ -41,7 +41,7 @@
 
   // ---------- game flow ----------
   function plan(course, kind, n) {
-    const worlds = Object.keys(H.WORLDS);
+    const worlds = Object.keys(H.WORLDS).filter((w) => !H.TRIAL.has(w));
     for (let i = worlds.length - 1; i > 0; i--) { const j = rand(i + 1); [worlds[i], worlds[j]] = [worlds[j], worlds[i]]; }
     const list = [], used = new Set();
     for (let i = 0; i < n; i++) {
@@ -64,6 +64,7 @@
       players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, lvl: 1 + rand(3) })),
       course: normCourse(course), n: normHoles(holes), limit: normLimit(limit), level: normLevel(level), kind: normKind(kind), round: 0, log: [], last: null
     };
+    if (H.TRIAL.has(S.course)) { S.kind = 0; S.n = Math.min(S.n, H.BUILT[S.course].length); }
     startRound(S);
     return S;
   }
@@ -230,8 +231,12 @@
   const shake = () => (Math.random() + Math.random() + Math.random() - 1.5) / 0.75; // about -2..2, mostly near 0
 
   function think(L, at, k, sims, trick) {
-    const c = L.cellAt(at[0], at[2], at[1]), here = C.wayLeft(L, at[0], at[2], at[1]), aims = [];
+    const c = L.cellAt(at[0], at[2], at[1]), here = C.wayLeft(L, at[0], at[2], at[1]), aims = []; // here: how far it still is
     const n = c ? c.n : 0;
+    if (L.free) { // a drawn hole: along the way to the cup, straight at the cup, and at the spots its strokes were designed for
+      const to = (q, w) => { const x = q[0] - at[0], z = q[1] - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d, w }); };
+      to(L.lead(at[0], at[2], at[1], 2.5), 3); to(L.lead(at[0], at[2], at[1], 5), 2); to([L.cup.x, L.cup.z], here < 4 ? 5 : 1.5); for (const q of L.free.hints) to(q, 1.5);
+    } else {
     // the next four blocks on the way to the cup, and the first two of every other way that starts here
     const way = []; for (let i = n, w = 3; i >= 0 && w > 1; i = L.pieces[i].next, w -= 0.5) way.push([i, w, i !== n]);
     for (const f of L.forks) if (f.from === n || way[1] && f.from === way[1][0]) for (let i = f.first, w = 2.6; i >= f.first && i < f.first + 2 && i < L.pieces.length; i++, w -= 0.8) way.push([i, w, true]);
@@ -245,13 +250,14 @@
     }
     for (const q of L.rails) if (q.fair && !q.pit && (q.n === n || way[1] && q.n === way[1][0])) { const x = q.gx - at[0], z = q.gz - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d: d + 3, w: 3 }); }
     if (trick) for (const q of L.rails) if (!q.fair && (q.k === "pipe" || q.k === "warp") && q.n >= n && q.n < n + 2) { const x = q.gx - at[0], z = q.gz - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d: d + 6, w: 5 }); }
+    }
     if (!aims.length) aims.push({ x: C.DX[L.tee.d], z: C.DZ[L.tee.d], d: 3, w: 1 });
     const all = sum(aims.map((a) => a.w)), end = L.end;
     let best = null;
     for (let i = 0; i < sims; i++) {
       let a = aims[0], r = Math.random() * all; for (const x of aims) if ((r -= x.w) < 0) { a = x; break; }
       const lost = i > sims / 3 && best && best.score > here + 1, wide = lost ? 3 : Math.random() < 0.2 ? 0.7 : Math.random() < 0.6 ? 0.03 : 0.16, t = shake() * wide / 2, cs = Math.cos(t), sn = Math.sin(t);
-      const reach = n === end && Math.random() < 0.6 ? a.d + 0.4 : a.d * (0.9 + Math.random() * 1.6) + Math.random() * 3;
+      const reach = (L.free ? here < 5 : n === end) && Math.random() < 0.6 ? a.d + 0.4 : a.d * (0.9 + Math.random() * 1.6) + Math.random() * 3;
       const more = Math.random() < 0.35 ? Math.random() * 110 : 0, v = L.drag > 0.3 ? L.drag * 0.85 * reach + Math.sqrt(2 * L.roll * reach + more) : Math.sqrt(2 * (L.roll + 0.5) * reach + more); // about what it takes to get so far
       const d = { dx: a.x * cs - a.z * sn, dz: a.x * sn + a.z * cs, p: Math.max(0.03, Math.min(1, P.powerOf(v / L.kick))) };
       const o = P.run(L, at, d, k, 9 * P.HZ);

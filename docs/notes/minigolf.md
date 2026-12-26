@@ -21,6 +21,14 @@
 - Hole-in-one-Teile: `:in@u,v,richtung,halbe Breite` (Maul, ohne `:out` direkt vors Loch; fünfte Zahl = Gitter im Takt), `:spring@u,v,drehung,hoch,vor` (Katapult, wirft immer gleich, die Zahlen sind vorausgerechnet: Bahn dahinter ändern = neu rechnen), `:board@…` (Zielwand, auch neben der Bahn), `:x_name@u,v,größe,radius,höhe` (feste Deko aus `PROPS`), `:log` (rollt), `:grav` (schwarzes Loch). Aussehen in `sights.js`, je Welt zwei Mäuler (`MOUTH`, `OTHER`).
 - `wayLeft(L, x, z)`: Restweg zum Loch, das Ziel des Computers und der Kamera.
 
+## Gezeichnete Bahnen: das Mühltal (`public/free.js`, `public/valley.js`, seit 2026-12-26)
+- Welt `muehltal`, Probe mit drei Bahnen (`TRIAL` in `holes.js`: nicht in „Bunt gemischt“, wird nie gewürfelt, Runde hat dann drei Bahnen). Anlass: Rasterbahnen wirkten trotz neuer Teile nicht stimmig. **Gefällt sie Artur, ist das der Weg für alle Welten.**
+- `free.js`: `SITE` = eine Landschaft mit Bach, Wegen und allen Bahnen. Eine Bahn sind Flächen (`floors`, beliebiger Umriss, flach oder `ramp`), Balken (`walls`, liegen links neben der Linie, wenn man sie entlangläuft), `faces` (Kante ohne Balken), `wedges`, `stones`, `lifts`. Koordinaten je Bahn vom Abschlag aus (Norden = −z), `place: [x, z, Drehung]` legt sie in die Landschaft. Code einer Bahn: `@0`, `@1` …
+- **Entwurf immer in dieser Reihenfolge:** Schlaglinie (Abschlag → Bande → Loch, Winkel ausrechnen), Loch, dann Wände. Fahne vom Abschlag aus sichtbar, eine Idee je Bahn, Breite 3,5 (7 Karos), Weg höchstens etwa das Fünffache der Breite, Keil füllt nur einen Teil der Ecke, Abkürzung sichtbar neben dem sicheren Weg, Fehler landen auf einer tieferen Fläche statt im Aus.
+- Physik nutzt dasselbe Raster (`C.index`), Zellen haben `sh` 9 und `reg` (Fläche mit `has`, `height`). Flächen übereinander: `over`. Schöpfrad: `scoop`/`bucket` und die Schiene `lift` in `physics.js`, der Ball fährt mit dem Eimer, den die Bahnuhr gerade dort hat; oben kommt er mit einem Teil seines Tempos heraus.
+- Restweg und Richtung (`L.left`, `L.lead`) aus einem Netz über den Flächen; `hints` sind Zielpunkte für den Computer.
+- `valley.js` zeichnet alles: immer alle Bahnen, gleiche Zufallszahlen auf jeder Bahn (gleicher Wald). Räder als ein Netz je Rad (`X.Pile`), nie ein Mesh mit mehreren Materialien (`clear` kann das nicht). Budget: Abschlag um 100 000 Dreiecke und 65 Aufrufe, Übersicht um 125 000 und 85.
+
 ## Physik (`public/physics.js`)
 - Feste Schritte 1/240 s, Ballradius 0,07, Loch 0,17 (Verhältnis wie echt). **Nur + − · /, `Math.sqrt`, `floor`, `min`, `max`**, Sinus über `C.sinT` (in Umdrehungen). Ein Test wacht darüber.
 - Boden = Höhenformel je Zelle (`shape`, Steigung in `SL`), Wände = Stäbe mit runder Oberkante, Loch = fehlender Boden mit Kante. Über dem Loch gilt `CUP_G` (34): Es fängt mittig bis Tempo 8 (vorher 4,7, „zu flach, man fliegt drüber“), danach fällt der Ball sichtbar bis auf den Boden (`S.sunk`).

@@ -1,19 +1,21 @@
 // Minigolf: the twelve worlds with their built holes, and the generator for rolled ones. Both write the same building blocks (course.js).
 // Pars are measured, not guessed: scripts in test/par.js let the strong computer play every hole.
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./course.js"));
-  else root.MinigolfHoles = factory(root.MinigolfCourse);
-})(typeof self !== "undefined" ? self : this, function (C) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./course.js"), require("./free.js"));
+  else root.MinigolfHoles = factory(root.MinigolfCourse, root.MinigolfFree);
+})(typeof self !== "undefined" ? self : this, function (C, F) {
   "use strict";
 
   const WORLDS = {
-    wiese: "Mühlenwiese", pirat: "Piratenbucht", winter: "Winterwald", burg: "Drachenburg", weltraum: "Weltraum", zucker: "Zuckerland", museum: "Museum", wueste: "Wüste",
+    muehltal: "Mühltal (neu, 3 Bahnen)", wiese: "Mühlenwiese", pirat: "Piratenbucht", winter: "Winterwald", burg: "Drachenburg", weltraum: "Weltraum", zucker: "Zuckerland", museum: "Museum", wueste: "Wüste",
     tiefsee: "Tiefsee", olymp: "Olymp", huepf: "Hüpfburg", geister: "Geisterwald"
   };
 
   // [name, blocks, par], 18 per world, easy ones first. No idea twice in a world; every hole has a way to hole-in-one
   // (test/ace.js looks for it); the par counts without the secret ways.
   const BUILT = {
+    // drawn holes in one landscape (free.js), a trial with three of them; "@0" is the first one
+    muehltal: F.SITE.holes.map((h, i) => [h.name, "@" + i, h.par]),
     // Rebuilt twice on 2026-12-25, now after a look at pictures of every hole of Golf With Your Friends and at the classic lanes of real minigolf
     // (zigzag, maze, loop, bridge, volcano): corners at 45 degrees with rubber cushions, octagons, two ways, moving floors, traps. No mouths,
     // catapults or trampolines. A hole-in-one is a stroke one has to see and to hit; test/ace.js measures how often that works.
@@ -261,7 +263,8 @@
 
   // ---------- rolled holes ----------
   // what each world likes: [weight, how hard, blocks]
-  const FAIR = new Set(["wiese"]); // worlds without secret ways and things that throw the ball by themselves (Artur, 2026-12-25: first this one, the others when it feels right)
+  const TRIAL = new Set(["muehltal"]); // few holes so far: not in a mixed round, never rolled
+  const FAIR = new Set(["wiese", "muehltal"]); // worlds without secret ways and things that throw the ball by themselves (Artur, 2026-12-25: first this one, the others when it feels right)
   const COMMON = [[5, 0, "S"], [3, 0, "S2"], [4, 0, "L"], [4, 0, "R"], [2, 0.1, "H"], [2, 0.1, "W"], [2, 0.2, "B0.5"], [2, 0.2, "B-0.5"], [3, 0.1, "U"], [3, 0.1, "D"], [2, 0.3, "U1.2x2"], [3, 0.2, "D1.2x2"], [2, 0.2, "K2^0.7"], [1, 0.4, "K3^0.9"], [2, 0.1, "S P0.7"], [1, 0.2, "M"], [2, 0.1, "S2w3:post@$,0.4"], [2, 0.2, "A3x3>L Sw3"], [2, 0.2, "A3x3>R Sw3"], [2, 0.2, "D1.8x3"], [2, 0.3, "U1.6x3"], [2, 0.2, "S P0.5 S"]];
   const SPECIAL = {
     wiese: [[4, 0.2, "S:mill S"], [4, 0, "Rk S Lk"], [4, 0, "Lk S Rk"], [3, 0, "Zr2"], [3, 0, "Zl2"], [3, 0.1, "A5x5k>0:post@$,-1:post@$,0.6"], [3, 0.2, "A5x5k:disc@0,0,3.4,0.2:post@0,0,0.35>r S"], [2, 0.2, "S2:belt@0,0,0,5,0.9,1.9"], [2, 0.3, "S S2w3:belt@0,0,1,4,0.9,2.9"], [2, 0.3, "A5x5k:fence@0.8,0,3.1,-0.8,0.3>l"], [2, 0.3, "A3x3>l:bump@$,0"], [2, 0.1, "S:sand@0.45,0,0.45,0.6"], [2, 0.6, "Q S"], [1, 0.4, "A3x3^0.5"]],
@@ -335,5 +338,5 @@
     return Math.max(2, Math.min(7, Math.round(s)));
   }
 
-  return { WORLDS, BUILT, FAIR, roll, parOf };
+  return { WORLDS, BUILT, FAIR, TRIAL, roll, parOf };
 });

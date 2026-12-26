@@ -12,6 +12,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 - **Abkürzungen**: offene Innenkanten, über die man direkt zum Loch fällt, Schanzen über die Bande, vereinzelt eine goldene Röhre.
 - **Sprünge**: steile Rampen, Lücken und Schluchten, höhere Ebenen, Trampoline, Hindernisse zum Drüberspringen, Sprengfässer.
 - **Offene Kanten** (farbiger Streifen): Dort fehlt die Bande, zu fest oder zu schwach geschlagen fällt der Ball herunter.
+- **Mühltal** (neu, Probe mit drei Bahnen): frei gezeichnete Bahnen in einer gemeinsamen Landschaft rund um eine Wassermühle, mit Bandenkeil, schmaler Mühlrinne und einem Schöpfrad, das den Ball hochhebt.
 - **Mühlenwiese**: Ecken mit 45°-Gummibanden, schräg laufende Bahnen, achteckige Plätze, Gabelungen mit zwei Wegen, Förderbänder, Drehscheiben, Löcher, die zurückwerfen, Labyrinth mit schmalen Schlitzen, Pachinko-Hang, eine Vogelscheuche, der man in Augen oder Mund schießt.
 - **Auf den Bahnen**: Rampen, Hügel, Sprünge, Loopings, Röhren, Kanonen, Portale, Windmühlen, Drehbalken, Fallgitter, Pendel, Eis, Sand, Wasser, Schubpfeile, Trampoline, Strömungen und Gebläse (manche nur in Böen), Strudel, rollende Fässer, schwarze Löcher.
 
