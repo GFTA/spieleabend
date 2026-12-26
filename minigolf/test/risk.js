@@ -1,6 +1,6 @@
 // Not a test: is a short cut a real decision? Plays the drawn holes (free.js) many times, once always the safe way and once always the short cut,
 // with hands of different steadiness, and prints the average number of strokes. A good short cut: a shaky hand loses with it, a steady one wins.
-//   node test/risk.js [hole number] [rounds]
+//   node test/risk.js [hole number, 0 = all with a short cut] [rounds] [world]
 "use strict";
 const C = require("../public/course.js"), F = require("../public/free.js"), P = require("../public/physics.js"), G = require("../public/game.js"), { gauss } = require("./ace.js");
 const HANDS = [["wacklig", 0.03, 0.06, 48], ["normal", 0.0157, 0.03, 30], ["ruhig", 0.0079, 0.012, 19]]; // direction (radians), power, moment (steps)
@@ -16,12 +16,12 @@ function plan(L, cut, H) {
   return best;
 }
 function cutWay(L, cut, H, b) { let n = 0, at = tee(L); while (n < 12) { const k = b.k + Math.round(gauss() * H[3]) + 0, r = run(L, at, shaky(b.h, H), Math.max(0, k)); n++; if (r.res === "in") return n; if (r.res === "out") continue; return cut.over(r.at) ? rest(L, r.at, H, 500, n) : rest(cut.safe, r.at, H, 500, n); } return 12; }
-function compare(i, N, name) {
-  const D = F.SITE.holes[i], keep = JSON.stringify(D), L = C.free("@" + i, "muehltal"); if (!L.ok) { console.log(name, L.why); return; }
-  D.floors = D.floors.filter((f) => !D.cut.floors.includes(f.id)); if (D.walls) D.walls = D.walls.filter((w) => !D.cut.floors.includes(w.on)); D.gaps = []; D.rails = (D.rails || []).filter((w) => !D.cut.floors.includes(w.on)); const safe = C.free("@" + i, "muehltal"); Object.assign(D, JSON.parse(keep));
+function compare(i, N, name, world) {
+  const W = world || "muehltal", D = F.SITES[W].holes[i], keep = JSON.stringify(D), L = C.free("@" + i, W); if (!L.ok) { console.log(name, L.why); return; }
+  D.floors = D.floors.filter((f) => !D.cut.floors.includes(f.id)); if (D.walls) D.walls = D.walls.filter((w) => !D.cut.floors.includes(w.on)); D.gaps = []; D.kicks = []; D.rails = (D.rails || []).filter((w) => !D.cut.floors.includes(w.on)); const safe = C.free("@" + i, W); Object.assign(D, JSON.parse(keep));
   const cut = { aim: L.free.cut.aim, safe, over: (at) => L.left(at[0], at[2], at[1]) < L.free.cut.near };
   console.log(`${name || D.name} (Par ${D.par})`);
   for (const H of HANDS) { let a = 0, b = 0, outs = 0; const p = plan(L, cut, H); for (let j = 0; j < N; j++) { a += rest(safe, tee(L), H, j * 37, 0); if (p) b += cutWay(L, cut, H, p); } if (p) for (let j = 0; j < N; j++) { const r = run(L, tee(L), shaky(p.h, H), Math.max(0, p.k + Math.round(gauss() * H[3]))); if (r.res === "out") outs++; } console.log(`  ${H[0].padEnd(8)} sicher ${(a / N).toFixed(2)}   Abkürzung ${p ? (b / N).toFixed(2) : "geht nicht"}   (im Wasser oder Aus: ${(outs / N * 100).toFixed(0)} %)`); }
 }
 module.exports = { compare };
-if (require.main === module) for (const i of process.argv[2] ? [+process.argv[2] - 1] : F.SITE.holes.map((h, i) => i).filter((i) => F.SITE.holes[i].cut)) compare(i, +process.argv[3] || 160);
+if (require.main === module) { const W = process.argv[4] || "muehltal", l = F.SITES[W].holes; for (const i of +process.argv[2] ? [+process.argv[2] - 1] : l.map((h, i) => i).filter((i) => l[i].cut)) compare(i, +process.argv[3] || 160, "", W); }

@@ -41,7 +41,7 @@
 
   // ---------- game flow ----------
   function plan(course, kind, n) {
-    const worlds = Object.keys(H.WORLDS).filter((w) => !H.TRIAL.has(w));
+    const worlds = Object.keys(H.WORLDS).filter((w) => kind !== 1 || !H.DRAWN.has(w));
     for (let i = worlds.length - 1; i > 0; i--) { const j = rand(i + 1); [worlds[i], worlds[j]] = [worlds[j], worlds[i]]; }
     const list = [], used = new Set();
     for (let i = 0; i < n; i++) {
@@ -64,7 +64,7 @@
       players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, lvl: 1 + rand(3) })),
       course: normCourse(course), n: normHoles(holes), limit: normLimit(limit), level: normLevel(level), kind: normKind(kind), round: 0, log: [], last: null
     };
-    if (H.TRIAL.has(S.course)) { S.kind = 0; S.n = Math.min(S.n, H.BUILT[S.course].length); }
+    if (H.DRAWN.has(S.course)) S.kind = 0;
     startRound(S);
     return S;
   }

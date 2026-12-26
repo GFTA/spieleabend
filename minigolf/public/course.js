@@ -115,7 +115,7 @@
     // force does the opposite: nothing to feel at first, and then the rest of the speed is gone at once (Artur 2026-12-25: "exponentiell total
     // schnell weg"). Gravity stays, it bounces a little less than the old one. kick: struck a little harder, or it would not get as far.
     // First only on the meadow; the other worlds still have catapults whose numbers were worked out for the old ball.
-    const glide = theme === "wiese" || theme === "muehltal";
+    const glide = theme === "wiese" || code[0] === "@"; // (and every drawn hole)
     return { code, theme, g: space ? 5.2 : 8.2, bounce: space ? 0.28 : soft ? 0.55 : glide ? 0.34 : 0.42, wall: soft ? 0.96 : glide ? 0.74 : 0.78, roll: glide ? 0.45 : 1.9, drag: glide ? 0.5 : 0.15, kick: glide ? 1.12 : 1, ok: true, why: "", cells: [], walls: [], arcs: [], rims: [], items: [], rails: [], movers: [], pieces: [], posts: [], blocks: [], mats: [], forks: [], diag: [], end: -1, cup: null, tee: null };
   }
 

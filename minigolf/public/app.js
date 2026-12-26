@@ -103,7 +103,7 @@
     const key = `${V.rid}:${V.h}`;
     if (key === shown || !world) return;
     shown = key; level = C.compile(V.hole.c, V.hole.w); aim = null; watch = -1; overview = false; turned = false; swing = null; follow = -1; lifted = 0; cheerT = 0;
-    world.load(level); world.fly = 1; world.arrow(null);
+    world.load(level); world.fly = 1; world.rocks = !calm(); world.arrow(null);
     B = V.players.map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2], q: new world.T.Quaternion(), film: null, queue: [], hide: p.holed || p.out, gone: 0 }));
     const b = B[V.me >= 0 ? V.me : 0], cam = world.cam;
     Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z, b.y), pitch: homePitch(), dist: homeDist() });
@@ -178,6 +178,7 @@
     else if (e.k === "mouth") sfx("whoosh");
     else if (e.k === "pit") { sfx("splash"); buzz([30, 40]); }
     else if (e.k === "belt") sfx("low");
+    else if (e.k === "board") sfx("wall", 2);
     else if (e.k === "scoop") { sfx("wall", 3); buzz(15); }
     else if (e.k === "tip") sfx("pop");
     else if (e.k === "pipe") { sfx("whoosh"); toast("Abkürzung!"); }
@@ -462,7 +463,7 @@
     cam.glide = Math.max(0, (cam.glide || 0) - ms); const g = cam.glide / 500;
     const near = calm() ? 1 : 1 - Math.exp(-ms / (12 + 150 * g)), soft = calm() ? 1 : 1 - Math.exp(-ms / (60 + 100 * g)), hand = calm() || push || locked() && !overview ? 1 : 1 - Math.exp(-ms / (drag ? 40 : 130)); // a caught mouse turns the camera at once: any gliding feels like a delay
     cam.x += (tx - cam.x) * near; cam.y += (ty - cam.y) * soft; cam.z += (tz - cam.z) * near;
-    { const i = overview ? -1 : eye(), f = i >= 0 && B[i].film, on = !!(f && f.sim.rail && f.sim.rail.k === "lift"); ride += ((on ? 1 : 0) - ride) * (1 - Math.exp(-ms / (on ? 160 : 420))); if (ride < 0.002) ride = 0; } // in a bucket: from further away and above
+    { const i = overview ? -1 : eye(), f = i >= 0 && B[i].film, on = !!(f && f.sim.rail && (f.sim.rail.k === "lift" || f.sim.rail.k === "raft" || f.sim.rail.k === "gun")); ride += ((on ? 1 : 0) - ride) * (1 - Math.exp(-ms / (on ? 160 : 420))); if (ride < 0.002) ride = 0; } // in a bucket: from further away and above
     cam.yaw += (want.yaw - cam.yaw) * hand; cam.pitch += ((!overview && lifted ? Math.max(want.pitch, 1.2) : want.pitch + ride * Math.max(0, 0.78 - want.pitch)) - cam.pitch) * (lifted ? 1 - Math.exp(-ms / 380) : hand); cam.dist += (want.dist + ride * Math.max(0, 4.2 - want.dist) - cam.dist) * (ride ? 1 - Math.exp(-ms / 60) : q);
   }
   // a windmill or gate stands between the ball and the camera: then it looks over it from higher up

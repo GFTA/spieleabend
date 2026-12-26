@@ -6,7 +6,7 @@
   const LOG = "#7d4a28", LOGTOP = "#96603a", DARK = "#4a2d1a", PLANK = "#a87442", CREAM = "#f4ead8", RED = "#b3262e", IRON = "#6d7580", CLOTH = "#e8dcc2", STONE = ["#7d776c", "#8b8478", "#6f6a61", "#97907f"];
 
   window.MinigolfWorks = function (X) {
-    const { T, L, solid, bone, rnd } = X, G0 = F.SITE.ground;
+    const { T, L, solid, bone, rnd } = X, G0 = L.site.ground;
     // draws into a pile of its own around (x, y, z), turned by d turns: x to the right, -z ahead. One mesh, so that it can move. Several share a material
     const paint = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide });
     function body(x, y, z, d, draw) { const p = X.Pile(); draw(p); const g = new T.Group(), m = p.mesh(paint, true); g.add(m); g.position.set(x, y, z); g.rotation.y = -d * TAU; X.group(g); return m; }
@@ -57,7 +57,7 @@
     }
     function drain(H, q, m) { // a hole with an iron rim, and the pipe it leads into
       const [x, z, r] = [m.x, m.z, m.hx], y = m.y; solid.add("disc", IRON, x, y + 0.012, z, r + 0.09, 0.03, r + 0.09); solid.add("disc", "#14100d", x, y + 0.026, z, r, 0.012, r); for (let i = 0; i < 6; i++) { const w = i * TAU / 6; solid.add("rock", "#a9aeb5", x + Math.cos(w) * (r + 0.05), y + 0.03, z + Math.sin(w) * (r + 0.05), 0.02, 0.01, 0.02); }
-      const e = [q.to[0] - q.ox * 0.1, q.to[1] + 0.02, q.to[2] - q.oz * 0.1], b = [e[0] - q.ox * 0.75, e[1] + 0.05, e[2] - q.oz * 0.75]; bone(solid, "#8f6236", b[0], b[1], b[2], e[0], e[1], e[2], 0.21); solid.add("disc", "#120d0a", e[0] + q.ox * 0.004, e[1], e[2] + q.oz * 0.004, 0.155, 0.012, 0.155, UP, 0, Math.atan2(-q.ox, q.oz)); bone(solid, IRON, e[0] - q.ox * 0.07, e[1], e[2] - q.oz * 0.07, e[0] - q.ox * 0.01, e[1], e[2] - q.oz * 0.01, 0.232); bone(solid, "#8f6236", b[0], b[1], b[2], x, y - 0.35, z, 0.2);
+      const e = [q.to[0] - q.ox * 0.1, q.to[1] + 0.02, q.to[2] - q.oz * 0.1], b = [e[0] - q.ox * 0.75, e[1] + 0.05, e[2] - q.oz * 0.75]; bone(solid, "#8f6236", b[0], b[1], b[2], e[0], e[1], e[2], 0.21); solid.add("disc", "#120d0a", e[0] + q.ox * 0.004, e[1], e[2] + q.oz * 0.004, 0.155, 0.012, 0.155, UP, 0, Math.atan2(-q.ox, q.oz)); bone(solid, IRON, e[0] - q.ox * 0.07, e[1], e[2] - q.oz * 0.07, e[0] - q.ox * 0.01, e[1], e[2] - q.oz * 0.01, 0.232); if (L.site.id !== "pirat") bone(solid, "#8f6236", b[0], b[1], b[2], x, y - 0.35, z, 0.2);
     }
 
     const pins = (H, p) => { for (const q of p.at) { const y = H.cellAt(q[0], q[1], 9).reg.height(q[0], q[1])[0]; solid.add("cyl", "#f6efe0", q[0], y + 0.12, q[1], p.r, 0.24, p.r, 0, 0, 0, "#fffaf0"); solid.add("ball", "#fffaf0", q[0], y + 0.24, q[1], p.r * 0.96, 0.1, p.r * 0.96); solid.add("cyl", RED, q[0], y + 0.31, q[1], p.r * 0.5, 0.05, p.r * 0.5); solid.add("ball", "#fffaf0", q[0], y + 0.4, q[1], p.r * 0.62, 0.085, p.r * 0.62); } };
@@ -84,10 +84,15 @@
       crane(x, z, d) { const s = still(x, G0, z, d); s.add("cyl", STONE[1], 0, 0.15, 0, 0.55, 0.32, 0.55); s.add("cyl", LOG, 0, 1.4, 0, 0.13, 2.6, 0.13); s.bone(LOGTOP, 0, 2.6, 0.7, 0, 3.0, -1.9, 0.09); s.bone(LOG, 0, 1.3, 0, 0, 2.86, -1.1, 0.06); s.add("cyl6", "#c9b48a", 0, 2.35, -1.8, 0.02, 1.2, 0.02); s.add("ball", CLOTH, 0, 1.6, -1.8, 0.25, 0.28, 0.22); s.add("ball", STONE[0], 0, 2.3, 0.75, 0.28); s.add("ring", "#8a5a34", 0.2, 0.9, 0, 0.3, 0.3, 0.2, 0, UP); }
     };
 
-    return { hole(H) {
+    function sand(H, m) { // a bunker: pale, raked in lines, its edge a little uneven
+      const N = 28, co = [m.ux, m.uz], f = H.cellAt(m.x, m.z, m.y + 0.3).reg, a = new T.Color("#ecd9a6"), b = new T.Color("#dcc283"), at = (w, r, c, h) => { const k = r * (1 + 0.05 * Math.sin(w * 5) + 0.03 * Math.sin(w * 9 + 1)), u = Math.cos(w) * m.hx * k, v = Math.sin(w) * m.hz * k, x = m.x + co[0] * u - co[1] * v, z = m.z + co[1] * u + co[0] * v; return solid.vert(x, f.height(x, z)[0] + h, z, 0, 1, 0, c); };
+      for (let r = 0; r < 5; r++) for (let i = 0; i < N; i++) { const w = i / N * TAU, q = (i + 1) / N * TAU, c = r % 2 ? a : b, p = [at(w, r / 5, c, 0.008), at(q, r / 5, c, 0.008), at(w, (r + 1) / 5, c, 0.008), at(q, (r + 1) / 5, c, 0.008)]; solid.tri(p[0], p[1], p[2]); solid.tri(p[1], p[3], p[2]); }
+    }
+
+    return { MOVE, DECO, body, still, live, lampOf, at, hole(H) {
       H.movers.forEach((m, i) => { const o = H.free.movers[i]; MOVE[o.look](H, Object.assign({}, m, { d: o.dir, w: o.w })); });
-      for (const m of H.mats) if (m.k === "belt") belt(H, m); else if (m.k === "disc") disc(H, m); else if (m.k === "pit") drain(H, m.rail, m);
-      for (const p of H.free.pins) pins(H, p); for (const f of H.free.floors) if (f.look === "trunk") trunk(f);
+      for (const m of H.mats) if (m.k === "belt") belt(H, m); else if (m.k === "disc") disc(H, m); else if (m.k === "sand") sand(H, m); else if (m.k === "pit" && m.rail.k !== "gun") drain(H, m.rail, m);
+      for (const p of H.free.pins) if (!p.look || p.look === "pin") pins(H, p); for (const f of H.free.floors) if (f.look === "trunk") trunk(f);
       for (const [k, ...a] of H.free.deco) DECO[k](...a);
     } };
   };

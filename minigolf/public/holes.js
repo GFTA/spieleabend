@@ -39,26 +39,7 @@
       ["Vogelscheuche", "T S2 Rk S J0^0.6w3 S2w3:skull@0,0.2,1,2,3 S:out@0,0,0,3,3 Lk S2 Rk S2 Rk:out@0,0,1,3,2 S2 Lk S:out@0,0,0,3.4,1 S C^-0.35", 4],
       ["Großes Finale", "T S S:boost J2^0.6-0.4 A5x5k:pit@-2,2,1,0.4:pit@2,2,1,0.4:disc@0,-0.6,1.6,0.3>0 S:out@0,0,1,1,1 Rk S:pend S:boost Lk S3w3:belt@0,-1.5,1,4,0.9,2.9:belt@0,1.2,3,4,0.9,2.9 E5x5k^-0.3", 4]
     ],
-    pirat: [
-      ["Kielholen", "T S2 S:pend I3-0.8 S2 L S:boost I2-0.6 S:boost S:pond@-0.5,0,0.45,0.6 S2 E3x3^0.3", 2],
-      ["Zielübung", "T S2 S:hop@0,-0.3,0,0.75,0.85 S~ L S2 S:pend R S3 R S2 E3x3^-0.35:board@1.3,1,1,1.2,2", 3],
-      ["Deck schrubben", "T S2 S:slide S S:pond@-0.5,0,0.45,0.6:hop@0.18,0.33,3.99,0.79,0.42 U1x2 N D1x2 S E3x3^-0.4:board@-0.01,1.25,3.99,0.9,1.7", 3],
-      ["Pulverkammer", "T S A5x5:tnt@-1.96,-0.72:tnt@-0.62,1.01:tnt@-2.51,1.38:tnt@-0.15,-2.83:tnt@2.27,-1.67>l:hop@-1.87,4.06,3.75,0.64,0.42 S3 S:spin L S2 C^-0.35:board@1.15,0.48,0.75,0.9,1.7", 3],
-      ["Unter Deck", "T S2w3 P0.45 S2w3:x_barrel@-1.88,-0.73,1.8,0.44,1.1:in@2.76,0.55,1,0.24 P0.45 S2w3:x_barrel@0.22,-0.02,1.8,0.44,1.1 P0.45 S2w3:x_rock@-1.21,-0.05,1.8,0.65,0.5 P0.45 A3x3>r S2 S:pond@-0.5,0,0.45,0.6 S C", 4],
-      ["Riffdurchfahrt", "T S3w3:block@-1.5,-1.5,1.3,0.12:block@1.5,1.5,1.3,0.12 S3w3:block@-1.5,-1.5,1.3,0.12:block@1.5,1.5,1.3,0.12:in@-2.76,-1.92,3,0.24 A3x3>r S3 S:slide C", 4],
-      ["Enterhaken", "T S2w3 U1.4x3w3 J2^0.8-1.2w3 S2w3:x_barrel@1.35,-0.87,1.4,0.34,0.8:x_rock@0.37,0.74,1.8,0.65,0.5 A3x3>l:spring@2.42,-0.21,2.78,7.8,5.7 S:pond@-0.5,0,0.45,0.6 S L S2 C^-0.35", 4],
-      ["Inselhüpfen", "T S J1^0.6-0.3 S~ R S J1^0.6-0.4 N L S~ J1^0.6-0.4 S L S2 J1^0.6-0.3 E3x3^-0.4", 4],
-      ["Krähennest", "T U2x4 S:in@0.76,0.22,1,0.24 L U1x2 S2~ L S:in@0,0.75,0,0.22,1 R~ D1.6x3 S S:slide D1.4x3 S2:out@0,-1,0,6,1 S2 C", 4],
-      ["Über die Planke", "T S2 N3 S:pend L:spring@-0.4,-0.51,3.33,8.5,6.4 N2 S:pend N2 R S2 C~e", 4],
-      ["Schmugglerhöhle", "T S A3x5:x_barrel@-1.07,1.27,1.8,0.44,1.1:x_rock@-0.13,-0.84,1.8,0.65,0.5:in@-2,4.75,0,0.26>r S2 U1x2 S:spin S R D1x2 S2 C", 4],
-      ["Takelage", "T S4 R S2 R S R:spring@0.11,-0.26,0.46,8.5,8.5 U1.6x2 S~ S2 L N D1.6x3 S E3x3^-0.3", 4],
-      ["Breitseite", "T S2 S:pond@-0.5,0,0.45,0.6 S:in@-0.76,-0.16,3,0.24 F3 A3x3:sand@0,-1.7,1.6,1.1>l S2 R S F3 E5x5^-0.5:sand@0,-3.7,1.6,1", 5],
-      ["Rumfässer", "T S U1.4x4:log@0,0,3.6,0.12,0.5 L S L:spring@0.58,0.13,3.6,8.1,9.2 S~ U1.4x4:log@0,0,3.6,0.13,0.5 R S2 J1^0.6-1.2 S2 C^-0.4", 5],
-      ["Sog der Sirenen", "T S3 A5x5:whirl@0,0,3.1,2.8:pond@0,0,0.7,0.7>r:spring@-2.51,-2.23,3.67,8.5,7.6 S3 S:pond@-0.5,0,0.45,0.6 L S2 J1 E3x3:whirl@0,0,1.1,2.5:cup@0,0", 5],
-      ["Falsche Fährte", "T:in@0.62,-0.8,2,0.16,1 S2 S:spin S L S3:spring@0.1,2.56,3.53,4.8,12.7 S:spin L S3 S:spin R S:out@0,-0.6,0,6,1 S3 C", 5],
-      ["Klar zum Feuern", "T S2 S:slide L S:in@-0.76,0.45,3,0.24 F3 A5x5:sand@0,-3.7,1.8,1.2:x_barrel@0.98,-0.44,1.4,0.34,0.8:x_barrel@-0.1,-1.21,1.4,0.34,0.8:x_barrel@1.69,0.9,1.4,0.34,0.8>l S2 S:slide S C", 5],
-      ["Raue See", "T S2w3 S4w3~r:wind@0,0,1,3.0,3,3.6:x_rock@0.34,-2.07,1.8,0.65,0.5:x_rock@-0.89,1.85,1.8,0.65,0.5 S3w3~l:wind@0,0,3,2.8,3,2.6:spring@0.41,-2.16,0.51,4.7,12.7 A3x3>r S2 S:slide C", 6]
-    ],
+    pirat: F.SITES.pirat.holes.map((h, i) => [h.name, "@" + i, h.par]), // drawn, too (bay.js); its rolled holes are still made of blocks
     winter: [
       ["Skischanze", "T S W0.2 R S2:in@0.76,1.29,1,0.24 U1.5x4 J4^0.8-2.2 E5x7^-0.8", 2],
       ["Gletschertal", "T S D1.8x3 S:pond@0.5,0,0.45,0.7 U1.8x3 S L D1.4x3 S:ice U1.4x3 C^-0.4", 2],
@@ -263,8 +244,8 @@
 
   // ---------- rolled holes ----------
   // what each world likes: [weight, how hard, blocks]
-  const TRIAL = new Set(["muehltal"]); // few holes so far: not in a mixed round, never rolled
-  const FAIR = new Set(["wiese", "muehltal"]); // worlds without secret ways and things that throw the ball by themselves (Artur, 2026-12-25: first this one, the others when it feels right)
+  const DRAWN = new Set(["muehltal"]); // only drawn holes, none of blocks: never rolled
+  const FAIR = new Set(["wiese", "muehltal", "pirat"]); // worlds without secret ways and things that throw the ball by themselves (Artur, 2026-12-25: first this one, the others when it feels right)
   const COMMON = [[5, 0, "S"], [3, 0, "S2"], [4, 0, "L"], [4, 0, "R"], [2, 0.1, "H"], [2, 0.1, "W"], [2, 0.2, "B0.5"], [2, 0.2, "B-0.5"], [3, 0.1, "U"], [3, 0.1, "D"], [2, 0.3, "U1.2x2"], [3, 0.2, "D1.2x2"], [2, 0.2, "K2^0.7"], [1, 0.4, "K3^0.9"], [2, 0.1, "S P0.7"], [1, 0.2, "M"], [2, 0.1, "S2w3:post@$,0.4"], [2, 0.2, "A3x3>L Sw3"], [2, 0.2, "A3x3>R Sw3"], [2, 0.2, "D1.8x3"], [2, 0.3, "U1.6x3"], [2, 0.2, "S P0.5 S"]];
   const SPECIAL = {
     wiese: [[4, 0.2, "S:mill S"], [4, 0, "Rk S Lk"], [4, 0, "Lk S Rk"], [3, 0, "Zr2"], [3, 0, "Zl2"], [3, 0.1, "A5x5k>0:post@$,-1:post@$,0.6"], [3, 0.2, "A5x5k:disc@0,0,3.4,0.2:post@0,0,0.35>r S"], [2, 0.2, "S2:belt@0,0,0,5,0.9,1.9"], [2, 0.3, "S S2w3:belt@0,0,1,4,0.9,2.9"], [2, 0.3, "A5x5k:fence@0.8,0,3.1,-0.8,0.3>l"], [2, 0.3, "A3x3>l:bump@$,0"], [2, 0.1, "S:sand@0.45,0,0.45,0.6"], [2, 0.6, "Q S"], [1, 0.4, "A3x3^0.5"]],
@@ -338,5 +319,5 @@
     return Math.max(2, Math.min(7, Math.round(s)));
   }
 
-  return { WORLDS, BUILT, FAIR, TRIAL, roll, parOf };
+  return { WORLDS, BUILT, FAIR, DRAWN, roll, parOf };
 });

@@ -35,7 +35,7 @@
     M.r = 0; M.w = 0; M.ax = m.ux; M.az = m.uz; M.bot = m.y - 1; M.top = m.y + 0.34; M.vx = M.vz = 0; M.x = m.x; M.z = m.z;
     if (m.k === "spin") { M.ax = m.ux * cosT(t) + m.vx * sinT(t); M.az = m.uz * cosT(t) + m.vz * sinT(t); M.hx = m.len; M.hz = 0.07; M.w = m.f * TAU * (m.ux * m.vz - m.uz * m.vx); M.top = m.y + 0.3; return true; }
     if (m.k === "slide") { const u = m.amp * sinT(t), v = m.amp * TAU * m.f * cosT(t); M.x += m.ux * u; M.z += m.uz * u; M.vx = m.ux * v; M.vz = m.uz * v; M.hx = m.hx; M.hz = m.hz; return true; }
-    if (m.k === "log") { const v = m.amp * (1 - 2 * (t - Math.floor(t))), w = -2 * m.amp * m.f; M.x += m.vx * v; M.z += m.vz * v; M.vx = m.vx * w; M.vz = m.vz * w; M.hx = m.hx; M.hz = m.hz; M.top = m.y + 0.26; return true; }
+    if (m.k === "log") { const v = m.amp * (1 - 2 * (t - Math.floor(t))), w = -2 * m.amp * m.f; M.x += m.vx * v; M.z += m.vz * v; M.vx = m.vx * w; M.vz = m.vz * w; M.hx = m.hx; M.hz = m.hz; if (m.floor) { M.top = m.floor.height(M.x, M.z)[0]; M.bot = M.top - 1; M.top += 0.3; } else M.top = m.y + 0.26; return true; }
     if (m.k === "press") { const s = sinT(t), up = s < -0.2 ? 0 : s > 0.2 ? 1 : (s + 0.2) * 2.5; M.hx = m.hx; M.hz = m.hz; M.bot = m.y + 0.8 * up * up * (3 - 2 * up); M.top = M.bot + 1; return M.bot < m.y + 2 * R; }
     if (m.k === "pend") { const s = sinT(t), u = m.amp * s, v = m.amp * TAU * m.f * cosT(t); M.x += m.ux * u; M.z += m.uz * u; M.vx = m.ux * v; M.vz = m.uz * v; M.r = m.r; M.bot = m.y + 0.04 + 0.35 * s * s; M.top = M.bot + 0.5; return true; }
     if (m.k === "mill") { // blade 0..3; it only matters while it points down
@@ -132,6 +132,7 @@
         if (c > 0) a += (low - a) * c;
         if (v < 1) a = low + (a - low) * v;
       }
+      if (S.sway && v > 0.3) { const w = S.sway, q = w.a * sinT(S.k * DT * w.f) * (v < 3 ? v / 3 : 1) * DT; S.vx += w.dx * q; S.vz += w.dz * q; } // the deck of a ship: it leans to one side and to the other (a slow ball feels it less, or it would never come to rest)
       const cut = a * DT;
       const f = v <= cut ? 1 : cut / v;
       S.vx -= wx * f; S.vy -= wy * f; S.vz -= wz * f;
@@ -139,7 +140,7 @@
     S.x += S.vx * DT; S.y += S.vy * DT; S.z += S.vz * DT;
 
     const gi = Math.floor((S.x + 1) / 2) - L.gx, gj = Math.floor((S.z + 1) / 2) - L.gz;
-    S.on = false; S.mat = 0; S.flat = false;
+    S.on = false; S.mat = 0; S.flat = false; S.sway = null;
     if (gi < 0 || gj < 0 || gi >= L.gw || gj >= L.gh) { if (S.y < L.ground + R) S.res = "out"; return; }
     const g = L.grid[gj * L.gw + gi]; let c = g.c;
     if (g.cs) { // storeys: the highest floor that is not over the ball; the others are its ceiling
@@ -234,7 +235,7 @@
               }
               hit(S, S.hx, n, S.hz, -gap, e, 0, 0, "floor");
             }
-            S.on = true;
+            S.on = true; S.sway = c.reg ? c.reg.sway : null;
           }
         }
       }
@@ -251,7 +252,8 @@
       else if (m.k === "belt") { if (S.mat !== 3) { S.fx = S.fz = 0; S.mat = 3; } S.fx = m.bx; S.fz = m.bz; S.grip = BELT; if (S.boost !== m) { S.boost = m; S.ev.push({ k: "belt", v: 1 }); } }
       else if (m.k === "disc") { // it turns the ball and throws it outwards: nobody stays on it
         const x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z) || 1; S.mat = 3; S.grip = DISC; S.fx = -z * m.up; S.fz = x * m.up; S.vx += x / l * 1.6 * DT; S.vz += z / l * 1.6 * DT; if (S.boost !== m) { S.boost = m; S.ev.push({ k: "belt", v: 1 }); } }
-      else if (m.k === "pit") { if (S.vx * S.vx + S.vz * S.vz < 49) { S.rail = m.rail; S.s = 0; S.sv = Math.sqrt(S.vx * S.vx + S.vz * S.vz); S.on = false; S.ev.push({ k: "pit", v: 1 }); ride(S); return; } }
+      else if (m.k === "tide") { if (isHigh(m, S.k)) { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; } near = true; } // whoever lies there is washed away with the next flood
+      else if (m.k === "pit") { if (S.vx * S.vx + S.vz * S.vz < 49) { S.rail = m.rail; S.s = 0; S.sv = Math.sqrt(S.vx * S.vx + S.vz * S.vz); S.on = false; S.ev.push({ k: m.rail.k === "gun" ? "cannon" : "pit", v: 1 }); ride(S); return; } }
       else if (m.k === "back") { if (S.vx * m.bx + S.vz * m.bz < 1.8) { S.vx += m.bx * 9 * DT; S.vz += m.bz * 9 * DT; } }
       else if (m.k === "whirl") { // round and round, faster further out, and inwards
         const x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z); if (l < 0.05) continue;
@@ -268,6 +270,8 @@
     for (let i = 0; i < g.rails.length; i++) {
       const q = g.rails[i];
       if (q.k === "lift") { if (scoop(S, q, px, pz)) return; continue; }
+      if (q.k === "gun") continue;
+      if (q.k === "raft") { if (board(S, q, px, pz)) return; continue; }
       if ((q.k !== "warp" || !q.f || sinT(q.ph + S.k * DT * q.f) > 0) && enter(S, q, px, pz, q.gx, q.gz, q.gy, q.d)) {
         if (q.k === "portal") { // comes out as it went in: same place in the ring, same direction and speed
           const e = (q.d + 1) % 4, r = (q.out + 1) % 4, v = Math.max(1.2, S.vx * DX[q.d] + S.vz * DZ[q.d]), w = S.vx * DX[e] + S.vz * DZ[e], o = S.off > 0.25 ? 0.25 : S.off < -0.25 ? -0.25 : S.off;
@@ -289,6 +293,17 @@
   }
 
   function lies(S, m) { const x = S.x - m.x, z = S.z - m.z, u = (x * m.ux + z * m.uz) / m.hx, v = (x * m.vx + z * m.vz) / m.hz; return m.rect ? u <= 1 && u >= -1 && v <= 1 && v >= -1 : u * u + v * v <= 1; }
+  // Is the sandbank under water?
+  const isHigh = (m, k) => sinT(m.ph + k * DT * m.f) > 0.25;
+  // The raft: how far it is from the near bank at step k (0..way); it waits a while at both
+  const raftAt = (q, k) => { let u = 0.5 - 0.75 * cosT(q.ph + k * DT * q.f); u = u < 0 ? 0 : u > 1 ? 1 : u; return q.way * u * u * (3 - 2 * u); };
+  function board(S, q, px, pz) {
+    const f = (S.x - q.gx) * q.dx + (S.z - q.gz) * q.dz, f0 = (px - q.gx) * q.dx + (pz - q.gz) * q.dz, l = (S.z - q.gz) * q.dx - (S.x - q.gx) * q.dz;
+    if (f < 0 || f0 >= 0 || S.y - q.gy > 0.5 || S.y < q.gy || l > q.half || l < -q.half || raftAt(q, S.k) > 0.12) return false;
+    S.rail = q; S.s = 0; S.sv = S.vx * q.dx + S.vz * q.dz; S.off = l; S.on = false; S.ev.push({ k: "board", v: 1 }); return true;
+  }
+  // Where a swinging cannon points (turns)
+  const gunAt = (q, k) => q.dir + q.amp * sinT(q.ph + k * DT * q.f);
   // The scoop wheel: its buckets come down in front, take the ball at the bottom, carry it up behind and tip it out there. A slide shuts the gate until a
   // bucket stands behind it. q: gate (gx, gz) with direction (dx, dz), hub (hx, hy, hz), radius, n buckets, w turns a second.
   // The angle of the bucket that is nearest to the bottom (turns, 0 = lowest point, it grows away from the player)
@@ -323,6 +338,18 @@
       const a = S.a0 + S.s * DT * q.w, t = Math.min(1, S.s / 40), sn = sinT(a) * q.rho, y = q.hy - cosT(a) * q.rho + R, x = q.hx + q.dx * sn - q.dz * S.off, z = q.hz + q.dz * sn + q.dx * S.off;
       S.x += (x - S.x) * t; S.y += (y - S.y) * t; S.z += (z - S.z) * t;
       if (a >= q.top) { const v = 1.7 + 0.42 * Math.min(12, S.sv), o = S.off * 0.2; S.rail = null; S.on = false; S.vx = q.dx * v - q.dz * o * v; S.vz = q.dz * v + q.dx * o * v; S.vy = 0; S.off = 0; S.ev.push({ k: "tip", v: 1 }); }
+      return;
+    }
+    if (q.k === "gun") {
+      S.s++; const w = gunAt(q, S.k), dx = sinT(w), dz = -cosT(w), t = Math.min(1, S.s / 40), out = S.s >= 0.9 * HZ, r = out ? 0.75 : 0.25;
+      S.x += (q.gx + dx * r - S.x) * (out ? 1 : t); S.z += (q.gz + dz * r - S.z) * (out ? 1 : t); S.y += (q.gy + 0.45 - S.y) * (out ? 1 : t);
+      if (out) { S.rail = null; S.vx = dx * q.vh; S.vz = dz * q.vh; S.vy = q.vy; S.on = false; S.ev.push({ k: "fire", v: 1 }); }
+      return;
+    }
+    if (q.k === "raft") { // across with it; on the other side it rolls on with a part of its speed
+      S.s++; const at = raftAt(q, S.k), t = Math.min(1, S.s / 60), m = at + q.size / 2;
+      S.x += (q.gx + q.dx * m - q.dz * S.off - S.x) * t; S.z += (q.gz + q.dz * m + q.dx * S.off - S.z) * t; S.y = q.gy + R;
+      if (at > q.way - 0.01) { const o = S.off, v = 1.6 + 0.3 * Math.min(10, S.sv); S.x = q.to[0] - q.dz * o; S.z = q.to[2] + q.dx * o; S.y = q.to[1]; leave(S, q.dx, q.dz, v); S.ev.push({ k: "tip", v: 1 }); }
       return;
     }
     if (q.k === "cannon") { // in, a short fuse, bang
@@ -363,5 +390,5 @@
     return { res: S.res, n: S.k - S.k0, at: S.res === "rest" ? [S.x, S.y, S.z] : at.slice(), x: S.x, z: S.z, short: !!S.short };
   }
 
-  return { bucket, isOpen, HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, gust, M };
+  return { bucket, isOpen, isHigh, raftAt, gunAt, HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, gust, M };
 });

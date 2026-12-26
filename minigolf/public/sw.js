@@ -1,6 +1,6 @@
 // Offline cache for the app shell (only active when served over HTTPS).
 const CACHE = "minigolf-v1";
-const FILES = ["./", "index.html", "fonts.css", "kit.css", "skins.css", "room-ui.css", "avatars.js", "progress.js", "profile.js", "skins.js", "kit.js", "room-ui.js", "home-ui.js", "three.min.js", "course.js", "site.js", "free.js", "physics.js", "holes.js", "game.js", "think.js", "sights.js", "works.js", "valley.js", "world.js", "app.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
+const FILES = ["./", "index.html", "fonts.css", "kit.css", "skins.css", "room-ui.css", "avatars.js", "progress.js", "profile.js", "skins.js", "kit.js", "room-ui.js", "home-ui.js", "three.min.js", "course.js", "site.js", "bay.js", "free.js", "physics.js", "holes.js", "game.js", "think.js", "sights.js", "works.js", "valley.js", "cove.js", "world.js", "app.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

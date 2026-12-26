@@ -18,6 +18,8 @@
   const LOOKS = {
     wiese: { sky: ["#4aa3e8", "#cfeefc"], fog: ["#cfeefc", 34, 120], sun: ["#fff1d0", 2.6, [-0.55, 1, 0.7]], hemi: ["#dff2ff", "#6d8f4a", 1.35], floor: ["#4fb34c", "#5cc257", "check"], wall: ["#b5643c", "#f4e6cf"], skirt: ["full", "#a4552f"], ground: ["grass", "#7cc35a", "#5ba844"], accent: "#e0393e", flag: "#e0393e", block: "#e2b64f", clouds: 1 },
     muehltal: { sky: ["#5b93b8", "#cfdcc4"], fog: ["#8fa98c", 26, 88], sun: ["#ffeec8", 2.75, [-0.5, 1, 0.62]], hemi: ["#dcead8", "#3d5a35", 1.15], floor: ["#4f9e35", "#63b843", "check"], wall: ["#7d4a28", "#96603a"], skirt: ["full", "#57524a"], ground: ["wood", "#3c6a30", "#4d7a38"], accent: "#b3262e", flag: "#d3262e", block: "#a87442" },
+    // the drawn bay (bay.js): late afternoon, dark water, bright decks
+    "pirat@": { sky: ["#2b4f86", "#ffb27a"], fog: ["#d99a78", 30, 105], sun: ["#ffcf94", 3.0, [-0.75, 0.8, 0.45]], hemi: ["#cfd8f0", "#7a5a48", 1.15], floor: ["#c78a4d", "#d89c5c", "planks"], wall: ["#5a3825", "#7a4e31"], skirt: ["full", "#6f5d42"], ground: ["water", "#1a7f8e", "#0c4258"], accent: "#e0393e", flag: "#e0262e", block: "#a86b3c" },
     pirat: { sky: ["#2f9fe0", "#d9f5f5"], fog: ["#c9eef2", 34, 130], sun: ["#fff0cf", 2.8, [0.5, 1, 0.75]], hemi: ["#e6fbff", "#b79a62", 1.3], floor: ["#c98f55", "#d9a266", "planks"], wall: ["#7a4a28", "#a86b3c"], skirt: ["slab", "#6b3f22"], ground: ["water", "#1fb4c8", "#0d7fa8"], accent: "#e0393e", flag: "#1b1b22", block: "#a86b3c", clouds: 1 },
     winter: { sky: ["#5f8fc9", "#eaf4ff"], fog: ["#e3effb", 28, 100], sun: ["#fff6ea", 2.3, [-0.45, 1, 0.75]], hemi: ["#eef6ff", "#9fb6d4", 1.5], floor: ["#d7e8f8", "#e9f3fd", "check"], wall: ["#4d7fb8", "#ffffff"], skirt: ["full", "#8fb0d6"], ground: ["snow", "#ffffff", "#e2eefb"], accent: "#e0393e", flag: "#e0393e", block: "#9ad1ee", snow: 1 },
     burg: { sky: ["#2a1b3a", "#e0703c"], fog: ["#8a3f35", 26, 95], sun: ["#ffd9b0", 3.1, [0.6, 0.9, 0.7]], hemi: ["#ffe0d2", "#a35a48", 2.1], floor: ["#a09bab", "#b3aebd", "bricks"], wall: ["#6d6878", "#928ca0"], skirt: ["full", "#4c4754"], ground: ["lava", "#ff8a1f", "#b3240f"], accent: "#f2c230", flag: "#e0393e", block: "#6e6879", crown: 1 },
@@ -355,7 +357,7 @@
 
     function load(level) {
       clear();
-      L = level; look = LOOKS[L.theme]; world = new T.Group(); moving = []; fluids = []; spins = []; boosts = []; springs = new Map(); drift = null;
+      L = level; look = L.free && LOOKS[L.theme + "@"] || LOOKS[L.theme]; world = new T.Group(); moving = []; fluids = []; spins = []; boosts = []; springs = new Map(); drift = null;
       seed = 7; for (const ch of L.free ? "valley" : L.code) seed = (Math.imul(seed, 31) + ch.charCodeAt(0)) | 0;
       const S = look, B = L.box, cx = (B.x0 + B.x1) / 2, cz = (B.z0 + B.z1) / 2, span = Math.max(B.x1 - B.x0, B.z1 - B.z0);
       skyMat.uniforms.a.value.set(S.sky[0]); skyMat.uniforms.b.value.set(S.sky[1]); skyMat.uniforms.stars.value = S.stars ? 1 : 0;
@@ -366,7 +368,7 @@
 
       const solid = Pile(), floor = Pile(), glow = Pile(), glass = Pile(), upFloor = Pile(), upSolid = Pile(); // up: lanes that run over another one
       if (L.free) { // holes that were drawn lie together in one landscape (valley.js)
-        const under = Pile(); window.MinigolfValley({ T, L, look, solid, floor, glow, under, Pile, waves, fluid: (m) => { m.uniforms.fc.value.set(S.fog[0]); m.uniforms.fn.value = S.fog[1]; m.uniforms.ff.value = S.fog[2]; fluids.push(m); }, paint, far: (v) => { far = v; }, part: (g, color, x, y, z, sx, sy, sz) => { const m = new T.Mesh(geos[g].clone(), new T.MeshLambertMaterial({ color })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; return m; }, bone, rnd, group: (g) => world.add(g), move: (f) => moving.push(f), soft, groundTex, tiles, geo: geos, mix });
+        const under = Pile(); window.MinigolfValley({ T, L, look, solid, floor, glow, under, Pile, waves, fluid: (m) => { m.uniforms.fc.value.set(S.fog[0]); m.uniforms.fn.value = S.fog[1]; m.uniforms.ff.value = S.fog[2]; fluids.push(m); }, paint, far: (v) => { far = v; }, part: (g, color, x, y, z, sx, sy, sz) => { const m = new T.Mesh(geos[g].clone(), new T.MeshLambertMaterial({ color })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; return m; }, bone, rnd, group: (g) => world.add(g), move: (f) => moving.push(f), soft, groundTex, tiles, geo: geos, mix, swirl, props: PROPS });
         const u = under.mesh(soft(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), false); if (u) { u.renderOrder = 1; world.add(u); }
       } else {
         lanes(floor, solid, glow, upFloor, upSolid);
@@ -377,7 +379,7 @@
       }
       cup(solid);
 
-      const fm = soft(new T.MeshLambertMaterial({ vertexColors: true, map: floorTex(L.theme, S.floor) }));
+      const fm = soft(new T.MeshLambertMaterial({ vertexColors: true, map: floorTex(L.theme + (L.free ? "@" : ""), S.floor) }));
       const add = (m) => { if (m) world.add(m); return m; };
       add(floor.tiles(fm, false)); add(solid.tiles(soft(std({ side: T.DoubleSide })), true));
       add(glow.tiles(new T.MeshBasicMaterial({ vertexColors: true, fog: false }), false));
@@ -880,7 +882,7 @@
       else if (m > goal * 1.15 && m > 9) good = 0;
       else if (++good >= 8 && quality && !(ran < heavy.get(quality - 1))) { good = 0; step1(quality - 1, "schnell"); }
     }
-    let time = 0, over = 0, pulled = 1;
+    let time = 0, over = 0, pulled = 1, lean = 0;
     function frame(step, ms, list) {
       if (!L) return;
       const dt = Math.min(0.1, ms / 1000); time += dt; watch(ms);
@@ -903,6 +905,7 @@
       const cp = Math.cos(cam.pitch), px = cam.x - Math.sin(cam.yaw) * cp * dist, py = cam.y + Math.sin(cam.pitch) * dist, pz = cam.z + Math.cos(cam.yaw) * cp * dist;
       { const need = tooLow(px, py, pz) * self.fly; over += (need - over) * (1 - Math.exp(-ms / (need > over ? 90 : 240))); }
       cam3.position.set(px, Math.max(py + over, L.ground + 0.4), pz); cam3.lookAt(cam.x, cam.y, cam.z);
+      if (L.free) { const c = self.rocks && cam.dist < 8 && L.cellAt(cam.x, cam.z, cam.y + 0.3), w = c && c.reg.sway && c.reg.has(cam.x, cam.z) ? c.reg.sway : null, to = w ? -0.028 * w.a * C.sinT(step * P.DT * w.f) * (w.dx * Math.cos(cam.yaw) + w.dz * Math.sin(cam.yaw)) : 0; lean += (to - lean) * Math.min(1, dt * 5); if (Math.abs(lean) > 1e-4) cam3.rotateZ(lean); } // the deck of a ship leans, and with it the picture
       if (cam.lift) { cam3.setViewOffset(W, H, 0, cam.lift * H, W, H); } else if (cam3.view) cam3.clearViewOffset();
       sky.position.copy(cam3.position);
       if (warm) { warm = false; gl.compile(scene, cam3); } // also what only shows up later (confetti, arrow): else the first stroke jerks
@@ -960,7 +963,7 @@
     function project(x, y, z) { v1.set(x, y, z).project(cam3); return [(v1.x + 1) / 2 * W, (1 - v1.y) / 2 * H, v1.z < 1 && Math.abs(v1.x) < 1.1 && Math.abs(v1.y) < 1.1]; }
 
     const self = {
-      fly: 1, // 0: the opening flight, it has planned its way and nothing pulls at it; in between: it hands over
+      rocks: true, fly: 1, // rocks: may the picture lean with a ship? · 0: the opening flight, it has planned its way and nothing pulls at it; in between: it hands over
       sees, hold: false, // true: something lies over the picture, its times say nothing
       screen: 16.7, calm: () => ran < calm, // ms between two pictures of this screen; true: only every other one, please
       about: () => { const x = gl.getContext(), d = x.getExtension("WEBGL_debug_renderer_info"); return { q: quality, px: FINENESS[quality][0], shade: FINENESS[quality][1] ? mapSize() : 0, calls: gl.info.render.calls, tris: gl.info.render.triangles, progs: gl.info.programs.length, geo: gl.info.memory.geometries, gpu: d ? x.getParameter(d.UNMASKED_RENDERER_WEBGL) : "", story }; },
