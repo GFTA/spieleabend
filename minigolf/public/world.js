@@ -366,7 +366,7 @@
 
       const solid = Pile(), floor = Pile(), glow = Pile(), glass = Pile(), upFloor = Pile(), upSolid = Pile(); // up: lanes that run over another one
       if (L.free) { // holes that were drawn lie together in one landscape (valley.js)
-        const under = Pile(); window.MinigolfValley({ T, L, look, solid, floor, glow, under, Pile, waves, fluid: (m) => { m.uniforms.fc.value.set(S.fog[0]); m.uniforms.fn.value = S.fog[1]; m.uniforms.ff.value = S.fog[2]; fluids.push(m); }, paint, part: (g, color, x, y, z, sx, sy, sz) => { const m = new T.Mesh(geos[g].clone(), new T.MeshLambertMaterial({ color })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; return m; }, bone, rnd, group: (g) => world.add(g), move: (f) => moving.push(f), soft, groundTex, tiles, geo: geos, mix });
+        const under = Pile(); window.MinigolfValley({ T, L, look, solid, floor, glow, under, Pile, waves, fluid: (m) => { m.uniforms.fc.value.set(S.fog[0]); m.uniforms.fn.value = S.fog[1]; m.uniforms.ff.value = S.fog[2]; fluids.push(m); }, paint, far: (v) => { far = v; }, part: (g, color, x, y, z, sx, sy, sz) => { const m = new T.Mesh(geos[g].clone(), new T.MeshLambertMaterial({ color })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; return m; }, bone, rnd, group: (g) => world.add(g), move: (f) => moving.push(f), soft, groundTex, tiles, geo: geos, mix });
         const u = under.mesh(soft(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), false); if (u) { u.renderOrder = 1; world.add(u); }
       } else {
         lanes(floor, solid, glow, upFloor, upSolid);
@@ -924,7 +924,8 @@
     function tooLow(px, py, pz) {
       if (L.free) { // over every beam that crosses the line of sight, and over the floor
         let need = 0; const low = (x, z) => { const c = L.cellAt(x, z, cam.y + 0.6); return c && !c.over && c.reg.has(x, z) ? c.reg.height(x, z)[0] : L.ground; };
-        for (const w of L.walls) { if (w.c.over) continue; const dx = px - cam.x, dz = pz - cam.z, ex = w.bx - w.ax, ez = w.bz - w.az, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-9) continue; const t = ((w.ax - cam.x) * ez - (w.az - cam.z) * ex) / q, s = ((w.ax - cam.x) * dz - (w.az - cam.z) * dx) / q; if (t < 0.04 || t > 1 || s < -0.1 || s > 1.1) continue; const top = C.floorAt(w.c, cam.x + dx * t, cam.z + dz * t) + w.wh + 0.1; if (top < cam.y + 1.6) need = Math.max(need, cam.y + (top - cam.y) / t - py); }
+        for (const w of L.walls) { if (w.c.over) continue; const dx = px - cam.x, dz = pz - cam.z, ex = w.bx - w.ax, ez = w.bz - w.az, q = dx * ez - dz * ex; if (Math.abs(q) < 1e-9) continue; const t = ((w.ax - cam.x) * ez - (w.az - cam.z) * ex) / q, s = ((w.ax - cam.x) * dz - (w.az - cam.z) * dx) / q; if (t < 0.04 || t > 1 || s < -0.1 || s > 1.1) continue; const top = C.floorAt(w.c, cam.x + dx * t, cam.z + dz * t) + (w.spring ? 0.32 : w.wh) + 0.1; if (top < cam.y + 1.6) need = Math.max(need, cam.y + (top - cam.y) / t - py); }
+        { const dx = px - cam.x, dz = pz - cam.z, q = dx * dx + dz * dz; for (const o of L.stumps) { const t = ((o.x - cam.x) * dx + (o.z - cam.z) * dz) / q; if (t < 0.04 || t > 1.05 || Math.hypot(cam.x + dx * t - o.x, cam.z + dz * t - o.z) > o.r + 0.06) continue; const top = o.y + 0.47; if (top < cam.y + 1.6) need = Math.max(need, cam.y + (top - cam.y) / Math.max(0.1, t - o.r / Math.sqrt(q)) - py); } }
         for (const t of [0.35, 0.7, 1]) need = Math.max(need, cam.y + (low(cam.x + (px - cam.x) * t, cam.z + (pz - cam.z) * t) + (t === 1 ? 0.35 : 0.05) - cam.y) / t - py);
         return Math.min(need, cam.dist * 0.75);
       }

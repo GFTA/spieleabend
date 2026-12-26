@@ -7,7 +7,7 @@
   "use strict";
 
   const WORLDS = {
-    muehltal: "Mühltal (neu, 3 Bahnen)", wiese: "Mühlenwiese", pirat: "Piratenbucht", winter: "Winterwald", burg: "Drachenburg", weltraum: "Weltraum", zucker: "Zuckerland", museum: "Museum", wueste: "Wüste",
+    muehltal: "Mühltal", wiese: "Mühlenwiese", pirat: "Piratenbucht", winter: "Winterwald", burg: "Drachenburg", weltraum: "Weltraum", zucker: "Zuckerland", museum: "Museum", wueste: "Wüste",
     tiefsee: "Tiefsee", olymp: "Olymp", huepf: "Hüpfburg", geister: "Geisterwald"
   };
 

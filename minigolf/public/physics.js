@@ -251,7 +251,7 @@
       else if (m.k === "belt") { if (S.mat !== 3) { S.fx = S.fz = 0; S.mat = 3; } S.fx = m.bx; S.fz = m.bz; S.grip = BELT; if (S.boost !== m) { S.boost = m; S.ev.push({ k: "belt", v: 1 }); } }
       else if (m.k === "disc") { // it turns the ball and throws it outwards: nobody stays on it
         const x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z) || 1; S.mat = 3; S.grip = DISC; S.fx = -z * m.up; S.fz = x * m.up; S.vx += x / l * 1.6 * DT; S.vz += z / l * 1.6 * DT; if (S.boost !== m) { S.boost = m; S.ev.push({ k: "belt", v: 1 }); } }
-      else if (m.k === "pit") { if (S.vx * S.vx + S.vz * S.vz < 49) { S.rail = m.rail; S.s = 0; S.on = false; S.ev.push({ k: "pit", v: 1 }); ride(S); return; } }
+      else if (m.k === "pit") { if (S.vx * S.vx + S.vz * S.vz < 49) { S.rail = m.rail; S.s = 0; S.sv = Math.sqrt(S.vx * S.vx + S.vz * S.vz); S.on = false; S.ev.push({ k: "pit", v: 1 }); ride(S); return; } }
       else if (m.k === "back") { if (S.vx * m.bx + S.vz * m.bz < 1.8) { S.vx += m.bx * 9 * DT; S.vz += m.bz * 9 * DT; } }
       else if (m.k === "whirl") { // round and round, faster further out, and inwards
         const x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z); if (l < 0.05) continue;
@@ -335,7 +335,7 @@
     if (q.k === "warp") { // out of sight until it comes out
       S.s++; const t = Math.min(1, S.s * DT / q.T);
       S.x = q.gx + (q.to[0] - q.gx) * t; S.z = q.gz + (q.to[2] - q.gz) * t; S.y = q.gy + R + (q.to[1] - q.gy - R) * t;
-      if (t >= 1) { S.x = q.to[0]; S.y = q.to[1]; S.z = q.to[2]; leave(S, DX[q.out], DZ[q.out], q.v); if (!q.fair) S.short = true; S.ev.push({ k: "warp2", v: 1 }); }
+      if (t >= 1) { S.x = q.to[0]; S.y = q.to[1]; S.z = q.to[2]; if (q.ox !== undefined) leave(S, q.ox, q.oz, q.v + q.more * S.sv); else leave(S, DX[q.out], DZ[q.out], q.v); if (!q.fair) S.short = true; S.ev.push({ k: "warp2", v: 1 }); }
       return;
     }
     let i = Math.floor(S.s / q.ds); i = i < 0 ? 0 : i > q.pts.length - 2 ? q.pts.length - 2 : i;

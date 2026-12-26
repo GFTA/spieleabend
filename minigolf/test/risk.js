@@ -18,10 +18,10 @@ function plan(L, cut, H) {
 function cutWay(L, cut, H, b) { let n = 0, at = tee(L); while (n < 12) { const k = b.k + Math.round(gauss() * H[3]) + 0, r = run(L, at, shaky(b.h, H), Math.max(0, k)); n++; if (r.res === "in") return n; if (r.res === "out") continue; return cut.over(r.at) ? rest(L, r.at, H, 500, n) : rest(cut.safe, r.at, H, 500, n); } return 12; }
 function compare(i, N, name) {
   const D = F.SITE.holes[i], keep = JSON.stringify(D), L = C.free("@" + i, "muehltal"); if (!L.ok) { console.log(name, L.why); return; }
-  D.floors = D.floors.filter((f) => !D.cut.floors.includes(f.id)); D.walls = D.walls.filter((w) => !D.cut.floors.includes(w.on)); const safe = C.free("@" + i, "muehltal"); Object.assign(D, JSON.parse(keep));
+  D.floors = D.floors.filter((f) => !D.cut.floors.includes(f.id)); if (D.walls) D.walls = D.walls.filter((w) => !D.cut.floors.includes(w.on)); D.gaps = []; D.rails = (D.rails || []).filter((w) => !D.cut.floors.includes(w.on)); const safe = C.free("@" + i, "muehltal"); Object.assign(D, JSON.parse(keep));
   const cut = { aim: L.free.cut.aim, safe, over: (at) => L.left(at[0], at[2], at[1]) < L.free.cut.near };
   console.log(`${name || D.name} (Par ${D.par})`);
   for (const H of HANDS) { let a = 0, b = 0, outs = 0; const p = plan(L, cut, H); for (let j = 0; j < N; j++) { a += rest(safe, tee(L), H, j * 37, 0); if (p) b += cutWay(L, cut, H, p); } if (p) for (let j = 0; j < N; j++) { const r = run(L, tee(L), shaky(p.h, H), Math.max(0, p.k + Math.round(gauss() * H[3]))); if (r.res === "out") outs++; } console.log(`  ${H[0].padEnd(8)} sicher ${(a / N).toFixed(2)}   Abkürzung ${p ? (b / N).toFixed(2) : "geht nicht"}   (im Wasser oder Aus: ${(outs / N * 100).toFixed(0)} %)`); }
 }
 module.exports = { compare };
-if (require.main === module) for (const i of process.argv[2] ? [+process.argv[2] - 1] : [1, 2]) compare(i, +process.argv[3] || 160);
+if (require.main === module) for (const i of process.argv[2] ? [+process.argv[2] - 1] : F.SITE.holes.map((h, i) => i).filter((i) => F.SITE.holes[i].cut)) compare(i, +process.argv[3] || 160);
