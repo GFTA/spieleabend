@@ -22,7 +22,7 @@
   const HOLES = [3, 6, 9, 18], LIMITS = [60, 90, 120, 180, 0];
   const MAX = 10;                 // after this many strokes a hole is over; without the cup it counts one more
   const INTRO = 3200;             // the flight over a new hole
-  const PAUSE = 9000;             // how long the score card stays between two holes
+  const PAUSE = 12000;            // how long the score card stays between two holes
   const LATE = 0.24 * 900;        // a stroke may name a step this far away from the server's own clock (the way through the net)
 
   const has = (o, k) => (typeof k === "number" || typeof k === "string") && k !== "" && Object.prototype.hasOwnProperty.call(o, k);

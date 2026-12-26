@@ -60,6 +60,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .plate .pname{max-width:110px;font-size:13px;font-weight:800;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plate .pmeta{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
 .plate .pmeta b{color:var(--text)}
+.plate .pmeta i{font-style:normal;font-weight:800;margin-left:7px}
 .dock{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:0 12px calc(env(safe-area-inset-bottom,0px) + 12px);background:none!important;box-shadow:none!important}
 .dock .who{min-width:0;display:flex;align-items:center;gap:10px;min-height:52px;max-width:460px;padding:8px 14px;border-radius:16px}
 .dock .who b{display:block;font-size:16px;font-weight:800;line-height:1.2}
@@ -83,21 +84,107 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 @keyframes cheer{from{transform:scale(.4) rotate(-6deg)}}
 #loading{position:absolute;inset:0;z-index:4;display:grid;place-content:center;padding:24px;text-align:center;font-weight:800;background:var(--bg);color:var(--text)}
 #loading[hidden]{display:none}
-/* score card */
-#roundEnd .cardbox{min-height:max-content}
-@media (max-height:760px){#roundEnd .cardbox{order:9}} /* little height: the buttons come first, the card below them */
-.sheet.wide{max-width:min(720px,100%)}
-.cardbox{flex:none;overflow-x:auto;margin:0 -4px;padding:0 4px;scrollbar-width:thin}
-.card18{border-collapse:separate;border-spacing:3px;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
-.card18 th,.card18 td{height:34px;min-width:30px;padding:0 5px;text-align:center;font-weight:800;border-radius:8px}
-.card18 th{color:var(--muted);font-size:13px}
-.card18 th:first-child,.card18 td:first-child{position:sticky;left:0;z-index:1;max-width:120px;min-width:76px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--bg2)}
-.card18 td.s{background:var(--surface)}
-.card18 td.u{background:color-mix(in srgb,var(--green) 48%,var(--surface))}
-.card18 td.o{background:color-mix(in srgb,var(--red) 26%,var(--surface))}
-.card18 td.now{box-shadow:inset 0 0 0 2px var(--accent)}
-.card18 td:last-child{font-size:17px}
-.card18 .par td{color:var(--muted);font-weight:700}
+/* the score board: standings in big rows, below them the card of all holes, nine beside each other, never wider than the screen */
+.sheet.board{max-width:min(620px,100%);gap:12px}
+.board .hd{display:flex;flex-direction:column;gap:3px}
+.board .hd h2{margin:0}
+.board .hd p{margin:0;color:var(--muted);font-size:15px;font-weight:700}
+.boardgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;min-height:0;align-items:start}
+.rank{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:7px}
+.rank li{display:grid;grid-template-columns:26px 46px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:66px;padding:8px 14px 8px 10px;border-radius:16px;background:var(--surface);font-variant-numeric:tabular-nums}
+.rank li.first{box-shadow:inset 0 0 0 2.5px var(--accent)}
+.rank li.outp{opacity:.55}
+.rank .no{font-family:var(--display);font-size:24px;line-height:1;text-align:center;color:var(--muted)}
+.rank .first .no{color:var(--text)}
+.rank .mv{display:block;margin-top:5px;font-family:var(--body,system-ui,sans-serif);font-weight:800;font-size:13px;line-height:1;letter-spacing:0}
+.rank .mv.up{color:color-mix(in srgb,var(--green) 72%,var(--text))}
+.rank .mv.dn{color:color-mix(in srgb,var(--red) 72%,var(--text))}
+.rank .av{position:relative;font-size:33px;line-height:1;display:grid;place-items:center}
+.rank .dot{position:absolute;right:-1px;bottom:-2px;width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2.5px var(--surface)}
+.rank .sc{flex:none;width:25px;height:25px;font-size:14px;color:var(--text)}
+.rank .sc:not(.u):not(.uu):not(.o):not(.oo):not(.ace){width:auto;margin-right:-2px}
+.rank .nm{min-width:0;display:flex;flex-direction:column;gap:4px}
+.rank .nm b{font-size:18px;font-weight:800;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .nm span{display:flex;align-items:center;gap:7px;min-width:0;font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
+.rank .sum{text-align:right}
+.rank .sum b{display:block;font-size:30px;font-weight:800;line-height:1}
+.rank .sum small{display:block;margin-top:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.t-u{color:color-mix(in srgb,var(--green) 62%,var(--text))}
+.t-o{color:color-mix(in srgb,var(--red) 62%,var(--text))}
+.cards{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+.card9{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 3px;font-variant-numeric:tabular-nums;font-size:17px;font-weight:800;text-align:center}
+.card9 th,.card9 td{padding:0;height:36px}
+.card9 th{height:24px;font-size:13px;color:var(--muted)}
+.card9 .w{width:62px;padding-left:9px;text-align:left;font-size:13px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}
+.card9 tbody .w::before{content:"";position:absolute;left:0;top:7px;bottom:7px;width:4px;border-radius:2px;background:var(--c,transparent)}
+.card9 .me .w{font-weight:800}
+.card9 .t{width:36px;text-align:right}
+.card9 td.t{font-size:18px}
+.card9 .par td{height:26px;font-size:14px;font-weight:700;color:var(--muted)}
+.card9 .now{background:color-mix(in srgb,var(--accent) 26%,transparent)}
+.card9 thead .now{border-radius:9px 9px 0 0;color:var(--text)}
+.card9 tr:last-child .now{border-radius:0 0 9px 9px}
+/* as on a real card: a ring is under par, a square over par, two of them for two and more */
+.sc{display:inline-grid;place-items:center;width:28px;height:28px;box-sizing:border-box;border:2px solid transparent}
+.sc.u,.sc.uu{border-color:var(--green);border-radius:50%;background:color-mix(in srgb,var(--green) 30%,transparent)}
+.sc.uu{outline:2px solid var(--green);outline-offset:1.5px;width:25px;height:25px}
+.sc.ace{border-color:transparent;border-radius:50%;background:var(--accent);color:#231a05}
+.sc.o,.sc.oo{border-color:color-mix(in srgb,var(--red) 70%,transparent);border-radius:5px}
+.sc.oo{background:color-mix(in srgb,var(--red) 30%,transparent)}
+.key18{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:13px;font-weight:700;color:var(--muted)}
+.key18 span{display:inline-flex;align-items:center;gap:6px}
+.key18 .sc{width:17px;height:17px}
+.solo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.solo div{padding:14px 6px;border-radius:16px;background:var(--surface);text-align:center;font-variant-numeric:tabular-nums}
+.solo b{display:block;font-size:34px;font-weight:800;line-height:1}
+.solo small{display:block;margin-top:6px;font-size:13px;font-weight:700;color:var(--muted)}
+#pause .sheet.board{overflow:hidden}
+#roundEnd .sheet.board>*{flex:none}
+#pause .boardgrid{overflow-y:auto;scrollbar-width:thin;margin:0 -4px;padding:0 4px}
+#pause .sheet.board>*{flex:none}
+#pause .sheet.board>.boardgrid{flex:0 1 auto}
+.topcol{min-width:0;display:flex;flex-direction:column;gap:12px}
+#roundEnd .rank .no{display:none}
+#roundEnd .rank li::before{content:attr(data-medal);font-size:26px;line-height:1;text-align:center;font-weight:800;color:var(--muted)}
+#roundEnd .hd .label{margin-bottom:6px}
+.card9.cur{order:-1}
+@media (max-width:999px){#roundEnd .boardgrid{display:contents}#roundEnd .cards{order:9}} /* the buttons come right after the standings, the card below them */
+@media (max-width:560px){
+  #pause,#roundEnd{padding:10px 8px calc(env(safe-area-inset-bottom,0px) + 10px)}
+  .sheet.board{padding:18px 12px 14px}
+  .card9{font-size:16px}
+  .sc{width:26px;height:26px}
+  .sc.uu{width:22px;height:22px}
+}
+@media (min-width:1000px){ /* standings on the left, the whole card on the right */
+  #pause .sheet.board,#roundEnd .sheet.board{max-width:min(1160px,100%);padding:26px 28px}
+  #pause .boardgrid,#roundEnd .boardgrid{grid-template-columns:minmax(350px,2fr) minmax(0,3fr);gap:32px}
+  #roundEnd .sheet.board{overflow:hidden}
+  #roundEnd .sheet.board>.boardgrid{flex:0 1 auto;overflow-y:auto;scrollbar-width:thin}
+  #roundEnd .board .btn-block{flex:1 1 0!important;min-width:0;max-width:none;width:auto;align-self:stretch;margin:0}
+  .board .btn-block{max-width:460px;width:100%;align-self:center}
+  .rank li{min-height:74px}
+  .rank .nm b{font-size:20px}
+  .rank .sum b{font-size:34px}
+  .card9{font-size:20px}
+  .card9 .w{width:104px;font-size:16px}
+  .card9 .t{width:44px}
+  .card9 th,.card9 td{height:42px}
+  .card9 th{height:28px;font-size:14px}
+  .card9 .sc{width:34px;height:34px}
+  .card9 .sc.uu{width:30px;height:30px}
+}
+@media (max-width:365px){.card9 .sc{width:23px;height:24px;font-size:15px}.card9 .sc.uu{width:19px;height:20px}.card9 .w{width:54px}}
+@media (max-height:520px) and (min-width:640px){
+  .sheet.board{max-width:min(980px,100%);padding:12px 16px;gap:8px}
+  .boardgrid{grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:14px}
+  .rank li{min-height:50px;padding-block:5px}
+  .rank .av{font-size:28px}
+  .board .hd{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+  .board .hd .label{display:none}
+  .board .hd h2{font-size:24px}
+  .board .btn-block{padding-block:11px}
+}
 .seg.worlds{grid-template-columns:repeat(3,minmax(0,1fr))}
 .seg.worlds button:first-child{grid-column:1/-1}
 #pause{z-index:18;background:color-mix(in srgb,var(--scrim) 62%,transparent)}
@@ -136,6 +223,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 @media (max-width:560px){
   .topbar{gap:6px;padding-inline:10px}
   .plates{order:9;flex:1 1 100%!important}
+  .plates.many{gap:5px}
+  .plates.many .plate{flex:1 1 0;min-width:74px;gap:6px;padding:5px 6px}
   .roundinfo{margin-right:auto;min-height:38px;padding:0 10px;gap:6px;font-size:14px}
   .roundinfo small{font-size:12px}
   #game .topbar .iconbtn{width:38px;height:38px}
@@ -234,21 +323,17 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 </div>
 
 <div class="overlay" id="pause" hidden>
-  <div class="sheet wide">
-    <div class="label" id="paLabel"></div>
-    <h2 id="paTitle"></h2>
-    <div class="cardbox"><table class="card18" id="paCard"></table></div>
+  <div class="sheet board">
+    <div class="hd"><div class="label" id="paLabel"></div><h2 id="paTitle"></h2><p id="paText"></p></div>
+    <div class="boardgrid" id="paBoard"></div>
     <button class="btn btn-primary btn-block" id="paBtn" type="button"></button>
   </div>
 </div>
 
 <div class="overlay" id="roundEnd" hidden>
-  <div class="sheet wide">
-    <div class="label" id="reLabel"></div>
-    <h2 id="reTitle"></h2>
-    <p class="hint" id="reText"></p>
-    <ol class="scores" id="reScores"></ol>
-    <div class="cardbox"><table class="card18" id="reCard"></table></div>
+  <div class="sheet board">
+    <div class="hd"><div class="label" id="reLabel"></div><h2 id="reTitle"></h2><p id="reText"></p></div>
+    <div class="boardgrid" id="reBoard"></div>
     <button class="btn btn-primary btn-block" id="reBtn" type="button"></button>
     <p class="hint revotes" id="reVotes" hidden></p>
     <button class="btn btn-block" id="reLook" type="button">Bahn ansehen</button>

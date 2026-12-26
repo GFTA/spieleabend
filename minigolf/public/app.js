@@ -602,9 +602,9 @@
   function plateHTML(i) {
     const p = V.players[i], members = mode === "online" && R ? R.members : null, away = members && members[i] && !members[i].online, n = seen(i), d = doneOf(i);
     const cls = ["plate", watch === i ? "watch" : "", away ? "away" : "", p.out ? "outp" : ""].filter(Boolean).join(" ");
-    const now = away ? "offline" : p.out ? "raus" : d ? `<b>✓ ${p.scores[V.h]}</b>` : `<b>${hits(p.strokes)}</b>`;
+    const now = away ? "offline" : p.out ? "raus" : d ? `<b>✓ ${p.scores[V.h]}</b>`   : `<b>${V.players.length > 2 ? p.strokes : hits(p.strokes)}</b>`;
     return `<button type="button" class="${cls}" data-seat="${i}"${i === V.me ? "" : ` title="Ball von ${esc(p.name)} ansehen"`}><span class="pav" aria-hidden="true">${p.avatar}<i class="dot" style="--c:${colorOf(i)}"></i></span>` +
-      `<span class="pinfo"><span class="pname">${i === V.me ? "Du" : esc(p.name)}</span><span class="pmeta">${now}${n ? ` · ${rel(totalOf(i) - parTo(n))}` : ""}</span></span></button>`;
+      `<span class="pinfo"><span class="pname">${i === V.me ? "Du" : esc(p.name)}</span><span class="pmeta">${now}${n ? `<i class="${tone(totalOf(i) - parTo(n))}">${rel(totalOf(i) - parTo(n))}</i>` : ""}</span></span></button>`;
   }
 
   function renderDock() {
@@ -623,11 +623,26 @@
     $("#reactBtn").hidden = mode !== "online";
   }
 
-  function cardHTML() {
-    const n = V.n, cols = Array.from({ length: n }, (_, h) => h), cls = (s, p) => (s == null ? "s" : s < p ? "s u" : s > p ? "s o" : "s");
-    const order = V.players.map((_, i) => i).sort((a, b) => V.players[a].out - V.players[b].out || V.players[a].total - V.players[b].total);
-    return `<thead><tr><th scope="col">Bahn</th>${cols.map((h) => `<th scope="col">${h + 1}</th>`).join("")}<th scope="col">Σ</th></tr></thead><tbody><tr class="par"><td>Par</td>${cols.map((h) => `<td>${V.pars[h]}</td>`).join("")}<td>${parTo(n)}</td></tr>` +
-      order.map((i) => { const p = V.players[i]; return `<tr><td>${avi(p.avatar)}${i === V.me ? "Du" : esc(p.name)}</td>${cols.map((h) => `<td class="${cls(p.scores[h], V.pars[h])}${h === V.h ? " now" : ""}">${p.scores[h] == null ? "" : p.scores[h]}</td>`).join("")}<td>${p.total}</td></tr>`; }).join("") + "</tbody>";
+  // The score board. Standings: place, how it changed on this hole, what was played here, the total against par. Below: every hole, nine beside each other
+  const standing = (sum) => { const l = V.players.map((_, i) => i).sort((a, b) => V.players[a].out - V.players[b].out || sum(a) - sum(b)), no = new Map(); l.forEach((i, k) => no.set(i, k && !V.players[i].out && !V.players[l[k - 1]].out && sum(l[k - 1]) === sum(i) ? no.get(l[k - 1]) : k + 1)); return [l, no]; };
+  const mark = (s, par) => (s === 1 ? "ace" : s <= par - 2 ? "uu" : s < par ? "u" : s > par + 1 ? "oo" : s > par ? "o" : "");
+  const tone = (d) => (d < 0 ? "t-u" : d > 0 ? "t-o" : "");
+  const nameTag = (i) => (i === V.me ? "Du" : esc(V.players[i].name));
+  function boardHTML(over) {
+    const h = V.h, [order, no] = standing((i) => V.players[i].total), was = standing((i) => V.players[i].total - (V.players[i].scores[h] || 0))[1], cnt = (p, f) => p.scores.filter((s, k) => s != null && f(s, V.pars[k])).length;
+    let top;
+    if (V.players.length === 1) { const p = V.players[0], d = p.total - parTo(p.scores.length); top = `<div class="solo"${over ? ' id="reScores"' : ""}><div><b class="${tone(d)}">${rel(d)}</b><small>zum Par</small></div><div><b>${p.total}</b><small>Schläge</small></div><div><b>${cnt(p, (s, par) => s < par)}</b><small>unter Par</small></div></div>`; }
+    else top = `<ol class="rank"${over ? ' id="reScores"' : ""}>${order.map((i) => {
+      const p = V.players[i], s = p.scores[h], d = p.total - parTo(p.scores.length), up = h > 0 && !over && !p.out ? was.get(i) - no.get(i) : 0, best = over ? [p.aces && `${p.aces} × Hole-in-one`, cnt(p, (q, par) => q < par) && `${cnt(p, (q, par) => q < par)} × unter Par`].filter(Boolean).join(" · ") : "";
+      const line = p.out ? "aufgegeben" : over ? best || "&nbsp;" : s == null ? "&nbsp;" : `<i class="sc ${mark(s, V.pars[h])}" style="font-style:normal">${s}</i>${G.nameOf(s, V.pars[h]) || `${rel(s - V.pars[h])} zum Par`}`;
+      return `<li data-seat="${i}" class="${[no.get(i) === 1 && !p.out ? "first" : "", over && V.last.winners.includes(i) ? "win" : "", p.out ? "outp" : ""].join(" ").trim()}"><span class="no">${p.out ? "–" : no.get(i)}${up ? `<span class="mv ${up > 0 ? "up" : "dn"}" aria-label="${up > 0 ? "aufgestiegen" : "zurückgefallen"} um ${Math.abs(up)}">${up > 0 ? "▲" : "▼"}${Math.abs(up)}</span>` : ""}</span><span class="av" aria-hidden="true">${p.avatar}<i class="dot" style="--c:${colorOf(i)}"></i></span><span class="nm"><b>${nameTag(i)}</b><span>${line}</span></span><span class="sum"><b class="${tone(d)}">${rel(d)}</b><small>${hits(p.total)}</small></span></li>`;
+    }).join("")}</ol>`;
+    const blocks = []; for (let a = 0; a < V.n && (over || a <= h); a += 9) { // nine holes each, as far as one has come
+      const cols = Array.from({ length: Math.min(9, V.n - a) }, (_, k) => a + k), add = (l) => cols.reduce((q, k) => q + (l[k] || 0), 0), now = (k) => (k === h && !over ? " now" : "");
+      blocks.push(`<table class="card9${!over && h >= a && h < a + 9 ? " cur" : ""}"><thead><tr><th class="w" scope="col" aria-label="Spieler"></th>${cols.map((k) => `<th scope="col" class="${now(k).trim()}">${k + 1}</th>`).join("")}<th class="t" scope="col" aria-label="Summe">Σ</th></tr></thead><tbody><tr class="par"><td class="w">Par</td>${cols.map((k) => `<td class="${now(k).trim()}">${V.pars[k]}</td>`).join("")}<td class="t" style="font-size:14px">${add(V.pars)}</td></tr>` +
+        order.map((i) => { const p = V.players[i]; return `<tr${i === V.me ? ' class="me"' : ""}><td class="w" style="--c:${colorOf(i)}">${nameTag(i)}</td>${cols.map((k) => { const s = p.scores[k]; return `<td class="${now(k).trim()}">${s == null ? "" : `<span class="sc ${mark(s, V.pars[k])}">${s}</span>`}</td>`; }).join("")}<td class="t">${add(p.scores) || ""}</td></tr>`; }).join("") + "</tbody></table>");
+    }
+    return `<div class="topcol">${top}</div><div class="cards">${blocks.join("")}<p class="key18"><span><i class="sc ace"></i>Hole-in-one</span><span><i class="sc u"></i>unter Par</span><span><i class="sc o"></i>über Par</span></p></div>`;
   }
 
   function renderGame() {
@@ -636,7 +651,7 @@
     const head = `<span>Bahn ${V.h + 1}/${V.n}</span><small>Par ${V.hole.p}</small>${V.limit ? '<span id="clock"></span>' : ""}`;
     if (renderGame.head !== head) { renderGame.head = head; $("#roundInfo").innerHTML = head; clockText = null; }
     const plates = V.players.map((_, i) => plateHTML(i)).join("");
-    if (renderGame.plates !== plates) { renderGame.plates = plates; $("#plates").innerHTML = plates; }
+    if (renderGame.plates !== plates) { renderGame.plates = plates; $("#plates").innerHTML = plates; $("#plates").classList.toggle("many", V.players.length > 2); }
     B.forEach((b, i) => { b.color = colorOf(i); });
     renderDock(); wakeUp();
 
@@ -646,11 +661,12 @@
       const me = V.me >= 0 ? V.players[V.me] : null, s = me ? me.scores[V.h] : null, d = s == null ? 0 : s - V.hole.p;
       $("#paLabel").textContent = `Bahn ${V.h + 1} von ${V.n} geschafft`;
       $("#paTitle").textContent = me && me.holed ? `${G.nameOf(s, V.hole.p) || hits(s)}!` : V.hole.n;
-      $("#paCard").innerHTML = cardHTML();
+      $("#paText").textContent = me && me.holed ? `${V.hole.n} · ${hits(s)} bei Par ${V.hole.p}` : `Par ${V.hole.p}`;
+      const html = boardHTML(false); if (renderGame.board !== html) { renderGame.board = html; $("#paBoard").innerHTML = html; }
       const wait = V.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.me).length;
       $("#paBtn").hidden = !me || me.out; $("#paBtn").disabled = !!(me && me.ready);
       $("#paBtn").textContent = me && me.ready ? (wait ? "Warte auf die anderen …" : "Gleich geht es weiter …") : "Nächste Bahn";
-      if ($("#pause").hidden) { $("#pause").hidden = false; const now = $("#paCard .now"); if (now) now.scrollIntoView({ block: "nearest", inline: "center" }); }
+      if ($("#pause").hidden) { $("#pause").hidden = false; $("#paBoard").scrollTop = 0; }
     } else $("#pause").hidden = true;
 
     const over = V.phase === "roundEnd" && calmNow;
@@ -708,8 +724,7 @@
     $("#reLabel").textContent = "Spiel vorbei";
     $("#reTitle").textContent = last.alone ? (w.length ? (n < last.par ? "Unter Par!" : "Genau Par!") : "Geschafft!") : mine ? (w.length > 1 ? "Ihr gewinnt!" : "Du gewinnst!") : w.length ? `${names} ${w.length > 1 ? "gewinnen" : "gewinnt"}!` : "Niemand gewinnt";
     $("#reText").textContent = `${hits(n)} auf ${V.h + 1} ${V.h ? "Bahnen" : "Bahn"}, Par ist ${last.par}.`;
-    scoreList($("#reScores"), w);
-    $("#reCard").innerHTML = cardHTML();
+    $("#reBoard").innerHTML = boardHTML(true);
     UI.roundEndFooter({ over: true, next: "Nochmal" });
   }
 
