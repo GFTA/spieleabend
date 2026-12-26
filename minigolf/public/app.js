@@ -103,7 +103,7 @@
     const key = `${V.rid}:${V.h}`;
     if (key === shown || !world) return;
     shown = key; level = C.compile(V.hole.c, V.hole.w); aim = null; watch = -1; overview = false; turned = false; swing = null; follow = -1; lifted = 0; cheerT = 0;
-    world.load(level); world.fly = 1; world.rocks = !calm(); world.arrow(null);
+    world.load(level); world.fly = 1; world.above = false; world.rocks = !calm(); world.arrow(null);
     B = V.players.map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2], q: new world.T.Quaternion(), film: null, queue: [], hide: p.holed || p.out, gone: 0 }));
     const b = B[V.me >= 0 ? V.me : 0], cam = world.cam;
     Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z, b.y), pitch: homePitch(), dist: homeDist() });
@@ -423,7 +423,7 @@
   const turnDiff = (from, to) => { let d = (to - from) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
   function setOverview(on) { // from above, seen from the same side as before
     const box = level.box, w = box.x1 - box.x0, d = box.z1 - box.z0, cs = Math.abs(Math.cos(world.cam.yaw)), sn = Math.abs(Math.sin(world.cam.yaw)), wide = cs * w + sn * d, deep = sn * w + cs * d;
-    holdStill(); overview = on;
+    holdStill(); overview = on; if (world) world.above = on;
     if (on) { setOverview.old = { pitch: want.pitch, dist: want.dist }; want.pitch = 1.05; const ar = cv.clientWidth / Math.max(1, cv.clientHeight); want.dist = Math.max(9, Math.max(deep * 1.05, wide / Math.min(1.7, ar)) * 1.02 + 3); }
     else { const o = setOverview.old || {}; want.pitch = o.pitch || homePitch(); want.dist = o.dist || homeDist(); }
     $("#viewBtn").setAttribute("aria-pressed", on ? "true" : "false");

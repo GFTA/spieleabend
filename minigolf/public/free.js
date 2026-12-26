@@ -4,9 +4,9 @@
 //
 // What a hole is made of: see site.js, where all of them are written down.
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./course.js"), require("./site.js"), require("./bay.js"));
-  else root.MinigolfFree = factory(root.MinigolfCourse, root.MinigolfSite, root.MinigolfBay);
-})(typeof self !== "undefined" ? self : this, function (C, SITE, BAY) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./course.js"), require("./site.js"), require("./bay.js"), require("./wood.js"));
+  else root.MinigolfFree = factory(root.MinigolfCourse, root.MinigolfSite, root.MinigolfBay, root.MinigolfWood);
+})(typeof self !== "undefined" ? self : this, function (C, SITE, BAY, WOOD) {
   "use strict";
   const { R, sinT, cosT } = C, LOG = 0.15, HIGH = 0.3;
 
@@ -20,13 +20,13 @@
   // the i-th hole of the site, everything moved to its place
   // The top of a wedge is a floor of its own: a ball that hops over the cushion lies on it and can be played down again, instead of being trapped behind it
   const TOP = 0.25;
-  const SITES = { [SITE.id]: SITE, [BAY.id]: BAY }; // the drawn worlds
+  const SITES = { [SITE.id]: SITE, [BAY.id]: BAY, [WOOD.id]: WOOD }; // the drawn worlds
 
   // One floor: { id, out: outline } with a height: y (flat) · ramp [from, to, y0, y1] (smooth at both ends) · curve [from, to, y0, h] (curls up like a quarter pipe) ·
   // arc { c, r, w, from, sweep, y: [y0, y1], side, tilt } a bend, at most half a turn, clockwise if sweep > 0; side: how high both edges curl up, tilt: the outer edge
   // is higher (or lower: < 0) by that. mounds: [[x, z, radius, height (< 0: a bowl)]] on top of any of them
   function floor(f, at, t) {
-    const o = { id: f.id, over: !!f.over, wood: f.wood || 0, old: !!f.old, roof: !!f.roof, look: f.look || "", grid: (f.grid || 0) + t, y: f.y, open: f.open || [], steep: !!f.curve, sway: f.sway ? { dx: sinT(f.sway[0] + t), dz: -cosT(f.sway[0] + t), a: f.sway[1], f: f.sway[2] } : null, mounds: (f.mounds || []).map((m) => at(m)) }; let base;
+    const o = { id: f.id, over: !!f.over, wood: f.wood || 0, old: !!f.old, roof: !!f.roof, look: f.look || "", grid: (f.grid || 0) + t, y: f.y, open: f.open || [], steep: !!f.curve, blink: f.blink || null, flow: null, sway: f.sway ? { dx: sinT(f.sway[0] + t), dz: -cosT(f.sway[0] + t), a: f.sway[1], f: f.sway[2] } : null, mounds: (f.mounds || []).map((m) => at(m)) }; let base;
     if (f.arc) {
       const A = f.arc, c = at(A.c), a0 = A.from + t, n = Math.max(6, Math.floor((A.sweep < 0 ? -A.sweep : A.sweep) * 36)), q = A.sweep < 0 ? -1 : 1, h = A.w / 2, out = [], ray = (a, r) => [c[0] + sinT(a) * r, c[1] - cosT(a) * r];
       for (let k = 0; k <= n; k++) out.push(ray(a0 + A.sweep * k / n, A.r + h)); for (let k = n; k >= 0; k--) out.push(ray(a0 + A.sweep * k / n, A.r - h));
@@ -50,6 +50,10 @@
     }
     const M = o.mounds; for (const m of M) { if (m[3] < 0) o.lo += m[3]; else o.hi += m[3]; }
     o.height = M.length ? (x, z) => { const b = base(x, z); for (const [mx, mz, r, h] of M) { const dx = x - mx, dz = z - mz, q = 1 - (dx * dx + dz * dz) / (r * r); if (q > 0) { b[0] += h * q * q; b[1] -= 4 * h * q * dx / (r * r); b[2] -= 4 * h * q * dz / (r * r); } } return b; } : base;
+    if (f.flow) { // the floor runs: { at speed, along the ramp or bend }
+      const V = f.flow; if (o.arc) { const A = o.arc, q = A.sweep < 0 ? -1 : 1; o.flow = (x, z) => { const dx = x - A.c[0], dz = z - A.c[1], r = Math.sqrt(dx * dx + dz * dz) || 1; return [-dz / r * V * q, dx / r * V * q]; }; }
+      else { const d = (f.dir || 0) + t, u = [sinT(d) * V, -cosT(d) * V]; o.flow = () => u; }
+    }
     const O = o.out; o.has = (x, z) => inside(O, x, z); return o;
   }
 
@@ -64,7 +68,7 @@
         for (let k = 0; k < m; k++) {
           const u = (k + 0.5) / m * l, x = a[0] + dx * u, z = a[1] + dz * u, y = f.height(x - dz * -0.01, z - dx * 0.01)[0], px = x + dz * 0.06, pz = z - dx * 0.06; let kind = "wall";
           if (f.open.includes(edge) || H.gaps.some((g) => { const e = [g[0] - x, g[1] - z]; return Math.sqrt(e[0] * e[0] + e[1] * e[1]) < g[2] / 2; })) kind = "open";
-          for (const g of H.floors) if (g !== f && !g.roof && !g.wood && !g.over && g.has(px, pz)) { const d = g.height(px, pz)[0] - y; if (d > -0.08) { kind = d < 0.08 ? "join" : "under"; break; } }
+          for (const g of H.floors) if (g !== f && !g.roof && !g.wood && g.has(px, pz)) { const d = g.height(px, pz)[0] - y; if ((g.over || f.over) && (d > 0.6 || d < -0.6)) continue; if (d > -0.08) { kind = d < 0.08 ? "join" : "under"; break; } }
           const last = list[list.length - 1]; if (last && last.kind === kind) last.to = (k + 1) / m; else list.push({ kind, from: k / m, to: (k + 1) / m, i });
         }
         for (const q of list) runs.push({ kind: q.kind, a: [a[0] + (b[0] - a[0]) * q.from, a[1] + (b[1] - a[1]) * q.from], b: [a[0] + (b[0] - a[0]) * q.to, a[1] + (b[1] - a[1]) * q.to] });
@@ -91,11 +95,12 @@
       walls: (H.walls || []).map((w) => ({ on: w.on, kind: w.kind || "log", closed: !!w.closed, pts: all(w.pts) })), faces: (H.faces || []).map((w) => ({ on: w.on, pts: all(w.pts) })),
       wedges: (H.wedges || []).map((w) => ({ on: w.on, pts: all(w.pts), back: at(w.back) })), ponds: (H.ponds || []).map(all), stones: (H.stones || []).map((q) => ({ on: q.on, at: at(q.at), r: q.r })),
       lifts: (H.lifts || []).map((q) => { const g = at(q.gate), h = at([q.hub[0], q.hub[2]]); return { on: q.on, gate: g, dir: [s, -c], half: q.half, hub: [h[0], q.hub[1], h[1]], rho: q.rho, n: q.n, w: q.w, open: q.open, top: q.top, bow: !!q.bow }; }),
-      hints: all(H.hints || []), cut: H.cut ? { aim: at(H.cut.aim), near: H.cut.near } : null, gaps: (H.gaps || []).map(at), sea: !!H.sea,
+      hints: all(H.hints || []), cut: H.cut ? { aim: at(H.cut.aim), near: H.cut.near } : null, gaps: (H.gaps || []).map(at), sea: !!H.sea, ways: (H.ways || []).map((w) => w.map(at)),
       sands: (H.sands || []).map((d) => Object.assign({}, d, { at: at(d.at), turn: (d.turn || 0) + t })), tides: (H.tides || []).map((d) => Object.assign({}, d, { from: at(d.from), to: at(d.to) })), whirls: (H.whirls || []).map((d) => Object.assign({}, d, { at: at(d.at) })),
-      guns: (H.guns || []).map((d) => Object.assign({}, d, { at: at(d.at), land: at(d.land), dir: d.dir + t })), rafts: (H.rafts || []).map((d) => Object.assign({}, d, { gate: at(d.gate), dir: d.dir + t })),
+      guns: (H.guns || []).map((d) => Object.assign({}, d, { at: at(d.at), land: at(d.land), dir: d.dir + t })), doors: (H.doors || []).map((d) => Object.assign({}, d, { at: at(d.at), dir: d.dir + t, to: at(d.to), out: d.out + t })), loops: (H.loops || []).map((d) => Object.assign({}, d, { at: at(d.at), dir: d.dir + t })), hops: (H.hops || []).map((d) => Object.assign({}, d, { at: at(d.at), dir: d.dir + t })),
+      rafts: (H.rafts || []).map((d) => Object.assign({}, d, { gate: at(d.gate), dir: d.dir + t })),
       movers: (H.movers || []).map((m) => Object.assign({}, m, { at: at(m.at), dir: (m.dir || 0) + t })), belts: (H.belts || []).map((b) => Object.assign({}, b, { from: at(b.from), to: at(b.to) })), discs: (H.discs || []).map((d) => Object.assign({}, d, { at: at(d.at) })),
-      drains: (H.drains || []).map((d) => Object.assign({}, d, { at: at(d.at), to: at(d.to), dir: d.dir + t })), pins: (H.pins || []).map((p) => ({ on: p.on, r: p.r || 0.12, look: p.look || "", at: p.at.map(at) })), deco: (H.deco || []).map((d) => [d[0], ...at([d[1], d[2]]), (d[3] || 0) + t, ...d.slice(4)])
+      drains: (H.drains || []).map((d) => Object.assign({}, d, { at: at(d.at), to: at(d.to), dir: d.dir + t })), pins: (H.pins || []).map((p) => ({ kick: p.kick || 0, on: p.on, r: p.r || 0.12, look: p.look || "", at: p.at.map(at) })), deco: (H.deco || []).map((d) => [d[0], ...at([d[1], d[2]]), (d[3] || 0) + t, ...d.slice(4)])
     };
     for (const f of O.floors) if (f.look === "kick") O.faces.push({ on: f.id, pts: [f.out[1], f.out[2], f.out[3], f.out[0]] }); // one gets onto it only from the front
     if (!H.walls) { const f = fences(O); O.walls = f.walls; O.faces = O.faces.concat(f.faces); }
@@ -127,9 +132,9 @@
     const piece = (list, a, b, o) => { const n = Math.max(1, Math.floor(len(a, b) / 1.6) + 1); for (let k = 0; k < n; k++) list.push(Object.assign({ ax: a[0] + (b[0] - a[0]) * k / n, az: a[1] + (b[1] - a[1]) * k / n, bx: a[0] + (b[0] - a[0]) * (k + 1) / n, bz: a[1] + (b[1] - a[1]) * (k + 1) / n }, o)); };
     L.beams = []; L.stumps = [];
     for (const w of H.walls) {
-      const t = w.kind === "board" || w.kind === "trunk" ? 0.03 : LOG, n = w.pts.length, seg = w.closed ? n : n - 1, c = of[w.on], off = [];
+      const t = w.kind === "board" || w.kind === "trunk" ? 0.03 : w.kind === "stone" ? 0.09 : LOG, n = w.pts.length, seg = w.closed ? n : n - 1, c = of[w.on], off = [];
       for (let k = 0; k < seg; k++) { const a = w.pts[k], b = w.pts[(k + 1) % n], l = len(a, b), nx = (b[1] - a[1]) / l * -t, nz = (b[0] - a[0]) / l * t; off.push([[a[0] - nx, a[1] - nz], [b[0] - nx, b[1] - nz]]); }
-      off.forEach(([a, b], k) => { piece(L.walls, a, b, { w: t, c, wh: w.kind === "board" ? 0.13 : w.kind === "trunk" || w.kind === "hull" ? 0.9 : w.kind === "crate" ? 0.75 : HIGH }); L.beams.push({ a, b, on: w.on, kind: w.kind }); });
+      off.forEach(([a, b], k) => { piece(L.walls, a, b, { w: t, c, wh: w.kind === "board" ? 0.13 : w.kind === "trunk" || w.kind === "hull" ? 0.9 : w.kind === "crate" ? 0.75 : w.kind === "stone" ? 0.5 : HIGH }); L.beams.push({ a, b, on: w.on, kind: w.kind }); });
       if (w.kind === "log") for (let k = 0; k < n; k++) { // a stump at every corner and at both ends
         const p = off[(k - 1 + seg) % seg], q = off[k % seg], turn = w.closed || (k > 0 && k < n - 1), bend = turn ? side(p[0], p[1], q[1]) / (len(p[0], p[1]) * len(q[0], q[1])) : 1, m = turn ? [(p[1][0] + q[0][0]) / 2, (p[1][1] + q[0][1]) / 2] : k ? off[seg - 1][1] : off[0][0];
         if (bend < 0.3 && bend > -0.3) continue; // a round edge: no stump at every little bend
@@ -146,7 +151,7 @@
 
     // things that move, carry or swallow
     const Y = (on, p) => floorOf(on).height(p[0], p[1])[0], heading = (d) => ({ vx: sinT(d), vz: -cosT(d), ux: cosT(d), uz: sinT(d) });
-    for (const p of H.pins) for (const q of p.at) L.posts.push({ x: q[0], z: q[1], r: p.r, top: Y(p.on, q) + 0.4, c: of[p.on], e: 0.6 });
+    for (const p of H.pins) for (const q of p.at) L.posts.push({ x: q[0], z: q[1], r: p.r, top: Y(p.on, q) + (p.kick ? 0.6 : 0.4), c: of[p.on], e: 0.6, kick: p.kick || undefined });
     for (const m of H.movers) {
       const y = Y(m.on, m.at), o = Object.assign({ k: m.k, x: m.at[0], z: m.at[1], y, ph: m.ph || 0, f: m.f, amp: m.amp || 0, c: of[m.on], it: { y } }, heading(m.dir)), wall = (u, v, hx, hz, top) => L.blocks.push({ x: o.x + o.ux * u + o.vx * v, z: o.z + o.uz * u + o.vz * v, ax: o.ux, az: o.uz, hx, hz, top: y + top, bot: y - 1, c: of[m.on] });
       if (m.k === "spin") { Object.assign(o, { len: m.len, reach: m.len + 0.25, rv: m.len + 0.25 }); L.posts.push({ x: o.x, z: o.z, r: 0.14, top: y + 0.5, c: of[m.on] }); }
@@ -167,6 +172,13 @@
       L.rails.push(q); L.mats.push({ k: "pit", x: d.at[0], z: d.at[1], y, ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, rail: q, it: {} });
     }
     for (const d of H.rafts) { const o = heading(d.dir), y = Y(d.on, [d.gate[0] - o.vx * 0.05, d.gate[1] - o.vz * 0.05]); L.rails.push({ k: "raft", fair: "raft", i: L.rails.length, gx: d.gate[0], gz: d.gate[1], gy: y, dx: o.vx, dz: o.vz, d: 0, half: d.half, way: d.way, size: d.size, f: d.f, ph: d.ph || 0, to: [d.gate[0] + o.vx * (d.way + d.size + 0.15), y + R, d.gate[1] + o.vz * (d.way + d.size + 0.15)] }); }
+    for (const d of H.doors) { const o = heading(d.dir), e = heading(d.out), y = Y(d.on, d.at); L.rails.push({ k: "door", fair: "door", i: L.rails.length, gx: d.at[0], gz: d.at[1], gy: y, dx: o.vx, dz: o.vz, ox: e.vx, oz: e.vz, d: 0, half: d.half || 0.42, color: d.color, to: [d.to[0], Y(d.end, d.to) + R, d.to[1]] }); } // a pair of magic rings
+    for (const d of H.loops) { // in on the left, out on the right
+      const o = heading(d.dir), y = Y(d.on, d.at), rho = d.rho || 0.72, N = 60, pts = [], P0 = (u, v) => [d.at[0] + o.ux * u + o.vx * v, d.at[1] + o.uz * u + o.vz * v]; for (let i = 0; i <= N; i++) { const s = i / N, p = P0(-0.3 + 0.6 * s * s * (3 - 2 * s), rho * sinT(s)); pts.push([p[0], y + R + rho * (1 - cosT(s)), p[1]]); }
+      const g = P0(-0.3, 0); L.rails.push({ k: "loop", free: true, fair: "loop", i: L.rails.length, gx: g[0], gz: g[1], gy: y, d: 0, out: 0, dx: o.vx, dz: o.vz, half: 0.44, pts, rho, cy: y + R + rho, len: 0, ds: 0 }); const q = L.rails[L.rails.length - 1]; let l = 0; for (let i = 1; i <= N; i++) { const a = pts[i - 1], b = pts[i]; l += Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2])); } q.len = l; q.ds = l / N;
+      const w = d.w / 2; for (const [a, b, t] of [[[-w, -1], [-0.74, -1], 0.06], [[0.14, -1], [w, -1], 0.06], [[0.02, -1], [0, -0.1], 0.04]]) piece(L.walls, P0(...a), P0(...b), { w: t, c: of[d.on], wh: HIGH });
+    }
+    for (const d of H.hops) { const o = heading(d.dir); L.mats.push({ k: "hop", rect: true, x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: -o.vz, uz: o.vx, vx: o.vx, vz: o.vz, hx: d.w / 2, hz: 0.24, up: d.up, bx: o.vx, bz: o.vz, it: {} }); }
     for (const d of H.drains) { // a hole in the floor; what falls in comes out of a pipe, the quicker it went in the quicker it comes
       const y = Y(d.on, d.at), y1 = Y(d.out, d.to), o = heading(d.dir), q = { k: "warp", pit: true, fair: "pit", i: L.rails.length, gx: d.at[0], gz: d.at[1], gy: y, d: 0, half: 0, out: 0, ox: o.vx, oz: o.vz, to: [d.to[0], y1 + R, d.to[1]], T: d.T || 0.7, v: d.v, more: d.more || 0, f: 0, ph: 0, lift: false };
       L.rails.push(q); L.mats.push({ k: "pit", x: d.at[0], z: d.at[1], y, ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, rail: q, it: {}, color: d.color || "" });
@@ -180,6 +192,7 @@
     C.index(L, at, bad);
     let lo = 1e9, hi = -1e9; for (const f of H.floors) { lo = Math.min(lo, f.lo); hi = Math.max(hi, f.hi); } L.box.y0 = lo; L.box.y1 = hi; L.ground = SITE.ground;
     L.box = Object.assign({}, bounds(H), { y0: lo, y1: hi });
+    L.timed = L.movers.length > 0 || L.mats.some((m) => m.k === "tide") || L.rails.some((q) => q.k === "raft" || q.k === "lift") || H.floors.some((f) => f.blink); // a clock decides when the way is open
     if (!plain) field(L, H);
     return L;
   }
@@ -191,8 +204,9 @@
     const N = 0.34, nodes = [], at = new Map(), B = L.box, key = (i, j, f) => i + ":" + j + ":" + f;
     H.floors.forEach((f, q) => { for (let i = 0; B.x0 + i * N <= B.x1; i++) for (let j = 0; B.z0 + j * N <= B.z1; j++) { const x = B.x0 + i * N, z = B.z0 + j * N; if (f.has(x, z)) { at.set(key(i, j, q), nodes.length); nodes.push({ x, z, y: f.height(x, z)[0], i, j, over: f.over, narrow: f.wood > 0 || f.steep, left: 1e9, next: -1, from: [] }); } } });
     const blocked = (a, b) => L.walls.some((w) => !(w.c.over && !a.over && !b.over) && Math.max(a.y, b.y) > w.c.reg.lo - 0.4 && Math.min(a.y, b.y) < w.c.reg.hi + 0.3 && cross([a.x, a.z], [b.x, b.z], [w.ax, w.az], [w.bx, w.bz])) || L.posts.some((p) => len([p.x, p.z], [b.x, b.z]) < p.r + R && b.y < p.top);
-    nodes.forEach((a, n) => { for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (di || dj) for (let q = 0; q < H.floors.length; q++) { const m = at.get(key(a.i + di, a.j + dj, q)); if (m === undefined) continue; const b = nodes[m]; if (b.y - a.y > 0.3 || blocked(a, b) || L.rails.some((r) => (r.pit || r.k === "gun") && Math.abs(a.y - r.gy) < 0.35 && len([a.x, a.z], [r.gx, r.gz]) < 0.45)) continue; /* nobody walks out of a drain again */ b.from.push([n, len([a.x, a.z], [b.x, b.z]) * (a.narrow || b.narrow ? 6 : 1) + Math.max(0, b.y - a.y) * 1.5 + (a.y - b.y > 0.4 ? 1 : 0)]); } });
-    for (const q of L.rails) if (q.pit || q.k === "gun" || q.k === "raft") { let down = null, m = 1; nodes.forEach((a) => { const d = len([a.x, a.z], [q.to[0], q.to[2]]) + Math.abs(a.y + R - q.to[1]) * 3; if (d < m) { m = d; down = a; } }); if (down) nodes.forEach((a, n) => { if (Math.abs(a.y - q.gy) < 0.35 && len([a.x, a.z], [q.gx, q.gz]) < 0.6) down.from.push([n, 2]); }); } // a drain is a step down
+    nodes.forEach((a, n) => { for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (di || dj) for (let q = 0; q < H.floors.length; q++) { const m = at.get(key(a.i + di, a.j + dj, q)); if (m === undefined) continue; const b = nodes[m]; if (b.y - a.y > 0.3 || a.y - b.y > 0.8 || blocked(a, b) || L.rails.some((r) => (r.pit || r.k === "gun") && Math.abs(a.y - r.gy) < 0.35 && len([a.x, a.z], [r.gx, r.gz]) < 0.45)) continue; /* nobody walks out of a drain again */ b.from.push([n, len([a.x, a.z], [b.x, b.z]) * (a.narrow || b.narrow ? 6 : 1) + Math.max(0, b.y - a.y) * 1.5 + (a.y - b.y > 0.4 ? 1 : 0)]); } });
+    for (const q of L.rails) if (q.pit || q.k === "gun" || q.k === "raft" || q.k === "door") { let down = null, m = 1; nodes.forEach((a) => { const d = len([a.x, a.z], [q.to[0], q.to[2]]) + Math.abs(a.y + R - q.to[1]) * 3; if (d < m) { m = d; down = a; } }); if (down) nodes.forEach((a, n) => { if (Math.abs(a.y - q.gy) < 0.35 && len([a.x, a.z], [q.gx, q.gz]) < 0.6) down.from.push([n, 2]); }); } // a drain is a step down
+    for (const [p, r] of H.ways) { let to = null, m = 1; nodes.forEach((a) => { const d = len([a.x, a.z], r); if (d < m && !(a.over && r[2])) { m = d; to = a; } }); if (to) nodes.forEach((a, n) => { if (len([a.x, a.z], p) < 0.7) to.from.push([n, 2 + len(p, r)]); }); } // over water or a gap: a designed flight
     for (const q of L.rails) if (q.k === "lift") { const top = [q.hx + q.dx * 1.1, q.hz + q.dz * 1.1]; let up = null, m = 1; nodes.forEach((a) => { const d = len([a.x, a.z], top); if (d < m && a.y > q.gy + 0.5) { m = d; up = a; } }); if (up) nodes.forEach((a, n) => { if (Math.abs(a.y - q.gy) < 0.1 && len([a.x, a.z], [q.gx, q.gz]) < 0.6) up.from.push([n, 3]); }); } // the wheel is a step up
     const open = []; nodes.forEach((a, n) => { const d = len([a.x, a.z], [L.cup.x, L.cup.z]); if (d < 0.5 && Math.abs(a.y - L.cup.y) < 0.1) { a.left = d; open.push(n); } });
     while (open.length) { let k = 0; for (let q = 1; q < open.length; q++) if (nodes[open[q]].left < nodes[open[k]].left) k = q; const n = open.splice(k, 1)[0]; for (const [m, d] of nodes[n].from) if (nodes[n].left + d < nodes[m].left - 1e-9) { if (nodes[m].left > 1e8) open.push(m); nodes[m].left = nodes[n].left + d; nodes[m].next = n; } }

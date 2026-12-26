@@ -152,7 +152,7 @@
     S.x += S.vx * DT; S.y += S.vy * DT; S.z += S.vz * DT;
 
     const gi = Math.floor((S.x + 1) / 2) - L.gx, gj = Math.floor((S.z + 1) / 2) - L.gz;
-    S.on = false; S.mat = 0; S.flat = false; S.sway = null;
+    S.on = false; S.mat = 0; S.flat = false; S.sway = S.flow = null;
     if (gi < 0 || gj < 0 || gi >= L.gw || gj >= L.gh) { if (S.y < L.ground + R) S.res = "out"; return; }
     const g = L.grid[gj * L.gw + gi]; let c = g.c;
     if (g.cs) { // storeys: the highest floor that is not over the ball; the others are its ceiling
@@ -226,8 +226,9 @@
 
     // the floor, with a hole in it where the cup is
     if (c) {
-      const [u, v] = C.local(c, S.x, S.z);
-      if (hasFloor(c, u, v)) {
+      const [u, v] = C.local(c, S.x, S.z), blink = c.reg && c.reg.blink;
+      if (blink) near = washed = true;
+      if (hasFloor(c, u, v) && !(blink && isGone(blink, S.k))) {
         const cup = c.cup ? L.cup : null, qx = cup ? S.x - cup.x : 0, qz = cup ? S.z - cup.z : 0, q = cup ? Math.sqrt(qx * qx + qz * qz) : 9;
         if (q < CUP) {
           S.vy -= (CUP_G - L.g) * DT; // over the cup it is drawn down much harder than elsewhere: a stroke that is a bit too fast still drops in
@@ -249,13 +250,14 @@
               }
               hit(S, S.hx, n, S.hz, -gap, e, 0, 0, "floor");
             }
-            S.on = true; S.sway = c.reg ? c.reg.sway : null;
+            S.on = true; S.sway = c.reg ? c.reg.sway : null; S.flow = c.reg ? c.reg.flow : null;
           }
         }
       }
     }
     if (S.flat) { S.on = true; S.hx = S.hz = 0; S.hy = 1; }
 
+    if (S.on && S.flow) { const w = S.flow(S.x, S.z); S.mat = 3; S.fx = w[0]; S.fz = w[1]; S.grip = 5; } // a brook carries the ball along
     // what lies on the floor
     if (S.on) for (let i = 0; i < g.mats.length; i++) {
       const m = g.mats[i]; if (far(m) || !lies(S, m)) continue;
@@ -285,6 +287,8 @@
       const q = g.rails[i];
       if (q.k === "lift") { if (scoop(S, q, px, pz)) return; continue; }
       if (q.k === "gun") continue;
+      if (q.k === "door") { const l = gate(S, q, px, pz); if (l === null) continue; const v = Math.max(1.4, S.vx * q.dx + S.vz * q.dz), w = S.vz * q.dx - S.vx * q.dz; S.x = q.to[0] + q.ox * 0.1 - q.oz * l; S.z = q.to[2] + q.oz * 0.1 + q.ox * l; S.y = q.to[1]; S.vx = q.ox * v - q.oz * w; S.vz = q.oz * v + q.ox * w; S.vy = 0; S.ev.push({ k: "portal", v: 1 }); return; } // comes out as it went in
+      if (q.free) { const l = gate(S, q, px, pz); if (l === null) continue; S.off = l; S.rail = q; S.s = 0; S.sv = S.vx * q.dx + S.vz * q.dz; S.ev.push({ k: q.k, v: S.sv }); S.on = false; ride(S); return; }
       if (q.k === "raft") { if (board(S, q, px, pz)) return; continue; }
       if ((q.k !== "warp" || !q.f || sinT(q.ph + S.k * DT * q.f) > 0) && enter(S, q, px, pz, q.gx, q.gz, q.gy, q.d)) {
         if (q.k === "portal") { // comes out as it went in: same place in the ring, same direction and speed
@@ -311,6 +315,10 @@
   const waveAt = (m, k) => { const t = m.ph + k * DT * m.f; return m.run * (2 * (t - Math.floor(t)) - 1); };
   // The raft: how far it is from the near bank at step k (0..way); it waits a while at both
   const raftAt = (q, k) => { let u = 0.5 - 0.75 * cosT(q.ph + k * DT * q.f); u = u < 0 ? 0 : u > 1 ? 1 : u; return q.way * u * u * (3 - 2 * u); };
+  // Did the ball just cross the line through a gate? How far beside its middle, or null
+  function gate(S, q, px, pz) { const f = (S.x - q.gx) * q.dx + (S.z - q.gz) * q.dz, f0 = (px - q.gx) * q.dx + (pz - q.gz) * q.dz, l = (S.z - q.gz) * q.dx - (S.x - q.gx) * q.dz; return f < 0 || f0 >= 0 || f > 0.3 || S.y - q.gy > 0.6 || S.y < q.gy || l > q.half || l < -q.half ? null : l; }
+  // Is the bridge of moonlight not there just now? [turns a second, phase]
+  const isGone = (b, k) => sinT(b[1] + k * DT * b[0]) < -0.5;
   function board(S, q, px, pz) {
     const f = (S.x - q.gx) * q.dx + (S.z - q.gz) * q.dz, f0 = (px - q.gx) * q.dx + (pz - q.gz) * q.dz, l = (S.z - q.gz) * q.dx - (S.x - q.gx) * q.dz;
     if (f < 0 || f0 >= 0 || S.y - q.gy > 0.5 || S.y < q.gy || l > q.half || l < -q.half || raftAt(q, S.k) > 0.12) return false;
@@ -386,10 +394,10 @@
     if ((q.k !== "loop" || S.y < q.cy) && up < 0.1 && up > -0.1 && S.sv < 0.8 && S.sv > -0.8) S.sv = S.sv < 0 ? -0.8 : 0.8; // never gets stuck in there
     S.s += S.sv * DT;
     S.off *= q.k === "pipe" ? 0.95 : 0.985;
-    if (S.s >= q.len) { const p = q.pts[q.pts.length - 1]; S.x = p[0]; S.y = p[1]; S.z = p[2]; leave(S, DX[q.out], DZ[q.out], q.k === "pipe" ? 2.5 : Math.max(0.3, S.sv)); if (q.k === "pipe") S.short = true; return; }
-    if (S.s <= 0) { const p = q.pts[0]; S.x = p[0]; S.y = p[1]; S.z = p[2]; leave(S, -DX[q.d], -DZ[q.d], Math.max(0.3, -S.sv)); return; }
+    if (S.s >= q.len) { const p = q.pts[q.pts.length - 1]; S.x = p[0]; S.y = p[1]; S.z = p[2]; leave(S, q.free ? q.dx : DX[q.out], q.free ? q.dz : DZ[q.out], q.k === "pipe" ? 2.5 : Math.max(0.3, S.sv)); if (q.k === "pipe") S.short = true; return; }
+    if (S.s <= 0) { const p = q.pts[0]; S.x = p[0]; S.y = p[1]; S.z = p[2]; leave(S, q.free ? -q.dx : -DX[q.d], q.free ? -q.dz : -DZ[q.d], Math.max(0.3, -S.sv)); return; }
     i = Math.floor(S.s / q.ds); if (i > q.pts.length - 2) i = q.pts.length - 2;
-    const c = q.pts[i], n = q.pts[i + 1], t = S.s / q.ds - i, ox = DX[e] * S.off, oz = DZ[e] * S.off;
+    const c = q.pts[i], n = q.pts[i + 1], t = S.s / q.ds - i, ox = (q.free ? -q.dz : DX[e]) * S.off, oz = (q.free ? q.dx : DZ[e]) * S.off;
     S.x = c[0] + (n[0] - c[0]) * t + ox; S.y = c[1] + (n[1] - c[1]) * t; S.z = c[2] + (n[2] - c[2]) * t + oz;
     if (q.k === "loop") { // too slow for the top: it falls
       const cs = (q.cy - S.y) / q.rho;
@@ -404,5 +412,5 @@
     return { res: S.res, n: S.k - S.k0, at: S.res === "rest" ? [S.x, S.y, S.z] : at.slice(), x: S.x, z: S.z, short: !!S.short };
   }
 
-  return { bucket, isOpen, waveAt, raftAt, gunAt, HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, gust, M };
+  return { bucket, isOpen, isGone, waveAt, raftAt, gunAt, HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, gust, M };
 });

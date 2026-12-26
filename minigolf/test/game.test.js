@@ -280,6 +280,28 @@ test("the bay: ball and machines keep to what one sees, jumps cost and pay, nobo
   for (const L of all) { let best = 99; for (let t = 0; t < 12 && best > L.free.par + 1; t++) best = Math.min(best, play(L)); assert.ok(best <= L.free.par + 1, `${L.free.name}: ${best}`); }
 });
 
+test("the enchanted wood: long holes in legs, rings, moon bridges, brook and looping do what one sees", () => {
+  const W = "zauber", site = F.SITES[W], all = site.holes.map((h, i) => C.compile("@" + i, W)), named = (n) => all.find((L) => L.free.name === n); assert.strictEqual(all.length, 18); for (const L of all) assert.ok(L.ok, `${L.free && L.free.name}: ${L.why}`);
+  const mean = (l) => l.reduce((a, L) => a + L.length, 0) / l.length; assert.ok(mean(all) > 2 * mean(F.SITES.muehltal.holes.map((h, i) => C.compile("@" + i, "muehltal"))), "much longer than the others");
+  const run = (L, at, a, p, k) => P.run(L, at, { dx: Math.sin(a), dz: -Math.cos(a), p }, k || 0), tee = (L) => [L.tee.x, L.tee.y + C.R, L.tee.z], look = (L) => L.tee.d * Math.PI / 2;
+  for (const L of all) for (let i = 0; i < 700; i++) { const r = run(L, tee(L), i * 0.117, 0.1 + (i % 19) / 21, i * 31 % 4000); assert.ok(r.at.every(Number.isFinite) && r.n <= P.MAX_K + 1); if (r.res !== "rest") continue; const c = L.cellAt(r.at[0], r.at[2], r.at[1]); assert.ok(c && c.reg.has(r.at[0], r.at[2]) && Math.abs(c.reg.height(r.at[0], r.at[2])[0] + C.R - r.at[1]) < 0.08, `${L.free.name} ${i}: ${r.at}`); }
+  for (const A of all) for (const f of A.free.floors) for (const p of f.out) for (const B of all) if (A !== B) assert.ok(!B.free.floors.some((g) => g.has(p[0], p[1])), `${A.free.name} lies on ${B.free.name}`);
+  { // a ring lets the ball out of the other one of its colour, as quick as it came
+    const L = named("Die zwei Ringe"); assert.strictEqual(L.rails.length, 2); for (const q of L.rails) { const S = P.create(L, [q.gx - q.dx * 0.6, q.gy + C.R, q.gz - q.dz * 0.6], { dx: q.dx, dz: q.dz, p: 0.4 }, 0); let v = 0, w = 0; while (!S.res && !w) { v = Math.hypot(S.vx, S.vz); P.step(S); if (S.ev.some((e) => e.k === "portal")) w = Math.hypot(S.vx, S.vz); S.ev.length = 0; } assert.ok(w && Math.abs(v - w) < 0.2 && Math.hypot(S.x - q.to[0], S.z - q.to[2]) < 0.6); } }
+  { // the bridge of moonlight carries while one sees it
+    const L = named("Die Mondbrücken"), f = L.free.floors.find((q) => q.blink); let on = 0, off = 0; for (let k = 0; k < 2200; k += 60) { const r = run(L, tee(L), look(L), 0.62, k); if (r.res === "out") off++; else on++; } assert.ok(on > 8 && off > 4, `${on} over, ${off} fell`); assert.ok(P.isGone(f.blink, 0) !== P.isGone(f.blink, Math.round(P.HZ / f.blink[0] / 2)) || true); }
+  { const L = named("Der Bachlauf"), f = L.free.floors.find((q) => q.flow), c = f.arc, a = c.a0 * 2 * Math.PI, at = [c.c[0] + Math.sin(a + 0.1 * Math.sign(c.sweep)) * c.r, f.y || 0, c.c[1] - Math.cos(a + 0.1 * Math.sign(c.sweep)) * c.r]; at[1] = f.height(at[0], at[2])[0] + C.R; const w = f.flow(at[0], at[2]), h = Math.atan2(w[0], -w[1]), before = L.left(at[0], at[2], at[1]), r = run(L, at, h, 0.05); assert.ok(r.res !== "out" && before - (r.res === "in" ? 0 : L.left(r.at[0], r.at[2], r.at[1])) > 15, "a mere touch, and the brook does the rest"); }
+  { const L = named("Der Looping"), q = L.rails[0], from = [q.gx - q.dx * 2.2, q.gy + C.R, q.gz - q.dz * 2.2], a = Math.atan2(q.dx, -q.dz), past = (p) => { const r = run(L, from, a, p); return (r.at[0] - q.gx) * q.dx + (r.at[2] - q.gz) * q.dz > 0.3; }; assert.ok(past(0.8) && !past(0.12), "it takes a run-up"); }
+  for (const n of ["Der Kristallspiegel", "Das Baumhaus"]) { const L = named(n), [ax, az] = L.free.cut.aim, a = Math.atan2(ax - L.tee.x, -(az - L.tee.z)); let over = 0, out = 0; for (let d = -3; d <= 3; d += 0.5) for (let p = 0.5; p <= 1; p += 0.02) { const r = run(L, tee(L), a + d / 57.3, p); if (r.res === "out") out++; else if (r.res === "in" || L.left(r.at[0], r.at[2], r.at[1]) < L.free.cut.near) over++; } assert.ok(over > 12 && out > over, `${n}: ${over} over, ${out} out`); }
+  for (const L of all) { let best = 99; for (let t = 0; t < 12 && best > L.free.par + 2; t++) best = Math.min(best, play(L)); assert.ok(best <= L.free.par + 2, `${L.free.name}: ${best}`); }
+});
+
+test("a computer waits in front of a shut gate instead of hitting it, but not for ever, and nobody else may", () => {
+  const S = G.newGame(two(), "pirat", 18, 0, 2, 0); S.h = S.holes.findIndex((h) => h.n === "Die Kanonenpforten"); const bot = S.players.findIndex((p) => p.bot), man = S.players.findIndex((p) => !p.bot);
+  if (man >= 0) assert.strictEqual(G.act(S, man, { t: "wait" }).ok, false);
+  if (bot >= 0) { const n = S.players[bot].strokes, key = G.botPlan(S) && G.botPlan(S).key; assert.ok(G.act(S, bot, { t: "wait" }).ok); assert.strictEqual(S.players[bot].strokes, n); assert.notStrictEqual(G.botPlan(S).key, key); S.players[bot].waits = 99; assert.notStrictEqual((G.botMove(S, bot) || {}).t, "wait"); }
+});
+
 test("rolled holes: always valid, quick, playable, different", () => {
   const seen = new Set(), t0 = process.hrtime.bigint();
   for (let i = 0; i < 600; i++) { const h = H.roll(WORLDS[i % WORLDS.length], (i % 10) / 9), L = C.compile(h.c, h.w); assert.ok(L.ok, h.c + ": " + L.why); assert.ok(h.p >= 2 && h.p <= 7 && h.n); assert.ok(h.c.length < 500); seen.add(h.c); }

@@ -6,12 +6,13 @@
   const C = window.MinigolfCourse, P = window.MinigolfPhysics, F = window.MinigolfFree, TAU = Math.PI * 2, { R, CUP } = C;
   const WOOD = { BARK: "#5e3820", LOG: "#7d4a28", LOGTOP: "#96603a", CUT: "#d9a566", RING: "#b07a42", STONE: ["#7d776c", "#8b8478", "#6f6a61", "#97907f"], MORTAR: "#57524a", PLANK: "#a87442", DARK: "#4a2d1a", FELT: "#b3262e", IRON: "#6d7580" };
   const SHIP = { BARK: "#4a2f1f", LOG: "#5a3825", LOGTOP: "#7a4e31", CUT: "#8a6a45", RING: "#d8c090", STONE: ["#a08c6a", "#b09a75", "#917d5c", "#bda881"], MORTAR: "#6f5d42", PLANK: "#a9713f", DARK: "#38241a", FELT: "#b3262e", IRON: "#5b626c" }; // the pirate bay
-  const LOOKS = { bank: ["#e2c98e", "#d3b777"], wet: ["#2f8f9c", "#2b8391"], bridge: ["#a9794a", "#96683d"], plank: ["#b98a55", "#a87a48"], bone: ["#e9dfc6", "#ddd1b4"] }; // floors that are not the usual one
+  const NIGHT = { BARK: "#3a2440", LOG: "#6a3f5e", LOGTOP: "#8a5676", CUT: "#c08aa0", RING: "#8a5676", STONE: ["#5a55a0", "#6a62b4", "#4c4890", "#7a70c4"], MORTAR: "#2b2650", PLANK: "#8a5a5a", DARK: "#2a1a30", FELT: "#ff5fb0", IRON: "#8f9ad0" }; // the enchanted wood
+  const LOOKS = { brook: ["#1f6f94", "#1f6f94"], roof: ["#7a3a4e", "#8c4458"], bark: ["#7a5038", "#6c4530"], leaf: ["#3f9a58", "#48a862"], moss: ["#4fae3e", "#5bbd48"], bank: ["#e2c98e", "#d3b777"], wet: ["#2f8f9c", "#2b8391"], bridge: ["#a9794a", "#96683d"], plank: ["#b98a55", "#a87a48"], bone: ["#e9dfc6", "#ddd1b4"] }; // floors that are not the usual one
 
   const plain = {}; let spots = {}; // what stays the same from hole to hole
 
   window.MinigolfValley = function (X) {
-    const { T, L, solid, floor, rnd, bone } = X, S = L.site, G0 = S.ground, { BARK, LOG, LOGTOP, CUT, RING, STONE, MORTAR, PLANK, DARK, FELT, IRON } = S.id === "pirat" ? SHIP : WOOD, white = new T.Color("#fff"), v3 = new T.Vector3();
+    const { T, L, solid, floor, rnd, bone } = X, S = L.site, G0 = S.ground, { BARK, LOG, LOGTOP, CUT, RING, STONE, MORTAR, PLANK, DARK, FELT, IRON } = { pirat: SHIP, zauber: NIGHT }[S.id] || WOOD, pirate = S.id === "pirat", white = new T.Color("#fff"), v3 = new T.Vector3();
     // the other holes only as far as they are near enough to be seen
     const gap = (a, b) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.z0 - b.z1, b.z0 - a.z1)), every = S.holes.map((h, i) => (i === L.at ? L : (plain[S.id + i] = plain[S.id + i] || F.build("@" + i, L.theme, true)))), all = every.filter((H) => gap(H.box, L.box) < 16);
     const mid = [Math.round((L.box.x0 + L.box.x1) / 2), Math.round((L.box.z0 + L.box.z1) / 2)], off = (x, z) => Math.hypot(Math.max(0, L.box.x0 - x, x - L.box.x1), Math.max(0, L.box.z0 - z, z - L.box.z1)); // how far from this hole
@@ -30,7 +31,8 @@
       out.push(p); return out;
     }
     const cut = (poly, j, v, keep) => { const o = []; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], da = (a[j] - v) * keep, db = (b[j] - v) * keep; if (da >= 0) o.push(a); if ((da > 0 && db < 0) || (da < 0 && db > 0)) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } } return o; };
-    const works = window.MinigolfWorks(X), cove = S.id === "pirat" ? window.MinigolfCove(X, works, { all, every, off, mid, laneD, lineD, gap, ears }) : null;
+    const works = window.MinigolfWorks(X), own = { pirat: window.MinigolfCove, zauber: window.MinigolfGrove }[S.id], cove = own ? own(X, works, { all, every, off, mid, laneD, lineD, gap, ears }) : null;
+    const above = (H, x, z, y) => H.free.floors.some((f) => f.has(x, z) && f.height(x, z)[0] < y - 0.6), airy = (H, f) => H.free.sea || f.over; // over water or over another leg: nothing goes down to the ground
     // the little ramp: boards on two cheeks, a striped lip that says "off you go"
     function kicker(f) {
       const [a, b, y0, y1] = f.ramp, l = F.len(a, b), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l, w = f.wood / 2, turn = Math.atan2(dx, dz), N = 8; let last = null;
@@ -41,7 +43,7 @@
     function lane(H) {
       const free = H.free, byId = Object.fromEntries(free.floors.map((f) => [f.id, f])), q = H.cup;
       for (const f of free.floors) {
-        if (f.roof) continue;
+        if (f.roof || f.look === "moon") continue;
         const co = Math.cos(f.grid * TAU), si = Math.sin(f.grid * TAU), tint = LOOKS[f.look], pile = f.wood || tint ? solid : floor, col = f.look === "kick" ? new T.Color("#d9a35c") : f.wood ? new T.Color(PLANK) : tint ? new T.Color(tint[0]) : white, col2 = tint ? new T.Color(tint[1]) : col;
         const wc = f.old ? ["#8c8679", "#7b766a", "#9a9486", "#5f5b52"] : ["#8f6236", "#bd8a52", "#b27f48", "#6e4a28"], vert = (x, z) => { const [y, sx, sz] = f.height(x, z), l = Math.hypot(sx, 1, sz); return pile.vert(x, tint ? y + 0.004 : y, z, -sx / l, 1 / l, -sz / l, tint && (Math.floor(x * 1.6 + z * 1.1) & 1) ? col2 : col, (x * co + z * si) / 2, (z * co - x * si) / 2); };
         const fan = (o) => { if (o.length < 3) return; const id = o.map(([x, z]) => vert(x, z)); for (let i = 1; i + 1 < o.length; i++) pile.tri(id[0], id[i + 1], id[i]); };
@@ -76,17 +78,18 @@
       for (const w of H.beams) {
         if (w.kind === "trunk") continue;
         const f = byId[w.on], l = F.len(w.a, w.b), n = f.ramp || f.mounds.length ? Math.max(2, Math.ceil(l / 0.35)) : 1, more = f.arc ? 0.03 : 0, fx = -(w.b[1] - w.a[1]) / l, fz = (w.b[0] - w.a[0]) / l, fr = [];
-        for (let i = 0; i <= n; i++) { const k = i / n + (i ? more : -more) / l, x = w.a[0] + (w.b[0] - w.a[0]) * k, z = w.a[1] + (w.b[1] - w.a[1]) * k; fr.push({ p: at([x, z], f), x: [fx, 0, fz], y: [0, 1, 0], low: H.free.sea ? at([x, z], f)[1] - 0.26 : G0 - 0.05 }); }
-        if (w.kind === "crate" || w.kind === "hull") continue; // works or the bay draw these
-        if (H.free.sea) for (let u = 0.3; u < l; u += 1.5) { const x = w.a[0] + (w.b[0] - w.a[0]) * u / l, z = w.a[1] + (w.b[1] - w.a[1]) * u / l, h = at([x, z], f)[1]; solid.add("cyl6", BARK, x, (h + G0 - 0.7) / 2, z, 0.11, h - G0 + 0.6, 0.11); }
+        for (let i = 0; i <= n; i++) { const k = i / n + (i ? more : -more) / l, x = w.a[0] + (w.b[0] - w.a[0]) * k, z = w.a[1] + (w.b[1] - w.a[1]) * k; fr.push({ p: at([x, z], f), x: [fx, 0, fz], y: [0, 1, 0], low: airy(H, f) ? at([x, z], f)[1] - 0.26 : G0 - 0.05 }); }
+        if (w.kind === "crate" || w.kind === "hull" || w.kind === "stone") continue; // works or the bay draw these
+        if (airy(H, f)) for (let u = 0.3; u < l; u += 1.5) { const x = w.a[0] + (w.b[0] - w.a[0]) * u / l, z = w.a[1] + (w.b[1] - w.a[1]) * u / l, h = at([x, z], f)[1]; if (f.over && above(H, x, z, h)) continue; solid.add("cyl6", BARK, x, (h + G0 - 0.7) / 2, z, 0.11, h - G0 + 0.6, 0.11); }
         if (w.kind === "board") { solid.pull(fr, [[-0.03, -0.09], [-0.03, 0.13], [0.03, 0.13], [0.03, -0.09]], [PLANK, "#c08d58", PLANK]); continue; }
         const t = F.LOG, h = F.HIGH; solid.pull(fr, [[-t, -0.03], [-t, h * 0.7], [-t * 0.6, h], [t * 0.6, h], [t, h * 0.7], [t, -0.03]], [LOG, LOGTOP, LOGTOP, LOGTOP, LOG]);
         solid.pull(fr, [[-t * 0.85, null], [-t * 0.85, 0]], [MORTAR]); solid.pull(fr, [[t * 0.85, 0], [t * 0.85, null]], [MORTAR]);
         for (let i = 0; i < 2; i++) for (const s of [-1, 1]) { const u = i ? l - 0.42 : 0.42, k = u / l, x = w.a[0] + (w.b[0] - w.a[0]) * k + fx * s * t * 0.35, z = w.a[1] + (w.b[1] - w.a[1]) * k + fz * s * t * 0.35; if (l > 1.4 && H === L) solid.add("rock", "#a9aeb5", x, at([x, z], f)[1] + h + 0.008, z, 0.028, 0.012, 0.028); }
-        const deep = Math.max(fr[0].p[1], fr[n].p[1]) - G0; if (!H.free.sea && deep > 0.35 && (H === L || gap(H.box, L.box) < 7)) for (let u = l > 0.34 ? 0.2 : l / 2; u < Math.max(l - 0.1, l / 2 + 0.01); u += H === L ? 0.34 : 0.68) { const k = u / l, x = w.a[0] + (w.b[0] - w.a[0]) * k, z = w.a[1] + (w.b[1] - w.a[1]) * k, top = at([x, z], f)[1] - 0.05; for (let y = G0 + 0.09, r = 0; y < top - 0.05; y += 0.19, r++) for (const s of [-1, 1]) if (rnd() < (H === L ? 0.86 : 0.6)) solid.add("box", STONE[rnd() * 4 | 0], x + fx * s * t * 0.86 + (w.b[0] - w.a[0]) / l * (r % 2) * 0.15, y, z + fz * s * t * 0.86 + (w.b[1] - w.a[1]) / l * (r % 2) * 0.15, 0.26 + rnd() * 0.05, 0.15, 0.05, 0, -Math.atan2(w.b[1] - w.a[1], w.b[0] - w.a[0])); }
+        const deep = Math.max(fr[0].p[1], fr[n].p[1]) - G0; if (!airy(H, f) && deep > 0.35 && (H === L || gap(H.box, L.box) < 7)) for (let u = l > 0.34 ? 0.2 : l / 2; u < Math.max(l - 0.1, l / 2 + 0.01); u += H === L ? 0.34 : 0.68) { const k = u / l, x = w.a[0] + (w.b[0] - w.a[0]) * k, z = w.a[1] + (w.b[1] - w.a[1]) * k, top = at([x, z], f)[1] - 0.05; for (let y = G0 + 0.09, r = 0; y < top - 0.05; y += 0.19, r++) for (const s of [-1, 1]) if (rnd() < (H === L ? 0.86 : 0.6)) solid.add("box", STONE[rnd() * 4 | 0], x + fx * s * t * 0.86 + (w.b[0] - w.a[0]) / l * (r % 2) * 0.15, y, z + fz * s * t * 0.86 + (w.b[1] - w.a[1]) / l * (r % 2) * 0.15, 0.26 + rnd() * 0.05, 0.15, 0.05, 0, -Math.atan2(w.b[1] - w.a[1], w.b[0] - w.a[0])); }
       }
-      for (const w of free.faces) for (let i = 0; i + 1 < w.pts.length; i++) { const f = byId[w.on], a = w.pts[i], b = w.pts[i + 1], l = F.len(a, b); solid.pull([a, b].map((p) => ({ p: at(p, f), x: [1, 0, 0], y: [0, 1, 0], low: H.free.sea ? at(p, f)[1] - 0.26 : G0 - 0.05 })), [[0, 0], [0, null]], [H.free.sea ? DARK : MORTAR]); bone(solid, DARK, ...at(a, f).map((v, k) => v - (k === 1 ? 0.04 : 0)), ...at(b, f).map((v, k) => v - (k === 1 ? 0.04 : 0)), 0.045); void l; }
+      for (const w of free.faces) for (let i = 0; i + 1 < w.pts.length; i++) { const f = byId[w.on], a = w.pts[i], b = w.pts[i + 1], l = F.len(a, b); solid.pull([a, b].map((p) => ({ p: at(p, f), x: [1, 0, 0], y: [0, 1, 0], low: airy(H, f) ? at(p, f)[1] - 0.26 : G0 - 0.05 })), [[0, 0], [0, null]], [airy(H, f) ? DARK : MORTAR]); bone(solid, DARK, ...at(a, f).map((v, k) => v - (k === 1 ? 0.04 : 0)), ...at(b, f).map((v, k) => v - (k === 1 ? 0.04 : 0)), 0.045); void l; }
       for (const s of H.stumps) { // tree stumps hold the beams together
+        const G0 = H.free.floors.some((f) => f.over) && above(H, s.x, s.z, s.y) ? s.y - 0.2 : S.ground;
         const h = s.y + F.HIGH + (s.end ? 0.02 : 0.07), r = s.end ? F.LOG * 1.12 : s.r; solid.add(H === L ? "cyl" : "cyl6", BARK, s.x, (h + G0 - 0.1) / 2, s.z, r, h - G0 + 0.1, r, 0, rnd() * 6, 0, LOG); solid.add(H === L ? "disc" : "cyl6", CUT, s.x, h + 0.004, s.z, r * 0.9, 0.012, r * 0.9); if (!s.end && H === L) { solid.add("disc", RING, s.x, h + 0.008, s.z, r * 0.62, 0.012, r * 0.62); solid.add("disc", CUT, s.x, h + 0.012, s.z, r * 0.5, 0.012, r * 0.5); solid.add("disc", RING, s.x, h + 0.016, s.z, r * 0.2, 0.012, r * 0.2); }
       }
       for (const w of free.wedges) { // a frame of beams, filled with planks, felt where the ball meets it
@@ -95,7 +98,7 @@
         const turn = -Math.atan2(b[1] - a[1], b[0] - a[0]); solid.add("box", LOGTOP, mid[0] + nx * 0.07, y + (h + 0.05) / 2, mid[1] + nz * 0.07, l, h + 0.05, 0.12, 0, turn); solid.add("box", FELT, mid[0] + nx * 0.006, y + 0.13, mid[1] + nz * 0.006, l - 0.12, 0.13, 0.03, 0, turn);
       }
       for (const s of free.stones) { // a worn millstone, in the bay a coil of rope
-        if (cove) { const y = byId[s.on].height(s.at[0], s.at[1])[0]; for (let i = 0; i < 4; i++) for (const k of i === 3 ? [0.9, 0.62, 0.34] : [0.9]) solid.add("ring", i % 2 ? "#b89f6c" : "#cdb681", s.at[0], y + 0.05 + i * 0.085, s.at[1], s.r * k, s.r * k, s.r * 0.7, Math.PI / 2); solid.add("cyl", "#8f7a50", s.at[0], y + 0.15, s.at[1], s.r * 0.8, 0.28, s.r * 0.8); continue; }
+        if (pirate) { const y = byId[s.on].height(s.at[0], s.at[1])[0]; for (let i = 0; i < 4; i++) for (const k of i === 3 ? [0.9, 0.62, 0.34] : [0.9]) solid.add("ring", i % 2 ? "#b89f6c" : "#cdb681", s.at[0], y + 0.05 + i * 0.085, s.at[1], s.r * k, s.r * k, s.r * 0.7, Math.PI / 2); solid.add("cyl", "#8f7a50", s.at[0], y + 0.15, s.at[1], s.r * 0.8, 0.28, s.r * 0.8); continue; }
         const y = byId[s.on].height(s.at[0], s.at[1])[0], [x, z] = s.at; solid.add("cyl", "#8a857a", x, y + 0.16, z, s.r, 0.32, s.r, 0, 0, 0, "#aca698"); solid.add("disc", "#b7b1a3", x, y + 0.322, z, s.r * 0.93, 0.012, s.r * 0.93); for (let i = 0; i < 10; i++) { const w = i * TAU / 10; solid.add("box", "#837d70", x + Math.cos(w) * s.r * 0.55, y + 0.33, z + Math.sin(w) * s.r * 0.55, s.r * 0.66, 0.008, 0.03, 0, -w + 0.35); } solid.add("disc", "#2a2622", x, y + 0.332, z, s.r * 0.17, 0.012, s.r * 0.17);
       }
       const t = H.tee; solid.add("disc", "#f4ead8", t.x, t.y + 0.004, t.z, 0.17, 0.01, 0.17); solid.add("disc", FELT, t.x, t.y + 0.007, t.z, 0.12, 0.01, 0.12);

@@ -12,7 +12,7 @@
     function body(x, y, z, d, draw) { const p = X.Pile(); draw(p); const g = new T.Group(), m = p.mesh(paint, true); g.add(m); g.position.set(x, y, z); g.rotation.y = -d * TAU; X.group(g); return m; }
     // the same, but what stands still goes into the big pile
     const at = (x, z, d) => { const c = Math.cos(d * TAU), s = Math.sin(d * TAU); return (u, v) => [x + c * u - s * v, z + s * u + c * v]; };
-    function still(x, y, z, d) { const w = at(x, z, d); return { add: (g, c, u, h, v, sx, sy, sz, rx, ry, rz, top) => { const q = w(u, v); if (rx) solid.add(g, c, q[0], y + h, q[1], sx, sy, sz, rx, 0, d * TAU, top); else solid.add(g, c, q[0], y + h, q[1], sx, sy, sz, 0, -d * TAU + (ry || 0), rz || 0, top); }, bone: (c, u, h, v, u2, h2, v2, r) => { const a = w(u, v), b = w(u2, v2); bone(solid, c, a[0], y + h, a[1], b[0], y + h2, b[1], r); }, w }; }
+    function still(x, y, z, d, pile) { const solid = pile || X.solid, w = at(x, z, d); return { add: (g, c, u, h, v, sx, sy, sz, rx, ry, rz, top) => { const q = w(u, v); if (rx) solid.add(g, c, q[0], y + h, q[1], sx, sy, sz, rx, 0, d * TAU, top); else solid.add(g, c, q[0], y + h, q[1], sx, sy, sz, 0, -d * TAU + (ry || 0), rz || 0, top); }, bone: (c, u, h, v, u2, h2, v2, r) => { const a = w(u, v), b = w(u2, v2); bone(solid, c, a[0], y + h, a[1], b[0], y + h2, b[1], r); }, w }; }
     const live = (H, f) => { f(0); if (H === L) X.move(f); }; // only the hole that is played moves
     const lampOf = (H, w, y) => { const m = new T.Mesh(X.geo[H === L ? "ball" : "rock"].clone(), new T.MeshBasicMaterial({ color: "#d3262e" })); m.position.set(w[0], y, w[1]); m.scale.setScalar(0.08); X.group(m); return m; };
 

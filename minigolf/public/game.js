@@ -189,6 +189,10 @@
       return ok();
     }
 
+    if (a.t === "wait") { // a computer looks at a gate that is shut just now and tries again in a moment
+      if (!p.bot) return fail("Unbekannte Aktion.");
+      p.waits = (p.waits || 0) + 1; p.botAt = Date.now() + 350; return ok();
+    }
     if (a.t === "shot") {
       if (!num(a.dx, -1.01, 1.01) || !num(a.dz, -1.01, 1.01) || !num(a.p, 0, 1)) return fail("Ungültiger Schlag.");
       const l = Math.sqrt(a.dx * a.dx + a.dz * a.dz);
@@ -198,7 +202,7 @@
       if (S.nextAt && !S.players.every((q) => q.done)) return fail("Die Zeit ist um.");
       const k = Number.isInteger(a.k) && a.k >= 0 && Math.abs(a.k - mine) <= LATE ? a.k : mine;
       const d = { dx: a.dx / l, dz: a.dz / l, p: a.p }, L = levelOf(S), from = p.at, r = P.run(L, from, d, k);
-      p.strokes++; p.at = r.at; p.free = S.t0 + (k + r.n) * 1000 / P.HZ;
+      p.strokes++; p.waits = 0; p.at = r.at; p.free = S.t0 + (k + r.n) * 1000 / P.HZ;
       if (p.free < now) p.free = now;
       const ev = { t: "shot", pi, h: S.h, s: p.strokes, from, d, k, n: r.n, res: r.res, to: r.at };
       if (r.res === "in") {
@@ -266,6 +270,7 @@
       if (!best || score < best.score) best = { score, d };
       if (best.score < -4.6 && i > sims / 3) break;
     }
+    if (best) best.d.gain = here - best.score; // how much nearer it hopes to get
     return best ? best.d : { dx: aims[0].x, dz: aims[0].z, p: 0.2 };
   }
 
@@ -275,6 +280,7 @@
     if (S.stage === "pause") return p.ready ? null : { t: "ready" };
     if (S.stage !== "hole" || p.done || (S.nextAt && !S.players.every((q) => q.done))) return null;
     const q = SKILL[lvOf(S, pi)], k = stepNow(S), d = think(levelOf(S), p.at, k, q.sims, Math.random() < q.trick);
+    if (d.gain < 0.8 && levelOf(S).timed && (p.waits || 0) < 24) return { t: "wait" };
     const t = shake() * q.err, cs = Math.cos(t), sn = Math.sin(t);
     return { t: "shot", dx: d.dx * cs - d.dz * sn, dz: d.dx * sn + d.dz * cs, p: Math.max(0.02, Math.min(1, d.p * (1 + shake() * q.pow))), k };
   }
@@ -286,7 +292,7 @@
     S.players.forEach((p, i) => { if (p.bot && !p.done && !p.out && (pi < 0 || (p.botAt || 0) < (S.players[pi].botAt || 0))) pi = i; });
     if (pi < 0) return null;
     const p = S.players[pi];
-    return { pi, delay: Math.max(50, Math.max(p.botAt || 0, p.free + 500) - Date.now()), key: `bot:${S.uid}:${S.h}:${pi}:${p.strokes}` };
+    return { pi, delay: Math.max(50, Math.max(p.botAt || 0, p.free + 500) - Date.now()), key: `bot:${S.uid}:${S.h}:${pi}:${p.strokes}:${p.waits || 0}` };
   }
 
   // Nothing is hidden; pi only marks who "me" is. The hole itself is one line of building blocks, the browser builds it from that.

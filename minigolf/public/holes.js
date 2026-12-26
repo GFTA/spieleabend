@@ -7,7 +7,7 @@
   "use strict";
 
   const WORLDS = {
-    muehltal: "Mühltal", wiese: "Mühlenwiese", pirat: "Piratenbucht", winter: "Winterwald", burg: "Drachenburg", weltraum: "Weltraum", zucker: "Zuckerland", museum: "Museum", wueste: "Wüste",
+    muehltal: "Mühltal", pirat: "Piratenbucht", zauber: "Zauberwald", wiese: "Mühlenwiese", winter: "Winterwald", burg: "Drachenburg", weltraum: "Weltraum", zucker: "Zuckerland", museum: "Museum", wueste: "Wüste",
     tiefsee: "Tiefsee", olymp: "Olymp", huepf: "Hüpfburg", geister: "Geisterwald"
   };
 
@@ -39,6 +39,7 @@
       ["Vogelscheuche", "T S2 Rk S J0^0.6w3 S2w3:skull@0,0.2,1,2,3 S:out@0,0,0,3,3 Lk S2 Rk S2 Rk:out@0,0,1,3,2 S2 Lk S:out@0,0,0,3.4,1 S C^-0.35", 4],
       ["Großes Finale", "T S S:boost J2^0.6-0.4 A5x5k:pit@-2,2,1,0.4:pit@2,2,1,0.4:disc@0,-0.6,1.6,0.3>0 S:out@0,0,1,1,1 Rk S:pend S:boost Lk S3w3:belt@0,-1.5,1,4,0.9,2.9:belt@0,1.2,3,4,0.9,2.9 E5x5k^-0.3", 4]
     ],
+    zauber: F.SITES.zauber.holes.map((h, i) => [h.name, "@" + i, h.par]), // long holes at night (wood.js)
     pirat: F.SITES.pirat.holes.map((h, i) => [h.name, "@" + i, h.par]), // drawn, too (bay.js); its rolled holes are still made of blocks
     winter: [
       ["Skischanze", "T S W0.2 R S2:in@0.76,1.29,1,0.24 U1.5x4 J4^0.8-2.2 E5x7^-0.8", 2],
@@ -244,8 +245,8 @@
 
   // ---------- rolled holes ----------
   // what each world likes: [weight, how hard, blocks]
-  const DRAWN = new Set(["muehltal"]); // only drawn holes, none of blocks: never rolled
-  const FAIR = new Set(["wiese", "muehltal", "pirat"]); // worlds without secret ways and things that throw the ball by themselves (Artur, 2026-12-25: first this one, the others when it feels right)
+  const DRAWN = new Set(["muehltal", "zauber"]); // only drawn holes, none of blocks: never rolled
+  const FAIR = new Set(["wiese", "muehltal", "pirat", "zauber"]); // worlds without secret ways and things that throw the ball by themselves (Artur, 2026-12-25: first this one, the others when it feels right)
   const COMMON = [[5, 0, "S"], [3, 0, "S2"], [4, 0, "L"], [4, 0, "R"], [2, 0.1, "H"], [2, 0.1, "W"], [2, 0.2, "B0.5"], [2, 0.2, "B-0.5"], [3, 0.1, "U"], [3, 0.1, "D"], [2, 0.3, "U1.2x2"], [3, 0.2, "D1.2x2"], [2, 0.2, "K2^0.7"], [1, 0.4, "K3^0.9"], [2, 0.1, "S P0.7"], [1, 0.2, "M"], [2, 0.1, "S2w3:post@$,0.4"], [2, 0.2, "A3x3>L Sw3"], [2, 0.2, "A3x3>R Sw3"], [2, 0.2, "D1.8x3"], [2, 0.3, "U1.6x3"], [2, 0.2, "S P0.5 S"]];
   const SPECIAL = {
     wiese: [[4, 0.2, "S:mill S"], [4, 0, "Rk S Lk"], [4, 0, "Lk S Rk"], [3, 0, "Zr2"], [3, 0, "Zl2"], [3, 0.1, "A5x5k>0:post@$,-1:post@$,0.6"], [3, 0.2, "A5x5k:disc@0,0,3.4,0.2:post@0,0,0.35>r S"], [2, 0.2, "S2:belt@0,0,0,5,0.9,1.9"], [2, 0.3, "S S2w3:belt@0,0,1,4,0.9,2.9"], [2, 0.3, "A5x5k:fence@0.8,0,3.1,-0.8,0.3>l"], [2, 0.3, "A3x3>l:bump@$,0"], [2, 0.1, "S:sand@0.45,0,0.45,0.6"], [2, 0.6, "Q S"], [1, 0.4, "A3x3^0.5"]],

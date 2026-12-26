@@ -18,6 +18,8 @@
   const LOOKS = {
     wiese: { sky: ["#4aa3e8", "#cfeefc"], fog: ["#cfeefc", 34, 120], sun: ["#fff1d0", 2.6, [-0.55, 1, 0.7]], hemi: ["#dff2ff", "#6d8f4a", 1.35], floor: ["#4fb34c", "#5cc257", "check"], wall: ["#b5643c", "#f4e6cf"], skirt: ["full", "#a4552f"], ground: ["grass", "#7cc35a", "#5ba844"], accent: "#e0393e", flag: "#e0393e", block: "#e2b64f", clouds: 1 },
     muehltal: { sky: ["#5b93b8", "#cfdcc4"], fog: ["#8fa98c", 26, 88], sun: ["#ffeec8", 2.75, [-0.5, 1, 0.62]], hemi: ["#dcead8", "#3d5a35", 1.15], floor: ["#4f9e35", "#63b843", "check"], wall: ["#7d4a28", "#96603a"], skirt: ["full", "#57524a"], ground: ["wood", "#3c6a30", "#4d7a38"], accent: "#b3262e", flag: "#d3262e", block: "#a87442" },
+    // the enchanted wood (wood.js): deep night, lamps from leg to leg, the lanes are the brightest things in it
+    zauber: { sky: ["#060a20", "#1c2a5e"], fog: ["#141c48", 20, 80], sun: ["#a9b8ff", 1.5, [-0.45, 1, 0.5]], hemi: ["#9fb0ff", "#33265f", 1.5], floor: ["#4fae4a", "#66c65c", "check"], wall: ["#6a3f5e", "#8a5676"], skirt: ["full", "#2b2650"], ground: ["wood", "#1e4038", "#28503f"], accent: "#ff5fb0", flag: "#8a4dff", block: "#6a62b4", stars: 1, lit: "#cfeaff", drift: ["#e6ff8a", 0.075, 0.1] },
     // the drawn bay (bay.js): late afternoon, dark water, bright decks
     "pirat@": { sky: ["#2b4f86", "#ffb27a"], fog: ["#d99a78", 30, 105], sun: ["#ffcf94", 3.0, [-0.75, 0.8, 0.45]], hemi: ["#cfd8f0", "#7a5a48", 1.15], floor: ["#c78a4d", "#d89c5c", "planks"], wall: ["#5a3825", "#7a4e31"], skirt: ["full", "#6f5d42"], ground: ["water", "#1a7f8e", "#0c4258"], accent: "#e0393e", flag: "#e0262e", block: "#a86b3c" },
     pirat: { sky: ["#2f9fe0", "#d9f5f5"], fog: ["#c9eef2", 34, 130], sun: ["#fff0cf", 2.8, [0.5, 1, 0.75]], hemi: ["#e6fbff", "#b79a62", 1.3], floor: ["#c98f55", "#d9a266", "planks"], wall: ["#7a4a28", "#a86b3c"], skirt: ["slab", "#6b3f22"], ground: ["water", "#1fb4c8", "#0d7fa8"], accent: "#e0393e", flag: "#1b1b22", block: "#a86b3c", clouds: 1 },
@@ -185,7 +187,7 @@
       if (kind === "dots") { const cols = ["#ff7fb6", "#ffffff", "#7fd8ff", "#ffe27a", "#a9e6b0"]; for (let i = 0; i < 170; i++) { const x = Math.random() * s, y = Math.random() * s, r = Math.random() * 3.1; g.save(); g.translate(x, y); g.rotate(r); g.fillStyle = cols[i % 5]; g.beginPath(); g.roundRect(-8, -2.4, 16, 4.8, 2.4); g.fill(); g.restore(); } }
       if (kind === "neon") { g.fillStyle = b; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2) g.fillRect(i * q, j * q, q, q); g.strokeStyle = w === "tiefsee" ? "rgba(120,255,225,.3)" : "rgba(120,235,255,.42)"; g.lineWidth = 3; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * q, 0); g.lineTo(i * q, s); g.moveTo(0, i * q); g.lineTo(s, i * q); g.stroke(); } }
     });
-    const groundTex = (w, a, b) => paint("ground" + w, 256, (g, s) => { g.fillStyle = "#fff"; g.fillRect(0, 0, s, s); speckle(g, s, 3500, w === "wiese" || w === "huepf" || w === "muehltal" ? 0.13 : 0.045); });
+    const groundTex = (w, a, b) => paint("ground" + w, 256, (g, s) => { g.fillStyle = "#fff"; g.fillRect(0, 0, s, s); speckle(g, s, 3500, w === "wiese" || w === "huepf" || w === "muehltal" || w === "zauber" ? 0.13 : 0.045); });
     // A golf ball: white, with dimples, and a printed line and two dots in the player's colour (so everybody knows theirs and sees it roll).
     // The dimples sit evenly on the ball (a spiral from pole to pole); near the poles the picture is stretched, so they are painted wider there.
     function dimples(g, s, draw) {
@@ -368,7 +370,7 @@
 
       const solid = Pile(), floor = Pile(), glow = Pile(), glass = Pile(), upFloor = Pile(), upSolid = Pile(); // up: lanes that run over another one
       if (L.free) { // holes that were drawn lie together in one landscape (valley.js)
-        const under = Pile(); window.MinigolfValley({ T, L, look, solid, floor, glow, under, Pile, waves, fluid: (m) => { m.uniforms.fc.value.set(S.fog[0]); m.uniforms.fn.value = S.fog[1]; m.uniforms.ff.value = S.fog[2]; fluids.push(m); }, paint, far: (v) => { far = v; }, part: (g, color, x, y, z, sx, sy, sz) => { const m = new T.Mesh(geos[g].clone(), new T.MeshLambertMaterial({ color })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; return m; }, bone, rnd, group: (g) => world.add(g), move: (f) => moving.push(f), soft, groundTex, tiles, geo: geos, mix, swirl, props: PROPS });
+        const under = Pile(); window.MinigolfValley({ T, L, look, solid, floor, glow, under, Pile, waves, fluid: (m) => { m.uniforms.fc.value.set(S.fog[0]); m.uniforms.fn.value = S.fog[1]; m.uniforms.ff.value = S.fog[2]; fluids.push(m); }, paint, far: (v) => { far = v; }, part: (g, color, x, y, z, sx, sy, sz) => { const m = new T.Mesh(geos[g].clone(), new T.MeshLambertMaterial({ color })); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.castShadow = m.receiveShadow = true; return m; }, bone, rnd, group: (g) => world.add(g), move: (f) => moving.push(f), soft, groundTex, tiles, geo: geos, mix, swirl, props: PROPS, above: () => self.above, flying: () => self.fly < 0.5 });
         const u = under.mesh(soft(new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 })), false); if (u) { u.renderOrder = 1; world.add(u); }
       } else {
         lanes(floor, solid, glow, upFloor, upSolid);
@@ -714,12 +716,13 @@
     }
     function flakes(cx, cz, r) {
       const n = 260, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = cx + (rnd() - 0.5) * 2.6 * r; pos[i * 3 + 1] = L.ground + rnd() * 11; pos[i * 3 + 2] = cz + (rnd() - 0.5) * 2.6 * r; }
-      const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); const m = new T.Points(g, new T.PointsMaterial({ color: look.drift ? look.drift[0] : look.glow ? "#9fe8ff" : "#ffffff", size: look.drift ? look.drift[1] : look.glow ? 0.05 : 0.09, transparent: true, opacity: 0.85 })); m.frustumCulled = false; return m;
+      const g = new T.BufferGeometry(); g.setAttribute("position", new T.BufferAttribute(pos, 3)); const m = new T.Points(g, new T.PointsMaterial({ color: look.drift ? look.drift[0] : look.glow ? "#9fe8ff" : "#ffffff", size: look.drift ? look.drift[1] : look.glow ? 0.05 : 0.09, transparent: true, opacity: 0.85 })); if (look.lit) { m.material.map = halo(); m.material.blending = T.AdditiveBlending; m.material.depthWrite = false; m.material.size = 0.2; } m.frustumCulled = false; return m;
     }
 
     // ---------- balls, shadows, trails, effects, the aiming arrow ----------
     const balls = [], ballGeo = new T.SphereGeometry(R, 32, 22), shadeGeo = new T.CircleGeometry(R * 1.05, 20); shadeGeo.rotateX(-Math.PI / 2);
     const TRAIL = 26;
+    const halo = () => paint("ballhalo", 128, (g, s) => { const r = g.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2); r.addColorStop(0, "#fff"); r.addColorStop(0.3, "#666"); r.addColorStop(1, "#000"); g.fillStyle = r; g.fillRect(0, 0, s, s); }, false);
     function ballOf(i, color) {
       let b = balls[i];
       if (!b) {
@@ -746,7 +749,12 @@
         if (!on) { b.pts.length = 0; return; }
         b.m.position.set(q.x, q.y, q.z); if (q.q) b.m.quaternion.copy(q.q);
         const c = L.cellAt(q.x, q.z, q.y), [u, v] = c ? C.local(c, q.x, q.z) : [0, 0], fl = c && C.hasFloor(c, u, v) ? C.floorAt(c, q.x, q.z) : L.ground, h = q.y - R - fl;
-        b.s.position.set(q.x, fl + 0.014, q.z); flat(b.s, q.x, q.z, q.y); b.s.material.opacity = h > -0.05 && h < 4 ? 0.42 * (1 - h / 5) * (h > 0.04 || !c ? 1 : 0.5) : 0;
+        b.s.position.set(q.x, fl + 0.014, q.z); flat(b.s, q.x, q.z, q.y); 
+        if (!!look.lit !== !!b.lit) { // in the dark the ball glows and throws light instead of a shadow
+          b.lit = look.lit; const m = b.s.material; m.map = look.lit ? halo() : null; m.color.set(look.lit || "#000"); m.blending = look.lit ? T.AdditiveBlending : T.NormalBlending; m.needsUpdate = true; b.m.material.emissive.set(look.lit ? "#8296bc" : "#2c2e33"); b.s.scale.setScalar(1);
+        }
+        if (look.lit) { b.s.scale.setScalar(12); b.s.material.opacity = h > -0.05 && h < 4 ? 0.6 * (1 - h / 4) : 0; }
+        else b.s.material.opacity = h > -0.05 && h < 4 ? 0.42 * (1 - h / 5) * (h > 0.04 || !c ? 1 : 0.5) : 0;
         const last = b.pts[0]; if (!last || Math.hypot(last[0] - q.x, last[1] - q.y, last[2] - q.z) > 0.04) { if (last && Math.hypot(last[0] - q.x, last[1] - q.y, last[2] - q.z) > 1.2) b.pts.length = 0; b.pts.unshift([q.x, q.y, q.z]); if (b.pts.length > TRAIL) b.pts.pop(); } else if (b.pts.length > 1) b.pts.pop();
         const p = b.t.geometry.attributes.position, k = b.t.geometry.attributes.color, n = b.pts.length;
         for (let j = 0; j < TRAIL; j++) {
@@ -963,7 +971,7 @@
     function project(x, y, z) { v1.set(x, y, z).project(cam3); return [(v1.x + 1) / 2 * W, (1 - v1.y) / 2 * H, v1.z < 1 && Math.abs(v1.x) < 1.1 && Math.abs(v1.y) < 1.1]; }
 
     const self = {
-      rocks: true, fly: 1, // rocks: may the picture lean with a ship? · 0: the opening flight, it has planned its way and nothing pulls at it; in between: it hands over
+      above: false, rocks: true, fly: 1, // rocks: may the picture lean with a ship? · 0: the opening flight, it has planned its way and nothing pulls at it; in between: it hands over
       sees, hold: false, // true: something lies over the picture, its times say nothing
       screen: 16.7, calm: () => ran < calm, // ms between two pictures of this screen; true: only every other one, please
       about: () => { const x = gl.getContext(), d = x.getExtension("WEBGL_debug_renderer_info"); return { q: quality, px: FINENESS[quality][0], shade: FINENESS[quality][1] ? mapSize() : 0, calls: gl.info.render.calls, tris: gl.info.render.triangles, progs: gl.info.programs.length, geo: gl.info.memory.geometries, gpu: d ? x.getParameter(d.UNMASKED_RENDERER_WEBGL) : "", story }; },
