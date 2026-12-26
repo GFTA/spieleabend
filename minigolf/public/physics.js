@@ -298,7 +298,9 @@
     const f = (S.x - q.gx) * q.dx + (S.z - q.gz) * q.dz, f0 = (px - q.gx) * q.dx + (pz - q.gz) * q.dz, l = (S.z - q.gz) * q.dx - (S.x - q.gx) * q.dz;
     if (f < -R || f0 >= -R + 1e-9 || S.y - q.gy > 0.5 || S.y < q.gy || l > q.half || l < -q.half) return false;
     const v = S.vx * q.dx + S.vz * q.dz; if (v <= 0) return false;
-    if (!isOpen(q, S.k)) { S.x = px; S.z = pz; S.vx -= 1.45 * v * q.dx; S.vz -= 1.45 * v * q.dz; S.ev.push({ k: "wall", v }); return false; }
+    if (!isOpen(q, S.k)) { // the shutter is shaped like the bow of a ship: it throws the ball aside
+      const u = l < 0 ? -1 : 1, w = Math.max(1.1, 0.7 * v), b = 0.2 * v; S.x = px; S.z = pz; S.vx = -q.dz * u * w - q.dx * b; S.vz = q.dx * u * w - q.dz * b; S.ev.push({ k: "wall", v }); return false;
+    }
     S.rail = q; S.s = 0; S.sv = v; S.off = l; S.on = false; S.ev.push({ k: "scoop", v: 1 }); return true;
   }
   // did the ball just cross the line through (gx, gz) in direction d?

@@ -26,43 +26,45 @@
         stones: [{ on: "a", at: [1.0, -9.35], r: 0.55 }],
         hints: [[-0.93, -9.53], [0.4, -9.9]]
       },
-      { // down through the yard, around the millstone and up again, or over a bare plank; the wedge behind it leads to the cup. Who falls off lies in the yard
-        name: "Die Planke", par: 3, place: [9, -13.6, 0.5], tee: [0, 0, 0.02], cup: [-1.05, -13.77, "green"],
+      { // down, around the millstone and up again (safe), or over a bare plank across the mill pond and off the wedge to the cup: who falls off is in the water
+        name: "Die Planke", par: 3, place: [9, -13.6, 0.5], tee: [0, 0, 0.02], cup: [-2.2, -13.77, "green"],
         floors: [
           { id: "tee", y: 1, out: [[-1.9, 2.3], [1.75, 2.3], [1.75, -3], [-1.9, -3]] },
           { id: "down", ramp: [[0, -3], [0, -5.6], 1, 0], out: [[-0.1, -3], [1.75, -3], [1.75, -5.6], [-0.1, -5.6]] },
-          { id: "yard", y: 0, out: [[-5.2, -3], [-0.1, -3], [-0.1, -5.6], [1.75, -5.6], [1.75, -9.5], [-5.2, -9.5]] },
+          { id: "yard", y: 0, out: [[-1.2, -5.6], [1.75, -5.6], [1.75, -9.5], [-1.2, -9.5]] },
           { id: "up", ramp: [[0, -9.5], [0, -12.1], 0, 0.9], out: [[-0.1, -9.5], [1.75, -9.5], [1.75, -12.1], [-0.1, -12.1]] },
           { id: "green", y: 0.9, out: [[-5.2, -9.5], [-1.2, -9.5], [-1.2, -12.1], [1.75, -12.1], [1.75, -15], [-5.2, -15]] },
-          { id: "plank", ramp: [[-1, -3], [-3.17, -9.5], 1, 0.9], over: 1, wood: 0.32, grid: 0.9488, out: [[-1.169, -2.98], [-0.831, -2.98], [-3.001, -9.52], [-3.339, -9.52]] }
+          { id: "plank", ramp: [[-1, -3], [-3.17, -9.5], 1, 0.9], over: 1, wood: 0.22, grid: 0.9488, out: [[-1.116, -2.98], [-0.884, -2.98], [-3.054, -9.52], [-3.286, -9.52]] }
         ],
         walls: [
           { on: "tee", pts: [[-1.32, -3], [-1.9, -3], [-1.9, 2.3], [1.75, 2.3], [1.75, -3]] }, { on: "tee", pts: [[-0.1, -3], [-0.68, -3]] },
           { on: "down", pts: [[1.75, -3], [1.75, -5.6]] }, { on: "down", pts: [[-0.1, -5.6], [-0.1, -3]] },
-          { on: "yard", pts: [[1.75, -5.6], [1.75, -9.5]] }, { on: "yard", pts: [[-5.2, -9.5], [-5.2, -3], [-1.9, -3]] },
+          { on: "yard", pts: [[1.75, -5.6], [1.75, -9.5]] }, { on: "yard", pts: [[-0.1, -9.5], [-1.2, -9.5], [-1.2, -5.6], [-0.1, -5.6]] },
           { on: "up", pts: [[1.75, -9.5], [1.75, -12.1]] }, { on: "up", pts: [[-0.1, -12.1], [-0.1, -9.5]] },
-          { on: "green", pts: [[1.75, -12.1], [1.75, -15], [-5.2, -15], [-5.2, -9.5], [-3.507, -9.5]] }, { on: "green", pts: [[-2.833, -9.5], [-1.2, -9.5], [-1.2, -12.1], [-0.1, -12.1]] },
-          { on: "yard", pts: [[-0.1, -9.5], [-1.2, -9.5]] }
+          { on: "green", pts: [[1.75, -12.1], [1.75, -15], [-5.2, -15], [-5.2, -9.5], [-3.507, -9.5]] }, { on: "green", pts: [[-2.833, -9.5], [-1.2, -9.5], [-1.2, -12.1], [-0.1, -12.1]] }
         ],
-        wedges: [{ on: "green", pts: [[-5.2, -12.92], [-3.7, -15]], back: [-5.2, -15] }], stones: [{ on: "yard", at: [0.75, -7.5], r: 0.5 }],
+        wedges: [{ on: "green", pts: [[-5.2, -12.92], [-3.7, -15]], back: [-5.2, -15] }], stones: [{ on: "yard", at: [-0.55, -7.5], r: 0.45 }],
+        ponds: [[[-5.2, -3.18], [-0.28, -3.18], [-0.28, -5.42], [-1.5, -5.42], [-1.5, -9.32], [-5.2, -9.32]]],
         faces: [{ on: "tee", pts: [[-1.32, -3], [-0.68, -3]] }, { on: "green", pts: [[-3.507, -9.5], [-2.833, -9.5]] }],
-        hints: [[-1, -3], [-0.6, -7.6], [0.85, -9.5], [0.9, -13.4]]
+        hints: [[-1, -3], [0.85, -9.5], [0.9, -13.4]]
       },
-      { // the wheel in the stream drives a scoop wheel: a bucket comes down in front, the slide at the gate opens for it, and whoever rolls in then is lifted to the upper deck. Else the ramp goes around
-        name: "Das Schöpfrad", par: 3, place: [0, 0, 0], tee: [0.7, 0, 0], cup: [1.85, -11.82, "deck"],
+      { // the wheel in the stream drives a scoop wheel: a jetty without rails leads over the mill race to its gate. When a bucket comes down the shutter opens and lifts the ball to the deck; shut, it throws the ball into the water. The ramp goes around
+        name: "Das Schöpfrad", par: 3, place: [0, 0, 0], tee: [0.36, 0, 0], cup: [1.85, -11.82, "deck"],
         floors: [
-          { id: "yard", y: 0, out: [[-1.75, 2.4], [1.75, 2.4], [1.75, -0.6], [4, -0.6], [4, -2.7], [1.75, -2.7], [1.75, -6.5], [-1.75, -6.5]] },
+          { id: "yard", y: 0, out: [[-1.75, 2.4], [1.75, 2.4], [1.75, -0.6], [4, -0.6], [4, -2.7], [1.75, -2.7], [1.75, -4.4], [-1.75, -4.4]] },
+          { id: "pier", ramp: [[-0.5, -4.38], [-0.5, -6.52], 0, 0], wood: 0.36, out: [[-0.68, -4.38], [-0.32, -4.38], [-0.32, -6.52], [-0.68, -6.52]] },
           { id: "ramp", ramp: [[0, -2.7], [0, -8.2], 0, 1.15], out: [[2.1, -2.7], [4, -2.7], [4, -8.2], [2.1, -8.2]] },
           { id: "deck", y: 1.15, out: [[-1.75, -7.9], [0.75, -7.9], [0.75, -8.2], [4, -8.2], [4, -13.2], [-1.75, -13.2]] }
         ],
         walls: [
-          { on: "yard", pts: [[2.1, -2.7], [1.75, -2.7], [1.75, -6.5], [-0.24, -6.5]] }, { on: "yard", pts: [[-0.76, -6.5], [-1.75, -6.5], [-1.75, 2.4], [1.75, 2.4], [1.75, -0.6], [4, -0.6], [4, -2.7]] },
+          { on: "yard", pts: [[2.1, -2.7], [1.75, -2.7], [1.75, -4.4], [0.02, -4.4]] }, { on: "yard", pts: [[-1.02, -4.4], [-1.75, -4.4], [-1.75, 2.4], [1.75, 2.4], [1.75, -0.6], [4, -0.6], [4, -2.7]] },
           { on: "ramp", pts: [[4, -2.7], [4, -8.2]] }, { on: "ramp", pts: [[2.1, -8.2], [2.1, -2.7]] },
           { on: "deck", pts: [[4, -8.2], [4, -13.2], [-1.75, -13.2], [-1.75, -7.9], [-0.9, -7.9]] }, { on: "deck", pts: [[-0.1, -7.9], [0.75, -7.9], [0.75, -8.2], [2.1, -8.2]] }
         ],
         faces: [{ on: "deck", pts: [[-0.9, -7.9], [-0.1, -7.9]] }],
         wedges: [{ on: "deck", pts: [[-1.75, -11.28], [0.6, -13.2]], back: [-1.75, -13.2] }], stones: [{ on: "deck", at: [2.9, -10.6], r: 0.5 }],
-        lifts: [{ on: "yard", gate: [-0.5, -6.5], half: 0.24, hub: [-0.5, 0.85, -7.15], rho: 0.7, n: 3, w: 0.115, open: [-0.03, 0.048], top: 0.42 }],
+        ponds: [[[-3.3, -4.72], [1.55, -4.72], [1.55, -7.72], [-3.3, -7.72]]],
+        lifts: [{ on: "pier", gate: [-0.5, -6.5], half: 0.17, hub: [-0.5, 0.85, -7.15], rho: 0.7, n: 3, w: 0.115, open: [-0.022, 0.036], top: 0.42 }],
         hints: [[-0.5, -6.5], [3, -1.8], [3, -9]]
       }
     ]
@@ -90,7 +92,7 @@
         return o;
       }),
       walls: H.walls.map((w) => ({ on: w.on, kind: w.kind || "log", closed: !!w.closed, pts: all(w.pts) })), faces: (H.faces || []).map((w) => ({ on: w.on, pts: all(w.pts) })),
-      wedges: (H.wedges || []).map((w) => ({ on: w.on, pts: all(w.pts), back: at(w.back) })), stones: (H.stones || []).map((q) => ({ on: q.on, at: at(q.at), r: q.r })),
+      wedges: (H.wedges || []).map((w) => ({ on: w.on, pts: all(w.pts), back: at(w.back) })), ponds: (H.ponds || []).map(all), stones: (H.stones || []).map((q) => ({ on: q.on, at: at(q.at), r: q.r })),
       lifts: (H.lifts || []).map((q) => { const g = at(q.gate), h = at([q.hub[0], q.hub[2]]); return { on: q.on, gate: g, dir: [s, -c], half: q.half, hub: [h[0], q.hub[1], h[1]], rho: q.rho, n: q.n, w: q.w, open: q.open, top: q.top }; }),
       hints: all(H.hints || [])
     };
@@ -133,6 +135,8 @@
     for (const w of H.wedges) { const [a, b] = w.pts, l = len(a, b), q = side(a, b, w.back) > 0 ? 1 : -1, nx = -(b[1] - a[1]) / l * 0.06 * q, nz = (b[0] - a[0]) / l * 0.06 * q; piece(L.walls, [a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], { w: 0.06, c: of[w.on], wh: HIGH, spring: 0.92 }); }
     for (const q of H.stones) { const y = floorOf(q.on).height(q.at[0], q.at[1])[0]; L.posts.push({ x: q.at[0], z: q.at[1], r: q.r, top: y + 0.34, c: of[q.on] }); }
     for (const q of H.lifts) L.rails.push({ k: "lift", i: L.rails.length, on: q.on, gx: q.gate[0], gz: q.gate[1], gy: floorOf(q.on).height(q.gate[0], q.gate[1])[0], dx: q.dir[0], dz: q.dir[1], d: 0, half: q.half, hx: q.hub[0], hy: q.hub[1], hz: q.hub[2], rho: q.rho, n: q.n, w: q.w, open: q.open, top: q.top, ph: 0 });
+
+    for (const q of H.lifts) for (const s of [-1, 1]) L.posts.push({ x: q.gate[0] - q.dir[1] * s * (q.half + 0.09), z: q.gate[1] + q.dir[0] * s * (q.half + 0.09), r: 0.07, top: floorOf(q.on).lo + 0.6, c: of[q.on] }); // the posts of the gate
 
     const [tx, tz, look] = H.tee, tc = L.cellAt(tx, tz, 99), [cx, cz, on] = H.cup, cc = L.cells.find((c) => c.reg.id === on && c.x === Math.floor((cx + 1) / 2) && c.z === Math.floor((cz + 1) / 2));
     if (!tc || !cc) { bad("Abschlag oder Loch neben der Bahn"); return L; }
