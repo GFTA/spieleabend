@@ -8,7 +8,7 @@
   const SHIP = { BARK: "#4a2f1f", LOG: "#5a3825", LOGTOP: "#7a4e31", CUT: "#8a6a45", RING: "#d8c090", STONE: ["#a08c6a", "#b09a75", "#917d5c", "#bda881"], MORTAR: "#6f5d42", PLANK: "#a9713f", DARK: "#38241a", FELT: "#b3262e", IRON: "#5b626c" }; // the pirate bay
   const NIGHT = { BARK: "#3a2440", LOG: "#6a3f5e", LOGTOP: "#8a5676", CUT: "#c08aa0", RING: "#8a5676", STONE: ["#5a55a0", "#6a62b4", "#4c4890", "#7a70c4"], MORTAR: "#2b2650", PLANK: "#8a5a5a", DARK: "#2a1a30", FELT: "#ff5fb0", IRON: "#8f9ad0" }; // the enchanted wood
   const TEMPLE = { BARK: "#77735c", LOG: "#8f8a72", LOGTOP: "#b0ab93", CUT: "#a39e86", RING: "#7e7a64", STONE: ["#8f8a72", "#9f9a82", "#7e7a64", "#aaa58d"], MORTAR: "#5b5846", PLANK: "#94623a", DARK: "#4a4636", FELT: "#c8321e", IRON: "#d9a83a" }; // the forgotten temple
-  const LOOKS = { snake: ["#3a9a50", "#2b7d40"], river: ["#7d8a78", "#6f7c6c"], brook: ["#1f6f94", "#1f6f94"], roof: ["#7a3a4e", "#8c4458"], bark: ["#7a5038", "#6c4530"], leaf: ["#3f9a58", "#48a862"], moss: ["#4fae3e", "#5bbd48"], bank: ["#e2c98e", "#d3b777"], wet: ["#2f8f9c", "#2b8391"], bridge: ["#a9794a", "#96683d"], plank: ["#b98a55", "#a87a48"], bone: ["#e9dfc6", "#ddd1b4"] }; // floors that are not the usual one
+  const LOOKS = { skull: ["#d8c9a2", "#cdbd94"], snake: ["#3a9a50", "#2b7d40"], river: ["#7d8a78", "#6f7c6c"], brook: ["#1f6f94", "#1f6f94"], roof: ["#7a3a4e", "#8c4458"], bark: ["#7a5038", "#6c4530"], leaf: ["#3f9a58", "#48a862"], moss: ["#4fae3e", "#5bbd48"], bank: ["#e2c98e", "#d3b777"], wet: ["#2f8f9c", "#2b8391"], bridge: ["#a9794a", "#96683d"], plank: ["#b98a55", "#a87a48"], bone: ["#e9dfc6", "#ddd1b4"] }; // floors that are not the usual one
 
   const plain = {}; let spots = {}; // what stays the same from hole to hole
 
@@ -44,7 +44,7 @@
     function lane(H) {
       const free = H.free, byId = Object.fromEntries(free.floors.map((f) => [f.id, f])), q = H.cup;
       for (const f of free.floors) {
-        if (f.roof || ["moon", "turn", "ledge"].includes(f.look)) continue; // drawn by the scenery
+        if (f.roof || f.look === "block" || ["moon", "turn", "ledge"].includes(f.look)) continue; // drawn by the scenery
         const co = Math.cos(f.grid * TAU), si = Math.sin(f.grid * TAU), tint = LOOKS[f.look], pile = f.wood || tint ? solid : floor, col = f.look === "kick" ? new T.Color(carved ? "#d8433a" : "#d9a35c") : f.wood ? new T.Color(PLANK) : tint ? new T.Color(tint[0]) : white, col2 = tint ? new T.Color(tint[1]) : col;
         const wc = f.old ? ["#8c8679", "#7b766a", "#9a9486", "#5f5b52"] : ["#8f6236", "#bd8a52", "#b27f48", "#6e4a28"], vert = (x, z) => { const [y, sx, sz] = f.height(x, z), l = Math.hypot(sx, 1, sz); return pile.vert(x, tint ? y + 0.004 : y, z, -sx / l, 1 / l, -sz / l, tint && (Math.floor(x * 1.6 + z * 1.1) & 1) ? col2 : col, (x * co + z * si) / 2, (z * co - x * si) / 2); };
         const fan = (o) => { if (o.length < 3) return; const id = o.map(([x, z]) => vert(x, z)); for (let i = 1; i + 1 < o.length; i++) pile.tri(id[0], id[i + 1], id[i]); };
@@ -85,7 +85,7 @@
         if (w.kind === "board") { solid.pull(fr, [[-0.03, -0.09], [-0.03, 0.13], [0.03, 0.13], [0.03, -0.09]], [PLANK, "#c08d58", PLANK]); continue; }
         const t = F.LOG, h = F.HIGH;
         if (carved) { // hewn stone with a flat top; the snake has scales, the giant bones
-          const c = { snake: ["#2b7d40", "#e6c04a", "#58b256"], bone: ["#d9ceb0", "#f6efdc", "#efe6cc"] }[f.look] || [LOG, LOGTOP, "#c0bba3"], low = f.look === "snake" ? "#256b38" : MORTAR; solid.pull(fr, [[-t, -0.05], [-t, h * 0.88], [-t * 0.8, h], [t * 0.8, h], [t, h * 0.88], [t, -0.05]], [c[0], c[2], c[1], c[2], c[0]], f.look === "snake" ? "#3f9a55" : null); solid.pull(fr, [[-t * 0.85, null], [-t * 0.85, 0]], [low]); solid.pull(fr, [[t * 0.85, 0], [t * 0.85, null]], [low]);
+          const c = { snake: ["#2b7d40", "#e6c04a", "#58b256"], bone: ["#d9ceb0", "#f6efdc", "#efe6cc"], skull: ["#d9ceb0", "#f6efdc", "#efe6cc"] }[f.look] || [LOG, LOGTOP, "#c0bba3"], low = f.look === "snake" ? "#256b38" : MORTAR; solid.pull(fr, [[-t, -0.05], [-t, h * 0.88], [-t * 0.8, h], [t * 0.8, h], [t, h * 0.88], [t, -0.05]], [c[0], c[2], c[1], c[2], c[0]], f.look === "snake" ? "#3f9a55" : null); solid.pull(fr, [[-t * 0.85, null], [-t * 0.85, 0]], [low]); solid.pull(fr, [[t * 0.85, 0], [t * 0.85, null]], [low]);
         } else {
         solid.pull(fr, [[-t, -0.03], [-t, h * 0.7], [-t * 0.6, h], [t * 0.6, h], [t, h * 0.7], [t, -0.03]], [LOG, LOGTOP, LOGTOP, LOGTOP, LOG]);
         solid.pull(fr, [[-t * 0.85, null], [-t * 0.85, 0]], [MORTAR]); solid.pull(fr, [[t * 0.85, 0], [t * 0.85, null]], [MORTAR]); }

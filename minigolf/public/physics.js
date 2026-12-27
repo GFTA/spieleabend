@@ -241,8 +241,9 @@
       else if (m.k === "disc") { // it turns the ball and throws it outwards: nobody stays on it
         const x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z) || 1; S.mat = 3; S.grip = DISC; S.fx = -z * m.up; S.fz = x * m.up; S.vx += x / l * 1.6 * DT; S.vz += z / l * 1.6 * DT; if (S.boost !== m) { S.boost = m; S.ev.push({ k: "belt", v: 1 }); } }
       else if (m.k === "plate") { if (S.plate === undefined || S.k - S.plate > HZ) S.ev.push({ k: "plate", v: 1 }); S.plate = S.k; }
+      else if (m.k === "lava") { if (S.y < m.y + 0.2) { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; } }
       else if (m.k === "flood") { if (S.y > m.y + 0.4) continue; if (floodAt(m, S.k) > 0.5) { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; } near = washed = true; } // lava rises in the trench
-      else if (m.k === "geyser") { S.vx = m.bx; S.vz = m.bz; S.vy = m.up; S.y += 0.01; S.on = false; S.ev.push({ k: "geyser", v: 1 }); } // whoever touches the vent goes up, at any time and always the same way (no clock: Artur 2026-12-27)
+      else if (m.k === "geyser") { if ((S.blown = (S.blown || 0) + 1) > 3) continue; S.vx = m.bx; S.vz = m.bz; S.vy = m.up; S.y += 0.01; S.on = false; S.ev.push({ k: "geyser", v: 1 }); } // whoever touches the vent goes up, at any time and always the same way (no clock: Artur 2026-12-27), at most three times in a stroke
       else if (m.k === "tide") { const u = (S.x - m.x) * m.ux + (S.z - m.z) * m.uz - waveAt(m, S.k); if (u < 0.3 && u > -0.3) { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; } near = washed = true; } // whoever lies there is washed away by the next wave
       else if (m.k === "pit") { if (S.vx * S.vx + S.vz * S.vz < 49) { S.rail = m.rail; S.s = 0; S.sv = Math.sqrt(S.vx * S.vx + S.vz * S.vz); S.on = false; S.ev.push({ k: m.rail.k === "gun" ? "cannon" : "pit", v: 1 }); ride(S); return; } }
       else if (m.k === "whirl") { // round and round, faster further out, and inwards

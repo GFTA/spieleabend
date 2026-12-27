@@ -19,7 +19,7 @@
 
   // the i-th hole of the site, everything moved to its place
   // The top of a wedge is a floor of its own: a ball that hops over the cushion lies on it and can be played down again, instead of being trapped behind it
-  const TOP = 0.25;
+  const TOP = 0.25, BLOCK = 0.4; // how high a wedge and a block of stone are
   const SITES = { [SITE.id]: SITE, [BAY.id]: BAY, [WOOD.id]: WOOD, [TEMPLE.id]: TEMPLE }; // the drawn worlds
 
   // One floor: { id, out: outline } with a height: y (flat) · ramp [from, to, y0, y1] (smooth at both ends) · curve [from, to, y0, h] (curls up like a quarter pipe) ·
@@ -96,7 +96,8 @@
     const H = (site || SITE).holes[i], [px, pz, t] = H.place, c = cosT(t), s = sinT(t), at = (p) => [px + p[0] * c - p[1] * s, pz + p[0] * s + p[1] * c].concat(p.slice(2)), all = (l) => l.map(at);
     const O = {
       name: H.name, par: H.par, turn: t, tee: (() => { const q = at(H.tee); return [q[0], q[1], H.tee[2] + t]; })(), cup: at(H.cup),
-      floors: H.floors.concat((H.kicks || []).map((q, k) => kick(q, k, H)), (H.wedges || []).map((w, k) => ({ id: "wedge" + k, y: H.floors.find((f) => f.id === w.on).y + TOP, out: [w.pts[0], w.pts[1], w.back], roof: 1 }))).map((f) => floor(f, at, t)),
+      floors: H.floors.concat((H.kicks || []).map((q, k) => kick(q, k, H)), (H.wedges || []).map((w, k) => ({ id: "wedge" + k, y: H.floors.find((f) => f.id === w.on).y + TOP, out: [w.pts[0], w.pts[1], w.back], roof: 1 })), (H.blocks || []).map((w, k) => ({ id: "block" + k, y: H.floors.find((f) => f.id === w.on).y + BLOCK, out: w.pts, roof: 1, look: "block" }))).map((f) => floor(f, at, t)),
+      blocks: (H.blocks || []).map((w) => ({ on: w.on, pts: all(w.pts) })), lava: (H.lava || []).map((d) => Object.assign({}, d, { at: at(d.at), turn: (d.turn || 0) + t })),
       walls: (H.walls || []).map((w) => ({ on: w.on, kind: w.kind || "log", closed: !!w.closed, pts: all(w.pts) })), faces: (H.faces || []).map((w) => ({ on: w.on, pts: all(w.pts) })),
       wedges: (H.wedges || []).map((w) => ({ on: w.on, pts: all(w.pts), back: at(w.back) })), ponds: (H.ponds || []).map(all), stones: (H.stones || []).map((q) => ({ on: q.on, at: at(q.at), r: q.r })),
       lifts: (H.lifts || []).map((q) => { const g = at(q.gate), h = at([q.hub[0], q.hub[2]]); return { on: q.on, gate: g, dir: [s, -c], half: q.half, hub: [h[0], q.hub[1], h[1]], rho: q.rho, n: q.n, w: q.w, open: q.open, top: q.top, bow: !!q.bow }; }),
@@ -150,6 +151,8 @@
     }
     for (const w of H.faces) for (let k = 0; k + 1 < w.pts.length; k++) piece(L.faces, w.pts[k], w.pts[k + 1], { c: of[w.on] });
     for (const w of H.wedges) { const [a, b] = w.pts, l = len(a, b), q = side(a, b, w.back) > 0 ? 1 : -1, nx = -(b[1] - a[1]) / l * 0.06 * q, nz = (b[0] - a[0]) / l * 0.06 * q; piece(L.walls, [a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], { w: 0.06, c: of[w.on], wh: TOP - 0.065, spring: 0.92 }); }
+    for (const w of H.blocks) { let p = w.pts, area = 0; p.forEach((a, i) => { const b = p[(i + 1) % p.length]; area += a[0] * b[1] - b[0] * a[1]; }); if (area < 0) p = p.slice().reverse(); // walls inside their outline, a ball bounces off it well
+      const d = 0.05, n = p.length; p.forEach((a, i) => { const b = p[(i + 1) % n], l = len(a, b), nx = -(b[1] - a[1]) / l * d, nz = (b[0] - a[0]) / l * d, ex = (b[0] - a[0]) / l * d, ez = (b[1] - a[1]) / l * d; piece(L.walls, [a[0] + nx + ex, a[1] + nz + ez], [b[0] + nx - ex, b[1] + nz - ez], { w: d, c: of[w.on], wh: BLOCK - 0.05, spring: 0.85 }); }); }
     for (const q of H.stones) { const y = floorOf(q.on).height(q.at[0], q.at[1])[0]; L.posts.push({ x: q.at[0], z: q.at[1], r: q.r, top: y + 0.34, c: of[q.on] }); }
     for (const q of H.lifts) L.rails.push({ k: "lift", i: L.rails.length, on: q.on, gx: q.gate[0], gz: q.gate[1], gy: floorOf(q.on).height(q.gate[0], q.gate[1])[0], dx: q.dir[0], dz: q.dir[1], d: 0, half: q.half, hx: q.hub[0], hy: q.hub[1], hz: q.hub[2], rho: q.rho, n: q.n, w: q.w, open: q.open, top: q.top, bow: q.bow, ph: 0 });
 
@@ -187,7 +190,8 @@
     }
     for (const d of H.hops) { const o = heading(d.dir); L.mats.push({ k: "hop", rect: true, x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: -o.vz, uz: o.vx, vx: o.vx, vz: o.vz, hx: d.w / 2, hz: 0.24, up: d.up, bx: o.vx, bz: o.vz, it: {} }); }
     for (const d of H.plates) L.mats.push({ k: "plate", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, it: {} });
-    for (const d of H.geysers) { const o = heading(d.dir); L.mats.push({ k: "geyser", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, bx: o.vx * d.v[0], bz: o.vz * d.v[0], up: d.v[1], it: {} }); }
+    for (const d of H.geysers) { const o = heading(d.dir); L.mats.push({ k: "geyser", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, bx: o.vx * d.v[0], bz: o.vz * d.v[0], up: d.v[1], color: d.color || "", it: {} }); }
+    for (const d of H.lava) L.mats.push({ k: "lava", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: cosT(d.turn), uz: sinT(d.turn), vx: sinT(d.turn), vz: -cosT(d.turn), hx: d.r[0], hz: d.r[1], it: {} });
     for (const d of H.floods) { const l = len(d.from, d.to), vx = (d.to[0] - d.from[0]) / l, vz = (d.to[1] - d.from[1]) / l, x = (d.from[0] + d.to[0]) / 2, z = (d.from[1] + d.to[1]) / 2; L.mats.push({ k: "flood", rect: true, x, z, y: Y(d.on, [x, z]), ux: -vz, uz: vx, vx, vz, hx: d.w / 2, hz: l / 2, f: d.f, ph: d.ph || 0, it: {} }); }
     for (const d of H.carts) { // it waits at the end of the lane, takes the ball along its track and tips it out at the other end
       const o = heading(d.dir), e = heading(d.out), y = Y(d.on, [d.gate[0] - o.vx * 0.05, d.gate[1] - o.vz * 0.05]), pts = [[d.gate[0] + o.vx * 0.45, y + 0.12, d.gate[1] + o.vz * 0.45]].concat(d.pts), at0 = [0]; { const raw = pts.splice(0); for (let i = 0; i + 1 < raw.length; i++) { const a = raw[i ? i - 1 : 0], b = raw[i], c = raw[i + 1], e = raw[i + 2 < raw.length ? i + 2 : i + 1]; for (let k = 0; k < 6; k++) { const t = k / 6; pts.push([0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + e[j]) * t * t * t))); } } pts.push(raw[raw.length - 1]); } /* a smooth line through the points */ for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; at0.push(at0[i - 1] + Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]))); }
@@ -216,7 +220,7 @@
   // The computer and the camera ask it.
   function field(L, H) {
     const N = 0.34, nodes = [], at = new Map(), B = L.box, key = (i, j, f) => i + ":" + j + ":" + f;
-    H.floors.forEach((f, q) => { for (let i = 0; B.x0 + i * N <= B.x1; i++) for (let j = 0; B.z0 + j * N <= B.z1; j++) { const x = B.x0 + i * N, z = B.z0 + j * N; if (f.has(x, z)) { at.set(key(i, j, q), nodes.length); nodes.push({ x, z, y: f.height(x, z)[0], i, j, over: f.over, narrow: f.wood > 0 || f.steep, left: 1e9, next: -1, from: [] }); } } });
+    H.floors.forEach((f, q) => { for (let i = 0; B.x0 + i * N <= B.x1; i++) for (let j = 0; B.z0 + j * N <= B.z1; j++) { const x = B.x0 + i * N, z = B.z0 + j * N; if (f.has(x, z) && !(!f.roof && H.lava.some((d) => { const u = x - d.at[0], v = z - d.at[1], c = cosT(d.turn), s = sinT(d.turn), a = (u * c + v * s) / (d.r[0] + 0.12), b = (u * s - v * c) / (d.r[1] + 0.12); return a * a + b * b < 1; }))) { at.set(key(i, j, q), nodes.length); nodes.push({ x, z, y: f.height(x, z)[0], i, j, over: f.over, narrow: f.wood > 0 || f.steep, left: 1e9, next: -1, from: [] }); } } });
     const blocked = (a, b) => L.walls.some((w) => !(w.c.over && !a.over && !b.over) && Math.max(a.y, b.y) > w.c.reg.lo - 0.4 && Math.min(a.y, b.y) < w.c.reg.hi + 0.3 && cross([a.x, a.z], [b.x, b.z], [w.ax, w.az], [w.bx, w.bz])) || L.posts.some((p) => len([p.x, p.z], [b.x, b.z]) < p.r + R && b.y < p.top);
     nodes.forEach((a, n) => { for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (di || dj) for (let q = 0; q < H.floors.length; q++) { const m = at.get(key(a.i + di, a.j + dj, q)); if (m === undefined) continue; const b = nodes[m]; if (b.y - a.y > 0.3 || a.y - b.y > 0.8 || blocked(a, b) || L.rails.some((r) => (r.pit || r.k === "gun") && Math.abs(a.y - r.gy) < 0.35 && len([a.x, a.z], [r.gx, r.gz]) < 0.45)) continue; /* nobody walks out of a drain again */ b.from.push([n, len([a.x, a.z], [b.x, b.z]) * (a.narrow || b.narrow ? 6 : 1) + Math.max(0, b.y - a.y) * 1.5 + (a.y - b.y > 0.4 ? 1 : 0)]); } });
     for (const q of L.rails) if (q.pit || q.k === "gun" || q.k === "raft" || q.k === "door" || q.k === "cart") { let down = null, m = 1; nodes.forEach((a) => { const d = len([a.x, a.z], [q.to[0], q.to[2]]) + Math.abs(a.y + R - q.to[1]) * 3; if (d < m) { m = d; down = a; } }); if (down) nodes.forEach((a, n) => { if (Math.abs(a.y - q.gy) < 0.35 && len([a.x, a.z], [q.gx, q.gz]) < 0.6) down.from.push([n, 2]); }); } // a drain is a step down
