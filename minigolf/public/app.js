@@ -159,6 +159,7 @@
   }
   function noise(i, e, S, last) {
     const mine = heard(i);
+    if (e.k === "geyser") { world.guest.blown = { x: S.x, z: S.z, k: S.k }; world.burst(S.x, S.y, S.z, 30, ["#ffffff", "#bff2ff"], 3, 1.2, 1.3); }
     if (e.k === "fire") world.burst(S.x, S.y, S.z, 26, ["#ffffff", "#d8d8e0", "#ffb02e"], 2, 1.6, 1.6);
     if (e.k === "portal") world.burst(S.x, S.y, S.z, 14, ["#3fa9ff", "#ffffff"], 1.5, 1);
     if (!mine) return last;
@@ -175,6 +176,7 @@
     else if (e.k === "tip") sfx("pop");
     else if (e.k === "hop") sfx("pad");
     else if (e.k === "cannon") sfx("fuse");
+    else if (e.k === "geyser") { sfx("whoosh"); buzz(20); }
     else if (e.k === "plate") { sfx("click"); buzz(15); }
     else if (e.k === "pad" || e.k === "portal" || e.k === "fire") sfx(e.k);
     return last;

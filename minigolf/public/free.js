@@ -187,7 +187,7 @@
     }
     for (const d of H.hops) { const o = heading(d.dir); L.mats.push({ k: "hop", rect: true, x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: -o.vz, uz: o.vx, vx: o.vx, vz: o.vz, hx: d.w / 2, hz: 0.24, up: d.up, bx: o.vx, bz: o.vz, it: {} }); }
     for (const d of H.plates) L.mats.push({ k: "plate", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, it: {} });
-    for (const d of H.geysers) { const o = heading(d.dir); L.mats.push({ k: "geyser", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, bx: o.vx * d.v[0], bz: o.vz * d.v[0], up: d.v[1], f: d.f, ph: d.ph || 0, it: {} }); }
+    for (const d of H.geysers) { const o = heading(d.dir); L.mats.push({ k: "geyser", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, bx: o.vx * d.v[0], bz: o.vz * d.v[0], up: d.v[1], it: {} }); }
     for (const d of H.floods) { const l = len(d.from, d.to), vx = (d.to[0] - d.from[0]) / l, vz = (d.to[1] - d.from[1]) / l, x = (d.from[0] + d.to[0]) / 2, z = (d.from[1] + d.to[1]) / 2; L.mats.push({ k: "flood", rect: true, x, z, y: Y(d.on, [x, z]), ux: -vz, uz: vx, vx, vz, hx: d.w / 2, hz: l / 2, f: d.f, ph: d.ph || 0, it: {} }); }
     for (const d of H.carts) { // it waits at the end of the lane, takes the ball along its track and tips it out at the other end
       const o = heading(d.dir), e = heading(d.out), y = Y(d.on, [d.gate[0] - o.vx * 0.05, d.gate[1] - o.vz * 0.05]), pts = [[d.gate[0] + o.vx * 0.45, y + 0.12, d.gate[1] + o.vz * 0.45]].concat(d.pts), at0 = [0]; { const raw = pts.splice(0); for (let i = 0; i + 1 < raw.length; i++) { const a = raw[i ? i - 1 : 0], b = raw[i], c = raw[i + 1], e = raw[i + 2 < raw.length ? i + 2 : i + 1]; for (let k = 0; k < 6; k++) { const t = k / 6; pts.push([0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + e[j]) * t * t * t))); } } pts.push(raw[raw.length - 1]); } /* a smooth line through the points */ for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; at0.push(at0[i - 1] + Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]))); }
@@ -206,7 +206,7 @@
     C.index(L, at, bad);
     let lo = 1e9, hi = -1e9; for (const f of H.floors) { lo = Math.min(lo, f.lo); hi = Math.max(hi, f.hi); } L.ground = SITE.ground;
     L.box = Object.assign({}, bounds(H), { y0: lo, y1: hi });
-    L.timed = L.movers.length > 0 || L.mats.some((m) => m.k === "tide" || m.k === "flood" || m.k === "geyser") || L.rails.some((q) => q.k === "raft" || q.k === "lift") || H.floors.some((f) => f.blink); // a clock decides when the way is open
+    L.timed = L.movers.length > 0 || L.mats.some((m) => m.k === "tide" || m.k === "flood") || L.rails.some((q) => q.k === "raft" || q.k === "lift") || H.floors.some((f) => f.blink); // a clock decides when the way is open
     if (!plain) field(L, H);
     return L;
   }

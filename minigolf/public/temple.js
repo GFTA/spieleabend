@@ -1,6 +1,6 @@
 // Minigolf: the forgotten temple, 18 long drawn holes in the jungle, over lava and through old traps. Only data; walked with trail() (trail.js), built by free.js, drawn by jungle.js.
-// More fields: carts: { on, gate, dir, pts: [[x, y, z], …], out, end, v } a mine cart that takes the ball along its track · geysers: { on, at, r, dir, v: [forward, up], f } a vent that
-// blows whatever lies on it up and on · floods: { on, from, to, w, f } a trench in which the lava rises and falls · plates: { on, at, r } a stone that holds the gates with plate: seconds
+// More fields: carts: { on, gate, dir, pts: [[x, y, z], …], out, end, v } a mine cart that takes the ball along its track · geysers: { on, at, r, dir, v: [forward, up] } a vent that
+// blows whatever touches it up and on · floods: { on, from, to, w, f } a trench in which the lava rises and falls · plates: { on, at, r } a stone that holds the gates with plate: seconds
 // open · movers log with r: a rolling ball of stone · a floor's cross: its flow runs so many turns beside its direction (a river across the lane) · side: a half pipe
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./trail.js"));
@@ -28,8 +28,8 @@
     const T = trail().go(9.5, { open: [1] }).jump(24, 12, 0.25, 0.8).go(7, { open: [3] }).turn(-0.25).go(9, { dy: -0.8 }).bend(0.25, 4).go(5.5), a = T.at(1, 0, 0);
     return hole("Die Lore", 3, T, 0.6, 0.7, { carts: [{ on: "p0", gate: T.at(0, 0.985, 0), dir: 0, half: 1.4, pts: [[0, 0.2, -10.5], [0.2, 1.3, -14.5], [1.2, 2.6, -18.5], [3.6, 2.2, -21.6], [6.6, 1.1, -22.1], [a[0] - 2.4, 0.95, a[1]], [a[0] - 0.4, 0.92, a[1]]], out: 0.25, end: "p1", v: 8.5, exit: 3.2 }], hints: [T.at(0, 1, 0), T.at(1, 0.9, 0), T.at(3, 0.7, 0), T.at(5, 0.5, 0)] });
   });
-  add(() => { // walls of steam shoot out of the cracks, one after the other
-    const T = trail().go(8.5).go(13).turn(0.25).go(11).bend(0.25, 4).go(6), J = [[1, 0.12, 0], [1, 0.5, 0.33], [1, 0.88, 0.66], [3, 0.55, 0.15]];
+  add(() => { // walls of steam shoot out of the cracks. The one at the back opens and shuts first: whoever strikes hard as soon as the one in front opens gets through all three
+    const T = trail().go(8.5).go(13).turn(0.25).go(11).bend(0.25, 4).go(6), J = [[1, 0.12, 0], [1, 0.5, 0.07], [1, 0.88, 0.14], [3, 0.55, 0.15]];
     return hole("Die Dampfspalten", 4, T, 0.6, -0.7, { movers: J.map(([i, f, ph]) => ({ k: "press", on: "p" + i, at: T.at(i, f, 0), dir: T.dir(i), hx: 1.58, hz: 0.16, f: 0.17, ph, look: "steam" })), hints: [T.at(1, 0.3, 0), T.at(1, 0.7, 0), T.at(2, 0.4, 0), T.at(3, 0.85, 0), T.at(5, 0.5, 0)] });
   });
   add(() => { // only the stones with the sign of the sun carry; between them the lava glows
@@ -38,9 +38,9 @@
     const E = trail(0.4).jump(8.5 + 7 * S, 0, 0, 0.4).go(4, { open: [3] }).turn(0.25).go(11).turn(0.25).go(9); E.floors.forEach((f) => { f.id = "e" + f.id; }); E.wedges.forEach((w) => { w.on = "e" + w.on; });
     return { name: "Der Pfad der Zeichen", par: 3, tee: [0, 0, 0], cup: [...E.at(-1, 0.75, 0.6), "ep4"], floors: floors.concat(E.floors), wedges: E.wedges, hints: [...tile.map(([u, v]) => [u * 1.2, z0 - (v + 0.5) * S]), E.at(0, 0.6, 0), E.at(2, 0.8, 0), E.at(4, 0.5, 0)] };
   });
-  add(() => { // two terraces: come to rest on the vent and wait for the next burst
+  add(() => { // two terraces: whatever rolls onto the vent is blown up to the next one, at any time
     const T = trail().go(10.5).jump(1.1, 0, 0, 1.5).go(11, { open: [3] }).jump(1.1, 0, 0, 3).go(3.2, { open: [3] }).turn(0.25).go(9, { dy: -1.2 }).bend(-0.25, 4.2).go(6);
-    return hole("Die Geysire", 4, T, 0.6, 0.7, { geysers: [{ on: "p0", at: T.at(0, 0.92, 0), r: 0.85, dir: 0, v: [2.4, 6.2], f: 0.32 }, { on: "p1", at: T.at(1, 0.92, 0), r: 0.85, dir: 0, v: [2.4, 6.2], f: 0.32, ph: 0.4 }], ways: [[T.at(0, 0.92, 0), T.at(1, 0.12, 0)], [T.at(1, 0.92, 0), T.at(2, 0.4, 0)]], hints: [T.at(0, 0.92, 0), T.at(1, 0.92, 0), T.at(3, 0.5, 0), T.at(4, 0.8, 0), T.at(6, 0.5, 0)] });
+    return hole("Die Geysire", 4, T, 0.6, 0.7, { geysers: [{ on: "p0", at: T.at(0, 0.92, 0), r: 0.85, dir: 0, v: [2.4, 6.2] }, { on: "p1", at: T.at(1, 0.92, 0), r: 0.85, dir: 0, v: [2.4, 6.2] }], ways: [[T.at(0, 0.92, 0), T.at(1, 0.12, 0)], [T.at(1, 0.92, 0), T.at(2, 0.4, 0)]], hints: [T.at(0, 0.92, 0), T.at(1, 0.92, 0), T.at(3, 0.5, 0), T.at(4, 0.8, 0), T.at(6, 0.5, 0)] });
   });
   add(() => { // over the back of the giant snake, no beams, and it winds. Its open mouth is the end
     const o = { w: 2.3, look: "snake", open: undefined }, T = trail(0.7).go(8).bend(0.2, 5.2, { w: 2.5, look: "snake", tilt: 0.25 }).bend(-0.4, 5.2, { w: 2.5, look: "snake", tilt: 0.25 }).bend(0.4, 5.2, { w: 2.5, look: "snake", tilt: 0.25 }).bend(-0.2, 5.2, { w: 2.5, look: "snake", tilt: 0.25 }).go(9); void o;

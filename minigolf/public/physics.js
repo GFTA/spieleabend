@@ -242,7 +242,7 @@
         const x = S.x - m.x, z = S.z - m.z, l = Math.sqrt(x * x + z * z) || 1; S.mat = 3; S.grip = DISC; S.fx = -z * m.up; S.fz = x * m.up; S.vx += x / l * 1.6 * DT; S.vz += z / l * 1.6 * DT; if (S.boost !== m) { S.boost = m; S.ev.push({ k: "belt", v: 1 }); } }
       else if (m.k === "plate") { if (S.plate === undefined || S.k - S.plate > HZ) S.ev.push({ k: "plate", v: 1 }); S.plate = S.k; }
       else if (m.k === "flood") { if (S.y > m.y + 0.4) continue; if (floodAt(m, S.k) > 0.5) { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; } near = washed = true; } // lava rises in the trench
-      else if (m.k === "geyser") { near = washed = true; if (blows(m, S.k)) { S.vx = m.bx; S.vz = m.bz; S.vy = m.up; S.y += 0.01; S.on = false; S.ev.push({ k: "pad", v: 1 }); } } // whoever lies on the vent goes up with the next burst
+      else if (m.k === "geyser") { S.vx = m.bx; S.vz = m.bz; S.vy = m.up; S.y += 0.01; S.on = false; S.ev.push({ k: "geyser", v: 1 }); } // whoever touches the vent goes up, at any time and always the same way (no clock: Artur 2026-12-27)
       else if (m.k === "tide") { const u = (S.x - m.x) * m.ux + (S.z - m.z) * m.uz - waveAt(m, S.k); if (u < 0.3 && u > -0.3) { S.res = "out"; S.ev.push({ k: "splash", v: 1 }); return; } near = washed = true; } // whoever lies there is washed away by the next wave
       else if (m.k === "pit") { if (S.vx * S.vx + S.vz * S.vz < 49) { S.rail = m.rail; S.s = 0; S.sv = Math.sqrt(S.vx * S.vx + S.vz * S.vz); S.on = false; S.ev.push({ k: m.rail.k === "gun" ? "cannon" : "pit", v: 1 }); ride(S); return; } }
       else if (m.k === "whirl") { // round and round, faster further out, and inwards
@@ -276,9 +276,8 @@
   }
 
   function lies(S, m) { const x = S.x - m.x, z = S.z - m.z, u = (x * m.ux + z * m.uz) / m.hx, v = (x * m.vx + z * m.vz) / m.hz; return m.rect ? u <= 1 && u >= -1 && v <= 1 && v >= -1 : u * u + v * v <= 1; }
-  // How high the lava stands in a trench (0: low, 1: over the floor from 0.5 on), and whether a geyser bursts just now
+  // How high the lava stands in a trench (0: low, 1: over the floor from 0.5 on)
   const floodAt = (m, k) => { const s = 0.5 + 0.9 * sinT(m.ph + k * DT * m.f); return s < 0 ? 0 : s > 1 ? 1 : s; };
-  const blows = (m, k) => { const t = m.ph + k * DT * m.f; return t - Math.floor(t) < 0.12; };
   // The surf: where across the sandbank the crest of the wave is at step k (it comes from one side and runs out on the other)
   const waveAt = (m, k) => { const t = m.ph + k * DT * m.f; return m.run * (2 * (t - Math.floor(t)) - 1); };
   // The raft: how far it is from the near bank at step k (0..way); it waits a while at both
@@ -369,5 +368,5 @@
     return { res: S.res, n: S.k - S.k0, at: S.res === "rest" ? [S.x, S.y, S.z] : at.slice(), x: S.x, z: S.z };
   }
 
-  return { bucket, isOpen, isGone, waveAt, floodAt, blows, raftAt, gunAt, HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, M };
+  return { bucket, isOpen, isGone, waveAt, floodAt, raftAt, gunAt, HZ, DT, V_MAX, MAX_K, speedOf, powerOf, create, step, run, moverAt, M };
 });
