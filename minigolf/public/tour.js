@@ -3,10 +3,10 @@ const mouse = matchMedia("(hover:hover) and (pointer:fine)").matches; // with a 
 Tutorial.define({
   seed: 1,
   opponents: 1,
-  game: (a) => [a[0], "wiese", 3, 0, 1, 0],
-  arrange: (S, G) => { // the first hole is always the plain straight one
-    if (S.holes) S.holes[0] = { w: "wiese", n: "Zum Warmwerden", c: "T S2 C", p: 2 };
-    if (S.holes) { const L = MinigolfCourse.compile("T S2 C", "wiese"); for (const p of S.players) p.at = [L.tee.x, L.tee.y + MinigolfCourse.R, L.tee.z]; }
+  game: (a) => [a[0], "muehltal", 3, 0, 1],
+  arrange: (S) => { // always the first three holes of the mill valley
+    if (S.holes) S.holes = MinigolfHoles.BUILT.muehltal.slice(0, 3).map(([n, c, p]) => ({ w: "muehltal", n, c, p }));
+    if (S.holes) { const L = MinigolfCourse.compile(S.holes[0].c, "muehltal"); for (const p of S.players) p.at = [L.tee.x, L.tee.y + MinigolfCourse.R, L.tee.z]; }
   },
   steps: [
     { title: "Minigolf in einer Minute", text: "Bring deinen Ball mit möglichst <b>wenigen Schlägen</b> ins Loch. Gleich startet eine Übungsrunde gegen einen Computer-Gegner." },
@@ -18,6 +18,6 @@ Tutorial.define({
     },
     { target: "#plates", text: "Alle spielen <b>gleichzeitig</b>. Hier stehen Schläge und Abstand zum Par. Tippe auf einen Spieler, um seinem Ball zuzusehen." },
     { target: "#roundInfo", text: "<b>Par</b> ist die Zahl der Schläge, die eine gute Runde braucht. Fällt der Ball von der Bahn, liegt er wieder am alten Platz, der Schlag zählt aber." },
-    { target: "#menuBtn", text: "Im <b>Menü</b> findest du jederzeit Regeln und dieses Tutorial. Und noch ein Tipp: Fast jede Bahn hat einen Weg zum <b>Hole-in-one</b>. Such die richtige Bande, die passende Kraft oder den richtigen Moment. Viel Spaß!" }
+    { target: "#menuBtn", text: "Im <b>Menü</b> findest du jederzeit Regeln und dieses Tutorial. Und noch ein Tipp: Viele Bahnen haben eine <b>Abkürzung</b>. Wer eine riskiert und trifft, spart Schläge. Viel Spaß!" }
   ]
 });

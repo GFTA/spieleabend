@@ -5,9 +5,12 @@ const fs = require("fs");
 const path = require("path");
 const C = require("../public/course.js"), P = require("../public/physics.js"), H = require("../public/holes.js"), G = require("../public/game.js");
 
-const WORLDS = Object.keys(H.WORLDS).filter((w) => !H.DRAWN.has(w)), F = require("../public/free.js"), fresh = (code, w) => (code[0] === "@" ? C.free(code, w) : C.build(code, w));
+const F = require("../public/free.js"), WORLDS = Object.keys(H.WORLDS);
 const two = () => [{ name: "Anna" }, { name: "Ben" }];
-const hit = (code, p, dx = 0, dz = -1, k = 0, world = "wiese") => { const L = C.compile(code, world); assert.ok(L.ok, L.why); const l = Math.hypot(dx, dz); return P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: dx / l, dz: dz / l, p: P.powerOf(1.22 * (0.35 + 10.65 * p * (0.45 + 0.55 * p))) }, k); }; // p: speed on a fixed scale, whatever the feel of the pull
+const every = WORLDS.flatMap((w) => F.SITES[w].holes.map((h, i) => C.compile("@" + i, w))), tee = (L) => [L.tee.x, L.tee.y + C.R, L.tee.z];
+// a plain hole of its own for one question: a lane along -z, tee at the origin
+function plain(D) { F.SITES.plain = { id: "plain", ground: -1, holes: [Object.assign({ name: "plain", par: 2, place: [0, 0, 0], tee: [0, 0, 0], cup: [0, -8, "a"], floors: [{ id: "a", y: 0, out: [[-1.6, 2], [-1.6, -10], [1.6, -10], [1.6, 2]] }] }, D)], paths: [] }; const L = C.free("@0", "plain"); assert.ok(L.ok, L.why); return L; }
+const hit = (L, p, a = 0, k = 0, at = tee(L)) => P.run(L, at, { dx: Math.sin(a), dz: -Math.cos(a), p }, k);
 // the clock of the engine under our control
 function withClock(fn) { const real = Date.now; let now = 1e12; Date.now = () => now; try { return fn((ms) => { now += ms; }); } finally { Date.now = real; } }
 
@@ -23,44 +26,33 @@ test("the physics use nothing that browsers round differently", () => {
 
 test("the same stroke ends in the same place, step by step or at once", () => {
   for (const [w, list] of Object.entries(H.BUILT)) for (const h of list) {
-    const L = fresh(h[1], w), M = fresh(h[1], w), at = [L.tee.x, L.tee.y + C.R, L.tee.z], d = { dx: 0.1 / Math.hypot(0.1, 1), dz: -1 / Math.hypot(0.1, 1), p: 0.7 };
+    const L = C.free(h[1], w), M = C.free(h[1], w), at = [L.tee.x, L.tee.y + C.R, L.tee.z], d = { dx: 0.1 / Math.hypot(0.1, 1), dz: -1 / Math.hypot(0.1, 1), p: 0.7 };
     const a = P.run(L, at, d, 777), S = P.create(M, at, d, 777); while (!S.res) P.step(S);
     assert.deepStrictEqual([S.res, S.k - 777, S.x, S.z], [a.res, a.n, a.x, a.z], h[0]);
   }
 });
 
-// every pull from soft to full, straight ahead (or with dx to the side)
-const all = (code, dx = 0, world = "wiese") => Array.from({ length: 49 }, (_, i) => Object.assign(hit(code, 0.04 + i * 0.02, dx, -1, 0, world), { p: 0.04 + i * 0.02 }));
 
-test("floor, walls, cup: rolls, bounces, falls in", () => {
-  const c = all("T S C"); assert.ok(c.filter((r) => r.res === "in").length > 8); assert.ok(c.some((r, i) => r.res !== "in" && c.slice(0, i).some((q) => q.res === "in")), "too fast: it jumps over the cup"); assert.ok(c.every((r) => r.res !== "out"), "walls hold it");
-  assert.ok(all("T S C", 0.03).some((r) => r.res === "in"), "a little beside the middle still counts");
-  const f = all("T S9 C").filter((r) => r.p < 0.5); for (let i = 1; i < f.length; i++) assert.ok(f[i].z < f[i - 1].z, "more power, further");
-  const u = all("T U S3 C"); assert.ok(u.some((r) => r.at[1] > 0.7)); assert.ok(u[5].at[1] < 0.3);
-  assert.ok(hit("T S:sand@0,0,0.9,0.9 S3 C", 0.4).z > hit("T S4 C", 0.4).z + 0.5, "sand slows down");
+test("floor, walls, cup: rolls, bounces, falls in; sand slows down; the cup is deep", () => {
+  const L = plain(), l = Array.from({ length: 49 }, (_, i) => hit(L, 0.04 + i * 0.02)), first = l.findIndex((r) => r.res === "in");
+  assert.ok(l.filter((r) => r.res === "in").length > 6); assert.ok(l.some((r, i) => i > first && r.res !== "in"), "too fast: it jumps over the cup"); assert.ok(l.every((r) => r.res !== "out"), "walls hold it"); assert.ok(hit(L, 0.04 + first * 0.02, 0.01).res === "in", "a little beside the middle still counts");
+  const f = l.slice(0, first); for (let i = 1; i < f.length; i++) assert.ok(f[i].z < f[i - 1].z, "more power, further");
+  assert.ok(hit(plain({ sands: [{ on: "a", at: [0, -2.5], r: [1.2, 0.8] }] }), 0.35).z > hit(L, 0.35).z + 0.5, "sand slows down");
+  const at = (v) => { const S = P.create(L, [L.cup.x, C.R, L.cup.z + 1], { dx: 0, dz: -1, p: 0.1 }, 0); S.vz = -v; while (!S.res && S.z > L.cup.z - 0.5) P.step(S); return S; };
+  for (let v = 1.5; v < 7.5; v += 0.5) { const S = at(v); assert.strictEqual(S.res, "in", `${v}`); assert.ok(S.y < L.cup.y - 0.28, "it falls to the bottom"); } assert.notStrictEqual(at(13).res, "in");
 });
 
-test("slopes and heights: every floor is smooth, a ball gets faster downhill, a gutter and a banked corner lead it", () => {
-  for (const code of ["T U1.4x2 S D1.4x3 C", "T K3^0.9 C", "T S Lb0.8 C", "T S Rb0.8 S C", "T B0.6 C", "T W C", "T E3x3^-0.4"]) { // the slope that the physics use is the slope of the height
-    const L = C.compile(code, "wiese"); assert.ok(L.ok, L.why);
-    for (const c of L.cells) for (let i = 0; i < 40; i++) { const u = (i * 37 % 40) / 20.5 - 0.97, v = (i * 23 % 40) / 20.5 - 0.97, e = 1e-5; if (!C.hasFloor(c, u, v)) continue; C.shape(c, u, v); const a = C.SL.u, b = C.SL.v, du = (C.shape(c, u + e, v) - C.shape(c, u - e, v)) / (2 * e), dv = (C.shape(c, u, v + e) - C.shape(c, u, v - e)) / (2 * e); assert.ok(Math.abs(a - du) < 2e-3 && Math.abs(b - dv) < 2e-3, `${code} type ${c.ty} at ${u.toFixed(2)},${v.toFixed(2)}: ${a} ${du} / ${b} ${dv}`); }
-    for (const c of L.cells) for (let e = 0; e < 4; e++) { const o = L.cellAt(2 * (c.x + C.DX[e]), 2 * (c.z + C.DZ[e])); if (!c.open[e] || !o || !o.open[(e + 2) % 4]) continue; for (const w of [-0.9, -0.4, 0.3, 0.8]) { const s = (e + 1) % 4, x = 2 * c.x + C.DX[e] + w * C.DX[s], z = 2 * c.z + C.DZ[e] + w * C.DZ[s]; assert.ok(Math.abs(C.floorAt(c, x, z) - C.floorAt(o, x, z)) < 1e-6, code + ": no edge between two pieces"); } }
-  }
-  for (const w of ["wiese", "weltraum"]) { const L = C.compile("T D2x3 S9 C", w), S = P.create(L, [0, C.R, -1.2], { dx: 0, dz: -1, p: 0.06 }, 0); let at2 = 0, at5 = 0; while (!S.res && S.z > -6) { P.step(S); if (S.z > -2.2) at2 = -S.vz; at5 = -S.vz; } assert.ok(at5 > at2 + 1.5, `${w}: downhill from ${at2.toFixed(1)} to ${at5.toFixed(1)}`); }
-  const L = C.compile("T S K3^0.9~ S C", "wiese"), k = Math.hypot(0.25, 1); assert.strictEqual(P.run(L, [0, C.R, -3], { dx: 0.25 / k, dz: -1 / k, p: 0.3 }, 0).res === "out", false, "the gutter holds a ball without any wall");
+test("the gliding ball: it loses about the same share of its speed every second and rolls out softly", () => {
+  const L = plain({ cup: [0, -48, "a"], floors: [{ id: "a", y: 0, out: [[-1.6, 2], [-1.6, -50], [1.6, -50], [1.6, 2]] }] }), speeds = (p) => { const S = P.create(L, tee(L), { dx: 0, dz: -1, p }, 0), l = []; while (!S.res) { if (S.k % 240 === 0) l.push(-S.vz); P.step(S); } return l; };
+  for (const p of [0.4, 0.7, 1]) { const l = speeds(p).filter((v) => v > 1.2), q = l.slice(1).map((v, i) => v / l[i]); assert.ok(Math.min(...q) > 0.35 && Math.max(...q) < 0.65, `${p}: ${q.map((x) => x.toFixed(2))}`); }
+  assert.ok(speeds(0.3).length <= 5 && speeds(1).length <= 8, "no slow roll of death");
 });
 
-test("no ball rests on a slope", () => {
-  let seed = 9; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (const code of ["T U D C", "T H S C", "T B0.6 S C", "T M0.4 S C", "T W W C", "T A3x3^0.6 C", "T E3x3^-0.35", "T C^-0.35"]) {
-    const L = C.compile(code, "wiese"); let at = [L.tee.x, L.tee.y + C.R, L.tee.z];
-    for (let i = 0; i < 40; i++) {
-      const w = rnd() * 6.283, r = P.run(L, at, { dx: Math.cos(w), dz: Math.sin(w), p: rnd() * 0.6 }, 0); if (r.res !== "rest") continue;
-      at = r.at; if (Math.abs(at[0]) > 0.75 && !/x3/.test(code)) continue; // wedged between the slope and the wall it may lie
-      const c = L.cellAt(at[0], at[2]), [u, v] = C.local(c, at[0], at[2]); C.shape(c, u, v);
-      assert.ok(Math.hypot(C.SL.u, C.SL.v) < 0.08, `${code}: lies on a slope of ${Math.hypot(C.SL.u, C.SL.v).toFixed(2)} at ${at.map((x) => x.toFixed(2))}`);
-    }
-  }
+test("every floor: the slope the physics use is the slope of its height, and nobody rests on a steep one", () => {
+  let n = 0; for (const L of every) for (const f of L.free.floors) { if (f.wood || f.roof) continue; const x0 = Math.min(...f.out.map((p) => p[0])), x1 = Math.max(...f.out.map((p) => p[0])), z0 = Math.min(...f.out.map((p) => p[1])), z1 = Math.max(...f.out.map((p) => p[1])), e = 1e-5;
+    for (let i = 0; i < 40; i++) { const x = x0 + (x1 - x0) * ((i * 37 % 40) + 0.5) / 40, z = z0 + (z1 - z0) * ((i * 23 % 40) + 0.5) / 40; if (!f.has(x, z)) continue; const [, a, b] = f.height(x, z), da = (f.height(x + e, z)[0] - f.height(x - e, z)[0]) / (2 * e), db = (f.height(x, z + e)[0] - f.height(x, z - e)[0]) / (2 * e); n++; assert.ok(Math.abs(a - da) < 6e-3 && Math.abs(b - db) < 6e-3, `${L.free.name} ${f.id} at ${x.toFixed(2)}/${z.toFixed(2)}: ${a.toFixed(3)} ${da.toFixed(3)} ${b.toFixed(3)} ${db.toFixed(3)}`); } } assert.ok(n > 5000);
+  const L = plain({ cup: [0, -9, "c"], floors: [{ id: "a", y: 1, out: [[-1.6, 2], [-1.6, -2], [1.6, -2], [1.6, 2]] }, { id: "b", ramp: [[0, -2], [0, -7], 1, 0], out: [[-1.6, -2], [-1.6, -7], [1.6, -7], [1.6, -2]] }, { id: "c", y: 0, out: [[-1.6, -7], [-1.6, -10], [1.6, -10], [1.6, -7]] }] });
+  for (let i = 0; i < 60; i++) { const r = P.run(L, [0, 0, 0].map((v, j) => (j === 1 ? L.free.floors[1].height(0, -4.5)[0] + C.R : j ? -4.5 : 0)), { dx: Math.sin(i), dz: Math.cos(i), p: 0.02 + i % 10 * 0.02 }, 0); assert.ok(r.res !== "rest" || r.at[2] < -6 || r.at[2] > -2.9, `lies on the slope at ${r.at}`); }
 });
 
 test("the pull feels even: half of it goes a good part of the way, and the computer can turn speed into power", () => {
@@ -70,93 +62,11 @@ test("the pull feels even: half of it goes a good part of the way, and the compu
   assert.strictEqual(P.powerOf(99), 1); assert.strictEqual(P.powerOf(0), 0);
 });
 
-test("jump, water, bridge, bumper, boost, trampoline", () => {
-  const j = all("T S J1 S4 C"); assert.ok(j.some((r) => r.res === "out") && j.some((r) => r.res === "rest" && r.z > -3.6) && j.some((r) => r.res === "in" || r.at[2] < -8), "back from the ramp, into the gap, over it");
-  assert.ok(all("T S:pond S C").some((r) => r.res === "out"));
-  { const L = C.compile("T N3 S C", "wiese"); assert.strictEqual(P.run(L, [0, 0.1, -4], { dx: 0.8, dz: -0.6, p: 0.3 }, 0).res, "out", "no walls on the bridge"); }
-  assert.ok(all("T S3:bump@0,0 S C").every((r) => r.z > -4), "the bumper throws it back");
-  assert.ok(hit("T S:boost S5 C", 0.36).z < hit("T S S5 C", 0.36).z - 3, "the arrows push");
-});
-
-test("streams push, with a beat only now and then; a whirlpool carries the ball into its middle; the bouncy castle throws it back", () => {
-  assert.ok(all("T S2~r:wind@0,0,1,4,1,1.4 S C").filter((r) => r.res === "out").length > 5, "a stream to the side: over the open edge"); assert.ok(all("T S2~r S C").every((r) => r.res !== "out"));
-  assert.ok(hit("T S:wind@0,0,0,8,0.9,0.9 S5 C", 0.36).z < hit("T S S5 C", 0.36).z - 2, "from behind"); assert.ok(hit("T S:wind@0,0,2,6,0.9,0.9 S5 C", 0.36).z > hit("T S S5 C", 0.36).z + 1, "head on");
-  const beat = new Set(); for (let k = 0; k < 1200; k += 60) { const r = hit("T S2:wind@0,0,1,4,1,1.4,0.3 S C", 0.4, 0, -1, k); beat.add(r.res + r.x.toFixed(1) + r.z.toFixed(1)); } assert.ok(beat.size > 2, "it depends on the moment");
-  const w = "E3x3:whirl@0,0,1.4,3:cup@0,0"; assert.ok(all(`T S ${w}`, 0.12).filter((r) => r.res === "in").length > all("T S E3x3:cup@0,0", 0.12).filter((r) => r.res === "in").length + 8, "the whirlpool ends in the cup");
-  const far = (world) => { const L = C.compile("T A3x3 C", world); return P.run(L, [0, C.R, -4], { dx: 1, dz: 0, p: 0.5 }, 0).n; }; assert.ok(far("huepf") !== far("wiese")); assert.ok(C.compile("T C", "huepf").wall > C.compile("T C", "wiese").wall);
-});
-
-test("storeys: a lane crosses another one high enough, the ball stays on its own", () => {
-  const code = "T S4 L S2 L S L U1.6x2 S~ S2 R S D1.6x3 S C", L = C.compile(code, "wiese"); assert.ok(L.ok, L.why); const up = L.cells.filter((c) => c.over); assert.ok(up.length >= 1);
-  const c = up[0], x = 2 * c.x, z = 2 * c.z; assert.strictEqual(L.cellAt(x, z, 0.1).y, 0); assert.strictEqual(L.cellAt(x, z, 1.8), c); assert.strictEqual(L.cellAt(x, z), c);
-  const low = P.run(L, [L.tee.x, C.R, L.tee.z], { dx: 0, dz: -1, p: 0.45 }, 0); assert.ok(low.z < z - 1.5 && low.res === "rest" && low.at[1] < 0.2, "under the bridge");
-  const over = P.run(L, [x, c.y + C.R, z], { dx: 1, dz: 0, p: 0.15 }, 0); assert.ok(over.res === "rest" && over.at[1] > 1.5 && over.at[0] > x, "over the bridge");
-  assert.strictEqual(P.run(L, [x, c.y + C.R, z], { dx: 0, dz: 1, p: 0.25 }, 0).at[1] < 0.3, true, "over the open edge onto the lane below, or beside it");
-  assert.ok(!C.compile("T S4 L S2 L S L U0.9x2 S S2 C", "wiese").ok, "too low to cross");
-});
-
-test("wide lanes are one floor without steps or gaps, with walls only at the sides", () => {
-  for (const code of ["T S3w3 U1.4x3w3 S2w3 D1.4x3w3 A3x3>L S2w3 C", "T Sw3 K5^1.2w3 Sw3 S C", "T S W0.3w3 H0.5w3 A3x3>R S3w3 E3x3^-0.4", "T S2w3 J2^0.8-1w3 S2w3 C"]) {
-    const L = C.compile(code, "wiese"); assert.ok(L.ok, code + ": " + L.why);
-    for (const c of L.cells) for (let e = 0; e < 4; e++) { const o = L.cellAt(2 * (c.x + C.DX[e]), 2 * (c.z + C.DZ[e])); if (!c.open[e] || !o || !o.open[(e + 2) % 4] || c.sh === -1 || o.sh === -1) continue; for (const w of [-0.9, 0.3, 0.8]) { const s = (e + 1) % 4, x = 2 * c.x + C.DX[e] + w * C.DX[s], z = 2 * c.z + C.DZ[e] + w * C.DZ[s]; assert.ok(Math.abs(C.floorAt(c, x, z) - C.floorAt(o, x, z)) < 1e-6, `${code}: step at ${x},${z}`); } }
-  }
-  const L = C.compile("T S4w3 S C", "wiese"), r = P.run(L, [0, C.R, -4], { dx: 1, dz: 0, p: 0.2 }, 0); assert.ok(r.res === "rest" && r.at[0] < 2.95); let far = 0; { const S = P.create(L, [0, C.R, -4], { dx: 1, dz: 0, p: 0.2 }, 0); while (!S.res) { P.step(S); far = Math.max(far, S.x); } } assert.ok(far > 2.7, "all the way across");
-});
-
-test("secret ways, catapults, targets, logs, black holes", () => {
-  const way = all("T S4:in@0,3.6,0,0.3 L S C"); assert.ok(way.filter((r) => r.res === "in" && r.short).length > 15, "through the mouth into the cup");
-  const L = C.compile("T S3:in@0,2.6,0,0.3,1 L S2 R S:out@0,0,0,4,1 S3 C", "wiese"); assert.ok(L.ok, L.why); const q = P.run(L, [0, C.R, 0], { dx: 0, dz: -1, p: 0.5 }, 0); assert.ok(q.short && q.z < -9, "it goes on at the other end");
-  const beat = new Set(); for (let k = 0; k < 1200; k += 60) beat.add(!!hit("T S4:in@0,3.6,0,0.3,0,0.3 L S C", 0.9, 0, -1, k).short); assert.strictEqual(beat.size, 2, "a grating opens and closes");
-  const a = [0.7, 0.9].map((p) => { const r = hit("T S3:spring@0,0,0.5,6,6 S3 L S3w3 A5x5 C", p); return [r.x, r.z]; }); assert.deepStrictEqual(a[0], a[1], "a catapult always throws the same way");
-  const wall = all("T S2:board@0,1,0,0.9,1.6 S3 C"); assert.ok(wall.every((r) => r.z > -4), "nothing gets through a target");
-  assert.ok(C.compile("T S2 L S C:board@0,3,0,1,1.6:x_tree@2,2,1,0.3,1.4", "wiese").ok, "targets and scenery may stand beside the lane");
-  const log = new Set(); for (let k = 0; k < 1600; k += 80) { const r = hit("T S4:log@0,0,3,0.2,0.6 S C", 0.4, 0, -1, k); log.add(r.z.toFixed(1)); } assert.ok(log.size > 2, "logs roll with the clock");
-  const pull = hit("T S5w3:grav@1,0,1.8,9 S C", 0.5, 0.02), free = hit("T S5w3 S C", 0.5, 0.02); assert.ok(Math.abs(pull.x - free.x) > 0.2 || Math.abs(pull.z - free.z) > 0.2, "a black hole bends the way");
-});
-
 test("nothing rolls for ages: a ball that only creeps lies, and nobody gets stuck in a loop or a pipe", () => {
   let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   for (const [w, list] of Object.entries(H.BUILT)) for (const h of list) {
     const L = C.compile(h[1], w); let at = [L.tee.x, L.tee.y + C.R, L.tee.z];
     for (let i = 0; i < 60; i++) { const a = rnd() * 6.283, r = P.run(L, at, { dx: Math.cos(a), dz: Math.sin(a), p: rnd() }, Math.floor(rnd() * 9000)); assert.ok(r.n < 20 * P.HZ, `${h[0]}: ${(r.n / P.HZ).toFixed(1)} s from ${at}`); at = r.res === "in" || i % 20 === 19 ? [L.tee.x, L.tee.y + C.R, L.tee.z] : r.at; }
-  }
-});
-
-test("loop, tube, portal and cannon carry the ball on", () => {
-  const l = all("T S Q S4 C", -0.066), first = l.findIndex((r) => r.z < -7); assert.ok(first > 10, "too slow for the loop at first"); assert.ok(l.slice(first).filter((r) => r.z < -7).length > 5, "through the loop with speed");
-  assert.ok(all("T S Q S Q- C", -0.066, "weltraum").some((r) => r.z < -9.5), "two loops in one line");
-  const i = all("T S I2-0.6 S3 C").filter((r) => r.z < -9); assert.ok(i.length > 10); assert.ok(i.every((r) => Math.abs(r.x) < 0.3 && (r.res === "in" || r.at[1] < -0.4)), "through the tube and further down");
-  assert.ok(all("T S X2,2 S3 C").some((r) => r.x > 3));
-  const f = [0.6, 0.7].map((p) => hit("T S F3 A3x3:sand@0,-1.7,1.6,1.1 S C", p, 0, -1, Math.round(p * 100))); assert.ok(f[0].res === "rest" && f[0].at[2] < -10); assert.deepStrictEqual(f[0].at, f[1].at, "the cannon always hits the same spot");
-});
-
-test("open edges: the ball falls off, only where the wall is missing", () => {
-  const side = (code, dx) => { const L = C.compile(code, "wiese"); assert.ok(L.ok, L.why); return P.run(L, [0, 0.1, -2], { dx, dz: 0, p: 0.14 }, 0).res; };
-  assert.deepStrictEqual([side("T S C", 1), side("T S~ C", 1), side("T S~ C", -1), side("T S~l C", 1), side("T S~l C", -1), side("T S~r C", 1)], ["rest", "out", "out", "rest", "out", "out"]);
-  assert.ok(all("T S C~e").some((r) => r.res === "out") && all("T S C").every((r) => r.res !== "out"), "too strong: over the end");
-  assert.ok(all("T B0.6~l S C").some((r) => r.res === "out" && r.p < 0.4), "too weak: it slides off the slope");
-  const L = C.compile("T S~r R P0.5 R S C^-0.35", "zucker"), low = P.run(L, [0, 0.1, -2], { dx: 1, dz: 0, p: 0.2 }, 0); assert.ok(low.res === "in" || (low.res === "rest" && low.at[1] < 0), "down to the lower lane: a shortcut");
-  assert.ok(C.compile("T S L~ S C", "burg").ok && all("T S L~ S C").some((r) => r.res === "out"));
-});
-
-test("jumping: over things, up to higher floors, blown away by a barrel, and never trapped", () => {
-  const over = "S:hop@0,-0.55,0,0.7,0.85:wall@0,0.55", o = all(`T ${over} S2 C`); assert.ok(o.some((r) => r.res === "in" || r.at[2] < -3), "over the wall"); assert.ok(o.slice(0, 12).every((r) => r.z > -2.5), "too weak: not over it");
-  assert.ok(all(`T ${over} S2 C`).every((r) => r.res !== "rest" || r.at[2] > -2.32 || r.at[2] < -2.7), "nobody lies between wedge and wall");
-  const up = all("T J1+0.5 S2 C"); assert.ok(up.some((r) => r.res === "in" || (r.res === "rest" && r.at[1] > 0.5)), "one floor up"); assert.ok(up.some((r) => r.res === "out"), "too weak: into the gap");
-  const pad = all("T S:pad@0,0.3,4.6,0.88,0.6 P-0.7 S2 C"); assert.ok(pad.some((r) => r.res === "in" || r.at[1] > 0.7), "the trampoline lifts it"); assert.ok(pad.every((r) => r.res !== "rest" || r.at[2] > -1.8 || r.at[2] < -2.9));
-  const L = C.compile("T S3:tnt@0,0 S C", "pirat"), S = P.create(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: 0, dz: -1, p: 0.6 }, 0), seen = new Set(); let top = 0; while (!S.res) { P.step(S); for (const e of S.ev) seen.add(e.k); S.ev.length = 0; top = Math.max(top, S.y); } assert.ok(seen.has("boom") && top > 1, "boom");
-});
-
-test("shortcuts: the pipe ends in the cup, the wedge throws the ball over the wall", () => {
-  const t = (code, x, z, u) => { const L = C.compile(code, "wiese"), l = Math.hypot(x, z); assert.ok(L.ok, L.why); return Array.from({ length: 40 }, (_, i) => P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: x / l, dz: z / l, p: 0.1 + i * 0.022 }, 0)); };
-  const pipe = t("T S L:pipe@0.3,0.1 S C", 0.3, -4.55); assert.ok(pipe.filter((r) => r.res === "in" && r.short).length > 8, "hole-in-one through the pipe"); assert.ok(!pipe[2].short, "too slow: it comes back out");
-  const hop = t("T:hop@0.5,0.1,1 S R R S C^-0.35", 0.5, -0.55).concat(t("T:hop@0.5,0.1,1 S R R S C^-0.35", 0.5, -0.4)); assert.ok(hop.some((r) => r.res === "in" || r.x > 1.2), "over the wall");
-});
-
-test("obstacles move with the clock: the same stroke at another moment ends elsewhere", () => {
-  for (const code of ["T S S:mill S C", "T S S:spin S C", "T S S:slide S C", "T S S:press S C", "T S S:pend S C"]) {
-    const ends = new Set(); for (let k = 0; k < 2400; k += 80) { const r = hit(code, 0.5, 0, -1, k); ends.add(r.res + r.z.toFixed(1)); }
-    assert.ok(ends.size > 1, code);
   }
 });
 
@@ -185,55 +95,6 @@ test("every built hole is valid and can be holed", () => {
 });
 function play(L) { let at = [L.tee.x, L.tee.y + C.R, L.tee.z], k = 100, n = 0; while (n < 11) { const r = P.run(L, at, G.think(L, at, k, 34), k); n++; k += r.n + 300; if (r.res === "in") return n; at = r.at; } return 99; }
 
-test("45 degrees: a straight ball leaves a cushioned corner straight, diagonal lanes and octagons hold every ball", () => {
-  const L = C.compile("T S3 Rk S5 C", "wiese"), r = P.run(L, [0, C.R, 0], { dx: 0, dz: -1, p: 0.6 }, 0); assert.ok(r.x > 4 && Math.abs(r.z + 8) < 0.35, `${r.x} ${r.z}`);
-  for (const code of ["T S Zr3 S C", "T S Zl2 S2 C", "T S2 A5x5k>l S C", "T S2 A7x7kk>r S2 C", "T S2 A5x7k>R S C", "T S2 E7x7kk"]) { const M = C.compile(code, "wiese"); assert.ok(M.ok, M.why); for (let i = 0; i < 700; i++) { const a = i * 0.117; assert.notStrictEqual(P.run(M, [0, C.R, 0], { dx: Math.sin(a), dz: -Math.cos(a), p: 0.1 + (i % 19) / 21 }, 0).res, "out", `${code} ${i}`); } }
-  assert.strictEqual(C.compile("T S Zr2~ S C", "wiese").ok, true);
-});
-
-test("two ways to the cup: both are open, both count down to it", () => {
-  const L = C.compile("T S A3x3k>0 U1.8x2 S Rk S C | @2r S Lk U0.9x2 Lk U0.9x1 S", "wiese"); assert.ok(L.ok, L.why); assert.strictEqual(L.forks.length, 1);
-  const f = L.forks[0]; assert.ok(L.pieces[f.first].rest > L.pieces[4].rest && L.pieces[L.pieces.length - 1].next <= L.end);
-  assert.ok(C.build("T S2 C | @1r S2", "wiese").why.includes("Leeren")); assert.ok(!C.build("T S2 | @1r S C", "wiese").ok); assert.ok(!C.build("T S C | @9l S", "wiese").ok);
-});
-
-test("moving floors carry, traps send back, slots let through, heads have eyes", () => {
-  const go = (code, p, dx = 0) => { const L = C.compile(code, "wiese"); assert.ok(L.ok, L.why); const l = Math.hypot(dx, 1); return P.run(L, [0, C.R, 0], { dx: dx / l, dz: -1 / l, p }, 0); };
-  assert.ok(go("T S2w3:belt@0,0,1,4,0.9,2.9 S2 C", 0.18).x > 1.5, "the belt takes it to the side");
-  assert.ok(go("T S:belt@0,0,0,6,0.9,0.9 S6 C", 0.2).z < go("T S7 C", 0.2).z - 2, "the belt pushes on");
-  { const L = C.compile("T S2 A5x5k:disc@0,0,3.6,0.3>0 S C", "wiese"), S = P.create(L, [1.5, C.R, -10], { dx: 0, dz: -1, p: 0.01 }, 0); let far = 0; for (let i = 0; i < 480; i++) { P.step(S); far = Math.max(far, Math.hypot(S.x - 1.5, S.z + 10)); } assert.ok(far > 1.5, "the turntable turns the ball"); }
-  const pit = go("T S2:out@0,0,2,2,1 S2 E3x3:pit@0,-1,1", 0.5); assert.ok(pit.res === "rest" && pit.z > -4 && !pit.short, "back out of the trap");
-  const wall = "T S2 A3x3:fence@0,0,2.9,0,0.3>0 S2 C"; assert.ok(go(wall, 0.7).z < -8, "through the slot"); assert.ok(go(wall, 0.7, 0.2).z > -9, "against the planks");
-  const L = C.compile("T S3 J0^0.6w3 S2w3:skull@0,0.2,1,2,3 S:out@0,0,0,3,3 S2:out@0,0,0,3,1 S:out@0,0,0,3,2 S C", "wiese"), seen = {}; assert.ok(L.ok, L.why);
-  for (let a = -40; a <= 40; a++) for (let p = 0.4; p < 1; p += 0.03) { const S = P.create(L, [0, C.R, 0], { dx: Math.sin(a / 200), dz: -Math.cos(a / 200), p }, 0); while (!S.res) { P.step(S); for (const e of S.ev) if (e.k === "eye" || e.k === "mouth") seen[e.k + (S.rail.gx < -0.1 ? "L" : S.rail.gx > 0.1 ? "R" : "")] = 1; S.ev.length = 0; } }
-  assert.deepStrictEqual(Object.keys(seen).sort(), ["eyeL", "eyeR", "mouth"]);
-});
-
-test("the cup is deep: also a quick ball drops in, a very fast one hops over it", () => {
-  const L = C.compile("T S4 C", "wiese"), at = (v) => { const S = P.create(L, [L.cup.x, C.R, L.cup.z + 1], { dx: 0, dz: -1, p: 0.1 }, 0); S.vz = -v; while (!S.res && S.z > L.cup.z - 0.5) P.step(S); return S; };
-  for (let v = 1.5; v < 7.5; v += 0.5) { const S = at(v); assert.strictEqual(S.res, "in", `${v}`); assert.ok(S.y < L.cup.y - 0.28, "it falls to the bottom"); } assert.notStrictEqual(at(13).res, "in");
-});
-
-test("fair worlds: nothing throws or carries the ball to the cup by itself, and hitting it just along the lane is no hole-in-one", () => {
-  const gift = /:(in|spring|pipe|pad|hop|board)\b/;
-  for (const w of H.FAIR) {
-    for (const h of H.BUILT[w]) {
-      assert.ok(!gift.test(h[1]), `${h[0]}: ${h[1]}`);
-      const L = C.compile(h[1], w), from = [L.tee.x, L.tee.y + C.R, L.tee.z]; let n = 0;
-      for (let i = 0; i < 300; i++) { const a = L.tee.d * Math.PI / 2 + ((i * 37 % 100) / 50 - 1) * 0.12; if (P.run(L, from, { dx: Math.sin(a), dz: -Math.cos(a), p: 0.25 + 0.75 * (i * 61 % 300) / 300 }, i * 97 % 2400).res === "in") n++; }
-      assert.ok(n <= (h[2] === 2 && h[1][0] === "@" ? 36 : 18), `${h[0]}: ${n} of 300 thoughtless strokes go in`);
-    }
-    for (let i = 0; i < 150 && !H.DRAWN.has(w); i++) { const h = H.roll(w, (i % 10) / 9); assert.ok(!/:(in|spring|pipe|pad|hop)\b/.test(h.c), h.c); }
-  }
-});
-
-test("the gliding ball: it loses about the same share of its speed every second and rolls out softly, it bounces less than the old one", () => {
-  const speeds = (w, p) => { const S = P.create(C.compile("T S9 S9 S9 C", w), [0, C.R, 0], { dx: 0, dz: -1, p }, 0), l = []; while (!S.res) { if (S.k % 240 === 0) l.push(-S.vz); P.step(S); } return l; };
-  for (const p of [0.4, 0.7, 1]) { const l = speeds("wiese", p).filter((v) => v > 1.2), q = l.slice(1).map((v, i) => v / l[i]); assert.ok(Math.min(...q) > 0.35 && Math.max(...q) < 0.65, `${p}: ${q.map((x) => x.toFixed(2))}`); }
-  assert.ok(speeds("wiese", 0.3).length <= 5 && speeds("wiese", 1).length <= 8, "no slow roll of death");
-  const a = C.compile("T C", "wiese"), b = C.compile("T C", "burg"); assert.ok(a.bounce < b.bounce && a.wall < b.wall && a.g === b.g);
-});
-
 test("the valley: drawn holes hold the ball, their strokes work as designed, the wheel lifts it, the computer finds the way", () => {
   assert.strictEqual(F.count, 18); const all = F.SITE.holes.map((h, i) => C.compile("@" + i, "muehltal")), named = (n) => all.find((L) => L.free.name === n); for (const L of all) assert.ok(L.ok, L.why);
   const go = (L, a, p, k) => P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: Math.sin(a), dz: -Math.cos(a), p }, k || 0);
@@ -257,7 +118,7 @@ test("the valley: drawn holes hold the ball, their strokes work as designed, the
   // a short cut never lies in the player's view at the tee, and the computer's way does not lead over it
   for (const L of all) if (L.free.cut) { const [x, z] = L.free.cut.aim, look = L.tee.d * Math.PI / 2; let a = Math.abs(Math.atan2(x - L.tee.x, -(z - L.tee.z)) - look); a = Math.min(a, 2 * Math.PI - a); assert.ok(a > 0.9, `${L.free.name}: ${(a * 57.3).toFixed(0)} degrees`); const q = L.lead(L.tee.x, L.tee.z, L.tee.y + C.R, 3); assert.ok((q[0] - L.tee.x) * Math.sin(look) - (q[1] - L.tee.z) * Math.cos(look) > 2, "the way goes on straight ahead"); }
   for (const L of all) { assert.ok(L.left(L.cup.x, L.cup.z, L.cup.y) < 1 && L.left(L.tee.x, L.tee.z, L.tee.y + C.R) > 8); let best = 99; for (let t = 0; t < 6; t++) best = Math.min(best, play(L)); assert.ok(best <= L.free.par, L.free.name); }
-  const S = G.newGame(two(), "muehltal", 18, 0, 2, 1); assert.strictEqual(S.n, 18); assert.deepStrictEqual(S.holes.map((h) => h.c), all.map((L, i) => "@" + i)); assert.strictEqual(new Set(G.newGame(two(), "muehltal", 9, 0, 2, 0).holes.map((h) => h.c)).size, 9); assert.ok(!G.newGame(two(), "mix", 18, 0, 2, 1).holes.some((h) => h.w === "muehltal"), "no rolled ones there");
+  const S = G.newGame(two(), "muehltal", 18, 0, 2); assert.strictEqual(S.n, 18); assert.deepStrictEqual(S.holes.map((h) => h.c), all.map((L, i) => "@" + i)); assert.strictEqual(new Set(G.newGame(two(), "muehltal", 9, 0, 2).holes.map((h) => h.c)).size, 9);
 });
 
 test("the bay: ball and machines keep to what one sees, jumps cost and pay, nobody gets lost", () => {
@@ -296,31 +157,42 @@ test("the enchanted wood: long holes in legs, rings, moon bridges, brook and loo
   for (const L of all) { let best = 99; for (let t = 0; t < 12 && best > L.free.par + 2; t++) best = Math.min(best, play(L)); assert.ok(best <= L.free.par + 2, `${L.free.name}: ${best}`); }
 });
 
+test("the temple: cart, plate, lava, geysers, river, rolling stones and the turning bridge do what one sees", () => {
+  const all = F.SITES.tempel.holes.map((h, i) => C.compile("@" + i, "tempel")), named = (n) => all.find((L) => L.free.name === n), look = (L) => L.tee.d * Math.PI / 2; assert.strictEqual(all.length, 18);
+  const spot = (L, x, z) => { const [px, pz, t] = F.SITES.tempel.holes[L.at].place, c = C.cosT(t), s = C.sinT(t), X = px + x * c - z * s, Z = pz + x * s + z * c; return [X, L.cellAt(X, Z, 9).reg.height(X, Z)[0] + C.R, Z]; };
+  for (const L of all) for (let i = 0; i < 700; i++) { const r = hit(L, 0.1 + (i % 19) / 21, i * 0.117, i * 31 % 4000); assert.ok(r.at.every(Number.isFinite) && r.n <= P.MAX_K + 1); if (r.res !== "rest") continue; const c = L.cellAt(r.at[0], r.at[2], r.at[1]); assert.ok(c && c.reg.has(r.at[0], r.at[2]) && Math.abs(c.reg.height(r.at[0], r.at[2])[0] + C.R - r.at[1]) < 0.08, `${L.free.name} ${i}: ${r.at}`); }
+  for (const A of all) for (const f of A.free.floors) for (const p of f.out) for (const B of all) if (A !== B) assert.ok(!B.free.floors.some((g) => g.has(p[0], p[1])), `${A.free.name} lies on ${B.free.name}`);
+  { const L = named("Die Lore"), q = L.rails[0]; for (const p of [0.45, 0.7, 1]) { const S = P.create(L, tee(L), { dx: Math.sin(look(L)), dz: -Math.cos(look(L)), p }, 0); let on = 0, tip = false; while (!S.res) { P.step(S); if (S.rail) on++; if (S.ev.some((e) => e.k === "tip")) { tip = true; assert.ok(Math.hypot(S.x - q.to[0], S.z - q.to[2]) < 0.2); } S.ev.length = 0; } assert.ok(tip && S.res === "rest" && on > 2 * P.HZ && on < 9 * P.HZ, `${p}: ${on}`); } }
+  { // the stone gate: shut without the plate, open while a ball lies on it, and for a while after it has rolled over
+    const L = named("Die Druckplatte"), at = spot(L, 0, -14), past = (r) => L.left(r.at[0], r.at[2], r.at[1]) < 27; for (let k = 0; k < 2400; k += 300) assert.ok(!past(hit(L, 0.4, look(L), k, at)), "shut");
+    const lies = spot(L, -2.1, -11.9), gate = L.movers[0], a = Math.atan2(gate.x - lies[0], -(gate.z - lies[2])); let n = 0; for (let p = 0.3; p < 0.8; p += 0.02) for (let d = -4; d <= 4; d++) if (past(hit(L, p, a + d / 60, 500, lies))) n++; assert.ok(n > 25, `from the plate through the gate: ${n}`); }
+  { const L = named("Der Lavapegel"), at = spot(L, 0.6, 0), on = spot(L, -1.12, 0), a = look(L) - 0.01 * 2 * Math.PI; let dry = 0, hot = 0; for (let k = 0; k < 1900; k += 40) { (hit(L, 0.9, a, k, at).res === "out" ? hot++ : dry++); assert.notStrictEqual(hit(L, 0.6, a, k, on).res, "out", "the ledge is always dry"); } assert.ok(dry > 8 && hot > 8, `${dry} dry, ${hot} burnt`); }
+  { const L = named("Die Geysire"), m = L.mats.find((q) => q.k === "geyser"), r = P.run(L, [m.x, m.y + C.R, m.z], { dx: 1, dz: 0, p: 0.001 }, 100); assert.ok(r.res === "rest" && r.at[1] > 1.4, `up on the terrace: ${r.at}`); }
+  { const L = named("Der reißende Fluss"), f = L.free.floors.find((q) => q.flow), w = f.flow(0, 0), a = hit(L, 0.42, look(L)), S = P.create(L, tee(L), { dx: Math.sin(look(L)), dz: -Math.cos(look(L)), p: 0.6 }, 0); let far = 0; while (!S.res) { P.step(S); far = Math.max(far, ((S.x - L.tee.x) * w[0] + (S.z - L.tee.z) * w[1]) / Math.hypot(...w)); } assert.ok(a.res === "out" && far > 0.4, `carried ${far.toFixed(2)} aside`); }
+  { const L = named("Die Drehbrücke"); let on = 0, off = 0; for (let k = 0; k < 2200; k += 60) (hit(L, 0.6, look(L), k).res === "out" ? off++ : on++); assert.ok(on > 8 && off > 8, `${on} over, ${off} fell`); }
+  { const L = named("Die rollenden Kugeln"), ends = new Set(); for (let k = 0; k < 2200; k += 60) ends.add(hit(L, 0.8, look(L) + 0.06, k).at.map((v) => v.toFixed(0)).join()); assert.ok(ends.size > 3, "the stones roll with the clock"); }
+  { const L = named("Der Steingott"), [ax, az] = L.free.cut.aim, a = Math.atan2(ax - L.tee.x, -(az - L.tee.z)); let over = 0, out = 0; for (let d = -3; d <= 3; d += 0.5) for (let p = 0.4; p <= 1; p += 0.02) { const r = hit(L, p, a + d / 57.3); if (r.res === "out") out++; else if (r.res === "in" || L.left(r.at[0], r.at[2], r.at[1]) < L.free.cut.near) over++; } assert.ok(over > 12 && out > over, `through the mouth: ${over} over, ${out} out`); }
+  for (const L of all) { let best = 99; for (let t = 0; t < 12 && best > L.free.par + 2; t++) best = Math.min(best, play(L)); assert.ok(best <= L.free.par + 2, `${L.free.name}: ${best}`); }
+});
+
 test("a computer waits in front of a shut gate instead of hitting it, but not for ever, and nobody else may", () => {
-  const S = G.newGame(two(), "pirat", 18, 0, 2, 0); S.h = S.holes.findIndex((h) => h.n === "Die Kanonenpforten"); const bot = S.players.findIndex((p) => p.bot), man = S.players.findIndex((p) => !p.bot);
+  const S = G.newGame(two(), "pirat", 18, 0, 2); S.h = S.holes.findIndex((h) => h.n === "Die Kanonenpforten"); const bot = S.players.findIndex((p) => p.bot), man = S.players.findIndex((p) => !p.bot);
   if (man >= 0) assert.strictEqual(G.act(S, man, { t: "wait" }).ok, false);
   if (bot >= 0) { const n = S.players[bot].strokes, key = G.botPlan(S) && G.botPlan(S).key; assert.ok(G.act(S, bot, { t: "wait" }).ok); assert.strictEqual(S.players[bot].strokes, n); assert.notStrictEqual(G.botPlan(S).key, key); S.players[bot].waits = 99; assert.notStrictEqual((G.botMove(S, bot) || {}).t, "wait"); }
 });
 
-test("rolled holes: always valid, quick, playable, different", () => {
-  const seen = new Set(), t0 = process.hrtime.bigint();
-  for (let i = 0; i < 600; i++) { const h = H.roll(WORLDS[i % WORLDS.length], (i % 10) / 9), L = C.compile(h.c, h.w); assert.ok(L.ok, h.c + ": " + L.why); assert.ok(h.p >= 2 && h.p <= 7 && h.n); assert.ok(h.c.length < 500); seen.add(h.c); }
-  assert.ok(Number(process.hrtime.bigint() - t0) / 6e8 < 60, "a hole takes a few milliseconds (more on a busy machine)");
-  assert.ok(seen.size > 450);
-  for (let i = 0; i < 48; i++) { const h = H.roll(WORLDS[i % WORLDS.length], i / 47), L = C.compile(h.c, h.w); let ok = false; for (let t = 0; t < 12 && !ok; t++) ok = play(L) <= 11; assert.ok(ok, "not holed: " + h.c); }
-});
-
 test("which holes: no hole twice, from easy to hard, all 18 of a world in order, shorter rounds differ", () => {
-  for (const w of WORLDS) assert.deepStrictEqual(G.newGame(two(), w, 18, 0, 2, 0).holes.map((h) => h.n), H.BUILT[w].map((h) => h[0]));
+  for (const w of WORLDS) assert.deepStrictEqual(G.newGame(two(), w, 18, 0, 2).holes.map((h) => h.n), H.BUILT[w].map((h) => h[0]));
   for (const n of G.HOLES) for (let t = 0; t < 40; t++) {
-    const m = G.newGame(two(), "mix", n, 0, 2, 0).holes; assert.strictEqual(m.length, n); assert.strictEqual(new Set(m.map((h) => h.w + h.n)).size, n); assert.strictEqual(new Set(m.slice(0, 12).map((h) => h.w)).size, Math.min(n, 12));
-    const at = G.newGame(two(), "burg", n, 0, 2, 0).holes.map((h) => H.BUILT.burg.findIndex((b) => b[0] === h.n)); assert.strictEqual(new Set(at).size, n); for (let i = 1; i < n; i++) assert.ok(at[i] > at[i - 1], `${n}: ${at}`);
+    const m = G.newGame(two(), "mix", n, 0, 2).holes; assert.strictEqual(m.length, n); assert.strictEqual(new Set(m.map((h) => h.w + h.n)).size, n); assert.strictEqual(new Set(m.map((h) => h.w)).size, Math.min(n, WORLDS.length));
+    const at = G.newGame(two(), "tempel", n, 0, 2).holes.map((h) => H.BUILT.tempel.findIndex((b) => b[0] === h.n)); assert.strictEqual(new Set(at).size, n); for (let i = 1; i < n; i++) assert.ok(at[i] > at[i - 1], `${n}: ${at}`);
   }
-  assert.ok(new Set(Array.from({ length: 30 }, () => G.newGame(two(), "burg", 6, 0, 2, 0).holes.map((h) => h.n).join())).size > 5);
+  assert.ok(new Set(Array.from({ length: 30 }, () => G.newGame(two(), "pirat", 6, 0, 2).holes.map((h) => h.n).join())).size > 5);
+  const S = JSON.parse(JSON.stringify(G.newGame(two(), "mix", 3, 0, 2))); assert.ok(G.playable(S)); S.holes[1].w = "burg"; assert.ok(!G.playable(S), "a saved round of a world that is gone");
 });
 
 test("a round: all holes, strokes add up, the fewest win", () => withClock((pass) => {
-  const S = G.newGame(two(), "wiese", 3, 90, 2, 0);
+  const S = G.newGame(two(), "muehltal", 3, 90, 2);
   assert.strictEqual(S.holes.length, 3); assert.strictEqual(S.phase, "play");
   let guard = 0;
   while (S.phase === "play" && guard++ < 300) {
@@ -340,7 +212,7 @@ test("a round: all holes, strokes add up, the fewest win", () => withClock((pass
 }));
 
 test("no second stroke while the ball rolls, ten strokes are the end, time runs out", () => withClock((pass) => {
-  const S = G.newGame(two(), "wiese", 3, 60, 2, 0), shot = { t: "shot", dx: 0, dz: 1, p: 0.01, k: 0 };
+  const S = G.newGame(two(), "muehltal", 3, 60, 2), shot = { t: "shot", dx: 0, dz: 1, p: 0.01, k: 0 };
   assert.ok(G.act(S, 0, { ...shot, dz: -1, p: 0.12 }).ok); assert.match(G.act(S, 0, shot).error, /rollt/);
   assert.strictEqual(G.act(S, 0, { t: "pick" }).ok, false);
   for (let i = 1; i < G.MAX; i++) { pass(Math.max(0, S.players[0].free - Date.now()) + 1); if (!S.players[0].done) assert.ok(G.act(S, 0, { ...shot, p: 0.02 }).ok); }
@@ -352,23 +224,23 @@ test("no second stroke while the ball rolls, ten strokes are the end, time runs 
 }));
 
 test("time runs out while the last ball is rolling: one deadline, no idle ticks", () => withClock((pass) => {
-  const S = G.newGame(two(), "wiese", 3, 60, 2, 0); pass(S.limitAt - Date.now() - 500);
+  const S = G.newGame(two(), "muehltal", 3, 60, 2); pass(S.limitAt - Date.now() - 500);
   assert.ok(G.act(S, 0, { t: "shot", dx: 1, dz: 0, p: 0.25 }).ok); G.act(S, 1, { t: "pick" });
   for (let i = 0; i < 6 && S.stage === "hole"; i++) { pass(G.nextDeadline(S) + 1); assert.ok(G.tick(S).length, "every deadline does something"); }
   assert.strictEqual(S.stage, "pause");
 }));
 
 test("a stroke may name a moment close to the server's clock, nothing else", () => withClock((pass) => {
-  const S = G.newGame(two(), "wiese", 3, 0, 2, 0); pass(5000);
+  const S = G.newGame(two(), "muehltal", 3, 0, 2); pass(5000);
   const e = G.act(S, 0, { t: "shot", dx: 0, dz: -1, p: 0.1, k: 1150 }).events[0]; assert.strictEqual(e.k, 1150);
   const f = G.act(S, 1, { t: "shot", dx: 0, dz: -1, p: 0.1, k: 5 }).events[0]; assert.strictEqual(f.k, 1200);
   assert.strictEqual(G.nextDeadline(S), -1, "no limit: nothing to wait for");
 }));
 
 test("giving up, skipping, picking up", () => withClock((pass) => {
-  let S = G.newGame(two(), "burg", 3, 0, 2, 0);
+  let S = G.newGame(two(), "pirat", 3, 0, 2);
   assert.ok(G.act(S, 0, { t: "giveup" }).ok); assert.strictEqual(S.phase, "roundEnd"); assert.deepStrictEqual(S.last.winners, [1]);
-  S = G.newGame(two().concat({ name: "Cem" }), "burg", 3, 0, 2, 0);
+  S = G.newGame(two().concat({ name: "Cem" }), "pirat", 3, 0, 2);
   assert.ok(G.act(S, 0, { t: "giveup" }).ok); assert.strictEqual(S.phase, "play"); assert.ok(G.act(S, 1, { t: "pick" }).ok); assert.ok(G.act(S, 1, { t: "skip", pi: 2 }).ok);
   pass(G.nextDeadline(S) + 1); G.tick(S); assert.strictEqual(S.stage, "pause");
   assert.ok(G.act(S, 1, { t: "ready" }).ok); assert.ok(G.act(S, 2, { t: "ready" }).ok); assert.strictEqual(S.h, 1); assert.ok(S.players[0].done, "whoever gave up stays out");
@@ -376,7 +248,7 @@ test("giving up, skipping, picking up", () => withClock((pass) => {
 }));
 
 test("alone against par", () => withClock((pass) => {
-  const S = G.newGame([{ name: "Anna" }], "wiese", 3, 0, 2, 0);
+  const S = G.newGame([{ name: "Anna" }], "muehltal", 3, 0, 2);
   while (S.phase === "play") { if (S.stage === "pause") G.act(S, 0, { t: "ready" }); else { G.act(S, 0, { t: "pick" }); pass(G.nextDeadline(S) + 1); G.tick(S); } }
   assert.deepStrictEqual(S.last.winners, []); assert.ok(S.last.alone);
 }));
@@ -386,7 +258,7 @@ test("the computer plays whole rounds, quickly, and stronger levels need fewer s
   for (const level of [1, 3]) {
     let n = 0;
     for (let g = 0; g < 3; g++) {
-      const S = G.newGame([{ name: "A", bot: true }, { name: "B", bot: true }, { name: "C", bot: true }], "mix", 9, 90, level, g % 2); let guard = 0;
+      const S = G.newGame([{ name: "A", bot: true }, { name: "B", bot: true }, { name: "C", bot: true }], "mix", 9, 90, level); let guard = 0;
       while (S.phase === "play" && guard++ < 2000) {
         const plan = G.botPlan(S), dead = G.nextDeadline(S);
         if (plan && (dead < 0 || plan.delay <= dead)) { pass(plan.delay); const t = process.hrtime.bigint(), a = G.botMove(S, plan.pi); worst = Math.max(worst, Number(process.hrtime.bigint() - t) / 1e6); assert.ok(a); assert.ok(G.act(S, plan.pi, a).ok); }
@@ -401,8 +273,8 @@ test("the computer plays whole rounds, quickly, and stronger levels need fewer s
 }));
 
 test("settings and hostile input change nothing", () => {
-  const S = G.newGame(two(), "constructor", "__proto__", {}, [], "toString");
-  assert.deepStrictEqual([S.course, S.n, S.limit, S.level, S.kind], ["mix", 6, 90, 2, 0]);
+  const S = G.newGame(two(), "constructor", "__proto__", {}, []);
+  assert.deepStrictEqual([S.course, S.n, S.limit, S.level], ["mix", 6, 90, 2]);
   assert.deepStrictEqual([G.normCourse("__proto__"), G.normCourse(null), G.normLimit(null), G.normLimit("0"), G.normHoles("18")], ["mix", "mix", 90, 0, 18]);
   const before = JSON.stringify(S);
   for (const a of [null, 5, "shot", {}, { t: 7 }, { t: "constructor" }, { t: "__proto__" }, { t: "shot" }, { t: "shot", dx: "0", dz: -1, p: 0.5 }, { t: "shot", dx: NaN, dz: 1, p: 0.5 }, { t: "shot", dx: 0, dz: 0, p: 0.5 }, { t: "shot", dx: 0, dz: 1, p: 2 }, { t: "shot", dx: 0, dz: 1, p: -1 }, { t: "shot", dx: Infinity, dz: 1, p: 1 }, { t: "shot", dx: [0], dz: 1, p: 1 }, { t: "skip", pi: "constructor" }, { t: "skip", pi: 9 }, { t: "skip", pi: -1 }, { t: "next" }, { t: "ready" }]) assert.strictEqual(G.act(S, 0, a).ok, false, JSON.stringify(a));

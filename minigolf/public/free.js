@@ -4,9 +4,9 @@
 //
 // What a hole is made of: see site.js, where all of them are written down.
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./course.js"), require("./site.js"), require("./bay.js"), require("./wood.js"));
-  else root.MinigolfFree = factory(root.MinigolfCourse, root.MinigolfSite, root.MinigolfBay, root.MinigolfWood);
-})(typeof self !== "undefined" ? self : this, function (C, SITE, BAY, WOOD) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./course.js"), require("./site.js"), require("./bay.js"), require("./wood.js"), require("./temple.js"));
+  else root.MinigolfFree = factory(root.MinigolfCourse, root.MinigolfSite, root.MinigolfBay, root.MinigolfWood, root.MinigolfTemple);
+})(typeof self !== "undefined" ? self : this, function (C, SITE, BAY, WOOD, TEMPLE) {
   "use strict";
   const { R, sinT, cosT } = C, LOG = 0.15, HIGH = 0.3;
 
@@ -20,7 +20,7 @@
   // the i-th hole of the site, everything moved to its place
   // The top of a wedge is a floor of its own: a ball that hops over the cushion lies on it and can be played down again, instead of being trapped behind it
   const TOP = 0.25;
-  const SITES = { [SITE.id]: SITE, [BAY.id]: BAY, [WOOD.id]: WOOD }; // the drawn worlds
+  const SITES = { [SITE.id]: SITE, [BAY.id]: BAY, [WOOD.id]: WOOD, [TEMPLE.id]: TEMPLE }; // the drawn worlds
 
   // One floor: { id, out: outline } with a height: y (flat) · ramp [from, to, y0, y1] (smooth at both ends) · curve [from, to, y0, h] (curls up like a quarter pipe) ·
   // arc { c, r, w, from, sweep, y: [y0, y1], side, tilt } a bend, at most half a turn, clockwise if sweep > 0; side: how high both edges curl up, tilt: the outer edge
@@ -46,13 +46,18 @@
           : (x, z) => { let w = ((x - a[0]) * dx + (z - a[1]) * dz) / q; if (w <= 0) return [y0, 0, 0]; if (w > 1.05) w = 1.05; const k = 2 * w * h / q; return [y0 + h * w * w, k * dx, k * dz]; };
         o.lo = Math.min(y0, y0 + h); o.hi = Math.max(y0, y0 + h);
       } else { base = () => [f.y, 0, 0]; o.lo = o.hi = f.y; }
+      if (f.side) { // a half pipe: both edges curl up, at its ends it is flat again
+        const d = (f.dir || 0) + t, vx = sinT(d), vz = -cosT(d), p = [(out[0][0] + out[3][0]) / 2, (out[0][1] + out[3][1]) / 2], l = (out[1][0] - out[0][0]) * vx + (out[1][1] - out[0][1]) * vz, h = len(out[0], out[3]) / 2, S = f.side, low = base;
+        base = (x, z) => { const b = low(x, z), dx = x - p[0], dz = z - p[1]; let w = (dx * vx + dz * vz) / l; const e = (dx * -vz + dz * vx) / h, k = w <= 0 || w >= 1 ? 0 : 1; w = w < 0 ? 0 : w > 1 ? 1 : w; const n = 6 * w * (1 - w), m = n > 1 ? 1 : n, E = m * (2 - m), dE = n > 1 ? 0 : (2 - 2 * m) * 6 * (1 - 2 * w) / l * k, q = e * e, a = S * q * E, da = 2 * S * e * E / h, dl = S * q * dE; return [b[0] + a, b[1] + da * -vz + dl * vx, b[2] + da * vx + dl * vz]; };
+        o.hi += S; o.bent = true;
+      }
       void out;
     }
     const M = o.mounds; for (const m of M) { if (m[3] < 0) o.lo += m[3]; else o.hi += m[3]; }
     o.height = M.length ? (x, z) => { const b = base(x, z); for (const [mx, mz, r, h] of M) { const dx = x - mx, dz = z - mz, q = 1 - (dx * dx + dz * dz) / (r * r); if (q > 0) { b[0] += h * q * q; b[1] -= 4 * h * q * dx / (r * r); b[2] -= 4 * h * q * dz / (r * r); } } return b; } : base;
     if (f.flow) { // the floor runs: { at speed, along the ramp or bend }
       const V = f.flow; if (o.arc) { const A = o.arc, q = A.sweep < 0 ? -1 : 1; o.flow = (x, z) => { const dx = x - A.c[0], dz = z - A.c[1], r = Math.sqrt(dx * dx + dz * dz) || 1; return [-dz / r * V * q, dx / r * V * q]; }; }
-      else { const d = (f.dir || 0) + t, u = [sinT(d) * V, -cosT(d) * V]; o.flow = () => u; }
+      else { const d = (f.dir || 0) + (f.cross || 0) + t, u = [sinT(d) * V, -cosT(d) * V]; o.flow = () => u; }
     }
     const O = o.out; o.has = (x, z) => inside(O, x, z); return o;
   }
@@ -96,7 +101,8 @@
       wedges: (H.wedges || []).map((w) => ({ on: w.on, pts: all(w.pts), back: at(w.back) })), ponds: (H.ponds || []).map(all), stones: (H.stones || []).map((q) => ({ on: q.on, at: at(q.at), r: q.r })),
       lifts: (H.lifts || []).map((q) => { const g = at(q.gate), h = at([q.hub[0], q.hub[2]]); return { on: q.on, gate: g, dir: [s, -c], half: q.half, hub: [h[0], q.hub[1], h[1]], rho: q.rho, n: q.n, w: q.w, open: q.open, top: q.top, bow: !!q.bow }; }),
       hints: all(H.hints || []), cut: H.cut ? { aim: at(H.cut.aim), near: H.cut.near } : null, gaps: (H.gaps || []).map(at), sea: !!H.sea, ways: (H.ways || []).map((w) => w.map(at)),
-      sands: (H.sands || []).map((d) => Object.assign({}, d, { at: at(d.at), turn: (d.turn || 0) + t })), tides: (H.tides || []).map((d) => Object.assign({}, d, { from: at(d.from), to: at(d.to) })), whirls: (H.whirls || []).map((d) => Object.assign({}, d, { at: at(d.at) })),
+      sands: (H.sands || []).map((d) => Object.assign({}, d, { at: at(d.at), turn: (d.turn || 0) + t })), plates: (H.plates || []).map((d) => Object.assign({}, d, { at: at(d.at) })), geysers: (H.geysers || []).map((d) => Object.assign({}, d, { at: at(d.at), dir: d.dir + t })), floods: (H.floods || []).map((d) => Object.assign({}, d, { from: at(d.from), to: at(d.to) })), carts: (H.carts || []).map((d) => Object.assign({}, d, { gate: at(d.gate), dir: d.dir + t, out: d.out + t, pts: d.pts.map((p) => { const q = at([p[0], p[2]]); return [q[0], p[1], q[1]]; }) })),
+      tides: (H.tides || []).map((d) => Object.assign({}, d, { from: at(d.from), to: at(d.to) })), whirls: (H.whirls || []).map((d) => Object.assign({}, d, { at: at(d.at) })),
       guns: (H.guns || []).map((d) => Object.assign({}, d, { at: at(d.at), land: at(d.land), dir: d.dir + t })), doors: (H.doors || []).map((d) => Object.assign({}, d, { at: at(d.at), dir: d.dir + t, to: at(d.to), out: d.out + t })), loops: (H.loops || []).map((d) => Object.assign({}, d, { at: at(d.at), dir: d.dir + t })), hops: (H.hops || []).map((d) => Object.assign({}, d, { at: at(d.at), dir: d.dir + t })),
       rafts: (H.rafts || []).map((d) => Object.assign({}, d, { gate: at(d.gate), dir: d.dir + t })),
       movers: (H.movers || []).map((m) => Object.assign({}, m, { at: at(m.at), dir: (m.dir || 0) + t })), belts: (H.belts || []).map((b) => Object.assign({}, b, { from: at(b.from), to: at(b.to) })), discs: (H.discs || []).map((d) => Object.assign({}, d, { at: at(d.at) })),
@@ -118,8 +124,8 @@
       for (let x = Math.floor((x0 + 1) / 2); x <= Math.floor((x1 + 1) / 2); x++) for (let z = Math.floor((z0 + 1) / 2); z <= Math.floor((z1 + 1) / 2); z++) {
         let on = f.out.some((p) => p[0] >= 2 * x - 1 && p[0] <= 2 * x + 1 && p[1] >= 2 * z - 1 && p[1] <= 2 * z + 1); for (let a = 0; a < 121 && !on; a++) on = f.has(2 * x - 1 + a % 11 * 0.2, 2 * z - 1 + Math.floor(a / 11) * 0.2);
         if (!on) continue;
-        const c = { x, z, d: 0, y: 0, a: 0, sh: 9, ty: 11, reg: f, over: f.over, lo: f.lo, hi: f.hi, n: 0, open: [true, true, true, true] };
-        L.cells.push(c); of[f.id] = of[f.id] || c; at.set(K(x, z), (at.get(K(x, z)) || []).concat(c).sort((a, b) => (b.over - a.over) || b.hi - a.hi));
+        const c = { x, z, reg: f, over: f.over, lo: f.lo, hi: f.hi };
+        L.cells.push(c); of[f.id] = of[f.id] || c; at.set(K(x, z), (at.get(K(x, z)) || []).concat(c).sort((a, b) => (b.over - a.over) || b.hi - a.hi || (b.reg.wood ? 1 : 0) - (a.reg.wood ? 1 : 0)));
       }
     }
     const floorOf = (id) => of[id].reg;
@@ -157,7 +163,8 @@
       if (m.k === "spin") { Object.assign(o, { len: m.len, reach: m.len + 0.25, rv: m.len + 0.25 }); L.posts.push({ x: o.x, z: o.z, r: 0.14, top: y + 0.5, c: of[m.on] }); }
       if (m.k === "slide") Object.assign(o, { hx: m.hx, hz: m.hz || 0.09, reach: m.amp + m.hx + 0.2, rv: 0.4 });
       if (m.k === "press") Object.assign(o, { hx: m.hx, hz: m.hz || 0.12, reach: m.hx + 0.1, rv: (m.hz || 0) + 0.4 });
-      if (m.k === "log") Object.assign(o, { hx: m.hx, hz: 0.19, reach: m.hx + 0.2, rv: m.amp + 0.4, floor: floorOf(m.on) }); // rolls along dir, down a ramp, too
+      if (m.k === "log") Object.assign(o, { hx: m.hx, hz: 0.19, r: m.r || 0, reach: (m.r || m.hx) + 0.2, rv: m.amp + (m.r || 0) + 0.4, floor: floorOf(m.on) });
+      if (m.plate) o.plate = m.plate; // rolls along dir, down a ramp, too
       if (m.k === "pend") Object.assign(o, { r: 0.26, reach: m.amp + 0.45, rv: 0.45 });
       if (m.k === "mill") { Object.assign(o, { v: -0.42, reach: 0.95, rv: 0.3 }); const w = m.w / 2, h = (w - 0.42) / 2; for (const s of [-1, 1]) wall(s * (0.42 + h), 0.35, h, 0.75, 3); }
       L.movers.push(o); m.y = y;
@@ -179,6 +186,13 @@
       const w = d.w / 2; for (const [a, b, t] of [[[-w, -1], [-0.74, -1], 0.06], [[0.14, -1], [w, -1], 0.06], [[0.02, -1], [0, -0.1], 0.04]]) piece(L.walls, P0(...a), P0(...b), { w: t, c: of[d.on], wh: HIGH });
     }
     for (const d of H.hops) { const o = heading(d.dir); L.mats.push({ k: "hop", rect: true, x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: -o.vz, uz: o.vx, vx: o.vx, vz: o.vz, hx: d.w / 2, hz: 0.24, up: d.up, bx: o.vx, bz: o.vz, it: {} }); }
+    for (const d of H.plates) L.mats.push({ k: "plate", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, it: {} });
+    for (const d of H.geysers) { const o = heading(d.dir); L.mats.push({ k: "geyser", x: d.at[0], z: d.at[1], y: Y(d.on, d.at), ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, bx: o.vx * d.v[0], bz: o.vz * d.v[0], up: d.v[1], f: d.f, ph: d.ph || 0, it: {} }); }
+    for (const d of H.floods) { const l = len(d.from, d.to), vx = (d.to[0] - d.from[0]) / l, vz = (d.to[1] - d.from[1]) / l, x = (d.from[0] + d.to[0]) / 2, z = (d.from[1] + d.to[1]) / 2; L.mats.push({ k: "flood", rect: true, x, z, y: Y(d.on, [x, z]), ux: -vz, uz: vx, vx, vz, hx: d.w / 2, hz: l / 2, f: d.f, ph: d.ph || 0, it: {} }); }
+    for (const d of H.carts) { // it waits at the end of the lane, takes the ball along its track and tips it out at the other end
+      const o = heading(d.dir), e = heading(d.out), y = Y(d.on, [d.gate[0] - o.vx * 0.05, d.gate[1] - o.vz * 0.05]), pts = [[d.gate[0] + o.vx * 0.45, y + 0.12, d.gate[1] + o.vz * 0.45]].concat(d.pts), at0 = [0]; { const raw = pts.splice(0); for (let i = 0; i + 1 < raw.length; i++) { const a = raw[i ? i - 1 : 0], b = raw[i], c = raw[i + 1], e = raw[i + 2 < raw.length ? i + 2 : i + 1]; for (let k = 0; k < 6; k++) { const t = k / 6; pts.push([0, 1, 2].map((j) => 0.5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - e[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + e[j]) * t * t * t))); } } pts.push(raw[raw.length - 1]); } /* a smooth line through the points */ for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; at0.push(at0[i - 1] + Math.sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]))); }
+      const q = pts[pts.length - 1]; L.rails.push({ k: "cart", fair: "cart", i: L.rails.length, gx: d.gate[0], gz: d.gate[1], gy: y, dx: o.vx, dz: o.vz, ox: e.vx, oz: e.vz, d: 0, half: d.half || 0.7, pts, far: at0, v: d.v || 8, exit: d.exit || 3, to: [q[0] + e.vx * 0.6, Y(d.end, [q[0] + e.vx * 0.6, q[2] + e.vz * 0.6]) + R, q[2] + e.vz * 0.6] });
+    }
     for (const d of H.drains) { // a hole in the floor; what falls in comes out of a pipe, the quicker it went in the quicker it comes
       const y = Y(d.on, d.at), y1 = Y(d.out, d.to), o = heading(d.dir), q = { k: "warp", pit: true, fair: "pit", i: L.rails.length, gx: d.at[0], gz: d.at[1], gy: y, d: 0, half: 0, out: 0, ox: o.vx, oz: o.vz, to: [d.to[0], y1 + R, d.to[1]], T: d.T || 0.7, v: d.v, more: d.more || 0, f: 0, ph: 0, lift: false };
       L.rails.push(q); L.mats.push({ k: "pit", x: d.at[0], z: d.at[1], y, ux: 1, uz: 0, vx: 0, vz: 1, hx: d.r, hz: d.r, rail: q, it: {}, color: d.color || "" });
@@ -187,12 +201,12 @@
     const [tx, tz, look] = H.tee, tc = L.cellAt(tx, tz, 99), [cx, cz, on] = H.cup, cc = L.cells.find((c) => c.reg.id === on && c.x === Math.floor((cx + 1) / 2) && c.z === Math.floor((cz + 1) / 2));
     if (!tc || !cc) { bad("Abschlag oder Loch neben der Bahn"); return L; }
     L.tee = { x: tx, z: tz, d: look * 4, y: tc.reg.height(tx, tz)[0] };
-    for (const c of L.cells) if (c.reg.id === on) c.cup = true; // the cup may lie on the border of two squares
+    for (const c of L.cells) c.cup = c.reg.id === on; // the cup may lie on the border of two squares
     L.cup = { x: cx, z: cz, y: cc.reg.height(cx, cz)[0], c: cc };
     C.index(L, at, bad);
-    let lo = 1e9, hi = -1e9; for (const f of H.floors) { lo = Math.min(lo, f.lo); hi = Math.max(hi, f.hi); } L.box.y0 = lo; L.box.y1 = hi; L.ground = SITE.ground;
+    let lo = 1e9, hi = -1e9; for (const f of H.floors) { lo = Math.min(lo, f.lo); hi = Math.max(hi, f.hi); } L.ground = SITE.ground;
     L.box = Object.assign({}, bounds(H), { y0: lo, y1: hi });
-    L.timed = L.movers.length > 0 || L.mats.some((m) => m.k === "tide") || L.rails.some((q) => q.k === "raft" || q.k === "lift") || H.floors.some((f) => f.blink); // a clock decides when the way is open
+    L.timed = L.movers.length > 0 || L.mats.some((m) => m.k === "tide" || m.k === "flood" || m.k === "geyser") || L.rails.some((q) => q.k === "raft" || q.k === "lift") || H.floors.some((f) => f.blink); // a clock decides when the way is open
     if (!plain) field(L, H);
     return L;
   }
@@ -205,7 +219,7 @@
     H.floors.forEach((f, q) => { for (let i = 0; B.x0 + i * N <= B.x1; i++) for (let j = 0; B.z0 + j * N <= B.z1; j++) { const x = B.x0 + i * N, z = B.z0 + j * N; if (f.has(x, z)) { at.set(key(i, j, q), nodes.length); nodes.push({ x, z, y: f.height(x, z)[0], i, j, over: f.over, narrow: f.wood > 0 || f.steep, left: 1e9, next: -1, from: [] }); } } });
     const blocked = (a, b) => L.walls.some((w) => !(w.c.over && !a.over && !b.over) && Math.max(a.y, b.y) > w.c.reg.lo - 0.4 && Math.min(a.y, b.y) < w.c.reg.hi + 0.3 && cross([a.x, a.z], [b.x, b.z], [w.ax, w.az], [w.bx, w.bz])) || L.posts.some((p) => len([p.x, p.z], [b.x, b.z]) < p.r + R && b.y < p.top);
     nodes.forEach((a, n) => { for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) if (di || dj) for (let q = 0; q < H.floors.length; q++) { const m = at.get(key(a.i + di, a.j + dj, q)); if (m === undefined) continue; const b = nodes[m]; if (b.y - a.y > 0.3 || a.y - b.y > 0.8 || blocked(a, b) || L.rails.some((r) => (r.pit || r.k === "gun") && Math.abs(a.y - r.gy) < 0.35 && len([a.x, a.z], [r.gx, r.gz]) < 0.45)) continue; /* nobody walks out of a drain again */ b.from.push([n, len([a.x, a.z], [b.x, b.z]) * (a.narrow || b.narrow ? 6 : 1) + Math.max(0, b.y - a.y) * 1.5 + (a.y - b.y > 0.4 ? 1 : 0)]); } });
-    for (const q of L.rails) if (q.pit || q.k === "gun" || q.k === "raft" || q.k === "door") { let down = null, m = 1; nodes.forEach((a) => { const d = len([a.x, a.z], [q.to[0], q.to[2]]) + Math.abs(a.y + R - q.to[1]) * 3; if (d < m) { m = d; down = a; } }); if (down) nodes.forEach((a, n) => { if (Math.abs(a.y - q.gy) < 0.35 && len([a.x, a.z], [q.gx, q.gz]) < 0.6) down.from.push([n, 2]); }); } // a drain is a step down
+    for (const q of L.rails) if (q.pit || q.k === "gun" || q.k === "raft" || q.k === "door" || q.k === "cart") { let down = null, m = 1; nodes.forEach((a) => { const d = len([a.x, a.z], [q.to[0], q.to[2]]) + Math.abs(a.y + R - q.to[1]) * 3; if (d < m) { m = d; down = a; } }); if (down) nodes.forEach((a, n) => { if (Math.abs(a.y - q.gy) < 0.35 && len([a.x, a.z], [q.gx, q.gz]) < 0.6) down.from.push([n, 2]); }); } // a drain is a step down
     for (const [p, r] of H.ways) { let to = null, m = 1; nodes.forEach((a) => { const d = len([a.x, a.z], r); if (d < m && !(a.over && r[2])) { m = d; to = a; } }); if (to) nodes.forEach((a, n) => { if (len([a.x, a.z], p) < 0.7) to.from.push([n, 2 + len(p, r)]); }); } // over water or a gap: a designed flight
     for (const q of L.rails) if (q.k === "lift") { const top = [q.hx + q.dx * 1.1, q.hz + q.dz * 1.1]; let up = null, m = 1; nodes.forEach((a) => { const d = len([a.x, a.z], top); if (d < m && a.y > q.gy + 0.5) { m = d; up = a; } }); if (up) nodes.forEach((a, n) => { if (Math.abs(a.y - q.gy) < 0.1 && len([a.x, a.z], [q.gx, q.gz]) < 0.6) up.from.push([n, 3]); }); } // the wheel is a step up
     const open = []; nodes.forEach((a, n) => { const d = len([a.x, a.z], [L.cup.x, L.cup.z]); if (d < 0.5 && Math.abs(a.y - L.cup.y) < 0.1) { a.left = d; open.push(n); } });
@@ -213,8 +227,8 @@
     const near = (x, z, y) => { let best = null, m = 1e9; for (const a of nodes) { const d = len([a.x, a.z], [x, z]) + Math.abs(a.y - (y - R)) * 2; if (d < m && a.left < 1e8) { m = d; best = a; } } return best; };
     L.left = (x, z, y) => { const a = near(x, z, y == null ? 0 : y); return a ? a.left + len([a.x, a.z], [x, z]) * 0.5 : 1e3; };
     L.lead = (x, z, y, far) => { let a = near(x, z, y), w = 0; if (!a) return [L.cup.x, L.cup.z]; while (a.next >= 0 && w < far) { const b = nodes[a.next]; w += len([a.x, a.z], [b.x, b.z]); a = b; } return w < far ? [L.cup.x, L.cup.z] : [a.x, a.z]; }; // the point so far along that way
-    const way = [[L.tee.x, L.tee.z]]; for (let w = 2.5; w < 40; w += 2.5) { const q = L.lead(L.tee.x, L.tee.z, L.tee.y + R, w); way.push(q); if (q[0] === L.cup.x && q[1] === L.cup.z) break; }
-    L.pieces = way.slice(1).map((q, k) => ({ t: "S", in: way[k], exit: q, rest: 0, next: k + 2 < way.length ? k + 1 : -1, d: 0 })); L.end = L.pieces.length - 1;
+    const way = [[L.tee.x, L.tee.z]]; for (let w = 2.5; w < 120; w += 2.5) { const q = L.lead(L.tee.x, L.tee.z, L.tee.y + R, w); way.push(q); if (q[0] === L.cup.x && q[1] === L.cup.z) break; }
+    L.way = way; if (way[way.length - 1][0] !== L.cup.x || way[way.length - 1][1] !== L.cup.z) way.push([L.cup.x, L.cup.z]); // for the flight over a new hole
     L.length = L.left(L.tee.x, L.tee.z, L.tee.y + R); if (!(L.length < 900)) { L.ok = false; L.why = "kein Weg zum Loch"; }
   }
 

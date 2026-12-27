@@ -185,7 +185,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .board .hd h2{font-size:24px}
   .board .btn-block{padding-block:11px}
 }
-.seg.worlds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.worlds{grid-template-columns:repeat(2,minmax(0,1fr))}
 .seg.worlds button:first-child{grid-column:1/-1}
 #pause{z-index:18;background:color-mix(in srgb,var(--scrim) 62%,transparent)}
 /* ---------- overlays ---------- */
@@ -266,8 +266,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
       <div class="seg worlds" id="courseLocal" role="group" aria-label="Welt"></div>
       <div class="label">Bahnen</div>
       <div class="seg" id="holesLocal" data-as="stepper" data-sum="{} Bahnen" role="group" aria-label="Anzahl der Bahnen"></div>
-      <div class="label">Bahnenbau</div>
-      <div class="seg two" id="kindLocal" role="group" aria-label="Gebaute oder gewürfelte Bahnen"></div>
       <div class="label">Zeit pro Bahn</div>
       <div class="seg" id="limitLocal" data-as="slider" data-sum="-" role="group" aria-label="Zeit pro Bahn"></div>
       <div class="label">Computer</div>
@@ -283,8 +281,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
       <div class="seg worlds" id="courseOnline" role="group" aria-label="Welt"></div>
       <div class="label">Bahnen</div>
       <div class="seg" id="holesOnline" data-as="stepper" data-sum="{} Bahnen" role="group" aria-label="Anzahl der Bahnen"></div>
-      <div class="label">Bahnenbau</div>
-      <div class="seg two" id="kindOnline" role="group" aria-label="Gebaute oder gewürfelte Bahnen"></div>
       <div class="label">Zeit pro Bahn</div>
       <div class="seg" id="limitOnline" data-as="slider" data-sum="-" role="group" aria-label="Zeit pro Bahn"></div>
       <div class="label">Computer</div>
@@ -356,7 +352,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
           <li><b>Rote Gummibanden</b> an schrägen Ecken werfen den Ball ohne Tempoverlust im rechten Winkel weiter. <b>Förderbänder</b> und <b>Drehscheiben</b> nehmen ihn mit.</li>
           <li><b>Löcher mit farbigem Rand</b> sind nicht das Ziel: Der Ball kommt dort heraus, wo ein Ausgang in derselben Farbe liegt. Manche werfen dich zurück, manche sind eine Abkürzung.</li>
           <li><b>Abkürzungen:</b> Wer die goldene Röhre trifft und genug Schwung hat, landet direkt vor dem Loch. Gelbe Schanzen und Trampoline werfen den Ball in die Luft: über Banden, Hindernisse und auf höhere Ebenen. Rote Fässer explodieren.</li>
-          <li><b>Gewürfelte Bahnen</b> entstehen jedes Mal neu. Allein spielst du gegen Par.</li>
+          <li><b>Allein</b> spielst du gegen Par.</li>
           <li>Tasten: <b>← →</b> drehen, <b>↑ ↓</b> neigen, <b>Leertaste</b> halten und loslassen schlägt geradeaus, <b>Q</b> zeigt die ganze Bahn, <b>Esc</b> bricht ab.</li>
         </ul>
   </template>
@@ -383,16 +379,18 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 <script src="course.js"></script>
 <script src="site.js"></script>
 <script src="bay.js"></script>
+<script src="trail.js"></script>
 <script src="wood.js"></script>
+<script src="temple.js"></script>
 <script src="free.js"></script>
 <script src="physics.js"></script>
 <script src="holes.js"></script>
 <script src="game.js"></script>
-<script src="sights.js"></script>
 <script src="works.js"></script>
 <script src="valley.js"></script>
 <script src="cove.js"></script>
 <script src="grove.js"></script>
+<script src="jungle.js"></script>
 <script src="world.js"></script>
 <script src="app.js"></script>
 </body>

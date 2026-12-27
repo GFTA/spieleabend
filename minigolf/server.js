@@ -5,7 +5,7 @@
 
 const Game = require("./public/game.js");
 
-const SETTINGS = { course: Game.normCourse, holes: Game.normHoles, limit: Game.normLimit, level: Game.normLevel, kind: Game.normKind };
+const SETTINGS = { course: Game.normCourse, holes: Game.normHoles, limit: Game.normLimit, level: Game.normLevel };
 
 module.exports = require("../shared/room-server.js")({
   dir: __dirname,
@@ -19,7 +19,7 @@ module.exports = require("../shared/room-server.js")({
   newRoom: (msg) => Object.fromEntries(Object.entries(SETTINGS).map(([k, norm]) => [k, norm(msg[k])])),
   roomFields: (room) => Object.fromEntries(Object.keys(SETTINGS).map((k) => [k, room[k]])),
   settings(room, msg) { for (const k of Object.keys(SETTINGS)) if (msg[k] != null) room[k] = SETTINGS[k](msg[k]); }, // the host changes these in the waiting room
-  newGame: (room, players) => Game.newGame(players.map((m) => ({ name: m.name, bot: m.bot, avatar: m.avatar })), room.course, room.holes, room.limit, room.level, room.kind),
+  newGame: (room, players) => Game.newGame(players.map((m) => ({ name: m.name, bot: m.bot, avatar: m.avatar })), room.course, room.holes, room.limit, room.level),
 
   // the engine picks which computer strikes next (BOT_MS shortens the pause for tests)
   botPlan(room, ctx) { const p = Game.botPlan(room.state); if (p && process.env.BOT_MS) p.delay = ctx.BOT_MS; return p; }

@@ -18,7 +18,6 @@
   const BOT_AVATAR = AV.BOT; // the robot
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const COURSES = Object.assign({ mix: "Bunt gemischt" }, H.WORLDS);
-  const KINDS = { 0: "Gebaut", 1: "Gewürfelt" };
   const HOLES = [3, 6, 9, 18], LIMITS = [60, 90, 120, 180, 0];
   const MAX = 10;                 // after this many strokes a hole is over; without the cup it counts one more
   const INTRO = 3200;             // the flight over a new hole
@@ -27,7 +26,6 @@
 
   const has = (o, k) => (typeof k === "number" || typeof k === "string") && k !== "" && Object.prototype.hasOwnProperty.call(o, k);
   const normCourse = (n) => (typeof n === "string" && has(COURSES, n) ? n : "mix");
-  const normKind = (n) => (has(KINDS, n) ? +n : 0);
   const normHoles = (n) => (HOLES.includes(+n) ? +n : 6);
   const normLimit = (n) => (n != null && n !== "" && LIMITS.includes(+n) ? +n : 90);
   const normLevel = (n) => (has(LEVELS, n) ? +n : 2);
@@ -40,13 +38,12 @@
   function log(S, msg) { S.log.push(msg); if (S.log.length > 60) S.log.shift(); }
 
   // ---------- game flow ----------
-  function plan(course, kind, n) {
-    const worlds = Object.keys(H.WORLDS).filter((w) => kind !== 1 || !H.DRAWN.has(w));
+  function plan(course, n) {
+    const worlds = Object.keys(H.WORLDS);
     for (let i = worlds.length - 1; i > 0; i--) { const j = rand(i + 1); [worlds[i], worlds[j]] = [worlds[j], worlds[i]]; }
     const list = [], used = new Set();
     for (let i = 0; i < n; i++) {
       const w = course === "mix" ? worlds[i % worlds.length] : course, hard = n > 1 ? i / (n - 1) : 0;
-      if (kind === 1) { list.push(H.roll(w, hard, Math.random)); continue; }
       // every world lists its holes from easy to hard: take one near the right place. Which one differs from game to game, except when all of them are played
       const last = H.BUILT[w].length - 1, near = H.BUILT[w].map((h, j) => j).filter((j) => !used.has(w + j)).sort((a, b) => Math.abs(a - hard * last) - Math.abs(b - hard * last));
       const j = near[course !== "mix" && n > last ? 0 : rand(Math.min(3, near.length))];
@@ -54,30 +51,31 @@
       const h = H.BUILT[w][j];
       list.push({ w, n: h[0], c: h[1], p: h[2] });
     }
-    if (course !== "mix" && kind !== 1) { const names = H.BUILT[course].map((h) => h[0]); list.sort((a, b) => names.indexOf(a.n) - names.indexOf(b.n)); }
+    if (course !== "mix") { const names = H.BUILT[course].map((h) => h[0]); list.sort((a, b) => names.indexOf(a.n) - names.indexOf(b.n)); }
     return list;
   }
 
-  // players: [{ name, bot, avatar }]; course: a world or "mix"; holes: how many; limit: seconds per hole (0 = none); kind: built or rolled
-  function newGame(players, course, holes, limit, level, kind) {
+  // players: [{ name, bot, avatar }]; course: a world or "mix"; holes: how many; limit: seconds per hole (0 = none)
+  function newGame(players, course, holes, limit, level) {
     const S = {
       players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, lvl: 1 + rand(3) })),
-      course: normCourse(course), n: normHoles(holes), limit: normLimit(limit), level: normLevel(level), kind: normKind(kind), round: 0, log: [], last: null
+      course: normCourse(course), n: normHoles(holes), limit: normLimit(limit), level: normLevel(level), round: 0, log: [], last: null
     };
-    if (H.DRAWN.has(S.course)) S.kind = 0;
     startRound(S);
     return S;
   }
 
   function startRound(S) {
     S.round++; S.phase = "play"; S.last = null; S.cur = -1; S.log = [];
-    S.holes = plan(S.course, S.kind, S.n);
+    S.holes = plan(S.course, S.n);
     for (const p of S.players) Object.assign(p, { scores: [], total: 0, out: false, aces: 0 });
-    log(S, `${COURSES[S.course]}, ${S.n} Bahnen${S.kind ? ", frisch gewürfelt" : ""}.`);
+    log(S, `${COURSES[S.course]}, ${S.n} Bahnen.`);
     openHole(S, 0);
     S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // last: the tutorial counts on the random numbers before it
   }
 
+  // a saved game may come from a time when there were other worlds
+  const playable = (S) => !!S && Array.isArray(S.holes) && S.holes.every((h) => h && has(H.BUILT, h.w) && H.BUILT[h.w].some((q) => q[1] === h.c));
   const levelOf = (S) => C.compile(S.holes[S.h].c, S.holes[S.h].w);
   function openHole(S, h) {
     const now = Date.now();
@@ -231,42 +229,26 @@
   // ---------- computer player ----------
   // It tries strokes in its head (the real physics, from the step the clock shows now), takes the one that leaves the shortest way, and then
   // its hand shakes. sims: how many it tries, err: spread of the direction (radians), pow: spread of the power.
-  const SKILL = { 1: { sims: 9, err: 0.075, pow: 0.15, trick: 0.1 }, 2: { sims: 18, err: 0.032, pow: 0.075, trick: 0.25 }, 3: { sims: 40, err: 0.009, pow: 0.024, trick: 0.5 } };
+  const SKILL = { 1: { sims: 9, err: 0.075, pow: 0.15 }, 2: { sims: 18, err: 0.032, pow: 0.075 }, 3: { sims: 40, err: 0.009, pow: 0.024 } };
   const shake = () => (Math.random() + Math.random() + Math.random() - 1.5) / 0.75; // about -2..2, mostly near 0
 
-  function think(L, at, k, sims, trick) {
-    const c = L.cellAt(at[0], at[2], at[1]), here = C.wayLeft(L, at[0], at[2], at[1]), aims = []; // here: how far it still is
-    const n = c ? c.n : 0;
-    if (L.free) { // a drawn hole: along the way to the cup, straight at the cup, and at the spots its strokes were designed for
-      const to = (q, w) => { const x = q[0] - at[0], z = q[1] - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d, w }); };
-      to(L.lead(at[0], at[2], at[1], 2.5), 3); to(L.lead(at[0], at[2], at[1], 5), 2); to([L.cup.x, L.cup.z], here < 4 ? 5 : 1.5); for (const q of L.free.hints) to(q, 1.5);
-    } else {
-    // the next four blocks on the way to the cup, and the first two of every other way that starts here
-    const way = []; for (let i = n, w = 3; i >= 0 && w > 1; i = L.pieces[i].next, w -= 0.5) way.push([i, w, i !== n]);
-    for (const f of L.forks) if (f.from === n || way[1] && f.from === way[1][0]) for (let i = f.first, w = 2.6; i >= f.first && i < f.first + 2 && i < L.pieces.length; i++, w -= 0.8) way.push([i, w, true]);
-    for (const [i, w, on] of way) {
-      const q = L.pieces[i], add = (t, w) => { const x = t[0] - at[0], z = t[1] - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d, w }); };
-      if (i === L.end) add([L.cup.x, L.cup.z], 4);
-      else { if (q.gate && !(q.split && c === q.split)) add(q.gate, 3); add(q.exit, w); if (on) add(q.in, 1.5); }
-    }
-    for (const q of L.items) if (q.k === "fence" && q.n === n && !q.p[3]) { // through the slot or around the end of a wall
-      const e = (q.d + 1) % 4; for (const [u, w] of [[q.p[1], 1.2], [-q.p[0] - 0.4, 1.6], [q.p[0] + 0.4, 1.6]]) { const x = q.x + u * C.DX[e] - at[0], z = q.z + u * C.DZ[e] - at[2], d = Math.sqrt(x * x + z * z), on = x * C.DX[q.d] + z * C.DZ[q.d], o = L.cellAt(at[0] + x, at[2] + z, at[1]); if (d > 0.3 && on > 0.1 && on < 3.6 && o && o.n === n) aims.push({ x: x / d, z: z / d, d: d + 0.6, w: w }); }
-    }
-    for (const q of L.rails) if (q.fair && !q.pit && (q.n === n || way[1] && q.n === way[1][0])) { const x = q.gx - at[0], z = q.gz - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d: d + 3, w: 3 }); }
-    if (trick) for (const q of L.rails) if (!q.fair && (q.k === "pipe" || q.k === "warp") && q.n >= n && q.n < n + 2) { const x = q.gx - at[0], z = q.gz - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d: d + 6, w: 5 }); }
-    }
-    if (!aims.length) aims.push({ x: C.DX[L.tee.d], z: C.DZ[L.tee.d], d: 3, w: 1 });
-    const all = sum(aims.map((a) => a.w)), end = L.end;
+  function think(L, at, k, sims) {
+    const here = L.left(at[0], at[2], at[1]), aims = []; // here: how far it still is
+    // along the way to the cup, straight at the cup, and at the spots the strokes of this hole were designed for
+    const to = (q, w) => { const x = q[0] - at[0], z = q[1] - at[2], d = Math.sqrt(x * x + z * z); if (d > 0.15) aims.push({ x: x / d, z: z / d, d, w }); };
+    to(L.lead(at[0], at[2], at[1], 2.5), 3); to(L.lead(at[0], at[2], at[1], 5), 2); to([L.cup.x, L.cup.z], here < 4 ? 5 : 1.5); for (const q of L.free.hints) to(q, 1.5);
+    if (!aims.length) aims.push({ x: C.sinT(L.tee.d / 4), z: -C.cosT(L.tee.d / 4), d: 3, w: 1 });
+    const all = sum(aims.map((a) => a.w));
     let best = null;
     for (let i = 0; i < sims; i++) {
       let a = aims[0], r = Math.random() * all; for (const x of aims) if ((r -= x.w) < 0) { a = x; break; }
       const lost = i > sims / 3 && best && best.score > here + 1, wide = lost ? 3 : Math.random() < 0.2 ? 0.7 : Math.random() < 0.6 ? 0.03 : 0.16, t = shake() * wide / 2, cs = Math.cos(t), sn = Math.sin(t);
-      const reach = (L.free ? here < 5 : n === end) && Math.random() < 0.6 ? a.d + 0.4 : a.d * (0.9 + Math.random() * 1.6) + Math.random() * 3;
-      const more = Math.random() < 0.35 ? Math.random() * 110 : 0, v = L.drag > 0.3 ? L.drag * 0.85 * reach + Math.sqrt(2 * L.roll * reach + more) : Math.sqrt(2 * (L.roll + 0.5) * reach + more); // about what it takes to get so far
+      const reach = here < 5 && Math.random() < 0.6 ? a.d + 0.4 : a.d * (0.9 + Math.random() * 1.6) + Math.random() * 3;
+      const more = Math.random() < 0.35 ? Math.random() * 110 : 0, v = L.drag * 0.85 * reach + Math.sqrt(2 * L.roll * reach + more); // about what it takes to get so far
       const d = { dx: a.x * cs - a.z * sn, dz: a.x * sn + a.z * cs, p: Math.max(0.03, Math.min(1, P.powerOf(v / L.kick))) };
       const o = P.run(L, at, d, k, 9 * P.HZ);
-      if (o.short && !trick) continue;
-      const score = o.res === "in" ? -5 + d.p * 0.5 : o.res === "out" ? here + 4 : C.wayLeft(L, o.at[0], o.at[2], o.at[1]) + 0.3;
+      let score = o.res === "in" ? -5 + d.p * 0.5 : o.res === "out" ? here + 4 : L.left(o.at[0], o.at[2], o.at[1]) + 0.3;
+      if (o.res === "rest" && L.free.plates.some((q) => { const x = q.at[0] - o.at[0], z = q.at[1] - o.at[2]; return x * x + z * z < q.r * q.r * 0.8; }) && !L.free.plates.some((q) => { const x = q.at[0] - at[0], z = q.at[1] - at[2]; return x * x + z * z < q.r * q.r; })) score -= 7; // a ball that lies on the plate holds the gate open
       if (!best || score < best.score) best = { score, d };
       if (best.score < -4.6 && i > sims / 3) break;
     }
@@ -279,7 +261,7 @@
     if (!p || !p.bot || p.out || S.phase !== "play") return null;
     if (S.stage === "pause") return p.ready ? null : { t: "ready" };
     if (S.stage !== "hole" || p.done || (S.nextAt && !S.players.every((q) => q.done))) return null;
-    const q = SKILL[lvOf(S, pi)], k = stepNow(S), d = think(levelOf(S), p.at, k, q.sims, Math.random() < q.trick);
+    const q = SKILL[lvOf(S, pi)], k = stepNow(S), d = think(levelOf(S), p.at, k, q.sims);
     if (d.gain < 0.8 && levelOf(S).timed && (p.waits || 0) < 24) return { t: "wait" };
     const t = shake() * q.err, cs = Math.cos(t), sn = Math.sin(t);
     return { t: "shot", dx: d.dx * cs - d.dz * sn, dz: d.dx * sn + d.dz * cs, p: Math.max(0.02, Math.min(1, d.p * (1 + shake() * q.pow))), k };
@@ -300,7 +282,7 @@
     const now = Date.now(), H1 = S.holes[S.h];
     return {
       me: S.players[pi] ? pi : -1, phase: S.phase, cur: -1, round: S.round, rid: S.uid, stage: S.stage, h: S.h, n: S.n,
-      course: S.course, kind: S.kind, limit: S.limit, level: S.level,
+      course: S.course, limit: S.limit, level: S.level,
       hole: { w: H1.w, n: H1.n, c: H1.c, p: H1.p }, pars: S.holes.map((h) => h.p),
       clock: now - S.t0, left: S.limitAt ? Math.max(0, S.limitAt - now) : null, wait: S.nextAt ? Math.max(0, S.nextAt - now) : null,
       players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, out: !!p.out, at: p.at.slice(), strokes: p.strokes, done: p.done, holed: p.holed, ready: !!p.ready, scores: p.scores.slice(), total: p.total, aces: p.aces })),
@@ -309,8 +291,8 @@
   }
 
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, KINDS, HOLES, LIMITS, MAX, INTRO, PAUSE,
-    normCourse, normKind, normHoles, normLimit, normLevel, nameOf,
-    newGame, startRound, act, tick, nextDeadline, shift, botMove, botPlan, think, view
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, HOLES, LIMITS, MAX, INTRO, PAUSE,
+    normCourse, normHoles, normLimit, normLevel, nameOf,
+    newGame, playable, startRound, act, tick, nextDeadline, shift, botMove, botPlan, think, view
   };
 });

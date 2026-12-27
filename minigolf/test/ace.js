@@ -10,7 +10,7 @@ const shot = (L, a, p, k, max) => P.run(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { 
 const near = (h) => (g, r, t) => ({ a: h.a + gauss() * g, p: Math.max(0.02, Math.min(1, h.p * (1 + gauss() * r))), k: Math.max(0, Math.round(h.k + gauss() * t)) });
 function rate(L, h, m, g, r, t) { const f = near(h); let n = 0; for (let j = 0; j < m; j++) { const q = f(g, r, t); if (shot(L, q.a, q.p, q.k).res === "in") n++; } return n / m; }
 // how good an end is: in the cup, else how far it still is
-const score = (L, r) => (r.res === "in" ? -1 : r.res === "out" ? 99 : C.wayLeft(L, r.at[0], r.at[2], r.at[1]));
+const score = (L, r) => (r.res === "in" ? -1 : r.res === "out" ? 99 : L.left(r.at[0], r.at[2], r.at[1]));
 // how many times a stroke touches a wall or an obstacle on its way
 function touches(L, h) { const S = P.create(L, [L.tee.x, L.tee.y + C.R, L.tee.z], { dx: Math.sin(h.a), dz: -Math.cos(h.a), p: h.p }, h.k); let n = 0, last = -99; while (!S.res && S.k - h.k < 16 * P.HZ) { P.step(S); for (const e of S.ev) if ((e.k === "wall" || e.k === "mover") && e.v > 0.8 && S.k - last > 12) { n++; last = S.k; } S.ev.length = 0; } return n; }
 function ace(L, tries) {

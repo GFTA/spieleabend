@@ -42,18 +42,18 @@ test("rooms, ready-up, a full game, a spectator and a computer opponent over Web
 
   const a = client(port), b = client(port);
   await a.open; await b.open;
-  a.send({ t: "create", name: "Anna", course: "burg", holes: 3, limit: 0, level: 1, avatar: Game.AVATARS[3] });
+  a.send({ t: "create", name: "Anna", course: "pirat", holes: 3, limit: 0, level: 1, avatar: Game.AVATARS[3] });
   const joined = await a.next((m) => m.t === "joined");
   b.send({ t: "join", code: joined.code.toLowerCase(), name: "Ben", avatar: Game.AVATARS[5] });
   await b.next((m) => m.t === "joined");
   const lobby = await a.next((m) => m.t === "room" && m.members.length === 2);
   assert.strictEqual(lobby.members[0].avatar, Game.AVATARS[3]);
-  assert.strictEqual(lobby.course, "burg"); assert.strictEqual(lobby.holes, 3); assert.strictEqual(lobby.limit, 0);
-  a.send({ t: "settings", course: "wiese", kind: 0 });
-  await a.next((m) => m.t === "room" && m.course === "wiese");
+  assert.strictEqual(lobby.course, "pirat"); assert.strictEqual(lobby.holes, 3); assert.strictEqual(lobby.limit, 0);
+  a.send({ t: "settings", course: "tempel" });
+  await a.next((m) => m.t === "room" && m.course === "tempel");
   a.send({ t: "settings", course: "constructor" });
   await a.next((m) => m.t === "room" && m.course === "mix");
-  a.send({ t: "settings", course: "wiese" });
+  a.send({ t: "settings", course: "tempel" });
   b.send({ t: "ready", on: true });
   await a.next((m) => m.t === "room" && m.members[1].ready);
   a.send({ t: "bot" });

@@ -1,7 +1,7 @@
 {
   "name": "Minigolf",
   "short_name": "Minigolf",
-  "description": "3D-Minigolf: Rampen, Loopings und Windmühlen. Alle schlagen gleichzeitig, sechs Welten und gewürfelte Bahnen.",
+  "description": "3D-Minigolf: Rampen, Loopings und Windmühlen. Alle schlagen gleichzeitig, vier Welten mit je 18 Bahnen.",
   "lang": "de",
   "start_url": "./",
   "scope": "./",

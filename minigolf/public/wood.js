@@ -4,42 +4,13 @@
 //   at(piece, forward 0..1, sideways) a spot on it, dir(piece) its direction. More fields: blink: [turns a second, phase] a bridge that comes and goes · flow: a brook ·
 //   doors: { on, at, dir, end, to, out, color } a pair of magic rings · loops: { on, at, dir, w } · hops: { on, at, dir, w, up } · pins with kick: mushrooms that throw the ball back
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory();
-  else root.MinigolfWood = factory();
-})(typeof self !== "undefined" ? self : this, function () {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./trail.js"));
+  else root.MinigolfWood = factory(root.MinigolfTrail);
+})(typeof self !== "undefined" ? self : this, function (R) {
   "use strict";
+  const { trail, hole, wall, sin, cos, r3, W } = R;
   // ways: [[from, to], …] flights the net of ways does not see · where each hole lies: [x, z, turn]
   const PLACE = {"Der Laternenweg": [-8, 17, 0], "Die Pilzwiese": [15, -8, 0.5], "Der Bachlauf": [3, 24, 0.75], "Die zwei Ringe": [-18, 27, 0.75], "Der hohle Baum": [-24, -5, 0], "Die Mondbrücken": [-9, -16, 0.25], "Das Hexendach": [17, -26, 0.25], "Der Looping": [24, -4, 0.5], "Die Sternentore": [37, 6, 0.5], "Der Kristallspiegel": [29, 41, 0.75], "Die Seerosen": [-13, 51, 0.5], "Der Wurzelpfad": [-41, 56, 0], "Die Besen": [-36, 18, 0], "Die Riesenpilze": [-53, 9, 0], "Das Baumhaus": [-29, -28, 0.75], "Die Acht": [-16, -34, 0.25], "Die drei Prüfungen": [8, -41, 0], "Der Zauberturm": [30, -41, 0.25]};
-  const TAU = 6.283185307179586, sin = (a) => Math.sin(a * TAU), cos = (a) => Math.cos(a * TAU), W = 3.2, r3 = (v) => Math.round(v * 1000) / 1000;
-  function trail(y0) {
-    let x = 0, z = 2.2, h = 0, y = y0 || 0, w = W; const floors = [], wedges = [], from = [];
-    const p = (f, u, o) => { const q = o || { x, z, h }; return [r3(q.x + sin(q.h) * f + cos(q.h) * u), r3(q.z - cos(q.h) * f + sin(q.h) * u)]; };
-    const add = (f, l) => { from.push({ x, z, h, y, l, f }); floors.push(Object.assign({ id: "p" + floors.length }, f)); };
-    const more = (o) => { const q = {}; for (const k of ["over", "look", "flow", "blink", "sway", "mounds", "open"]) if (o[k] !== undefined) q[k] = o[k]; return q; };
-    const T = {
-      floors, wedges, go(l, o) {
-        o = o || {}; const a = (o.w || w) / 2, b = (o.w1 || o.w || w) / 2, out = [p(0, -a), p(l, -b), p(l, b), p(0, a)], q = Object.assign(more(o), { dir: h, out });
-        if (q.mounds) q.mounds = q.mounds.map(([f, u, r, m]) => [...p(f * l, u), r, m]);
-        if (o.dy) q.ramp = [p(0, 0), p(l, 0), r3(y), r3(y + o.dy)]; else q.y = r3(y); add(q, l); [x, z] = p(l, 0); y += o.dy || 0; if (o.keep) w = o.w; return T;
-      },
-      bend(t, r, o) {
-        o = o || {}; const s = t < 0 ? -1 : 1, c = p(0, r * s), n = Math.max(1, Math.ceil(Math.abs(t) / 0.5 - 1e-9)); // at most half a turn each
-        for (let i = 0; i < n; i++) { add(Object.assign(more(o), { arc: { c, r, w: o.w || w, from: h - 0.25 * s, sweep: t / n, y: [r3(y), r3(y + (o.dy || 0) / n)], side: o.side || 0, tilt: o.tilt || 0 } }), Math.abs(t / n) * TAU * r); h += t / n; [x, z] = [c[0] - cos(h) * r * s, c[1] - sin(h) * r * s]; y += (o.dy || 0) / n; } return T;
-      },
-      turn(t, o) {
-        o = o || {}; const s = t < 0 ? -1 : 1, a = w / 2, k = o.wedge === undefined ? w * 0.56 : o.wedge; add(Object.assign(more(o), { y: r3(y), out: [p(0, -a), p(w, -a), p(w, a), p(0, a)] }), w); if (k) wedges.push({ on: floors[floors.length - 1].id, pts: [p(w - k, -a * s), p(w, (-a + k) * s)], back: p(w, -a * s) }); [x, z] = p(a, a * s); h += t; return T;
-      },
-      room(l, b, o) { o = o || {}; const a = w / 2, c = Math.min((b - w) / 2, l / 2.5), q = b / 2; add(Object.assign(more(o), { y: r3(y), out: [p(0, -a), p(c, -q), p(l - c, -q), p(l, -a), p(l, a), p(l - c, q), p(c, q), p(0, a)] }), l); [x, z] = p(l, 0); return T; },
-      gap(l, dy) { [x, z] = p(l, 0); y += dy || 0; return T; },
-      jump(f, u, t, ny) { [x, z] = p(f, u); h += t; if (ny !== undefined) y = ny; return T; },
-      at(i, f, u) { const q = from[i < 0 ? from.length + i : i]; if (q.f.arc) { const A = q.f.arc, s = A.sweep < 0 ? -1 : 1, a = A.from + A.sweep * f, r = A.r - (u || 0) * s; return [r3(A.c[0] + sin(a) * r), r3(A.c[1] - cos(a) * r)]; } return p(q.l * f, u || 0, q); },
-      dir(i) { return from[i < 0 ? from.length + i : i].h; }, id: (i) => floors[i < 0 ? floors.length + i : i].id
-    };
-    return T;
-  }
-  // the end of a hole: cup on the last piece
-  const hole = (name, par, T, f, u, o) => Object.assign({ name, par, tee: [0, 0, 0], cup: [...T.at(-1, f, u), T.id(-1)], floors: T.floors, wedges: T.wedges }, o);
-  const wall = (T, i, f, a, b) => ({ on: T.id(i), kind: "stone", pts: [T.at(i, f, a), T.at(i, f, b)] });
   const HOLES = [];
   const add = (f) => HOLES.push(f());
 

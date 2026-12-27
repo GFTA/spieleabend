@@ -7,7 +7,7 @@ const HANDS = [["wacklig", 0.03, 0.06, 48], ["normal", 0.0157, 0.03, 30], ["ruhi
 const tee = (L) => [L.tee.x, L.tee.y + C.R, L.tee.z], run = (L, at, h, k) => P.run(L, at, { dx: Math.sin(h[0]), dz: -Math.cos(h[0]), p: h[1] }, k);
 const shaky = (h, H) => [h[0] + gauss() * H[1], Math.max(0.03, Math.min(1, h[1] * (1 + gauss() * H[2])))];
 // from here on like the strong computer, but with this hand; never over the short cut (safe: a hole without it)
-function rest(L, at, H, k, n) { while (n < 12) { const d = G.think(L, at, k, 40, false), r = run(L, at, shaky([Math.atan2(d.dx, -d.dz), d.p], H), k); n++; k += r.n + 300; if (r.res === "in") return n; at = r.at; } return 12; }
+function rest(L, at, H, k, n) { let w = 0; while (n < 12) { const d = G.think(L, at, k, 40); if (d.gain < 0.8 && L.timed && w < 24) { w++; k += 84; continue; } w = 0; const r = run(L, at, shaky([Math.atan2(d.dx, -d.dz), d.p], H), k); n++; k += r.n + 300; if (r.res === "in") return n; at = r.at; } return 12; }
 // the best stroke for the short cut with this hand: how it goes on afterwards counts too (a guess: 1 more stroke if it is over, 0 if in the cup)
 function plan(L, cut, H) {
   const o = tee(L), T = cut.aim, list = []; let best = null;

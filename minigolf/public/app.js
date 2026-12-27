@@ -12,7 +12,7 @@
   }
   try { sessionStorage.removeItem("minigolf.reloaded"); } catch (e) {}
   const $ = (s) => document.querySelector(s);
-  const K = { local: "minigolf.v1", online: "minigolf.online", me: "minigolf.me", course: "minigolf.course", holes: "minigolf.holes", kind: "minigolf.kind", limit: "minigolf.limit", level: "minigolf.level",
+  const K = { local: "minigolf.v1", online: "minigolf.online", me: "minigolf.me", course: "minigolf.course", holes: "minigolf.holes", limit: "minigolf.limit", level: "minigolf.level",
     sound: "minigolf.sound", avatar: "minigolf.avatar", look: "minigolf.look" };
   const store = Spieleabend.store;
 
@@ -24,11 +24,13 @@
   // the settings: [key, choices, norm]
   const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const SET = {
-    course: [Object.entries(G.COURSES), G.normCourse], holes: [G.HOLES.map((n) => [n, String(n)]), G.normHoles], kind: [Object.entries(G.KINDS).map(([v, n]) => [+v, n]), G.normKind],
+    course: [Object.entries(G.COURSES), G.normCourse], holes: [G.HOLES.map((n) => [n, String(n)]), G.normHoles],
     limit: [G.LIMITS.map((n) => [n, n ? `${n} s` : "Ohne"]), G.normLimit], level: [LEVELS, G.normLevel]
   };
   const own = {}; // my settings for single player
   for (const k of Object.keys(SET)) { const v = store.get(K[k]); own[k] = SET[k][1](v == null ? undefined : v); }
+
+  { const s = store.get(K.local); if (s && !G.playable(s)) store.set(K.local, null); } // its world is gone
 
   let mode = null;        // "local" | "online" | null
   let L = null;           // local engine state
@@ -102,8 +104,8 @@
   function showHole() { // a new hole is on: build it and put every ball where the view says
     const key = `${V.rid}:${V.h}`;
     if (key === shown || !world) return;
-    shown = key; level = C.compile(V.hole.c, V.hole.w); aim = null; watch = -1; overview = false; turned = false; swing = null; follow = -1; lifted = 0; cheerT = 0;
-    world.load(level); world.fly = 1; world.above = false; world.rocks = !calm(); world.arrow(null);
+    shown = key; level = C.compile(V.hole.c, V.hole.w); aim = null; watch = -1; overview = false; turned = false; swing = null; follow = -1; cheerT = 0;
+    world.load(level); world.guest = { cart: -1 }; world.fly = 1; world.above = false; world.rocks = !calm(); world.arrow(null);
     B = V.players.map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2], q: new world.T.Quaternion(), film: null, queue: [], hide: p.holed || p.out, gone: 0 }));
     const b = B[V.me >= 0 ? V.me : 0], cam = world.cam;
     Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z, b.y), pitch: homePitch(), dist: homeDist() });
@@ -113,11 +115,8 @@
   }
   // the direction (as camera yaw) in which the way goes on from here
   function wayYaw(x, z, y) {
-    if (level.free) { if (Math.hypot(x - level.tee.x, z - level.tee.z) < 0.05) return level.tee.d * Math.PI / 2; const q = level.lead(x, z, y, 3); return Math.atan2(q[0] - x, -(q[1] - z)); }
-    const c = level.cellAt(x, z, y); if (!c) return -level.tee.d * -Math.PI / 2;
-    const far = (q) => Math.hypot(q[0] - x, q[1] - z) > 1.3; let p = level.pieces[c.n], t = p.split && c !== p.split ? p.gate : p.exit;
-    while (!far(t) && p.next >= 0) { p = level.pieces[p.next]; t = p.gate || p.exit; }
-    return Math.atan2(t[0] - x, -(t[1] - z));
+    if (Math.hypot(x - level.tee.x, z - level.tee.z) < 0.05) return level.tee.d * Math.PI / 2;
+    const q = level.lead(x, z, y, 3); return Math.atan2(q[0] - x, -(q[1] - z));
   }
 
   function startFilm(i, ev) {
@@ -146,7 +145,6 @@
     for (let n = Math.floor(stepNow()) - S.k; n > 0 && !S.res; n--) { f.lx = S.x; f.ly = S.y; f.lz = S.z; // always as far as the hole's clock: balls and obstacles agree on every screen
       P.step(S);
       if (S.ev.length) { for (const e of S.ev) loud = noise(i, e, S, loud); S.ev.length = 0; }
-      if (S.bumped) { world.squash(S.bumped.it); S.bumped = null; }
     }
     b.x = S.x; b.y = S.y; b.z = S.z; b.hide = !!(S.rail && S.rail.k === "warp"); // in a secret way nobody sees it
     if (!S.res && f.lx !== undefined) { // a picture falls between two steps: without this the ball stutters on 90 and 120 Hz screens
@@ -161,30 +159,24 @@
   }
   function noise(i, e, S, last) {
     const mine = heard(i);
-    if (e.k === "pad") for (const it of level.items) if ((it.k === "pad" || it.k === "spring") && Math.hypot(it.x - S.x, it.z - S.z) < 1.1) world.squash(it);
     if (e.k === "fire") world.burst(S.x, S.y, S.z, 26, ["#ffffff", "#d8d8e0", "#ffb02e"], 2, 1.6, 1.6);
-    if (e.k === "boom") world.burst(S.x, S.y + 0.1, S.z, 46, ["#ff8a1f", "#ffd23f", "#ff3b30", "#5a5a66"], 3.4, 2.6, 1.9);
     if (e.k === "portal") world.burst(S.x, S.y, S.z, 14, ["#3fa9ff", "#ffffff"], 1.5, 1);
     if (!mine) return last;
     if (e.k === "wall" || e.k === "mover") { if (e.v > 0.5 && last !== "w") sfx("wall", e.v); if (e.v > 4) buzz(8); return "w"; }
     if (e.k === "floor") { if (e.v > 1.2) sfx("floor", e.v); return last; }
-    if (e.k === "boom") { sfx("fire"); buzz([40, 30, 60]); }
-    else if (e.k === "bump") { sfx("bump"); buzz(12); }
+    if (e.k === "bump") { sfx("bump"); buzz(12); }
     else if (e.k === "rim") sfx("rim");
-    else if (e.k === "loop" || e.k === "tube" || e.k === "wind" || e.k === "whirl") sfx("whoosh");
-    else if (e.k === "warp") { sfx("portal"); buzz(20); toast("Geheimgang!"); }
+    else if (e.k === "loop" || e.k === "whirl") sfx("whoosh");
     else if (e.k === "warp2") sfx("pop");
-    else if (e.k === "eye") { sfx("portal"); buzz([20, 30, 20]); }
-    else if (e.k === "mouth") sfx("whoosh");
     else if (e.k === "pit") { sfx("splash"); buzz([30, 40]); }
     else if (e.k === "belt") sfx("low");
     else if (e.k === "board") sfx("wall", 2);
     else if (e.k === "scoop") { sfx("wall", 3); buzz(15); }
     else if (e.k === "tip") sfx("pop");
-    else if (e.k === "pipe") { sfx("whoosh"); toast("Abkürzung!"); }
     else if (e.k === "hop") sfx("pad");
     else if (e.k === "cannon") sfx("fuse");
-    else if (e.k === "boost" || e.k === "pad" || e.k === "portal" || e.k === "fire") sfx(e.k);
+    else if (e.k === "plate") { sfx("click"); buzz(15); }
+    else if (e.k === "pad" || e.k === "portal" || e.k === "fire") sfx(e.k);
     return last;
   }
   function finishFilm(i, quick) {
@@ -197,7 +189,7 @@
       if (me) { say(ev.name || hits(ev.s), ev.name && ev.s > 1 ? hits(ev.s) : ev.s === 1 ? "Mit dem ersten Schlag!" : "", 2400, true); if (ev.s <= V.hole.p) setTimeout(() => sfx("cheer"), 250); buzz([30, 50, 60]); }
       else if (ev.s === 1) toast(`${V.players[i].name}: Hole-in-one!`);
     } else if (ev.res === "out") {
-      const wet = level.theme === "pirat" || b.y > level.ground + 0.5; world.burst(b.x, Math.max(b.y, level.ground), b.z, 26, level.theme === "burg" ? ["#ff8a1f", "#ffd23f"] : level.theme === "geister" ? ["#e05cff", "#8f2aa8", "#c8ff7a"] : level.theme === "tiefsee" ? ["#bff0ff", "#7ff5e8", "#ffffff"] : wet || level.theme === "winter" ? ["#bfeaff", "#ffffff"] : ["#ffffff", "#e8e0d0"], 3, 1.4);
+      const wet = level.theme === "pirat" || b.y > level.ground + 0.5; world.burst(b.x, Math.max(b.y, level.ground), b.z, 26, level.theme === "tempel" && !level.mats.some((m) => m.k === "geyser") && !level.free.floors.some((f) => f.flow || f.look === "snake") ? ["#ff8a1f", "#ffd23f", "#ff5a1a"] : wet ? ["#bfeaff", "#ffffff"] : ["#ffffff", "#e8e0d0"], 3, 1.4);
       if (!quick && heard(i)) { sfx("splash"); buzz([20, 40, 20]); }
       b.hide = true; b.gone = quick ? 1 : 550; [b.x, b.y, b.z] = ev.to;
       if (me && !ev.max) toast("Daneben! Der Ball liegt wieder am alten Platz.");
@@ -324,7 +316,7 @@
   const FULL = 330;       // so far (in points) the mouse is pushed for full power
   let wantLock = false, noLock = false, push = null; // push: { y } while the button is held; noLock: this browser does not catch the mouse, then dragging does the same
   const pc = matchMedia("(hover:hover) and (pointer:fine)").matches, locked = () => document.pointerLockElement === cv;
-  const homeDist = () => (pc ? 1.9 : 4), homePitch = () => (level && level.free ? (pc ? 0.28 : 0.42) : pc ? 0.4 : 0.64); // drawn holes show the flag from the tee: look further ahead
+  const homeDist = () => (pc ? 1.9 : 4), homePitch = () => (pc ? 0.28 : 0.42); // one shall see the flag from the tee
   function catchMouse() { // refused at times (just after Esc, no click yet): then the next click does it
     if (locked() || noLock) return;
     if (!cv.requestPointerLock) { noLock = true; if (V) renderDock(); return; }
@@ -398,7 +390,7 @@
   let intro = null, overview = false, turned = false, watch = -1; // turned: I moved the camera myself since my last stroke; watch: whose ball I look at (-1: mine)
   let ride = 0;            // 0..1: my ball is being carried by a wheel
   let swing = null;       // the one turn after a stroke: "look" = check whether it is needed, else { from, by, t }
-  let follow = -1, lifted = 0; // who is watched after my ball is in; how long (ms) the camera still looks over a mill
+  let follow = -1; // who is watched after my ball is in
   const axis = { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; return this; } };
   let roll = null;
   function holdStill() { swing = null; want.yaw = world.cam.yaw; } // while I aim nothing turns
@@ -407,7 +399,7 @@
   // The opening flight is planned before it starts: along the way from the cup to the tee, turned nearly as at the tee; where something high
   // would stand in the picture it swings around it or climbs and looks down more steeply, both in good time. It ends exactly where the camera stands for the first stroke.
   function flight() {
-    const N = 60, b = B[V.me >= 0 ? V.me : 0], o = level.box, far = Math.max(7, Math.min(12, 0.55 * Math.max(o.x1 - o.x0, o.z1 - o.z0) + 1)), pts = level.pieces.slice(0, level.end + 1).map((p) => p.in).concat([[level.cup.x, level.cup.z]]).reverse(), yaw = wayYaw(b.x, b.z, b.y), ease = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
+    const N = 60, b = B[V.me >= 0 ? V.me : 0], o = level.box, far = Math.max(7, Math.min(12, 0.55 * Math.max(o.x1 - o.x0, o.z1 - o.z0) + 1)), pts = level.way.slice().reverse(), yaw = wayYaw(b.x, b.z, b.y), ease = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v); };
     pts[pts.length - 1] = [b.x, b.z]; const sum = [0]; for (let i = 1; i < pts.length; i++) sum.push(sum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const raw = [], all = sum[sum.length - 1] || 1; for (let k = 0, i = 1; k <= N; k++) { const d = all * k / N; while (i < sum.length - 1 && sum[i] < d) i++; const r = (d - sum[i - 1]) / (sum[i] - sum[i - 1] || 1), x = pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * r, z = pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * r; raw.push([x, level.cup.y + (b.y - level.cup.y) * k / N, z]); }
     const soft = (get, n) => raw.map((q, k) => { const w = Math.min(n, k, N - k); let s = 0; for (let j = -w; j <= w; j++) s += get(k + j); return s / (2 * w + 1); }); // both ends stay where they are
@@ -455,7 +447,6 @@
       // the view alone when I turned it myself or already pull.
       if (swing === "look" && i === V.me && !b.film && !b.gone) { const by = turnDiff(cam.yaw, wayYaw(b.x, b.z, b.y)); swing = !turned && !drag && !push && !locked() && Math.abs(by) > 0.75 && !doneOf(V.me) ? { from: cam.yaw, by, t: 0 } : null; }
       if (swing && swing.t != null) { swing.t = Math.min(1, swing.t + ms / 900); const u = swing.t * swing.t * (3 - 2 * swing.t); cam.yaw = want.yaw = swing.from + swing.by * u; if (swing.t >= 1) swing = null; }
-      if (!turned && !locked() && !(drag && drag.what === "pull") && inTheWay(tx, ty, tz)) lifted = 900; else if (!(drag && drag.what === "pull")) lifted = turned || locked() ? 0 : Math.max(0, lifted - ms);
     }
     // It sticks to a rolling ball. Only when the ball is suddenly somewhere else (portal, fell off, another player, overview) it glides there.
     // Gliding fades out after half a second, or it would trail behind a ball that moves on. A fast ball alone (15 units a second) is no jump.
@@ -463,21 +454,8 @@
     cam.glide = Math.max(0, (cam.glide || 0) - ms); const g = cam.glide / 500;
     const near = calm() ? 1 : 1 - Math.exp(-ms / (12 + 150 * g)), soft = calm() ? 1 : 1 - Math.exp(-ms / (60 + 100 * g)), hand = calm() || push || locked() && !overview ? 1 : 1 - Math.exp(-ms / (drag ? 40 : 130)); // a caught mouse turns the camera at once: any gliding feels like a delay
     cam.x += (tx - cam.x) * near; cam.y += (ty - cam.y) * soft; cam.z += (tz - cam.z) * near;
-    { const i = overview ? -1 : eye(), f = i >= 0 && B[i].film, on = !!(f && f.sim.rail && (f.sim.rail.k === "lift" || f.sim.rail.k === "raft" || f.sim.rail.k === "gun")); ride += ((on ? 1 : 0) - ride) * (1 - Math.exp(-ms / (on ? 160 : 420))); if (ride < 0.002) ride = 0; } // in a bucket: from further away and above
-    cam.yaw += (want.yaw - cam.yaw) * hand; cam.pitch += ((!overview && lifted ? Math.max(want.pitch, 1.2) : want.pitch + ride * Math.max(0, 0.78 - want.pitch)) - cam.pitch) * (lifted ? 1 - Math.exp(-ms / 380) : hand); cam.dist += (want.dist + ride * Math.max(0, 4.2 - want.dist) - cam.dist) * (ride ? 1 - Math.exp(-ms / 60) : q);
-  }
-  // a windmill or gate stands between the ball and the camera: then it looks over it from higher up
-  function inTheWay(x, y, z) {
-    const cp = Math.cos(want.pitch) * want.dist, dx = -Math.sin(world.cam.yaw) * cp, dz = Math.cos(world.cam.yaw) * cp, dy = Math.sin(want.pitch) * want.dist;
-    return level.items.some((it) => {
-      const high = { mill: 2.4, gate: 1.3, in: 1.7, board: 1.8 }[it.k]; if (!high) return false;
-      const top = it.y + high, e = (it.d + 1) % 4;
-      for (let i = 1; i <= 14; i++) {
-        const t = i / 14, px = x + dx * t - it.x, pz = z + dz * t - it.z;
-        if (y + dy * t < top && Math.abs(px * C.DX[e] + pz * C.DZ[e]) < 1.1 && Math.abs(px * C.DX[it.d] + pz * C.DZ[it.d]) < 0.55) return true;
-      }
-      return false;
-    });
+    { const i = overview ? -1 : eye(), f = i >= 0 && B[i].film, on = !!(f && f.sim.rail && (f.sim.rail.k === "lift" || f.sim.rail.k === "raft" || f.sim.rail.k === "gun" || f.sim.rail.k === "cart")); ride += ((on ? 1 : 0) - ride) * (1 - Math.exp(-ms / (on ? 160 : 420))); if (ride < 0.002) ride = 0; } // in a bucket: from further away and above
+    cam.yaw += (want.yaw - cam.yaw) * hand; cam.pitch += (want.pitch + ride * Math.max(0, 0.78 - want.pitch) - cam.pitch) * hand; cam.dist += (want.dist + ride * Math.max(0, 4.2 - want.dist) - cam.dist) * (ride ? 1 - Math.exp(-ms / 60) : q);
   }
   $("#viewBtn").addEventListener("click", () => { if (!world || !V) return; if (intro) endIntro(); setOverview(!overview); cv.focus({ preventScroll: true }); });
   $("#plates").addEventListener("click", (e) => { // whose ball to look at
@@ -513,7 +491,11 @@
     if (base < baseTo) base = Math.min(baseTo, base + ms * 0.05);
     if (!pausedAt || mode !== "local") for (let i = 0; i < B.length; i++) advance(i, ms);
     if (charge) { charge.t += ms; const w = (charge.t / 1100) % 2, p = w < 1 ? w : 2 - w; aim = { dx: Math.sin(world.cam.yaw), dz: -Math.cos(world.cam.yaw), p }; if (!canShoot()) cancelAim(); }
-    if (level.free) for (const q of level.rails) if (q.k === "lift") { const on = P.isOpen(q, Math.floor(stepNow())); if (on !== q.was) { const b = V.me >= 0 ? B[V.me] : null; if (q.was !== undefined && on && b && canShoot() && !document.hidden && b.y < q.gy + 0.5 && Math.hypot(b.x - q.gx, b.z - q.gz) < 9) sfx("click"); q.was = on; } } // one hears the slide open
+    for (const q of level.rails) if (q.k === "lift") { const on = P.isOpen(q, Math.floor(stepNow())); if (on !== q.was) { const b = V.me >= 0 ? B[V.me] : null; if (q.was !== undefined && on && b && canShoot() && !document.hidden && b.y < q.gy + 0.5 && Math.hypot(b.x - q.gx, b.z - q.gz) < 9) sfx("click"); q.was = on; } } // one hears the slide open
+    { // what a ball does to the machines: a stone it has rolled over (or lies on) holds a gate open, a cart goes with it
+      const g = world.guest, now = stepNow(); g.cart = -1; if (g.plate > now + 9) g.plate = undefined;
+      for (const b of B) if (b.film) { const s = b.film.sim; if (s.plate !== undefined && !(g.plate > s.plate)) g.plate = s.plate; if (s.rail && s.rail.k === "cart") { g.cart = s.rail.i; g.way = s.sv; } } else if (!b.gone && !b.hide) for (const m of level.mats) if (m.k === "plate" && Math.hypot(b.x - m.x, b.z - m.z) < m.hx && Math.abs(b.y - m.y) < 0.3) g.plate = now;
+    }
     moveCamera(ms);
     const mine = V.me >= 0 ? B[V.me] : null, ready = canShoot() && !overview && !intro;
     world.arrow(mine && ready ? { x: mine.x, y: mine.y, z: mine.z, dx: aim ? aim.dx : 0, dz: aim ? aim.dz : 0, p: aim ? aim.p : 0, ready: !aim, ahead: pc && (locked() || !!push) ? [Math.sin(world.cam.yaw), -Math.cos(world.cam.yaw)] : null } : null);
@@ -779,7 +761,7 @@
       open() {
         LOOK.render();
         if (V) scoreList($("#menuScores"), []);
-        $("#menuRules").textContent = V ? `${G.COURSES[V.course]}, ${V.n} Bahnen${V.kind ? ", gewürfelt" : ""}${V.limit ? `, ${V.limit} Sekunden pro Bahn` : ""}.` : "";
+        $("#menuRules").textContent = V ? `${G.COURSES[V.course]}, ${V.n} Bahnen${V.limit ? `, ${V.limit} Sekunden pro Bahn` : ""}.` : "";
       },
       local(box) {
         if (V && V.phase === "play" && V.stage === "hole" && !V.players[0].done) box.append(UI.armed("Diese Bahn auslassen (zählt 11)", () => { localTick(); doAct({ t: "pick" }); }));
@@ -813,7 +795,7 @@
   $("#startLocal").addEventListener("click", () => {
     const { names, bots } = HOME.roster();
     const list = names.map((name, i) => ({ name, bot: bots[i], avatar: bots[i] ? G.BOT_AVATAR : myAvatar }));
-    startLocal(G.newGame(list, own.course, own.holes, own.limit, own.level, own.kind));
+    startLocal(G.newGame(list, own.course, own.holes, own.limit, own.level));
   });
   $("#resumeBtn").addEventListener("click", () => { const s = store.get(K.local); if (!s) return render(); startLocal(s); });
 
