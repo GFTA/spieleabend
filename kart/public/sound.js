@@ -13,7 +13,7 @@ window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1, mus
     try { a = new AC({ latencyHint: "interactive" }); } catch (e) { try { a = new AC(); } catch (e2) { return null; } }
     const c = a.createDynamicsCompressor(); c.threshold.value = -12; c.knee.value = 10; c.ratio.value = 6; c.attack.value = 0.004; c.release.value = 0.2; const end = a.createGain(), top = a.createWaveShaper(), l = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, y = Math.abs(x); l[i] = y < 0.7 ? x : Math.sign(x) * (0.7 + 0.26 * Math.tanh((y - 0.7) / 0.26)); } top.curve = l; end.gain.value = 0.45; c.connect(end).connect(top).connect(a.destination); // the last peaks are rounded, not cut
     out = a.createGain(); out.gain.value = 0; out.connect(c); for (const k in LEVEL) { B[k] = a.createGain(); B[k].gain.value = LEVEL[k]; B[k].connect(out); }
-    a.onstatechange = () => check(); return a;
+    a.onstatechange = () => check(); was = ""; check(); return a; // the desk is new: set its sliders, whatever was looked at before
   }
   // browsers allow sound only after a touch; a hidden page is silent
   const wake = () => { if (!o.on() || document.hidden) return; if (open() && a.state !== "running") a.resume().catch(() => {}); load(); };
