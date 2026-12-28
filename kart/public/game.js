@@ -4,7 +4,7 @@
 // S is what is saved and sent to everybody. The race itself (60 steps a second) lives beside it (live): it is worked out up to "now" whenever the clock
 // is looked at (tick) and is gone after a restart, then the race simply starts again.
 //
-// S.stage: "garage" (everybody picks a driver and a kart), "race" (S.t0 = when the lights go green), "pause" (points between two races, until S.nextAt), "end".
+// S.stage: "garage" (everybody picks a kart; the driver is always the own avatar), "race" (S.t0 = when the lights go green), "pause" (points between two races, until S.nextAt), "end".
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory(require("./tracks.js"), require("./race.js"), require("../../shared/avatars.js"));
   else root.KartGame = factory(root.KartTracks, root.KartRace, root.SAAvatars);
@@ -19,7 +19,6 @@
   const CLASSES = { 1: "Gemütlich", 2: "Flott", 3: "Rasant" };
   const ITEMS = { 1: "Mit Items", 0: "Ohne Items" };
   const LAPS = [1, 2, 3, 4, 5];
-  const DRIVERS = { fuchs: "Fuchs", panda: "Panda", frosch: "Frosch", katze: "Katze", pinguin: "Pinguin", hase: "Hase", loewe: "Löwe", baer: "Bär" };
   const KARTS = Rc.KARTS;
   const POINTS = [15, 12, 10, 9, 8, 7, 6, 5];
   const INTRO = 8000;        // the look at the track and the lights
@@ -33,6 +32,7 @@
   const normItems = (n) => (n != null && has(ITEMS, n) ? +n : 1);
   const normLevel = (n) => (has(LEVELS, n) ? +n : 2);
   const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
+  const figOf = (p, i) => (AVATARS.includes(p.fig) ? p.fig : avatarOf(p, i)); // who sits in the kart: the own avatar, a computer borrows one each round
   const rand = (n) => Math.floor(Math.random() * n);
   const log = (S, msg) => { S.log.push(msg); if (S.log.length > 60) S.log.shift(); };
   const timeText = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")},${String(Math.floor(t * 100 % 100)).padStart(2, "0")}`;
@@ -41,18 +41,18 @@
   // players: [{ name, bot, avatar }]; course: "cup" (all tracks) or one track
   function newGame(players, course, cls, laps, items, level) {
     const S = {
-      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, lvl: 1 + rand(3), drv: "", kart: "" })),
+      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, lvl: 1 + rand(3), fig: "", kart: "" })),
       course: normCourse(course), cls: normCls(cls), laps: normLaps(laps), items: normItems(items), level: normLevel(level), round: 0, log: [], last: null
     };
     startRound(S);
     return S;
   }
   function startRound(S) {
-    const now = Date.now(), pool = Object.keys(DRIVERS), karts = Object.keys(KARTS);
+    const now = Date.now(), people = S.players.map((p, i) => (p.bot ? "" : avatarOf(p, i))), pool = AVATARS.filter((a) => a !== BOT_AVATAR && !people.includes(a)), karts = Object.keys(KARTS);
     S.round++; S.phase = "play"; S.last = null; S.cur = -1; S.log = [];
     S.tracks = S.course === "cup" ? Tr.LIST.slice() : [S.course]; S.n = S.tracks.length; S.ri = 0; S.results = []; S.t0 = 0; S.grid = []; S.seed = 1 + rand(1e6);
     for (let i = pool.length - 1; i > 0; i--) { const j = rand(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    S.players.forEach((p, i) => { if (!p.drv || p.bot) p.drv = pool[i % pool.length]; if (!p.kart || p.bot) p.kart = karts[rand(karts.length)]; Object.assign(p, { points: 0, ready: p.bot, out: false }); });
+    S.players.forEach((p, i) => { p.fig = p.bot ? pool[i % pool.length] : people[i]; if (!p.kart || p.bot) p.kart = karts[rand(karts.length)]; Object.assign(p, { points: 0, ready: p.bot, out: false }); });
     S.stage = "garage"; S.nextAt = S.players.filter((p) => !p.bot).length > 1 ? now + GARAGE : 0;
     log(S, S.course === "cup" ? `Grand Prix über ${S.n} Strecken.` : `${COURSES[S.course]}, ein Rennen.`);
     S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // last: the tutorial counts on the random numbers before it
@@ -138,7 +138,7 @@
   // single player: the menu was open or the page closed, everything moves back by ms
   function shift(S, ms) { for (const k of ["t0", "nextAt"]) if (S[k]) S[k] += ms; }
 
-  // Actions: {t:"pick", drv, kart} (garage), {t:"ready"} (garage: done, pause: go on), {t:"giveup"}, {t:"next"}
+  // Actions: {t:"pick", kart} (garage), {t:"ready"} (garage: done, pause: go on), {t:"giveup"}, {t:"next"}
   function act(S, pi, a) {
     const events = [], fail = (error) => ({ ok: false, error, events: [] }), ok = () => ({ ok: true, events });
     const p = Number.isInteger(pi) ? S.players[pi] : null;
@@ -158,8 +158,8 @@
     }
     if (a.t === "pick") {
       if (S.stage !== "garage") return fail("Das Rennen hat schon begonnen.");
-      if (typeof a.drv !== "string" || typeof a.kart !== "string" || !has(DRIVERS, a.drv) || !has(KARTS, a.kart)) return fail("Diese Auswahl gibt es nicht.");
-      p.drv = a.drv; p.kart = a.kart; events.push({ t: "pick", pi });
+      if (typeof a.kart !== "string" || !has(KARTS, a.kart)) return fail("Diese Auswahl gibt es nicht.");
+      p.kart = a.kart; events.push({ t: "pick", pi });
       return ok();
     }
     if (a.t === "ready") {
@@ -209,13 +209,13 @@
       me: S.players[pi] ? pi : -1, phase: S.phase, cur: -1, round: S.round, rid: S.uid, stage: S.stage, ri: S.ri, n: S.n, tracks: S.tracks, track: S.tracks[S.ri],
       course: S.course, cls: S.cls, laps: S.laps, items: S.items, level: S.level, grid: S.grid, seed: S.seed,
       clock: S.t0 ? now - S.t0 : 0, wait: S.nextAt ? Math.max(0, S.nextAt - now) : null,
-      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, drv: p.drv, kart: p.kart, points: p.points, ready: !!p.ready, out: !!p.out, lv: lvOf(S, i) })),
+      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, fig: figOf(p, i), kart: p.kart, points: p.points, ready: !!p.ready, out: !!p.out, lv: lvOf(S, i) })),
       results: S.results, log: S.log.slice(), last: S.last
     };
   }
 
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, CLASSES, ITEMS, LAPS, DRIVERS, KARTS, POINTS, INTRO, PAUSE, GARAGE,
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, CLASSES, ITEMS, LAPS, KARTS, POINTS, INTRO, PAUSE, GARAGE,
     normCourse, normCls, normLaps, normItems, normLevel, timeText, standing,
     newGame, startRound, restart, act, tick, nextDeadline, shift, botMove, botPlan, live, heard, asked, view
   };

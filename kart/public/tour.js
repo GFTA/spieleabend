@@ -8,7 +8,7 @@ Tutorial.define({
   game: (a) => [a[0], "sonne", 1, 1, 1, 1],
   steps: [
     { title: "Kart in einer Minute", text: "Fahr als <b>Erster</b> über die Linie. Gleich startet eine Übungsrunde gegen drei gemütliche Computer." },
-    { target: "#drivers", text: "Such dir einen <b>Fahrer</b> aus. Darunter wählst du dein Kart: Schwere sind schneller, leichte beschleunigen besser." },
+    { target: "#karts", text: "Am Steuer sitzt dein <b>Avatar</b>. Such ihm ein <b>Kart</b> aus: Schwere sind schneller, leichte beschleunigen besser." },
     { target: "#goBtn", wait: "tap", text: "Dann <b>Los geht’s!</b>" },
     { target: ($) => $("#game").dataset.stage === "race" ? $("#table") : null, wait: { until: did("go") }, idle: "Gleich geht es los …", place: "top", text: fingers ? "Gleich zählt es <b>3, 2, 1</b>. Wer kurz nach der 2 auf <b>Drift</b> drückt, bekommt einen Raketenstart." : "Gleich zählt es <b>3, 2, 1</b>. Wer kurz nach der 2 Gas gibt (<b>↑</b> oder W), bekommt einen Raketenstart." },
     { target: "#table", place: "top", wait: { until: did("m", 3) }, text: fingers ? "<b>Lenke</b> mit dem Daumen auf der linken Seite. Gas geht von selbst." : "Fahr mit den <b>Pfeiltasten</b> oder WASD. Halte ↑ gedrückt und lenk in die Kurve." },

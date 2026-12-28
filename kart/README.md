@@ -10,7 +10,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
   - **Sternenstraße**: leuchtendes Band zwischen Planeten, Looping, Steilwand, Spirale, Schraube, stellenweise ohne Bande.
 - **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen, je Strecke eine Abkürzung.
 - **Elf Items**: Chili, Drei Chilis, Banane, Flummi, Hummel, Seifenblase, Sahnetorte, Discokugel, Rakete, Schrumpfstrahl, Gewitterwolke. Wer hinten liegt, bekommt die stärkeren.
-- **Acht Fahrer, drei Karts** (Flitzer, Brummer, Floh), drei Geschwindigkeiten, Computer in drei Stufen.
+- **Dein Avatar fährt selbst**: alle 69 Avatare gibt es als 3D-Figur. Dazu drei Karts (Flitzer, Brummer, Floh), drei Geschwindigkeiten, Computer in drei Stufen.
 - **Steuerung**: Tastatur, Gamepad oder Handy (Daumen links lenkt, rechts Drift und Item, Gas geht von selbst). Lenkhilfe und Musik im Menü.
 
 ## Regeln
@@ -30,6 +30,8 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 | `public/game.js` | der Pokal darum: Garage, Rennen, Punkte |
 | `server.js` | dünner Adapter um `../shared/room-server.js` mit dem Live-Kanal des Rennens |
 | `public/world.js`, `models.js`, `scenery.js` | das Bild: Straße, Karts, Landschaften, Funken, Kamera |
+| `public/figures.js` | jeder Avatar als 3D-Figur |
+| `public/surface.js`, `post.js` | Texturen, Himmel und Pflanzen aus der Grafikkarte; Leuchten, Schatten, Sonnenstrahlen und Farben des fertigen Bildes |
 | `public/music.js` | Musik und Motor, im Browser erzeugt |
 | `public/app.js` | Steuerung, Anzeige, Abgleich mit dem Server |
 

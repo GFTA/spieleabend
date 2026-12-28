@@ -18,6 +18,7 @@
 - **Grundriss finden:** Entwurf mit gewünschten Kurven, dann zufällig Winkel, Radien und Längen variieren lassen (Kosten: freie Längen 28–75, Gesamtlänge, Abstand zwischen Bahnteilen, kleiner Rahmen). So entstanden alle vier. Ansehen mit `test/plan.js`.
 - Kreuzungen brauchen gut 9 Einheiten Höhe Abstand. Kurven nicht enger als Radius 28 (Drift schafft 17, ohne Drift gut 24).
 - Abkürzungen `ways`: `arc` = parallel zur Hauptstraße, weiter innen (glatt); `side`/`hump` für die Schiene. Die Bande öffnet sich von selbst, wo ein anderes Band liegt (`T.other`). `change` gibt dasselbe Objekt Q zurück: nie mit `!==` vergleichen, ob gewechselt wurde.
+- Flug über Lücken: `R.air` erlaubt nur so viel Abstand zur Mitte, dass man die Landung trifft, dazu eine Mindesthöhe über der Fluglinie. Test: „whoever takes off also lands“.
 - Sprung: `rise` 0,34, 24–28 breit, davor ein Turbofeld. In der Luft skaliert alles mit dem Tempo der Klasse, die Weite ist in jeder gleich.
 
 ## Fahren (`race.js`)
@@ -26,13 +27,22 @@
 - Computer: `think` zielt auf einen Punkt der Ideallinie (`line`), hält den Drift bis zum Kurvenende, weicht aus, nimmt manchmal die Abkürzung (über Sand nur mit Chili). `SKILL.v` = Anteil der Spitze, `band` = Gummiband um den besten Menschen (`R.pace`).
 - Gemessen (Klasse 2, Runde): Leicht 40–50 s, Normal 36–45 s, Profi 35–43 s; ein simulierter Mensch mit Tastatur ohne Drift 38–50 s.
 
-## Bild (`world.js`, `scenery.js`, `models.js`)
+## Fahrer
+- Am Steuer sitzt immer der Avatar aus dem Profil: `view.players[i].fig` (ein Zeichen aus `shared/avatars.js`). Computer leihen sich jede Runde einen anderen, keiner doppelt. Übernimmt ein Computer, bleibt die Figur. Gewählt wird nur das Kart.
+- `figures.js`: ein Kopf je Avatar, Schlüssel `"Gruppe/Name"`. Neue Pixel- und Neon-Avatare entstehen von selbst aus ihrem SVG, alle anderen brauchen hier einen Eintrag, sonst fährt ein Schild.
+
+## Bild (`world.js`, `scenery.js`, `surface.js`, `post.js`, `models.js`)
 - Eigene Entwürfe statt Nintendo-Figuren und -Items, das Repo ist öffentlich. So lassen.
-- `scenery.js` je Thema: Farben, Himmel, `base` (Land), `tint`, `wall`, `build`. Gelände ist nur Bild, gefahren wird nur auf den Bändern.
-- Stehendes in `L.solid` / `L.light` (`Pile`, Kacheln von 90), fertige Streifen mit `.net(x, z, geo)`. Handy: `detail` 0,6, keine Schattenkarte, kürzere Sicht. `watch` stellt gröber und nimmt es zurück, wenn es nichts bringt (Stromsparmodus zeigt nur 30 Bilder).
-- Gemessen: Handy im Mittel 70 Aufrufe und 80–115 Tausend Dreiecke, PC mit Schatten 100 und 200–280 Tausend; eine Strecke lädt mit vierfach gebremster CPU in unter 1 s.
+- Ablauf: Szene in ein HDR-Bild (`post.js`) → Schatten in Ecken, Leuchten, Sonnenstrahlen, Tempo-Unschärfe, Farben. Eigene Shader schreiben Licht und enden mit `OUT`; Farben vom Bildschirm mit `lin()` umrechnen.
+- Stufen `Q[0..3]`: 0 PC, 1 Handy, 3 ohne Nachbearbeitung. `watch` geht stufenweise runter und erst ganz zurück, wenn auch Stufe 3 nichts bringt (Stromsparmodus zeigt nur 30 Bilder). Gemerkt unter `kart.gfx2`.
+- `surface.js`: Texturen rechnet die Grafikkarte einmal (`TEX`: Farbe, Höhe, Rauheit), daraus Straße, Gelände (3 Schichten, `cover`), Blätter, Gras. Der Himmel wird je Strecke einmal gemalt (`sky`, in 24 Stücken), daraus kommen Umgebungslicht und Spiegelungen. Sterne stehen in `live`, sonst werden sie am Handy klobig.
+- Alles aus `Net` trägt `surf` (Metall, Rauheit, Leuchten): vor dem Hinzufügen `.as("metal")` usw. Leuchten über etwa 1 strahlt, über 2 blendet.
+- `scenery.js` je Thema: Farben, `sky` (GLSL-Text), `layers`, `base` (Land; `d` zur Straße am Boden, `da` zur nächsten Straße überhaupt, bis 190), `cover`, `shoulder`, `wall`, `grass`, `build`. Gelände ist nur Bild, gefahren wird nur auf den Bändern.
+- Pflanzen: Karten aus einem gemalten Blatt (`L.leaf.card`), Felder 0 Laub, 1 Palme, 2 Tanne, 3 Tanne mit Schnee. Stämme mit `stem`.
+- Stehendes in `L.solid` / `L.light` (`Pile`, Kacheln von 90), fertige Streifen mit `.net(x, z, geo)`.
+- Gemessen: PC 1,0–1,6 Mio. Dreiecke mit Schatten und 100–270 Aufrufe, Handy 0,5–0,75 Mio. Rechenzeit fürs Laden 0,3–0,5 s, dazu das Übersetzen der Shader (`world.busy`, so lange steht allein die Uhr).
+- `warm()` übersetzt auch Unsichtbares und fürs richtige Ziel (Nachbearbeitung oder Bildschirm), sonst ruckelt die erste Benutzung. Shaderfehler meldet three nur mit der Option `tex` (kostet Zeit).
 - Texturen je Thema brauchen `st.id` im Schlüssel (`paint`), sonst erbt die nächste Strecke die Farben.
-- `warm()` übersetzt auch Unsichtbares (Gleiter, Blase, Stern), sonst ruckelt die erste Benutzung.
 - Kamera `chase`, `orbit` (nach dem Ziel), `tour` (vor dem Start); Karts direkt vor der Kamera werden ausgeblendet. `studio()` = Garage, Podest, kleine Bilder für Knöpfe.
 
 ## Oberfläche (`app.js`)
@@ -41,8 +51,9 @@
 - Handy: Gas von selbst, Lenkhilfe an. Beides im Menü abschaltbar.
 
 ## three.js neu bauen
-`three@0.170.0` und `esbuild` in einem leeren Ordner, eine Datei `export { … } from "three"` mit den Namen, die die drei Bild-Dateien über `T.` benutzen, dann esbuild mit bundle, minify, format iife, global-name THREE, target es2020.
+`three@0.170.0` und `esbuild` in einem leeren Ordner, eine Datei `export { … } from "three"` mit den Namen, die die Bild-Dateien über `T.` benutzen (fehlt einer, heißt es „T.X is not a constructor“), dann esbuild mit bundle, minify, format iife, global-name THREE, target es2020.
 
 ## Testen
 - Playwright mit Software-Grafik (use-gl=angle, use-angle=swiftshader) schafft nur wenige Bilder je Sekunde: Zeiten dort sagen nichts über echte Geräte, nach vielen Bildern staut sich die Grafik (Laden wirkt dann 15 s lang).
+- `KartWorld(canvas, { tex: 512, sky: 1024 })` macht Bilder zum Ansehen schneller und zeigt Shaderfehler. Nicht mehrere Browser zugleich, sonst bricht einer ab.
 - Für Bilder vom Ende: Karts mit `race.put(k, 0, s, d, 0)` kurz vor die Linie setzen **und** `k.prog` passend, sonst hält `prog` das für einen Sprung und holt sie zurück.

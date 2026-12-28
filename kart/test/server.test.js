@@ -41,7 +41,7 @@ test("a room, the garage, a race of two people and two computers with a slow net
   b.send({ t: "settings", laps: 5 }); a.send({ t: "settings", level: 1 }); const set = await a.next((m) => m.t === "room" && m.level === 1); assert.strictEqual(set.laps, 1, "only the host changes the settings");
   a.send({ t: "bot" }); a.send({ t: "bot" }); b.send({ t: "ready", on: true }); await a.next((m) => m.t === "room" && m.members.length === 4 && m.members[1].ready); a.send({ t: "start" });
   const v = (await a.next((m) => m.t === "room" && m.view)).view; assert.strictEqual(v.stage, "garage"); w.send({ t: "join", code: joined.code, name: "Zoe", watch: true });
-  a.send({ t: "act", a: { t: "pick", drv: "constructor", kart: "floh" } }); assert.match((await a.next((m) => m.t === "error")).msg, /Auswahl/); a.send({ t: "act", a: { t: "pick", drv: "loewe", kart: "floh" } }); await b.next((m) => m.t === "room" && m.view && m.view.players[0].drv === "loewe");
+  a.send({ t: "act", a: { t: "pick", kart: "constructor" } }); assert.match((await a.next((m) => m.t === "error")).msg, /Auswahl/); a.send({ t: "act", a: { t: "pick", kart: "brummer" } }); await b.next((m) => m.t === "room" && m.view && m.view.players[0].kart === "brummer");
   const A = driver(a, 40), B = driver(b, 25); a.send({ t: "act", a: { t: "ready" } }); b.send({ t: "act", a: { t: "ready" } });
   const ra = await a.next((m) => m.t === "room" && m.view && m.view.stage === "race"), rb = await b.next((m) => m.t === "room" && m.view && m.view.stage === "race"); A.begin(ra.view, 0); B.begin(rb.view, 1);
   const S = rooms.get(joined.code).state; S.t0 -= 7200; a.send({ t: "hi" }); b.send({ t: "hi" }); // nobody waits for the look at the track

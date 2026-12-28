@@ -15,7 +15,7 @@
   try { sessionStorage.removeItem("kart.reloaded"); } catch (e) {}
   const $ = (s) => document.querySelector(s), { DT } = Rc, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const K = { local: "kart.v1", online: "kart.online", me: "kart.me", course: "kart.course", cls: "kart.cls", laps: "kart.laps", items: "kart.items", level: "kart.level",
-    sound: "kart.sound", avatar: "kart.avatar", look: "kart.look", drv: "kart.drv", kart: "kart.kart", music: "kart.music", gas: "kart.gas", aid: "kart.aid", best: "kart.best", gfx: "kart.gfx" };
+    sound: "kart.sound", avatar: "kart.avatar", look: "kart.look", kart: "kart.kart", music: "kart.music", gas: "kart.gas", aid: "kart.aid", best: "kart.best", gfx: "kart.gfx2" };
   const store = Spieleabend.store;
 
   // table design (shared, kit.js), applied before anything is drawn; the race always fills the screen, so there is no size
@@ -94,11 +94,11 @@
   // a new race is on: build the track and put everybody on the grid
   function openRace() {
     const key = `${mode}:${V.rid}:${V.ri}`; if (key === raceKey || !world) return;
-    raceKey = key; $("#loading").hidden = true; follow = -1; lastItem = ""; finT = 0; shownLap = 0; count = 9; watchI = -1; closing = 0; sent = 0;
+    raceKey = key; if (mode === "local" && !pausedAt) pausedAt = Date.now(); follow = -1; lastItem = ""; finT = 0; shownLap = 0; count = 9; watchI = -1; closing = 0; sent = 0;
     if (mode === "local") { L.solo = true; race = G.live(L); }
     else { race = Rc.create(V.players.map((p, i) => ({ kart: p.kart, lv: p.lv, bot: p.bot, own: i === V.me && !p.bot && !p.out })), { track: V.track, cls: V.cls, laps: V.laps, items: V.items, auth: false, seed: V.seed, grid: V.grid }); race.t = V.clock / 1000; race.ask = (k, i) => wsSend({ t: "x", k, i }); }
     race.me = V.me; race.trace = true; race.floor = world.floor; for (const k of ["go", "m", "turbo", "item", "used"]) delete $("#game").dataset[k];
-    world.load(race, V.players.map((p, i) => ({ kart: p.kart, drv: p.drv, color: colorOf(i) }))); world.reset(); layout(); mapFor(race.T); tagEls.forEach((t) => t.remove()); tagEls.length = 0;
+    world.load(race, V.players.map((p, i) => ({ kart: p.kart, av: p.fig, color: colorOf(i) }))); world.reset(); layout(); mapFor(race.T); tagEls.forEach((t) => t.remove()); tagEls.length = 0;
   }
 
   // ---------- online: what the server tells ----------
@@ -220,16 +220,16 @@
   function camKart() { if (!race) return -1; if (watchI >= 0 && race.karts[watchI]) return watchI; if (V.me >= 0 && !V.players[V.me].out) return V.me; return race.order[0]; }
   function wakeUp() { if (!raf && !document.hidden && world && !$("#game").hidden) { lastT = 0; raf = requestAnimationFrame(frame); } }
   // single player: does everything stand still?
-  const still = () => document.hidden || !world || !$("#menu").hidden || !$("#settings").hidden || !!(window.Tutorial && Tutorial.held());
+  const still = () => document.hidden || !world || world.busy || !$("#menu").hidden || !$("#settings").hidden || !!(window.Tutorial && Tutorial.held());
   function hush() { if (mode !== "local" || !L) return false; if (still()) { if (!pausedAt) pausedAt = Date.now(); return true; } if (pausedAt) { G.shift(L, Date.now() - pausedAt); pausedAt = 0; } return false; }
   function frame(now) {
     raf = 0; if ($("#game").hidden || !V || !world) return;
     const covered = V.stage === "pause" || (V.stage === "race" && !$("#menu").hidden && mode === "local"), gap = covered ? 30 : touch ? 6.4 : 3.9;
     if (lastT && now - lastT < gap) { raf = requestAnimationFrame(frame); return; }
     const dt = lastT ? clamp((now - lastT) / 1000, 0.0005, 0.1) : 1 / 60; lastT = now; gamepad();
-    const quiet = hush(), w = cv.clientWidth, h = cv.clientHeight;
-    if (V.stage === "garage") { const p = V.me >= 0 ? pick : V.players[0]; studio.garage({ kart: p.kart, drv: p.drv, color: colorOf(Math.max(0, V.me)) }, dt, w, h, w > h * 1.15 ? -0.27 : 0, w > h * 1.15 ? 0.02 : -0.3); music.engine(false); }
-    else if (V.stage === "end") { const l = V.last.order.filter((i) => !V.players[i].out).slice(0, 3).map((i) => ({ kart: V.players[i].kart, drv: V.players[i].drv, color: colorOf(i) })); studio.podium(l, quiet ? 0 : dt, w, h, w > h * 1.15 && !peek ? (h < 520 ? -0.31 : -0.23) : 0, w > h * 1.15 ? (peek ? 0.05 : 0.02) : peek ? 0 : -0.37); music.engine(false); }
+    $("#loading").hidden = !(world.busy && V.stage === "race"); const quiet = hush(), w = cv.clientWidth, h = cv.clientHeight;
+    if (V.stage === "garage") { const p = V.players[Math.max(0, V.me)]; studio.garage({ kart: V.me >= 0 ? pick.kart : p.kart, av: p.fig, color: colorOf(Math.max(0, V.me)) }, dt, w, h, w > h * 1.15 ? -0.27 : 0, w > h * 1.15 ? 0.02 : -0.2); music.engine(false); }
+    else if (V.stage === "end") { const l = V.last.order.filter((i) => !V.players[i].out).slice(0, 3).map((i) => ({ kart: V.players[i].kart, av: V.players[i].fig, color: colorOf(i) })); studio.podium(l, quiet ? 0 : dt, w, h, w > h * 1.15 && !peek ? (h < 520 ? -0.31 : -0.23) : 0, w > h * 1.15 ? (peek ? 0.05 : 0.02) : peek ? 0 : -0.37); music.engine(false); }
     else if (race) drive(now, dt, quiet);
     if (mode === "local" && !quiet) { const ev = G.tick(L); if (ev.length) { saveLocal(); receive(ev, G.view(L, 0)); render(); } }
     raf = requestAnimationFrame(frame);
@@ -274,7 +274,7 @@
     }
     tags();
   }
-  function ranking() { const html = race.order.map((i, p) => { const q = V.players[i], k = race.karts[i], off = mode === "online" && R && R.members[i] && !R.members[i].online; return `<button type="button" class="plate${i === V.me ? " me" : ""}${i === watchI ? " watch" : ""}${off || q.out ? " away" : ""}" data-seat="${i}"><b class="no">${p + 1}</b><span class="pav" style="--c:${colorOf(i)}" aria-hidden="true">${q.avatar}</span><span class="pname">${esc(nameOf(i))}</span>${k.fin ? '<i class="ok">✓</i>' : k.item && k.roll <= 0 && icons ? `<img src="${icons.item[k.item]}" alt="">` : ""}</button>`; }).join(""); set($("#plates"), html); }
+  function ranking() { const html = race.order.map((i, p) => { const q = V.players[i], k = race.karts[i], off = mode === "online" && R && R.members[i] && !R.members[i].online; return `<button type="button" class="plate${i === V.me ? " me" : ""}${i === watchI ? " watch" : ""}${off || q.out ? " away" : ""}" data-seat="${i}"><b class="no">${p + 1}</b><span class="pav" style="--c:${colorOf(i)}" aria-hidden="true">${q.fig}</span><span class="pname">${esc(nameOf(i))}</span>${k.fin ? '<i class="ok">✓</i>' : k.item && k.roll <= 0 && icons ? `<img src="${icons.item[k.item]}" alt="">` : ""}</button>`; }).join(""); set($("#plates"), html); }
   // the map: the track once, the karts on it every time
   let mapBase = null, mapFit = null;
   function mapFor(T) {
@@ -329,7 +329,7 @@
   // three.js and the 3D parts are only fetched when a game starts (and quietly in advance while somebody looks at the start screen)
   let loading = null, failed = "";
   const script = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
-  function need3D() { return loading = loading || script("three.min.js").then(() => Promise.all(["models.js", "scenery.js", "world.js"].map(script))).catch((e) => { loading = null; throw e; }); }
+  function need3D() { return loading = loading || script("three.min.js").then(() => Promise.all(["models.js", "figures.js", "surface.js", "post.js", "scenery.js", "world.js"].map(script))).catch((e) => { loading = null; throw e; }); }
   setTimeout(() => need3D().catch(() => {}), 1200);
   async function openWorld() {
     if (world || failed) return;
@@ -364,21 +364,20 @@
   }
 
   // ---------- the garage ----------
-  const pick = { drv: "", kart: "" };
+  const pick = { kart: "" };
   const BARS = { top: "Tempo", acc: "Antrieb", turn: "Lenkung", kg: "Gewicht" }, level5 = (k, v) => ({ top: (v - 0.96) / 0.018 + 1.4, acc: (v - 0.6) / 0.14, turn: (v - 0.88) / 0.045, kg: v * 3 }[k]);
   function garage() {
     const on = V.stage === "garage", me = V.me >= 0 ? V.players[V.me] : null; show($("#garage"), on); if (!on) return;
-    if (!pick.drv) { const d = store.get(K.drv), k = store.get(K.kart); pick.drv = G.DRIVERS[d] && Object.prototype.hasOwnProperty.call(G.DRIVERS, d) ? d : (me || V.players[0]).drv; pick.kart = Object.prototype.hasOwnProperty.call(G.KARTS, String(k)) ? k : (me || V.players[0]).kart; }
-    if (me && !me.ready && (me.drv !== pick.drv || me.kart !== pick.kart) && garage.sent !== pick.drv + pick.kart + V.rid) { garage.sent = pick.drv + pick.kart + V.rid; doAct({ t: "pick", drv: pick.drv, kart: pick.kart }); return; }
+    if (!pick.kart) { const k = store.get(K.kart); pick.kart = Object.prototype.hasOwnProperty.call(G.KARTS, String(k)) ? k : (me || V.players[0]).kart; }
+    if (me && !me.ready && me.kart !== pick.kart && garage.sent !== pick.kart + V.rid) { garage.sent = pick.kart + V.rid; doAct({ t: "pick", kart: pick.kart }); return; }
     const dis = !me || me.ready ? " disabled" : "";
-    set($("#drivers"), Object.entries(G.DRIVERS).map(([id, n]) => `<button type="button" data-drv="${id}" aria-pressed="${id === pick.drv}" aria-label="${n}"${dis}>${icons ? `<img src="${icons.drv[id]}" alt="">` : ""}<span>${n}</span></button>`).join(""));
     set($("#karts"), Object.entries(G.KARTS).map(([id, k]) => `<button type="button" data-kart="${id}" aria-pressed="${id === pick.kart}"${dis}>${icons ? `<img src="${icons.kart[id]}" alt="">` : ""}<b>${k.name}</b><span class="bars">${Object.entries(BARS).map(([q, n]) => `<i><em>${n}</em><u style="--v:${clamp(level5(q, k[q]), 0.6, 5) / 5}"></u></i>`).join("")}</span></button>`).join(""));
     set($("#gaTracks"), V.tracks.map((id, i) => `<div class="gt"><img src="${mapPic(id)}" alt=""><b>${V.n > 1 ? `<span>${i + 1}. </span>` : ""}${esc(G.COURSES[id])}</b></div>`).join("")); $("#gaTracks").classList.toggle("one", V.n === 1);
     put($("#gaInfo"), `${G.CLASSES[V.cls]} · ${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}${V.items ? "" : " · ohne Items"}`);
     const wait = V.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.me).map((p) => p.name); $("#goBtn").hidden = !me; $("#goBtn").disabled = !!(me && me.ready); put($("#goBtn"), me && me.ready ? (wait.length ? `Warte auf ${wait.length > 2 ? `${wait.length} andere` : wait.join(" und ")} …` : "Gleich geht es los …") : "Los geht’s!");
   }
   const pics = {}; function mapPic(id) { if (!pics[id]) { const was = [mapBase, mapFit, el.map.width, el.map.height, el.map.style.aspectRatio]; pics[id] = mapFor(Tr.get(id)).toDataURL(); if (was[0]) { [mapBase, mapFit] = was; el.map.width = was[2]; el.map.height = was[3]; el.map.style.aspectRatio = was[4]; } } return pics[id]; }
-  $("#garage").addEventListener("click", (e) => { const b = e.target.closest("[data-drv],[data-kart]"); if (!b || b.disabled) return; if (b.dataset.drv) { pick.drv = b.dataset.drv; store.set(K.drv, pick.drv); } else { pick.kart = b.dataset.kart; store.set(K.kart, pick.kart); } sfx("pop"); garage.sent = ""; if (V.me >= 0) doAct({ t: "pick", drv: pick.drv, kart: pick.kart }); render(); });
+  $("#garage").addEventListener("click", (e) => { const b = e.target.closest("[data-kart]"); if (!b || b.disabled) return; pick.kart = b.dataset.kart; store.set(K.kart, pick.kart); sfx("pop"); garage.sent = ""; if (V.me >= 0) doAct({ t: "pick", kart: pick.kart }); render(); });
   $("#goBtn").addEventListener("click", () => { if (mode === "online") $("#goBtn").disabled = true; doAct({ t: "ready" }); });
 
   // ---------- the points between two races and at the end ----------
@@ -386,7 +385,7 @@
     const last = V.results[V.results.length - 1]; if (!last) return "";
     const by = Object.fromEntries(last.list.map((r, p) => [r.i, { ...r, p }])), was = V.players.map((p, i) => i).sort((a, b) => (V.players[b].points - by[b].pts) - (V.players[a].points - by[a].pts)), cup = V.n > 1, order = cup ? G.standing({ players: V.players, results: V.results }) : last.list.map((r) => r.i), first = last.list[0].t;
     return `<ol class="rank"${over ? ' id="reScores"' : ""}>${order.map((i, p) => { const q = V.players[i], r = by[i], up = cup && V.results.length > 1 ? was.indexOf(i) - p : 0, gap = r.p === 0 ? G.timeText(r.t) : `+${(r.t - first).toFixed(2).replace(".", ",")} s`;
-      return `<li data-seat="${i}" class="${[i === V.me ? "me" : "", p === 0 ? "first" : "", over && V.last.winners.includes(i) ? "win" : "", q.out ? "outp" : ""].join(" ").trim()}" style="--i:${p}"><span class="no">${p + 1}${up ? `<i class="mv ${up > 0 ? "up" : "dn"}">${up > 0 ? "▲" : "▼"}</i>` : ""}</span><span class="av" aria-hidden="true">${q.avatar}<i class="dot" style="--c:${colorOf(i)}"></i></span><span class="nm"><b>${esc(nameOf(i))}</b><span>${q.out ? "aufgegeben" : cup ? `${ord(r.p + 1)} Platz · ${r.fin ? gap : "nicht im Ziel"}` : r.fin ? gap : "nicht im Ziel"}</span></span><span class="sum">${cup ? `<small>+${r.pts}</small><b>${q.points}</b>` : `<b>${r.pts}</b>`}</span></li>`; }).join("")}</ol>`;
+      return `<li data-seat="${i}" class="${[i === V.me ? "me" : "", p === 0 ? "first" : "", over && V.last.winners.includes(i) ? "win" : "", q.out ? "outp" : ""].join(" ").trim()}" style="--i:${p}"><span class="no">${p + 1}${up ? `<i class="mv ${up > 0 ? "up" : "dn"}">${up > 0 ? "▲" : "▼"}</i>` : ""}</span><span class="av" aria-hidden="true">${q.fig}<i class="dot" style="--c:${colorOf(i)}"></i></span><span class="nm"><b>${esc(nameOf(i))}</b><span>${q.out ? "aufgegeben" : cup ? `${ord(r.p + 1)} Platz · ${r.fin ? gap : "nicht im Ziel"}` : r.fin ? gap : "nicht im Ziel"}</span></span><span class="sum">${cup ? `<small>+${r.pts}</small><b>${q.points}</b>` : `<b>${r.pts}</b>`}</span></li>`; }).join("")}</ol>`;
   }
   function renderPause() {
     const on = V.phase === "play" && V.stage === "pause", me = V.me >= 0 ? V.players[V.me] : null; if (!on) { $("#pause").hidden = true; return; }
@@ -422,7 +421,7 @@
 
   function scoreList(box, winners) {
     const order = G.standing({ players: V.players, results: V.results });
-    box.innerHTML = order.map((i) => { const p = V.players[i]; return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.avatar)}${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}<small>${p.out ? "aufgegeben" : `${G.DRIVERS[p.drv] || ""} · ${G.KARTS[p.kart] ? G.KARTS[p.kart].name : ""}`}</small></span><b>${p.points}</b></li>`; }).join("");
+    box.innerHTML = order.map((i) => { const p = V.players[i]; return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.fig)}${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}<small>${p.out ? "aufgegeben" : G.KARTS[p.kart] ? G.KARTS[p.kart].name : ""}</small></span><b>${p.points}</b></li>`; }).join("");
   }
   function renderRoundEnd() {
     const last = V.last, w = last.winners, mine = w.includes(V.me), cup = V.n > 1, me = V.me >= 0 ? last.order.indexOf(V.me) + 1 : 0, key = `${V.tracks.join()}:${V.cls}:${V.laps}`;

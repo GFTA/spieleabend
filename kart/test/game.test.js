@@ -86,11 +86,17 @@ test("side ways are open at both ends and count as progress", () => {
 
 test("a cup: garage, four races, points add up, one winner, a new number every time", () => {
   const S = Game.newGame(P(0, 1, 1, 1), "cup", 3, 1, 1, 2); assert.strictEqual(S.stage, "garage"); assert.strictEqual(Game.nextDeadline(S), -1, "one person alone has all the time");
-  assert.ok(Game.act(S, 0, { t: "pick", drv: "frosch", kart: "floh" }).ok); assert.ok(Game.act(S, 0, { t: "ready" }).ok); assert.strictEqual(S.stage, "race"); assert.strictEqual(S.players[0].drv, "frosch");
-  assert.ok(!Game.act(S, 0, { t: "pick", drv: "fuchs", kart: "floh" }).ok); S.players[0].bot = true; finish(S);
+  assert.ok(Game.act(S, 0, { t: "pick", kart: "floh" }).ok); assert.ok(Game.act(S, 0, { t: "ready" }).ok); assert.strictEqual(S.stage, "race"); assert.strictEqual(S.players[0].kart, "floh");
+  assert.ok(!Game.act(S, 0, { t: "pick", kart: "flitzer" }).ok); S.players[0].bot = true; finish(S);
   assert.strictEqual(S.results.length, 4); assert.deepStrictEqual(S.results.map((r) => r.track), Tr.LIST); for (const r of S.results) assert.deepStrictEqual(r.list.map((x) => x.pts), [15, 12, 10, 9]);
   assert.strictEqual(S.players.reduce((a, p) => a + p.points, 0), 4 * 46); const w = S.last.winners[0]; assert.ok(S.players.every((p) => p.points <= S.players[w].points)); assert.ok(S.last.over);
   const uid = S.uid; assert.ok(Game.act(S, 0, { t: "next" }).ok); assert.strictEqual(S.uid, uid + 1); assert.strictEqual(S.stage, "garage"); assert.strictEqual(S.players[0].points, 0);
+});
+
+test("the own avatar drives, computers borrow other ones", () => {
+  const A = Game.AVATARS, S = Game.newGame([{ name: "a", avatar: A[5] }, { name: "b", avatar: A[40] }, ...Array.from({ length: 6 }, (_, i) => ({ name: "c" + i, bot: true }))], "sonne"); const figs = () => Game.view(S, 0).players.map((p) => p.fig), f = figs();
+  assert.strictEqual(f[0], A[5]); assert.strictEqual(f[1], A[40]); assert.strictEqual(new Set(f).size, 8, "nobody twice"); assert.ok(f.every((x) => A.includes(x))); assert.ok(!f.slice(2).includes(Game.BOT_AVATAR));
+  S.players[1].bot = true; assert.strictEqual(figs()[1], A[40], "a computer takes over the wheel, not the figure"); for (const p of S.players) delete p.fig; assert.ok(figs().every((x) => A.includes(x)), "games saved before");
 });
 
 test("alone it is against the clock; giving up ends a game for two", () => {
@@ -99,7 +105,7 @@ test("alone it is against the clock; giving up ends a game for two", () => {
 });
 
 test("hostile messages change nothing", () => {
-  const S = Game.newGame(P(0, 0, 1), "cup"), bad = [undefined, null, 5, "x", [], {}, { t: 5 }, { t: "constructor" }, { t: "__proto__" }, { t: "pick" }, { t: "pick", drv: "constructor", kart: "flitzer" }, { t: "pick", drv: "__proto__", kart: "toString" }, { t: "pick", drv: ["fuchs"], kart: "floh" }, { t: "pick", drv: "fuchs", kart: null }, { t: "next" }];
+  const S = Game.newGame(P(0, 0, 1), "cup"), bad = [undefined, null, 5, "x", [], {}, { t: 5 }, { t: "constructor" }, { t: "__proto__" }, { t: "pick" }, { t: "pick", kart: "constructor" }, { t: "pick", kart: "toString" }, { t: "pick", kart: ["floh"] }, { t: "pick", kart: null }, { t: "next" }];
   for (const a of bad) for (const pi of [0, 1, -1, 9, "0", null]) { const was = JSON.stringify(S); assert.strictEqual(Game.act(S, pi, a).ok, false); assert.strictEqual(JSON.stringify(S), was); }
   Game.act(S, 0, { t: "ready" }); Game.act(S, 1, { t: "ready" }); Game.tick(S); skew += Game.INTRO + 2000; Game.tick(S); for (let i = 0; i < 40; i++) { skew += 50; Game.tick(S); }
   const W = Game.live(S), k = W.karts[0], ok = W.pack(k), at = [k.x, k.y, k.z, k.prog].join();
