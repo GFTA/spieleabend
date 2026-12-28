@@ -20,9 +20,11 @@
 - Abkürzungen `ways`: `arc` = parallel zur Hauptstraße, weiter innen (glatt); `side`/`hump` für die Schiene. Die Bande öffnet sich von selbst, wo ein anderes Band liegt (`T.other`). `change` gibt dasselbe Objekt Q zurück: nie mit `!==` vergleichen, ob gewechselt wurde.
 - `fast` macht eine Strecke schneller (`Rc.speedOf`); Sprünge bleiben gleich weit, also `JUMP` immer etwa 27. Schnelle Strecken: `w` 10, Radien ab 50.
 - Auf der Straße: `pads`, `jumps` (werfen hoch, etwa 36 weit), `belts` (`v` vor/zurück, `side` quer), `winds`, `rings` (Schub, meist über `jumps` bei +12 bis +16, h 5, oder im Gleitflug). Gefahren (`hazardAt`): `cross`, `roll`, `stomp`, `swing`, `jet` (mit `lift` wirft er hoch), `gate` (Sperre über die halbe Straße, wechselt), `pass` (quert einmal), `slide` (Lawine von hinten, `h[5]` = ihre Seite). `la`/`lb` = halbe Länge/Breite. Ein Test prüft, dass immer ein Weg frei bleibt.
-- Neue Strecke: Entwurf in `tracks.js`, Winkel zusammen ±360, freie Längen 45–110; Farben für den Knopf `c`, ein Pokal in `CUPS`, eine Melodie in `music.js`, eine Landschaft.
+- Neue Strecke: Entwurf in `tracks.js`, Winkel zusammen ±360, freie Längen 45–110; Farben für den Knopf `c`, ein Pokal in `CUPS`, ein Musikstück samt `-last` (`tools/sounds.js`), eine Umgebung (`LAND` in `sound.js`), eine Landschaft.
 - Flug über Lücken: `R.air` erlaubt nur so viel Abstand zur Mitte, dass man die Landung trifft, dazu eine Mindesthöhe über der Fluglinie. Test: „whoever takes off also lands“.
 - Sprung: `rise` 0,34, 24–28 breit, davor ein Turbofeld. In der Luft skaliert alles mit dem Tempo der Klasse, die Weite ist in jeder gleich.
+
+- Ohne Bande: `edge: "oo"`, dazu `bare: true` für auch offene Loopings (Sternenstraße; die Regenbogenbrücke im Wolkenschloss ist ein offenes Stück). Über Lücken hält auch dort eine unsichtbare Grenze über der Landung. `walls` wechselt am offenen Rand auf eine Abzweigung, sonst fiele man neben ihr herunter.
 
 ## Fahren (`race.js`)
 - Gleiten: `up` 1 steigt (langsamer), −1 Sturzflug (schneller), zwischen 0,7 und einer Decke, die zur Landung hin sinkt (`R.rest`). Tasten: ↑ zählt in der Luft erst, wenn sie neu gedrückt wird (`climb`), sonst stiege jeder, der Gas hält.
@@ -54,6 +56,16 @@
 - `warm()` übersetzt auch Unsichtbares und fürs richtige Ziel (Nachbearbeitung oder Bildschirm), sonst ruckelt die erste Benutzung. Shaderfehler meldet three nur mit der Option `tex` (kostet Zeit).
 - Texturen je Thema brauchen `st.id` im Schlüssel (`paint`), sonst erbt die nächste Strecke die Farben.
 - Kamera `chase`, `orbit` (nach dem Ziel), `tour` (vor dem Start); Karts direkt vor der Kamera werden ausgeblendet. `studio()` = Garage, Podest, kleine Bilder für Knöpfe.
+
+## Ton (`sound.js`, `tools/sounds.js`, `public/sound/`)
+- Nur Aufnahmen und fertige Musik, alles CC0, Quellen in `public/sound/CREDITS.txt`. Artur will keine errechneten Töne („KI Sounds“); ein Test verbietet Oszillatoren.
+- `tools/sounds.js <Ordner mit den Aufnahmen> <ffmpeg> [fx|amb|mus|len]` schneidet und mischt alles und schreibt die Version `FILES` in `sound.js`. Die Rohaufnahmen liegen nicht im Repo (Nummern und Namen in den Credits).
+- `fx.mp3` + `fx.json`: alle kurzen Töne und Schleifen hintereinander. Der Klick bei 0,1 s misst, wie weit ein Decoder verschoben ist (`shift`); Schleifen stehen länger in der Datei, als sie sind.
+- Musik und Umgebung: Die Datei hängt ihren Anfang noch einmal an, wiederholt wird ab 0,15 s (`HEAD`), Längen auf die Probe genau in `music.json`. Darum ist die Verzögerung am Dateianfang egal.
+- Der Browser behält die Dateien selbst (Cache `kart-sound`), der Server verbietet es für unbekannte Endungen. Ist der Ton aus, wird nichts geladen. Im Speicher bleibt nur, was als Nächstes kommt (`keep`), entpackt mit 32 kHz.
+- Motor: drei Aufnahmen eines Quads (25, 36, 63 Zündungen/s) überblendet (`mixE`), dazu die zwei nächsten Gegner mit Richtung und Tonhöhe beim Vorbeifahren. `hold` = Dauerton je Stimme, `around` hört Hindernisse ab (`LOOK`, `ROLL`, `HUM`, `GO`), `FAR` = ab und zu etwas in der Ferne.
+- Ablauf: `music.intro` (Fanfare endet genau an der Ampel) → `race` → `soon` lädt vor → `last` (Fanfare, schnellere Fassung) → `finish` nach Platz → `garage`.
+- Pegel `LEVEL`, gemessen im laufenden Rennen: Musik −23, Motor −25, Effekte −22, Umgebung −30 LUFS, zusammen etwa −18.
 
 ## Oberfläche (`app.js`)
 - `V.stage`: `garage`, `race`, `pause`, `end`. `onRace` zeigt jedes Ereignis aus `race.out`.
