@@ -92,18 +92,18 @@
  },
  "kart": {
   "kart/server.js": "4e26f5099a7e",
-  "kart/public/app.js": "fc12224c6574",
+  "kart/public/app.js": "0493e5a360f3",
   "kart/public/game.js": "20b61b5aed79",
   "kart/public/index.html": "6b8e258dcd87",
   "kart/public/models.js": "04de91517484",
   "kart/public/music.js": "2dc6d29e2e1f",
-  "kart/public/race.js": "c3c65652d7a0",
+  "kart/public/race.js": "9cd2f6a78358",
   "kart/public/scenery.js": "bcd14553b4f0",
   "kart/public/three.min.js": "151b168a78ab",
   "kart/public/tour.js": "ffa6617da044",
-  "kart/public/track.js": "280e8e926db3",
+  "kart/public/track.js": "9e45e16793f4",
   "kart/public/tracks.js": "d17d3e6a2646",
-  "kart/public/world.js": "748e50ad2cb5"
+  "kart/public/world.js": "647da426c489"
  },
  "kit": {
   "shared/kit.js": "52bd1cc52f12",
