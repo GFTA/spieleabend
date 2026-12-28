@@ -24,7 +24,7 @@ test("nothing hums from an oscillator, and where everything comes from is writte
 
 // ---------- a whole race with a pretended loudspeaker ----------
 const log = []; let clock = 0; const param = (v = 0) => ({ get value() { return v; }, set value(x) { assert.ok(Number.isFinite(x), "a value that is no number"); v = x; }, setTargetAtTime(x, t, c) { assert.ok(Number.isFinite(x) && Number.isFinite(t) && c > 0, "a value that is no number"); v = x; }, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {} });
-const node = (kind) => { const n = { kind, gain: param(1), pan: param(), frequency: param(), Q: param(), playbackRate: param(1), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (d) => d, disconnect() {}, stop() { n.off = true; }, start(t, o, d) { assert.ok(t === undefined || Number.isFinite(t)); log.push({ n, o, d, at: clock }); } }; return n; };
+const node = (kind) => { const n = { kind, gain: param(1), pan: param(), frequency: param(), Q: param(), playbackRate: param(1), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param(), connect: (d) => { (n.to = n.to || []).push(d); return d; }, disconnect() {}, stop() { n.off = true; }, start(t, o, d) { assert.ok(t === undefined || Number.isFinite(t)); log.push({ n, o, d, at: clock }); } }; return n; };
 class Ctx { constructor(ch, l, sr) { this.sr = sr; this.state = "running"; this.destination = node("out"); } get currentTime() { return clock; } resume() { return Promise.resolve(); } suspend() { return Promise.resolve(); } createGain() { return node("gain"); } createDynamicsCompressor() { return node("limit"); } createWaveShaper() { return node("shape"); } createStereoPanner() { return node("pan"); } createBiquadFilter() { return node("filter"); } createBufferSource() { return node("source"); }
   decodeAudioData() { const d = new Float32Array(32000); d[3200 + 640] = 1; return Promise.resolve({ duration: 90, sampleRate: 32000, getChannelData: () => d }); } }
 test("all tracks by ear: hazards, engine, ground; nothing piles up and no value is no number", async () => {
@@ -38,7 +38,13 @@ test("all tracks by ear: hazards, engine, ground; nothing piles up and no value 
       for (const l of log) { if (l.d === undefined) continue; const n = nameOf(l.o); assert.ok(n, `${id}: ${l.o}`); count[n] = (count[n] || 0) + 1; } if (process.env.SHOW) console.log(id, JSON.stringify(count), "loops at most", most);
       const all = Object.values(count).reduce((a, b) => a + b, 0); assert.ok(all < 150, `${id}: ${all} sounds in 75 s`); assert.ok(most <= 18, `${id}: ${most} voices`); for (const z of R.T.hazards) { const w = LOOKS[z.look]; if (w) assert.ok(count[w] || count[w + "2"], `${id}: ${z.look} is silent`); } assert.ok(H.state.rev > 40 || k.v < 12, `${id}: ${H.state.rev}`); assert.ok(clock > t0);
     }
+    // the volume is the very last thing: a limiter behind it would make up for what is turned down
+    { const seen = [], walk = (n) => { seen.push(n.kind); for (const m of n.to || []) walk(m); }; walk(H.state.desk.mus); assert.ok(seen.includes("limit") && seen.includes("shape")); assert.deepEqual(H.state.out.to.map((n) => n.kind), ["out"]); assert.ok(H.state.desk.mus.to.every((n) => n !== H.state.out)); }
     H.music.last("sonne"); for (let i = 0; i < 8; i++) await turn(); assert.equal(H.state.tune, "mus-sonne-last"); H.music.finish(1, 8); for (let i = 0; i < 8; i++) await turn(); assert.equal(H.state.tune, "mus-best"); H.music.off(); assert.equal(H.state.tune, null);
     for (let i = 0; i < 50; i++) H.quiet(); assert.equal(H.state.loops.length, 0, "silence after the race");
   } finally { for (const k in had) globalThis[k] = had[k]; }
+});
+test("the volume slider follows the ear: half way is about half as loud, no jump at the beginning", () => {
+  const kit = fs.readFileSync(path.join(__dirname, "..", "..", "shared", "kit.js"), "utf8"), f = new Function("volPos", "return " + /const loud = \(\) => ([^;]+);/.exec(kit)[1]), heard = (p) => 2 ** (20 * Math.log10(f(p)) / 10);
+  assert.equal(f(1), 1); assert.equal(f(0), 0); assert.ok(heard(0.5) > 0.35 && heard(0.5) < 0.55, `half way sounds like ${heard(0.5)}`); let last = 0; for (let p = 0.05; p <= 1.001; p += 0.05) { const h = heard(p); assert.ok(h - last < 0.08, `step at ${p}: ${h - last}`); last = h; } assert.doesNotMatch(app, /pref\("vol"/);
 });

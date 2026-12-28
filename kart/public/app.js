@@ -50,7 +50,7 @@
   const set = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } }, put = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }, show = (el, on) => { if (el.hidden === !!on) el.hidden = !on; };
 
   // what one hears: sound.js plays recordings; here only which one belongs to what
-  const HEAR = window.KartSound({ on: () => SND.isOn(), vol: () => Spieleabend.pref("vol", 100) / 100, music: () => opt("music", true) !== false }), music = HEAR.music;
+  const HEAR = window.KartSound({ on: () => SND.isOn(), vol: () => SND.loud(), music: () => opt("music", true) !== false }), music = HEAR.music;
   const plain = (n, q) => () => HEAR.play(n, q), near = (n, q) => (v = 1) => HEAR.play(n, { ...q, v: v * ((q && q.v) || 1) });
   const SND = Spieleabend.sound({ key: K.sound, effects: () => ({
     beep: (n = 3) => HEAR.play(["", "beep3", "beep2", "beep"][n], { own: true }), go: plain("go", { own: true }), rev: (r = 1) => HEAR.play("rev", { rate: r }), hop: plain("hop", { v: 0.6 }), spark: (n) => HEAR.play("spark" + n, { v: 0.8 }), turbo: (n, v = 1) => HEAR.play("turbo" + n, { v }), boost: near("boost"), spring: near("spring"), ring: plain("ring"),

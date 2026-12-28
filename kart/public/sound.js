@@ -1,6 +1,6 @@
 // Everything one hears. All of it is recorded: tools/sounds.js cuts the recordings (sound/CREDITS.txt) into one file of short sounds and
 // loops (sound/fx.mp3, fx.json says where each one is), the music and the surroundings of a land are files of their own, fetched when needed.
-window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1, music() -> music wanted, calm() }
+window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1 (a factor), music() -> music wanted, calm() }
   "use strict";
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), rnd = (a, b) => a + Math.random() * (b - a), wrap = (v, n) => { v %= n; return v > n / 2 ? v - n : v < -n / 2 ? v + n : v; };
   const HEAD = 0.15; // music starts to loop a little after its beginning: where exactly a decoder begins does not matter then
@@ -11,8 +11,8 @@ window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1, mus
   function open() {
     if (a) return a; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     try { a = new AC({ latencyHint: "interactive" }); } catch (e) { try { a = new AC(); } catch (e2) { return null; } }
-    const c = a.createDynamicsCompressor(); c.threshold.value = -12; c.knee.value = 10; c.ratio.value = 6; c.attack.value = 0.004; c.release.value = 0.2; const end = a.createGain(), top = a.createWaveShaper(), l = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, y = Math.abs(x); l[i] = y < 0.7 ? x : Math.sign(x) * (0.7 + 0.26 * Math.tanh((y - 0.7) / 0.26)); } top.curve = l; end.gain.value = 0.45; c.connect(end).connect(top).connect(a.destination); // the last peaks are rounded, not cut
-    out = a.createGain(); out.gain.value = 0; out.connect(c); for (const k in LEVEL) { B[k] = a.createGain(); B[k].gain.value = LEVEL[k]; B[k].connect(out); }
+    const c = a.createDynamicsCompressor(); c.threshold.value = -12; c.knee.value = 10; c.ratio.value = 6; c.attack.value = 0.004; c.release.value = 0.2; const end = a.createGain(), top = a.createWaveShaper(), l = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, y = Math.abs(x); l[i] = y < 0.7 ? x : Math.sign(x) * (0.7 + 0.26 * Math.tanh((y - 0.7) / 0.26)); } top.curve = l; end.gain.value = 0.45; out = a.createGain(); out.gain.value = 0; c.connect(end).connect(top).connect(out).connect(a.destination); // the last peaks are rounded, not cut
+    for (const k in LEVEL) { B[k] = a.createGain(); B[k].gain.value = LEVEL[k]; B[k].connect(c); } // the volume comes last: before the limiter, that would make up for whatever is turned down
     a.onstatechange = () => check(); was = ""; check(); return a; // the desk is new: set its sliders, whatever was looked at before
   }
   // browsers allow sound only after a touch; a hidden page is silent
@@ -24,7 +24,7 @@ window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1, mus
     const on = o.on(), key = `${on}|${o.vol()}|${o.music()}`; if (key === was) return; was = key; if (!a) { if (on) { wake(); if (want.name) tune(want.name, want.how); if (wantLand !== land) place(wantLand); } return; }
     out.gain.setTargetAtTime(on ? o.vol() : 0, a.currentTime, 0.05); B.mus.gain.setTargetAtTime(o.music() ? LEVEL.mus : 0, a.currentTime, 0.1); if (!on) return; wake(); if (o.music() && want.name && !now) tune(want.name, { ...want.how, first: "" }); if (wantLand !== land) place(wantLand);
   }
-  setInterval(check, 400);
+  setInterval(check, 400); document.addEventListener("input", () => setTimeout(check)); // the slider is heard while it moves
 
   // ---------- fetching ----------
   const FILES = "6e025bcc"; // changes with the files (tools/sounds.js writes it, a test compares)
