@@ -9,6 +9,7 @@
 - Der Server braucht keine eigene Schleife: Im Rennen liefert `nextDeadline` 12, `Game.tick` rechnet bis jetzt und `server.js` hängt `report` daran (`Object.create(Base, { tick })`, damit Prüfer `Game.act` weiter ersetzen können). `botPlan` ist nur der Haken, der den Raum zum Zustand verrät.
 - `RATE_PER_S` setzt `server.js` auf 40, die gemeinsame Grenze ist für Kartenspiele.
 - Das Rennen (`live`, WeakMap) steht nicht in `S`: Nach Neustart oder Fortsetzen beginnt es wieder an der Ampel. `W.hand` = der Browser macht die Schritte selbst (sonst rechnet `tick`).
+- Nach dem Öffnen oder Neuladen fragt der Browser mit `hi`; erst wenn `full` da ist (`race.told`), meldet er sein Kart. Sonst meldet er die Startlinie und verliert den Fortschritt.
 - Uhr: `heardClock` nimmt die schnellste Nachricht. Andere Karts werden bis jetzt weitergerollt (`read` mit Alter), Fehler schmelzen weg (`es, ed, eh, ea`). Der Servertest misst das mit 25/40 ms: unter 1,5 Einheiten.
 
 ## Strecke (`track.js`, `tracks.js`)
@@ -28,7 +29,7 @@
 ## Bild (`world.js`, `scenery.js`, `models.js`)
 - Eigene Entwürfe statt Nintendo-Figuren und -Items, das Repo ist öffentlich. So lassen.
 - `scenery.js` je Thema: Farben, Himmel, `base` (Land), `tint`, `wall`, `build`. Gelände ist nur Bild, gefahren wird nur auf den Bändern.
-- Stehendes in `L.solid` / `L.light` (`Pile`, Kacheln von 90), fertige Streifen mit `.net(x, z, geo)`. Handy: `detail` 0,6, keine Schattenkarte, kürzere Sicht. `watch` stellt nur gröber.
+- Stehendes in `L.solid` / `L.light` (`Pile`, Kacheln von 90), fertige Streifen mit `.net(x, z, geo)`. Handy: `detail` 0,6, keine Schattenkarte, kürzere Sicht. `watch` stellt gröber und nimmt es zurück, wenn es nichts bringt (Stromsparmodus zeigt nur 30 Bilder).
 - Gemessen: Handy im Mittel 70 Aufrufe und 80–115 Tausend Dreiecke, PC mit Schatten 100 und 200–280 Tausend; eine Strecke lädt mit vierfach gebremster CPU in unter 1 s.
 - Texturen je Thema brauchen `st.id` im Schlüssel (`paint`), sonst erbt die nächste Strecke die Farben.
 - `warm()` übersetzt auch Unsichtbares (Gleiter, Blase, Stern), sonst ruckelt die erste Benutzung.
