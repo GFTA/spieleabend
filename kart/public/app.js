@@ -181,8 +181,9 @@
   const loud = (i) => { const c = camKart(); if (!race || c < 0 || i < 0) return 0.5; if (i === c) return 1; const a = race.karts[i], b = race.karts[c], d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); return d > 55 ? 0 : 0.6 * (1 - d / 55); };
   const at = (i, kind, col) => { const k = race.karts[i]; if (loud(i) > 0) world.burst(k.x, k.y, k.z, kind, col); };
   const done = (k, v = 1) => { const d = $("#game").dataset; if (d[k] !== String(v)) d[k] = v; }; // what has happened, for the tutorial
+  const NOKART = new Set(["go", "box", "strike", "gone", "drop", "shot", "close"]); // events whose first value is not a kart
   function onRace(e) {
-    const [t, a, b, c, d1] = e, me = a === V.me, cam = a === camKart(), v = typeof a === "number" && a < race.n ? loud(a) : 0; HEAR.side = v && !cam ? HEAR.pan(race.karts[camKart()], race.karts[a].x, race.karts[a].y, race.karts[a].z) : 0;
+    const [t, a, b, c, d1] = e, me = a === V.me, cam = a === camKart(), v = Number.isInteger(a) && a >= 0 && a < race.n && !NOKART.has(t) ? loud(a) : 0; HEAR.side = v && !cam ? HEAR.pan(race.karts[camKart()], race.karts[a].x, race.karts[a].y, race.karts[a].z) : 0;
     if (t === "go") { done("go"); sfx("go"); knock(110); music.race(V.track); if (race.laps < 3) music.soon(V.track); }
     else if (t === "hop") { if (me) sfx("hop"); }
     else if (t === "spark") { if (cam) { sfx("spark", b); knock([10 + b * 7]); } }
@@ -247,7 +248,7 @@
       if (running) {
         race.hand = Date.now(); if (T1 - race.t > 1.2) { if (mode === "online") race.t = T1 - DT; } // the page was asleep
         const input = me && me.own && !me.bot ? { [V.me]: canDrive() ? gather(me) : { st: 0, gas: false } } : {}; let n = 0;
-        while (race.t + DT <= T1 && n++ < 90) { race.step(input); if (race.out.length) { const l = race.out.splice(0); for (const e of l) onRace(e); HEAR.side = 0; } }
+        while (race.t + DT <= T1 && n++ < 90) { race.step(input); if (race.out.length) { const l = race.out.splice(0); for (const e of l) try { onRace(e); } catch (x) { console.error(x); } HEAR.side = 0; } }
         if (mode === "online" && !race.told && now - (race.asked || 0) > 1500) { race.asked = now; wsSend({ t: "hi" }); } // where is everybody? Until that is known my kart says nothing (after a reload it would report from the start)
         if (mode === "online" && race.told && me && me.own && now - sent > 48 && race.t > -1) { sent = now; wsSend({ t: "k", a: race.pack(me), c: Math.round(race.t * 1000) / 1000 }); }
       } else { for (const k of race.karts) { k.own = true; k.done = true; } race.auth = false; race.step({}); race.out.length = 0; } // between two races they roll on
