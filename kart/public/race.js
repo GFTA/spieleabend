@@ -34,7 +34,7 @@
     const T = typeof o.track === "string" ? Tr.get(o.track) : o.track, M = T.ribs[0], n = players.length;
     let seed = o.seed || 1; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const vc = SPEED[o.cls] || 29, q2 = (vc / 29) * (vc / 29);            // everything in the air scales with it, so a jump is as wide in every class
-    const R = { T, n, t: -1e9, vc, laps: o.laps, len: T.len, auth: o.auth !== false, items: o.items === undefined ? 1 : o.items, out: [], drops: [], shots: [], nid: 1, rank: [], order: [], boxT: T.boxes.map(() => -1), coinT: T.coins.map(() => -1), closeAt: 0, over: false, ask: null, me: -1, lastRare: {} };
+    const R = { T, n, t: -1e9, vc, laps: o.laps, len: T.len, auth: o.auth !== false, items: o.items === undefined ? 1 : o.items, out: [], drops: [], shots: [], nid: 1, rank: [], order: [], boxT: T.boxes.map(() => -1), coinT: T.coins.map(() => -1), closeAt: 0, over: false, ask: null, floor: null, me: -1, lastRare: {} };
     const ev = (...a) => { R.out.push(a); };
     const Q = {}, A = {}, B = {};
 
@@ -122,7 +122,7 @@
         const sp = sq(k.vx * k.vx + k.vz * k.vz) || 1;
         if (k.glide) {
           // the glider holds a height over the line through the air; up and down move it
-          const wantH = q.ground ? -1 : 1.2 + (inp.up || 0) * 5, sink = Math.min(q.ground ? -3 : 99, q.ty * k.v + clamp((wantH - k.h) * 1.4, -9, 7)), f = vc * k.st.top * (k.bt > 0 ? 1.3 : 1.0) * (slow ? 0.8 : 1); k.v += clamp(f - k.v, -20 * dt, 14 * dt);
+          const wantH = q.ground ? -1 : 1.4 + Math.max(-0.7, (inp.up || 0) * 5), sink = Math.min(q.ground ? -3 : 99, q.ty * k.v + clamp((wantH - k.h) * 1.4, -9, 7)), f = vc * k.st.top * (k.bt > 0 ? 1.3 : 1.0) * (slow ? 0.8 : 1); k.v += clamp(f - k.v, -20 * dt, 14 * dt);
           k.vx = k.hx * k.v; k.vz = k.hz * k.v; k.vy += (sink - k.vy) * Math.min(1, dt * 3.2);
         } else {
           if (sticky) { k.vx -= q.ux * g * dt; k.vy -= q.uy * g * dt; k.vz -= q.uz * g * dt; } else k.vy -= g * dt;
@@ -132,12 +132,19 @@
         q = T.frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
         if (q.out) q = change(k, q, true) || q;
         const lim = q.hw + q.sh, gl = R1.glide[q.c];
-        if (gl && Math.abs(q.d) > q.hw) { const w = (Math.abs(q.d) - q.hw) * 3 * dt * Math.sign(q.d); k.x -= q.rx * w; k.y -= q.ry * w; k.z -= q.rz * w; if (Math.abs(q.d) > q.hw + 5) turn(k, -Math.sign(q.d) * 1.4 * dt); }
+        // nobody flies past the landing: held inside a funnel, never turned around, never below the line of the flight
+        if (!q.ground && !k.off) {
+          const room = R1.air[q.c], over = Math.abs(q.d) - room; if (over > 0) { const w = over * Math.sign(q.d); k.x -= q.rx * w; k.y -= q.ry * w; k.z -= q.rz * w; q.d -= w; }
+          const al = Math.atan2(k.hx * q.rx + k.hy * q.ry + k.hz * q.rz, k.hx * q.tx + k.hy * q.ty + k.hz * q.tz), most = over > -2 && al * q.d > 0 ? 0.05 : 0.7; if (Math.abs(al) > most) turn(k, -(al - Math.sign(al) * most) * Math.min(1, dt * 9));
+        }
+        if (k.glide && !k.off && q.h < 0.5 && q.h > -12 && !q.ground) { const w = (0.5 - q.h) * Math.min(1, dt * 12); k.x += q.ux * w; k.y += q.uy * w; k.z += q.uz * w; q.h += w; if (k.vy < q.ty * k.v) k.vy = q.ty * k.v; }
+        if (k.glide && q.ground && q.h < 0 && q.h > -8 && Math.abs(q.d) <= lim) { k.y -= q.h * q.uy; k.x -= q.h * q.ux; k.z -= q.h * q.uz; q.h = 0; k.vy = Math.min(k.vy, 0); }
         if (gl && k.airT > 0.22 && !k.glide && !k.off) { k.glide = true; ev("glide", k.i); }
         if (q.ground && !k.off) q = walls(k, q, dt);
         const g1 = q.ground && Math.abs(q.d) <= lim ? T.bump(k.r, q.s, q.d) : 0;
         if (q.ground && q.h <= g1 + 0.02 && q.h > (k.airT < 0.25 ? -3 : -2.1) && Math.abs(q.d) <= lim && (k.vx * q.ux + k.vy * q.uy + k.vz * q.uz) < 3) land(k, q, g1, dr, st);
         else if (Math.abs(q.d) > lim && q.h < 0.4 && !gl) { if (change(k, q, false) && q.h <= 0.1) land(k, q, 0, dr, st); }
+        if (k.air && R.floor && (q.h < -0.6 || k.off) && !k.glide && k.y < R.floor(k.x, k.z) + 0.3) { fall(k); return; }
         if (k.air && (q.h < -10 || k.airT > 9 || (k.off && k.airT > 1.1))) { fall(k); return; }
         k.h = q.h; k.d = q.d;
         // the kart levels out
@@ -256,8 +263,8 @@
     R.fall = fall;
     function rescue(k, dt) {
       const was = k.resc; k.resc = Math.max(0, k.resc - dt);
-      if (was > 1.75 && k.resc > 1.75) { k.vy -= G * dt; k.x += k.vx * dt; k.y += Math.max(-30, k.vy) * dt; k.z += k.vz * dt; return; }
-      if (was > 1.75) { // set down: before a jump one could not make from standing, on its other side; in the glide back into the air
+      if (was > 1.75 && k.resc > 1.75) { k.vy -= G * dt; k.x += k.vx * dt; k.y += Math.max(-30, k.vy) * dt; k.z += k.vz * dt; if (R.floor) { const f = R.floor(k.x, k.z); if (k.y < f) { k.y = f; k.vx *= 0.9; k.vz *= 0.9; if (!k.wet) { k.wet = true; ev("splash", k.i); } } } return; }
+      if (was > 1.75) { k.wet = false; // set down: before a jump one could not make from standing, on its other side; in the glide back into the air
         const p = k.safe, R1 = T.ribs[p.r]; let s = p.s;
         if (!p.gl && p.r === 0) for (let a = 0; a < 62; a += 2) { const i = T.idx(M, s + a); if (!M.ground[i]) { if (M.glide[i]) break; let b = a; while (!M.ground[T.idx(M, s + b)]) b += 2; s += b + 5; break; } }
         const gl = p.gl; put(k, p.r, p.r ? clamp(s, 0, R1.len - 1) : s, 0, gl ? 3 : 4.5); k.v = 0; k.off = false; k.airT = 0;

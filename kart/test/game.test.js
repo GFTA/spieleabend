@@ -53,6 +53,17 @@ test("driving: gas, walls, offroad, a loop upside down, the glider", () => {
   [R, k] = one("sonne"); const f = R.T.ribs[0].ids.flug; R.put(k, 0, f.s - 30, 0, 0); k.prog = f.s - 30 - R.T.start; k.v = 27; let flew = 0, fell = 0; for (let i = 0; i < 600; i++) { R.step({ 0: { st: 0, gas: true } }); if (k.glide) flew++; for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; } assert.ok(flew > 180 && !fell && !k.air, `glider: ${flew} steps`);
 });
 
+test("whoever takes off also lands: gliders and jumps, however one steers", () => {
+  for (const id of Tr.LIST) { const T = Tr.get(id), M = T.ribs[0]; for (const [name, p] of Object.entries(M.ids)) {
+    const i0 = T.idx(M, p.s + 3); if (M.ground[i0]) continue; const glide = !!M.glide[i0];
+    for (const cls of [1, 3]) for (const st of [-1, -0.4, 0, 0.4, 1]) for (const up of glide ? [-1, 0, 1] : [0]) for (const v0 of [0.95, 1.35]) for (const d0 of [-6, 0, 6]) for (const wave of [0, 1]) {
+      const R = Rc.create([{ own: true }], { track: id, cls, laps: 3, items: 0 }), k = R.karts[0]; R.t = 5; R.put(k, 0, p.s - 6, d0, 0); k.prog = p.s - 6 - T.start; k.v = R.vc * v0; let landed = false, fell = false;
+      for (let i = 0; i < 700 && !landed && !fell; i++) { R.step({ 0: { st: wave ? st * Math.sin(i / 25) : i > 8 ? st : 0, gas: true, up } }); for (const e of R.out) { if (e[0] === "fall") fell = true; if (e[0] === "land" && k.s > p.s + 5) landed = true; } R.out.length = 0; }
+      assert.ok(landed && !fell, `${id} ${name}: class ${cls}, steering ${st}${wave ? " to and fro" : ""}, up ${up}, speed ${v0}, from ${d0}`);
+    }
+  } }
+});
+
 test("start: the right moment gives a flying start, too early stalls", () => {
   const go = (from) => { const R = Rc.create([{ own: true }], { track: "sonne", items: 0 }); R.t = -3.5; const ev = []; while (R.t < 0.3) { R.step({ 0: { st: 0, gas: R.t >= from } }); ev.push(...R.out.splice(0).map((e) => e[0] + (e[2] || ""))); } return ev; };
   assert.ok(go(-0.6).includes("booststart")); assert.ok(go(-3).includes("stall0") || go(-3).includes("stall")); assert.ok(!go(0.05).some((e) => /start|stall/.test(e)));

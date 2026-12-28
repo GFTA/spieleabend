@@ -293,6 +293,7 @@ window.KartWorld = function (canvas, o) {
     else if (kind === "hit") { F(24, () => fire.add(x, y + 0.6, z, R3() * 14, Math.random() * 9, R3() * 14, 0.45 + Math.random() * 0.3, 0.6, 0.1, col || "#ffd23f", 1, 14, 1)); F(10, () => dust.add(x, y + 0.4, z, R3() * 6, Math.random() * 3, R3() * 6, 0.7, 0.7, 2.4, "#ffffff", 0.55, 0, 1.5)); }
     else if (kind === "boom") { F(46, () => fire.add(x, y + 0.6, z, R3() * 24, Math.random() * 17, R3() * 24, 0.6 + Math.random() * 0.4, 1.1, 0.15, Math.random() < 0.5 ? "#8fd0ff" : "#fff2a0", 1, 16, 1)); F(20, () => dust.add(x, y + 1, z, R3() * 11, Math.random() * 6, R3() * 11, 1.0, 1.2, 4, "#4a4f6b", 0.6, 0, 1.5)); }
     else if (kind === "land") F(col ? 14 : 8, () => dust.add(x, y + 0.15, z, R3() * 9, 0.6 + Math.random(), R3() * 9, 0.5, 0.5, 1.8, W ? W.st.dust : "#fff", 0.5, 0, 2.5));
+    else if (kind === "splash") { F(34, () => dust.add(x + R3() * 1.4, y + 0.2, z + R3() * 1.4, R3() * 9, 5 + Math.random() * 9, R3() * 9, 0.9 + Math.random() * 0.4, 0.5, 0.9, "#eafcff", 0.9, 16, 0.5)); F(14, () => dust.add(x, y + 0.2, z, R3() * 14, 1, R3() * 14, 0.8, 1, 3, "#ffffff", 0.6, 0, 2)); }
     else if (kind === "wall") F(12, () => fire.add(x, y + 0.5, z, R3() * 9, Math.random() * 7, R3() * 9, 0.3, 0.32, 0.05, "#ffd98a", 1, 16, 0.5));
     else if (kind === "puff") F(14, () => dust.add(x, y + 0.6, z, R3() * 6, Math.random() * 3, R3() * 6, 0.6, 0.6, 2, col || "#ffffff", 0.7, 0, 1.5));
   }
@@ -410,5 +411,5 @@ window.KartWorld = function (canvas, o) {
     };
   }
   const about = () => ({ level, px: gl.getPixelRatio(), calls: gl.info.render.calls, tris: gl.info.render.triangles, shadow: gl.shadowMap.enabled });
-  return { T, M, load, clear, frame, chase, orbit, tour, look, size, quality, studio, lamps, project, burst, bolt, about, shake: (v) => { cs.shake = Math.max(cs.shake, v); }, reset: () => { cs.init = false; cs.yaw = Math.PI * 0.1; cs.orb = null; }, cam, get world() { return W; }, set auto(v) { auto = v; }, get level() { return level; } };
+  return { T, M, load, clear, floor: (x, z) => (W ? Math.max(W.ground.at(x, z), W.st.water === undefined ? -1e3 : W.st.water) : -1e3), wet: (x, z) => !!W && W.st.water !== undefined && W.ground.at(x, z) < W.st.water, frame, chase, orbit, tour, look, size, quality, studio, lamps, project, burst, bolt, about, shake: (v) => { cs.shake = Math.max(cs.shake, v); }, reset: () => { cs.init = false; cs.yaw = Math.PI * 0.1; cs.orb = null; }, cam, get world() { return W; }, set auto(v) { auto = v; }, get level() { return level; } };
 };

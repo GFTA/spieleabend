@@ -66,7 +66,7 @@
       glide: () => { noise(0, 0.5, 0.16, 1800); tone(400, 0, 0.4, "sine", 0.08, 800); }, fall: () => tone(900, 0, 0.9, "sine", 0.14, 110), back: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.14, "triangle", 0.1)),
       block: () => { tone(1500, 0, 0.12, "sine", 0.16, 500); noise(0, 0.12, 0.16, 5000); }, star: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.16, "square", 0.07)), bubble: () => tone(320, 0, 0.3, "sine", 0.16, 1100),
       rocket: () => { noise(0, 1.1, 0.34, 1500); tone(80, 0, 1.1, "sawtooth", 0.16, 420); }, zap: () => { for (let i = 0; i < 5; i++) tone(1800 - i * 260, i * 0.06, 0.12, "sawtooth", 0.08, 300); noise(0, 0.4, 0.2, 7000); }, strike: () => { noise(0, 1.0, 0.6, 420); noise(0, 0.12, 0.4, 7000); tone(70, 0, 0.8, "sawtooth", 0.2, 34); },
-      splat: () => { noise(0, 0.22, 0.4, 600); tone(180, 0, 0.2, "sine", 0.2, 60); }, warn: () => tone(1320, 0, 0.06, "square", 0.05), lap: () => [784, 988, 1175].forEach((f, i) => tone(f, i * 0.09, 0.2, "square", 0.08)),
+      splash: (v = 1) => { noise(0, 0.7, 0.4 * v, 1500); tone(300, 0, 0.35, "sine", 0.12 * v, 80); }, splat: () => { noise(0, 0.22, 0.4, 600); tone(180, 0, 0.2, "sine", 0.2, 60); }, warn: () => tone(1320, 0, 0.06, "square", 0.05), lap: () => [784, 988, 1175].forEach((f, i) => tone(f, i * 0.09, 0.2, "square", 0.08)),
       last: () => [784, 784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.1, 0.18, "square", 0.09)), goal: () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.09, 0.3, "triangle", 0.15)),
       pop: () => tone(740, 0, 0.06, "sine", 0.12), low: () => tone(700, 0, 0.05, "sine", 0.06), turn: () => { tone(660, 0, 0.12); tone(880, 0.12, 0.18); }, bad: () => { tone(300, 0, 0.14, "sawtooth", 0.08); tone(200, 0.14, 0.24, "sawtooth", 0.08); },
       win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.25, "triangle", 0.16))
@@ -97,7 +97,7 @@
     raceKey = key; $("#loading").hidden = true; follow = -1; lastItem = ""; finT = 0; shownLap = 0; count = 9; watchI = -1; closing = 0; sent = 0;
     if (mode === "local") { L.solo = true; race = G.live(L); }
     else { race = Rc.create(V.players.map((p, i) => ({ kart: p.kart, lv: p.lv, bot: p.bot, own: i === V.me && !p.bot && !p.out })), { track: V.track, cls: V.cls, laps: V.laps, items: V.items, auth: false, seed: V.seed, grid: V.grid }); race.t = V.clock / 1000; race.ask = (k, i) => wsSend({ t: "x", k, i }); }
-    race.me = V.me; race.trace = true; for (const k of ["go", "m", "turbo", "item", "used"]) delete $("#game").dataset[k];
+    race.me = V.me; race.trace = true; race.floor = world.floor; for (const k of ["go", "m", "turbo", "item", "used"]) delete $("#game").dataset[k];
     world.load(race, V.players.map((p, i) => ({ kart: p.kart, drv: p.drv, color: colorOf(i) }))); world.reset(); layout(); mapFor(race.T); tagEls.forEach((t) => t.remove()); tagEls.length = 0;
   }
 
@@ -199,6 +199,7 @@
     else if (t === "land") { if (v) { sfx("land", v * Math.min(1, b / 9)); at(a, "land", c); } if (me) world.shake(Math.min(0.5, b / 26)); }
     else if (t === "glide") { if (me) sfx("glide"); }
     else if (t === "fall") { if (me) { sfx("fall"); buzz(80); } }
+    else if (t === "splash") { const k = race.karts[a], wet = world.wet(k.x, k.z); if (v) sfx(wet ? "splash" : "land", v); world.burst(k.x, k.y, k.z, wet ? "splash" : "land", 1); }
     else if (t === "back") { if (me) sfx("back"); at(a, "puff"); }
     else if (t === "lap") { if (me) { if (b === race.laps) { say("Letzte Runde!", "", 1700); sfx("last"); music.fast(true); } else { say(`Runde ${b}`, "", 1200); sfx("lap"); } } }
     else if (t === "goal" || (t === "fin" && me)) { if (!finT && (t === "fin" || a === V.me)) { finT = performance.now(); const p = race.karts[V.me].place; say(race.n > 1 ? `${ord(p)} Platz!` : "Ziel!", G.timeText(race.karts[V.me].fin || race.t), 3400, p <= 3); sfx("goal"); buzz([40, 60, 40]); music.play(null); if (p === 1 && race.n > 1 && !calm()) confetti(); world.reset(); } }

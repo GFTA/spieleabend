@@ -219,6 +219,8 @@
       R.m0 = s0; R.m1 = s1 < s0 ? s1 + M.len : s1; R.way = w; T.ribs.push(R);
     }
     for (const R of T.ribs) raceLine(R);
+    // in the air: how far across a kart may be, so that it meets the road at the other end (wide in the middle of the flight, narrow before the landing)
+    for (const R of T.ribs) { R.air = new Float64Array(R.n).fill(99); for (let i = 0; i < R.n; i++) if (!R.ground[i]) { let j = i, s = 0; while (!R.ground[j % R.n] && j - i < R.n) s += R.ds[j++ % R.n]; const q = j % R.n; R.air[i] = Math.min(R.hw[i] + (R.glide[i] ? 5 : R.sh[i]), R.hw[q] + R.sh[q] - 1.6 + Math.max(0, s - 6) * 0.3); } }
     // progress on the main ribbon that belongs to a place on any ribbon
     T.ms = (r, s) => { const R = T.ribs[r]; return r === 0 ? s : R.m0 + (R.m1 - R.m0) * clamp(s / R.len, 0, 1); };
 
