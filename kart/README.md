@@ -3,20 +3,22 @@
 3D-Kartrennen für den Spieleabend: bis zu 8 Leute online, allein gegen Computer oder gegen die Uhr.
 Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, siehe [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-- **16 Strecken in vier Pokalen**, einzeln, als Pokal oder bunt gemischt. Für jede Avatar-Gruppe gibt es eine:
+- **24 Strecken in sechs Pokalen**, einzeln, als Pokal oder bunt gemischt. Für jede Avatar-Gruppe gibt es eine:
   - **Wilder Pokal**: Dschungelpfad (Tierbande), Spukmoor (Monster), Roboterwerk (Mecha), Pixelland (Pixel).
   - **Sagen-Pokal**: Neonstadt (Neon), Wolkenschloss (Zauberwelt), Kirschtempel (Legenden), Drachenvulkan (Mythen).
   - **Turbo-Pokal**, alles schneller: Retrowelle, Lawinenpiste, Hyperring, Sturmkap.
+  - **Abenteuer-Pokal**: Wüstenexpress (ein Zug quert die Straße), Korallenriff (unter Wasser fällt alles langsamer), Kanonenbucht (mit der Kanone über das Meer), Urzeittal (unter Riesenfüßen durch).
+  - **Traum-Pokal**: Kinderzimmer (klein wie ein Spielzeug), Naschwerk, Uhrwerk, Nordlicht (leuchtendes Band ohne Bande).
   - **Klassik-Pokal**:
   - **Sonnenbucht**: Strand, Sprung über eine Bucht, Dorf, Leuchtturm, mit dem Gleiter zurück über das Meer.
   - **Rummelplatz**: Abenddämmerung, zwei Loopings, eine Schraube, die Abfahrt der Achterbahn, schwingende Hämmer, Autoscooter.
   - **Frostgipfel**: Serpentinen, rollende Schneebälle, Sprungschanze, zugefrorener See, Eishöhle.
   - **Sternenstraße**: leuchtendes Band zwischen Planeten, Looping, Steilwand, Spirale, Schraube, ganz ohne Bande.
 - **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen, Abkürzungen. Im Gleitflug steigen oder in den Sturzflug gehen, durch Ringe fliegen.
-- **Gefahren**: Lawinen, Geysire, Laser, Pressen, Wellen, Wirbelstürme, Blitze, Gegenverkehr; dazu Sprungfelder, Förderbänder und Windböen.
+- **Gefahren**: Lawinen, Geysire, Laser, Pressen, Wellen, Wirbelstürme, Blitze, Gegenverkehr; dazu Kanonen, Drehscheiben, Sprungfelder, Förderbänder und Windböen.
 - **Vibration** am Handy und am Gamepad, passend zu Drift, Untergrund, Turbo und Treffern.
-- **Elf Items**: Chili, Drei Chilis, Banane, Flummi, Hummel, Seifenblase, Sahnetorte, Discokugel, Rakete, Schrumpfstrahl, Gewitterwolke. Wer hinten liegt, bekommt die stärkeren.
-- **Dein Avatar fährt selbst**: alle 69 Avatare gibt es als 3D-Figur. Dazu drei Karts (Flitzer, Brummer, Floh), drei Geschwindigkeiten, Computer in drei Stufen.
+- **15 Items**: Chili, Drei Chilis, Banane, Flummi, Hummel, Seifenblase, Sahnetorte, Discokugel, Rakete, Schrumpfstrahl, Gewitterwolke, Honigtopf, Bumerang, Hupe, Gespenst. Wer hinten liegt, bekommt die stärkeren.
+- **Dein Avatar fährt selbst**: alle 69 Avatare gibt es als 3D-Figur. Dazu sechs Karts (Flitzer, Brummer, Floh, Pfeil, Kugel, Stampfer), drei Geschwindigkeiten und die Spiegelklasse, Computer in drei Stufen.
 - **Steuerung**: Tastatur, Gamepad oder Handy (Daumen links lenkt, rechts Drift und Item, Gas geht von selbst). Lenkhilfe und Musik im Menü.
 
 ## Regeln
@@ -36,8 +38,8 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 | `public/game.js` | der Pokal darum: Garage, Rennen, Punkte |
 | `server.js` | dünner Adapter um `../shared/room-server.js` mit dem Live-Kanal des Rennens |
 | `public/world.js`, `models.js`, `scenery.js` | das Bild: Straße, Karts, Landschaften, Funken, Kamera |
-| `public/lands.js`, `lands2.js` | die Landschaften der drei neuen Pokale |
-| `public/dangers.js` | ihre Hindernisse und Sprungfelder |
+| `public/lands.js` bis `lands4.js` | die Landschaften der übrigen Pokale |
+| `public/dangers.js`, `dangers2.js` | ihre Hindernisse und Sprungfelder |
 | `public/figures.js` | jeder Avatar als 3D-Figur |
 | `public/surface.js`, `post.js` | Flächen, Himmel und Gras aus der Grafikkarte; Leuchten, Schatten, Sonnenstrahlen und Farben des fertigen Bildes |
 | `public/sound.js`, `public/sound/` | Geräusche (Aufnahmen) und Musik, alles gemeinfrei, Quellen in `sound/CREDITS.txt` |

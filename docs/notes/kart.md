@@ -1,6 +1,6 @@
 # Kart (3D)
 
-1 bis 8 Karts, alle fahren gleichzeitig (`cur` ist immer −1). Einstellungen `course` (`cup`, `cup2`, `cup3`, `cup4` = je vier Strecken aus `Tr.CUPS`, `mix` = vier zufällige, sonst eine Strecke), `cls` 1–3, `laps`, `items` 0/1, `level` Computer (0 = zufällig).
+1 bis 8 Karts, alle fahren gleichzeitig (`cur` ist immer −1). Einstellungen `course` (`cup`, `cup2` bis `cup6` = je vier Strecken aus `Tr.CUPS`, `mix` = vier zufällige, sonst eine Strecke), `cls` 1–3 und 4 = Spiegel, `laps`, `items` 0/1, `level` Computer (0 = zufällig).
 
 ## Wer rechnet was
 - Jedes Kart mit `own` wird hier gefahren (`drive`), alle anderen nur gezeigt (`read`, `coast`). Allein: alles im Browser (`S.solo`). Online: mein Kart in meinem Browser, Computer auf dem Server.
@@ -20,6 +20,9 @@
 - Abkürzungen `ways`: `arc` = parallel zur Hauptstraße, weiter innen (glatt); `side`/`hump` für die Schiene. Die Bande öffnet sich von selbst, wo ein anderes Band liegt (`T.other`). `change` gibt dasselbe Objekt Q zurück: nie mit `!==` vergleichen, ob gewechselt wurde.
 - `fast` macht eine Strecke schneller (`Rc.speedOf`); Sprünge bleiben gleich weit, also `JUMP` immer etwa 27. Schnelle Strecken: `w` 10, Radien ab 50.
 - Auf der Straße: `pads`, `jumps` (werfen hoch, etwa 36 weit), `belts` (`v` vor/zurück, `side` quer), `winds`, `rings` (Schub, meist über `jumps` bei +12 bis +16, h 5, oder im Gleitflug). Gefahren (`hazardAt`): `cross`, `roll`, `stomp`, `swing`, `jet` (mit `lift` wirft er hoch), `gate` (Sperre über die halbe Straße, wechselt), `pass` (quert einmal), `slide` (Lawine von hinten, `h[5]` = ihre Seite). `la`/`lb` = halbe Länge/Breite. Ein Test prüft, dass immer ein Weg frei bleibt.
+- Kanone: `CANNON(len, …)` ist eine Lücke mit `R.gun`. `cannon` in `race.js` fährt das Kart auf `T.arc` hinüber (niemand lenkt), auch bei fremden Karts rechnet `set` die Höhe aus demselben Bogen. Münzen mit `gun: true` liegen auf der Flugbahn. Davor gut 18 gerade Einheiten, dort steht das Rohr.
+- Drehscheiben `discs` (`rad`, `w` = Drehung nach rechts), Aussehen über `st.disc` (`plate`, `record`, `cookie`, `gear`). `grav` in der Strecke macht alles in der Luft langsamer (Riff).
+- Spiegelklasse: Das Rennen bleibt gleich, nur der Browser dreht Bild und Karte (CSS), Lenken, Namensschilder, Lawinenpfeil und Links/Rechts im Ton um. Server und Physik wissen nichts davon.
 - Neue Strecke: Entwurf in `tracks.js`, Winkel zusammen ±360, freie Längen 45–110; Farben für den Knopf `c`, ein Pokal in `CUPS`, ein Musikstück samt `-last` (`tools/sounds.js`), eine Umgebung (`LAND` in `sound.js`), eine Landschaft.
 - Flug über Lücken: `R.air` erlaubt nur so viel Abstand zur Mitte, dass man die Landung trifft, dazu eine Mindesthöhe über der Fluglinie. Test: „whoever takes off also lands“.
 - Sprung: `rise` 0,34, 24–28 breit, davor ein Turbofeld. In der Luft skaliert alles mit dem Tempo der Klasse, die Weite ist in jeder gleich.
@@ -33,6 +36,9 @@
 - Computer: `think` zielt auf einen Punkt der Ideallinie (`line`), hält den Drift bis zum Kurvenende, weicht aus, nimmt manchmal die Abkürzung (über Sand nur mit Chili). `SKILL.v` = Anteil der Spitze, `band` = Gummiband um den besten Menschen (`R.pace`).
 - Gemessen (Klasse 2, Runde): Leicht 40–50 s, Normal 36–45 s, Profi 35–43 s; ein simulierter Mensch mit Tastatur ohne Drift 38–50 s.
 
+## Items, die anders sind
+- Honig bleibt liegen (18 s) und wird nicht aufgebraucht; wer durchfährt, merkt es selbst (`honey`), der Server räumt nur auf. Bumerang: ab `life` 7,95 kommt er zurück, trifft den Werfer nie. Hupe räumt Geschosse, Fallen und Karts in der Nähe weg, entschieden wird bei `auth`. Gespenst (`ghost`, Bit 19 in `pack`) ist unangreifbar und stiehlt (`steal`).
+
 ## Fahrer
 - Am Steuer sitzt immer der Avatar aus dem Profil: `view.players[i].fig` (ein Zeichen aus `shared/avatars.js`). Computer leihen sich jede Runde einen anderen, keiner doppelt. Übernimmt ein Computer, bleibt die Figur. Gewählt wird nur das Kart.
 - `figures.js`: ein Kopf je Avatar, Schlüssel `"Gruppe/Name"`. Neue Pixel- und Neon-Avatare entstehen von selbst aus ihrem SVG, alle anderen brauchen hier einen Eintrag, sonst fährt ein Schild.
@@ -44,12 +50,12 @@
 - Stufen `Q[0..3]`: 0 PC, 1 Handy, 3 ohne Nachbearbeitung. `watch` geht stufenweise runter und erst ganz zurück, wenn auch Stufe 3 nichts bringt (Stromsparmodus zeigt nur 30 Bilder). Gemerkt unter `kart.gfx2`.
 - `surface.js`: ruhige gemalte Flächen (`TEX`), einmal von der Grafikkarte gerechnet, `NORM` 0 = ganz glatt. Daraus Straße, Gelände (3 Schichten, `cover`), Gras. Der Himmel wird je Strecke einmal gemalt (`sky`, in 24 Stücken; `clouds` = Haufen aus Kugeln), daraus kommen Umgebungslicht und Spiegelungen. Sterne stehen in `live`, sonst werden sie am Handy klobig.
 - Alles aus `Net` trägt `surf` (Metall, Rauheit, Leuchten): vor dem Hinzufügen `.as("metal")` usw. Leuchten über etwa 1 strahlt, über 2 blendet.
-- Landschaften: Klassik in `scenery.js`, die übrigen in `lands.js` und `lands2.js` als `KartLands[thema](kit)`; der Baukasten (`kit`) steht am Ende von `scenery.js`. Haken: `mats` (eigener Belag), `land` (eigener Boden, Gitter der Retrowelle), `blocks` (Klötzchen-Gelände), `spring` (Aussehen der Sprungfelder), `water(L, höhe, farben)`. Hindernisse der neuen Strecken: `dangers.js`, Bewegung in `userData.act`, Gesicht zum Fahrer heißt `rotation.y = PI`.
+- Landschaften: Klassik in `scenery.js`, die übrigen in `lands.js` bis `lands4.js` als `KartLands[thema](kit)`; der Baukasten (`kit`) steht am Ende von `scenery.js`. Haken: `mats` (eigener Belag), `land` (eigener Boden, Gitter der Retrowelle), `blocks` (Klötzchen-Gelände), `spring` (Aussehen der Sprungfelder), `water(L, höhe, farben)`. Hindernisse der neuen Strecken: `dangers.js`, Bewegung in `userData.act`, Gesicht zum Fahrer heißt `rotation.y = PI`.
 - `L.keep` gilt auch für Häuser: Kamerafahrt vor dem Start nicht zubauen.
 - `scenery.js` je Thema: Farben, `sky` (GLSL-Text), `layers`, `base` (Land; `d` zur Straße am Boden, `da` zur nächsten Straße überhaupt, bis 190), `cover`, `shoulder`, `wall`, `grass`, `build`. Gelände ist nur Bild, gefahren wird nur auf den Bändern.
 - Pflanzen sind volle Formen: `tufts` (Kronen, Büsche), `frond` (Palme, schwingt über `L.leaf`), `tier` (Tanne). Hell und dunkel der Form steht in `g.userData.tone`. Weit weg gröbere Fassungen (`FAR`, `TIER[1]`).
 - An der Strecke: `tyreWalls`, `boards`, `garlands`, `flower`. `L.keep` hält den Kameraflug vor dem Start frei.
-- Karts: Streifen, Punkte und Stern-Emblem malt der Lack-Shader (`paint`), das Muster ist die dritte Zahl von `surf` am Rumpf (−1 Flitzer, −2 Brummer, −3 Floh). Felgenfarbe `rim`.
+- Karts: Streifen, Punkte und Stern-Emblem malt der Lack-Shader (`paint`), das Muster ist die dritte Zahl von `surf` am Rumpf (−1 Flitzer, −2 Brummer, −3 Floh, −4 Pfeil, −5 Kugel, −6 Stampfer). Felgenfarbe `rim`.
 - `soft` legt weiches Licht und eine helle Kante auf alles aus `surfed`; Schattenstärke `sun.shadow.intensity`.
 - Stehendes in `L.solid` / `L.light` (`Pile`, Kacheln von 90), fertige Streifen mit `.net(x, z, geo)`.
 - Gemessen: PC 1,1–2,4 Mio. Dreiecke mit Schatten und 100–270 Aufrufe, Handy 0,5–1 Mio. Rechenzeit fürs Laden 0,3–0,5 s, dazu das Übersetzen der Shader (`world.busy`, so lange steht allein die Uhr).
@@ -64,6 +70,7 @@
 - Musik und Umgebung: Die Datei hängt ihren Anfang noch einmal an, wiederholt wird ab 0,15 s (`HEAD`), Längen auf die Probe genau in `music.json`. Darum ist die Verzögerung am Dateianfang egal.
 - Der Browser behält die Dateien selbst (Cache `kart-sound`), der Server verbietet es für unbekannte Endungen. Ist der Ton aus, wird nichts geladen. Im Speicher bleibt nur, was als Nächstes kommt (`keep`), entpackt mit 32 kHz.
 - Motor: drei Aufnahmen eines Quads (25, 36, 63 Zündungen/s) überblendet (`mixE`), dazu die zwei nächsten Gegner mit Richtung und Tonhöhe beim Vorbeifahren. `hold` = Dauerton je Stimme, `around` hört Hindernisse ab (`LOOK`, `ROLL`, `HUM`, `GO`), `FAR` = ab und zu etwas in der Ferne.
+- Strecken ohne eigenes Stück für die letzte Runde (`SONG` in `tools/sounds.js`) spielen dasselbe schneller.
 - Ablauf: `music.intro` (Fanfare endet genau an der Ampel) → `race` → `soon` lädt vor → `last` (Fanfare, schnellere Fassung) → `finish` nach Platz → `garage`.
 - Der Lautstärkeregler (`out`) sitzt hinter dem Begrenzer. Davor holte der wieder auf, was man leiser stellte.
 - Pegel `LEVEL`, gemessen im laufenden Rennen: Musik −23, Motor −25, Effekte −22, Umgebung −30 LUFS, zusammen etwa −18.

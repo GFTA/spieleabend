@@ -6,7 +6,7 @@ window.KartDangers = function (T, M) {
   const act = (m, f) => { m.userData.act = f; return m; }, walk = (hop, sway) => (m, a, t) => { m.rotation.y = a[5] > 0 ? -PI / 2 : PI / 2; m.position.y = Math.abs(sin(t * 6)) * hop; m.rotation.z = sin(t * 6) * sway; };
   const eyes = (n, x, y, z, r, c = "#1b1b2b") => n.as("eye").both(ball(r, 12), "#ffffff", [x, y, z], undefined, [1, 1.2, 0.6]).both(ball(r * 0.55, 10), c, [x * 0.95, y, z + r * 0.5], undefined, [1, 1.3, 0.6]);
   const glowing = (c, o = 0.5) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, side: T.DoubleSide, depthWrite: false, blending: T.AdditiveBlending });
-  const roll = (r, extra) => (m, a, t, h) => { m.position.y = r; m.rotation.x = (h.dir || -1) * a[4] * (h.len || 60) / r; if (extra) extra(m, a, t, h); };
+  const roll = (r, extra) => (m, a, t, h, at) => { m.position.y = r; m.rotation.x = (h.dir || -1) * a[4] * (h.len || 60) / r; if (extra) extra(m, a, t, h, at); };
   const L = {
     elephant() {
       const n = new Net().as("rubber"), c = "#8fa3bd", d = "#7489a6"; n.add(blob(2.3, 2.1, 3.0, 0.8, 0.8, 20), c, [0, 2.1, -0.2], undefined, 1, d).add(blob(1.7, 1.6, 1.5, 0.85, 0.85, 18), c, [0, 2.6, 1.6]).both(blob(1.3, 1.5, 0.16, 0.7, 0.8, 14), c, [1.15, 2.75, 1.25], [0, 0.5, 0.1]).both(blob(1.0, 1.15, 0.1, 0.7, 0.8, 12), "#f3b6c4", [1.17, 2.72, 1.34], [0, 0.5, 0.1]);

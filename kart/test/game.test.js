@@ -11,7 +11,7 @@ function drive(o, players, watch, secs = 420) { const R = Rc.create(players, { c
 function finish(S) { for (let i = 0; i < 200000 && S.phase !== "roundEnd"; i++) { skew += Math.max(0, Game.nextDeadline(S)) + 30; Game.tick(S); if (S.stage === "pause" || S.stage === "garage") S.players.forEach((p, k) => { if (!p.ready) Game.act(S, k, { t: "ready" }); }); } }
 
 test("tracks: closed, smooth, nothing on the same height crosses, pads and boxes lie on the road", () => {
-  assert.strictEqual(Tr.LIST.length, 16); assert.deepStrictEqual(Object.values(Tr.CUPS).flatMap((c) => c.list).sort(), Tr.LIST.slice().sort(), "every track is in one cup");
+  assert.strictEqual(Tr.LIST.length, 24); assert.deepStrictEqual(Object.values(Tr.CUPS).flatMap((c) => c.list).sort(), Tr.LIST.slice().sort(), "every track is in one cup");
   for (const id of Tr.LIST) {
     const T = Tr.get(id), M = T.ribs[0]; assert.ok(T.len > 900 && T.len < 1900, `${id}: ${T.len}`);
     for (let i = 0; i < M.n; i++) {
@@ -145,4 +145,32 @@ test("the server's only thread: a whole room costs little", () => {
 
 test("the state survives saving, a race starts again after a restart", () => {
   const S = Game.newGame(P(0, 1), "frost"); Game.act(S, 0, { t: "ready" }); skew += 20000; Game.tick(S); const C = JSON.parse(JSON.stringify(S)); Game.tick(C); assert.ok(Game.live(C).t < 0, "from the lights again"); assert.strictEqual(C.stage, "race"); assert.ok(JSON.stringify(Game.view(C, 0)).length < 6000); assert.ok(Array.isArray(Game.view(C, -1).log)); assert.strictEqual(Game.botPlan(C), null); assert.strictEqual(Game.botMove(C, 1), null);
+});
+
+// ---------- what came with the Abenteuer and the Traum cup ----------
+const alone = (track, o = {}) => { const R = Rc.create([{ own: true, kart: o.kart }, ...Array.from({ length: o.more || 0 }, () => ({ own: true }))], { track, cls: o.cls || 2, laps: 3, items: 1, seed: 3 }); R.t = 5; return R; };
+const run = (R, n, inp, f) => { for (let i = 0; i < n; i++) { R.step({ 0: { st: 0, gas: true, ...inp } }); const l = R.out.splice(0); if (f && f(l, i)) return i; } return -1; };
+test("a barrel shoots everybody over the gap, high up, steering or not, in every class", () => {
+  for (const [id, piece] of [["kanone", "schuss"], ["nordlicht", "schuss"]]) for (const cls of [1, 2, 3, 4]) for (const st of [-1, 0, 1]) for (const d of [-5, 0, 5]) {
+    const R = alone(id, { cls }), k = R.karts[0], T = R.T, p = T.ribs[0].ids[piece]; R.put(k, 0, p.s - 8, d, 0); k.prog = p.s - 8 - T.start; k.v = R.vc * 0.9; let shot = 0, high = 0, landed = false;
+    run(R, 900, { st: 0 }, (l, i) => { if (l.some((e) => e[0] === "cannon")) shot++; high = Math.max(high, k.h); if (l.some((e) => e[0] === "fall")) assert.fail(`${id}: fell`); if (shot && !k.gun) { landed = true; return true; } if (shot) k.steer = st; void i; return false; });
+    assert.equal(shot, 1); assert.ok(landed && high > 20 && high < 60, `${id}: ${high}`); assert.ok(!k.air && Math.abs(k.d) < 3 && T.ribs[0].ground[k.seg], "back on the road, in the middle"); assert.ok(k.bt > 0, "with a push");
+  }
+});
+test("a kart somewhere else flies the same arc, from messages alone", () => {
+  const R = alone("kanone"), k = R.karts[0], p = R.T.ribs[0].ids.schuss, Q = Rc.create([{ own: false }], { track: "kanone", cls: 2, laps: 3, auth: false }), q = Q.karts[0]; Q.t = 5; R.put(k, 0, p.s - 4, 0, 0); k.prog = p.s - 4 - R.T.start; k.v = 28; let worst = 0; run(R, 260, {}, (l, i) => { if (i % 3 === 0) Q.read(q, R.pack(k), 0, true); else Q.step({}); if (k.gun && i > 12) worst = Math.max(worst, Math.hypot(k.x - q.x, k.y - q.y, k.z - q.z)); return false; }); assert.ok(worst < 6, `off by ${worst.toFixed(1)}`);
+});
+test("a turntable carries a kart round, the way it turns", () => {
+  for (const id of ["uhr", "zucker", "zimmer"]) { const R = alone(id), T = R.T; assert.ok(T.discs.length); for (const z of T.discs) { const k = R.karts[0]; R.put(k, 0, z.c + z.rad * 0.6, z.d, 0); k.v = 0; k.prog = Rc.wrap(z.c - T.start, T.len); const d0 = k.d; run(R, 14, { gas: false }); assert.ok(Math.sign(k.d - d0) === Math.sign(z.w), `${id}: ${k.d - d0} at ${z.w}`); assert.ok(Math.abs(z.d) + z.rad < T.ribs[0].hw[T.idx(T.ribs[0], z.c)] + T.ribs[0].sh[T.idx(T.ribs[0], z.c)] + 0.1, "it lies on the road"); } }
+});
+test("under water everything falls slowly", () => { const t = (id) => { const R = alone(id), k = R.karts[0], M = R.T.ribs[0], s = R.T.start + 6; R.put(k, 0, s, 0, 6); k.vy = 0; k.v = 10; k.prog = 6; void M; return run(R, 400, { gas: false }, (l) => l.some((e) => e[0] === "land")); }; const a = t("sonne"), b = t("tiefsee"); assert.ok(a > 5 && b > a * 1.2, `${a} against ${b} steps`); });
+test("honey sticks and stays, the boomerang comes back, the horn clears the air, the ghost steals", () => {
+  { const R = alone("sonne", { more: 1 }), [k, j] = R.karts; j.own = false; R.put(j, 0, R.T.start + 200, 0, 0); R.put(k, 0, R.T.start + 20, 0, 0); k.prog = 20; k.v = 29; R.t = 8; R.drop("honig", 0, R.T.start + 40, 0, 1, 0); let stuck = false; run(R, 90, {}, (l) => { if (l.some((e) => e[0] === "sticky")) stuck = true; }); assert.ok(stuck && k.v < 20, `still ${k.v}`); assert.equal(R.drops.length, 1, "it stays"); run(R, 60 * 18); assert.equal(R.drops.length, 0, "not for ever"); }
+  { const R = alone("sonne", { more: 1 }), [k, j] = R.karts; R.put(k, 0, R.T.start + 10, 0, 0); k.prog = 10; k.v = 29; R.put(j, 0, R.T.start + 34, 0, 0); j.prog = 34; j.imm = 0; k.item = "bumerang"; k.cnt = 1; assert.ok(R.use(k, false)); let hit = 0, back = false; run(R, 400, {}, (l) => { for (const e of l) { if (e[0] === "hit" && e[1] === 1) hit++; if (e[0] === "hit" && e[1] === 0) assert.fail("hits its owner"); if (e[0] === "gone" && e[2] === "back") back = true; } return back; }); assert.ok(hit >= 1 && back, `hit ${hit}, back ${back}`); }
+  { const R = alone("sonne", { more: 2 }), [k, j, m] = R.karts; R.put(k, 0, R.T.start + 60, 0, 0); k.prog = 60; R.put(j, 0, R.T.start + 65, 2, 0); j.prog = 65; R.put(m, 0, R.T.start + 20, 0, 0); m.prog = 20; m.item = "hummel"; m.cnt = 1; k.imm = j.imm = 0; R.places(); R.shots.push({ id: 99, c: "hummel", r: 0, s: k.s - 9, d: 0, h: 0.5, v: 50, vd: 0, by: 2, to: 0, life: 9, q: 0, wait: 0 }); k.item = "hupe"; k.cnt = 1; assert.ok(R.use(k)); assert.equal(R.shots.length, 0, "the bee is gone"); assert.ok(j.spin > 0 && !(m.spin > 0) && !(k.spin > 0), "who is close spins"); }
+  { const R = alone("sonne", { more: 1 }), [k, j] = R.karts; R.put(k, 0, R.T.start + 20, 0, 0); R.put(j, 0, R.T.start + 60, 0, 0); j.item = "rakete"; j.cnt = 1; k.item = "geist"; k.cnt = 1; assert.ok(R.use(k)); assert.equal(k.item, "rakete"); assert.equal(j.item, ""); assert.ok(k.ghost > 5); k.imm = 0; assert.equal(R.hurt(k, "spin", 1), false, "nothing touches a ghost"); const b = R.pack(k)[6]; assert.ok(b & 524288 && b < 1 << 20); }
+});
+test("the monster truck loses less beside the road, the mirror class is as fast as the third", () => {
+  const v = (kart) => { const R = alone("sonne", { kart }), k = R.karts[0], M = R.T.ribs[0]; let top = 0; R.put(k, 0, R.T.start + 5, M.hw[0] + 1.6, 0); k.prog = 5; for (let i = 0; i < 90; i++) { R.step({ 0: { st: 0, gas: true } }); R.out.length = 0; if (k.rough) top = Math.max(top, k.v); } return top; }; assert.ok(v("stampfer") > v("flitzer") * 1.2, `${v("stampfer")} ${v("flitzer")}`);
+  assert.equal(Rc.speedOf("sonne", 4), Rc.speedOf("sonne", 3)); assert.equal(Game.normCls(4), 4); assert.equal(Game.normCls(5), 2); assert.equal(Object.keys(Game.KARTS).length, 6);
 });

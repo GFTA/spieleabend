@@ -27,7 +27,7 @@ window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1 (a f
   setInterval(check, 400); document.addEventListener("input", () => setTimeout(check)); // the slider is heard while it moves
 
   // ---------- fetching ----------
-  const FILES = "6e025bcc"; // changes with the files (tools/sounds.js writes it, a test compares)
+  const FILES = "9305a3f2"; // changes with the files (tools/sounds.js writes it, a test compares)
   // every file is fetched once per device and then kept there: a race would cost a megabyte or two each time
   async function bytes(f) {
     const u = `sound/${f}?v=${FILES}`; let c = null; try { c = await window.caches.open("kart-sound"); const h = await c.match(u); if (h) return h.arrayBuffer(); } catch (e) { c = null; }
@@ -42,7 +42,7 @@ window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1 (a f
   }).catch(() => { fxLoad = null; }); }
 
   // ---------- one sound ----------
-  const SAME = { hit: ["hit", "hit2"], wall: ["wall", "wall2"], bump: ["bump", "bump2"], throw: ["throw", "throw2"], splash: ["splash", "splash2"], baa: ["baa", "baa2"] }, last = {};
+  const SAME = { hit: ["hit", "hit2"], wall: ["wall", "wall2"], bump: ["bump", "bump2"], throw: ["throw", "throw2"], splash: ["splash", "splash2"], baa: ["baa", "baa2"], squeak: ["squeak", "squeak2"] }, last = {};
   // v: how loud, rate: how fast, pan: -1 left .. 1 right, wait: seconds, own: always at the same pitch
   function play(name, q = {}) {
     if (!live() || !fx) return null; const l = SAME[name], n = l ? l[(last[name] = ((last[name] || 0) + 1) % l.length)] : name, e = fx.at[n]; if (!e || (q.v !== undefined && q.v < 0.02)) return null;
@@ -73,7 +73,7 @@ window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1 (a f
     await load(); if (id !== no || !len) return; let t = 0;
     if (j) { stop(0.2); const b = await get(j); if (id !== no) return; if (b && live()) { const s = once(b); t = a.currentTime + (how.gap || b.duration - 0.3); now = s; } }
     const b = await get(name); if (id !== no || !b) return; const l = len[name.slice(4)] || b.duration; if (!j) stop(how.fade);
-    const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; s.loopStart = HEAD; s.loopEnd = HEAD + l; g.gain.value = how.v || 1; s.connect(g).connect(B.mus); s.start(Math.max(t, a.currentTime + 0.02)); now = { s, g, name }; if (j) keep([name]);
+    const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.loop = true; s.loopStart = HEAD; s.loopEnd = HEAD + l; g.gain.value = how.v || 1; if (how.rate) s.playbackRate.value = how.rate; s.connect(g).connect(B.mus); s.start(Math.max(t, a.currentTime + 0.02)); now = { s, g, name }; if (j) keep([name]);
   }
   function once(b, wait = 0, from = 0) { const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; s.connect(g).connect(B.mus); s.start(a.currentTime + wait, from); return { s, g }; }
   const M = {
@@ -82,16 +82,19 @@ window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1 (a f
     intro(track, left) { stop(0.6); no++; want = {}; keep(["mus-" + track, "jin-intro"]); if (!o.music() || !o.on() || !open()) return; const id = no; get("mus-" + track); get("jin-intro").then((b) => { const t = left(); if (!b || id !== no || !live() || t < 1.5) return; const c = a.currentTime, d = t - 5.2; now = once(b, Math.max(0, d), Math.max(0, -d)); if (d < 0) { now.g.gain.setValueAtTime(0, c); now.g.gain.linearRampToValueAtTime(1, c + 0.25); } now.g.gain.setTargetAtTime(0, c + t, 0.08); }); }, // loaded late: from the middle
     race(track) { tune("mus-" + track, { fade: 0.1 }); },
     // so that the faster piece is there when the last lap begins
-    soon(track) { if (o.music() && o.on() && a) get(`mus-${track}-last`); },
-    last(track) { if (o.music()) { play("lap", { own: true, v: 0.7 }); tune(`mus-${track}-last`, { first: "jin-last", gap: 4.35 }); } else play("lap", { own: true }); },
+    soon(track) { if (o.music() && o.on() && a && (!len || len[track + "-last"])) get(`mus-${track}-last`); },
+    last(track) { // without a piece of its own for the last lap the same one runs faster
+      if (!o.music()) { play("lap", { own: true }); return; } const l = len && len[track + "-last"];
+      play("lap", { own: true, v: 0.7 }); tune(`mus-${track}${l ? "-last" : ""}`, { first: "jin-last", gap: 4.35, rate: l ? 0 : 1.09 });
+    },
     finish(p, n) { const k = n < 2 || p <= Math.max(1, Math.min(3, n / 2)) ? 0 : p <= n * 0.7 ? 1 : 2; play(k < 2 ? "cheer" : "clap", { own: true, v: k ? 0.6 : 0.9 }); if (k < 1) play("clap", { own: true, v: 0.6, wait: 0.8 }); tune(["mus-best", "mus-good", "mus-poor"][k], { first: ["jin-win", "jin-fine", "jin-sad"][k] }); },
     result() { if (!/^mus-(best|good|poor)$/.test(want.name || "")) tune("mus-good", { fade: 0.6 }); },
     off(t) { want = {}; no++; if (a) stop(t); }
   };
 
   // ---------- the surroundings of a land: a long recording, now and then something in the distance ----------
-  const LAND = { sonne: "sea", rummel: "fair", frost: "wind", dschungel: "forest", spuk: "moor", werk: "factory", pixel: "meadow", neon: "city", wolken: "sky", tempel: "stream", vulkan: "lava", lawine: "wind", sturm: "storm" };
-  const FAR = { sonne: ["horn", 24, 50, 0.5], dschungel: ["piha", 7, 18, 0.7], spuk: ["owl", 12, 26, 0.5], stern: ["chime", 9, 20, 0.4], wolken: ["chime", 9, 20, 0.45], tempel: ["gong", 16, 34, 0.4], sturm: ["thunder", 7, 15, 1], neon: ["honk", 12, 30, 0.3], frost: ["chime", 14, 30, 0.35] };
+  const LAND = { sonne: "sea", rummel: "fair", frost: "wind", dschungel: "forest", spuk: "moor", werk: "factory", pixel: "meadow", neon: "city", wolken: "sky", tempel: "stream", vulkan: "lava", lawine: "wind", sturm: "storm", wueste: "wind", tiefsee: "deep", kanone: "sea", dino: "forest", zucker: "meadow", uhr: "tick", nordlicht: "wind" };
+  const FAR = { sonne: ["horn", 24, 50, 0.5], dschungel: ["piha", 7, 18, 0.7], spuk: ["owl", 12, 26, 0.5], stern: ["chime", 9, 20, 0.4], wolken: ["chime", 9, 20, 0.45], tempel: ["gong", 16, 34, 0.4], sturm: ["thunder", 7, 15, 1], neon: ["honk", 12, 30, 0.3], frost: ["chime", 14, 30, 0.35], wueste: ["whistle", 22, 44, 0.2], tiefsee: ["whale", 9, 20, 0.7], kanone: ["horn", 26, 50, 0.4], dino: ["growl", 8, 18, 0.6], zimmer: ["musicbox", 10, 22, 0.35], zucker: ["chime", 12, 26, 0.35], uhr: ["dong", 14, 28, 0.4], nordlicht: ["whale", 14, 30, 0.45] };
   let land = "", wantLand = "", ambs = null, farT = 0, lno = 0;
   async function place(track) { // null: none
     wantLand = track || ""; if (land === wantLand || (wantLand && !o.on())) return; land = wantLand; const id = ++lno; if (ambs) { const x = ambs; ambs = null; x.g.gain.setTargetAtTime(0, a.currentTime, 0.4); x.s.stop(a.currentTime + 2); } farT = 0; const k = LAND[land]; if (!k || !open()) return;
@@ -100,21 +103,21 @@ window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1 (a f
 
   // ---------- the race, from the seat of one kart ----------
   // where something is for the ears: 0 straight ahead, 1 to the right
-  const pan = (k, x, y, z) => { const dx = x - k.x, dy = y - k.y, dz = z - k.z, r1 = k.hy * k.uz - k.hz * k.uy, r2 = k.hz * k.ux - k.hx * k.uz, r3 = k.hx * k.uy - k.hy * k.ux; return clamp((dx * r1 + dy * r2 + dz * r3) / Math.max(7, Math.hypot(dx, dy, dz)), -1, 1) * 0.85; };
+  const pan = (k, x, y, z) => { const dx = x - k.x, dy = y - k.y, dz = z - k.z, r1 = k.hy * k.uz - k.hz * k.uy, r2 = k.hz * k.ux - k.hx * k.uz, r3 = k.hx * k.uy - k.hy * k.ux; return clamp((dx * r1 + dy * r2 + dz * r3) / Math.max(7, Math.hypot(dx, dy, dz)), -1, 1) * 0.85 * flip; };
   // strokes a second -> three recordings, each near the speed it was recorded at, one fades into the next
   const mixE = (f) => { const x = clamp((f - 27) / 11, 0, 1), y = clamp((f - 44) / 20, 0, 1); return [Math.cos(x * 1.571), Math.sin(x * 1.571) * Math.cos(y * 1.571), Math.sin(y * 1.571)]; };
   function engine(key, f, g, p, cut) { const m = mixE(f); hold(key + "1", "idle", g * m[0], f / 25, p, cut); hold(key + "2", "mid", g * m[1], f / 36, p, cut); hold(key + "3", "high", g * m[2] * 0.85, f / 63, p, cut); }
   const TICK = { stomp: [0.62], jet: [0.62], swing: [0.25, 0.75], cross: [0, 0.5], gate: [0.3], pass: [0] };
-  const LOOK = { press: ["press", 1], cube: ["thud", 0.9], coconut: ["knock", 1], icicle: ["ice", 1], star: ["starfall", 0.8], lavabomb: ["blast", 1], bolt: ["strike", 0.8], slime: ["geyser", 0.9], flame: ["fire", 0.9], hammer: ["sweep", 0.8], axe: ["sweep", 0.8, 1.2], bell: ["gong", 0.8], sheep: ["baa", 0.7], ghost: ["owl", 0.6, 0.75], elephant: ["thud", 0.8, 0.65], robot: ["servo", 0.7], bumper: ["knock", 0.6, 1.3], drum: ["beat", 0.8], wave: ["surf", 1.1], penguin: ["hop", 0.4, 1.5], laser: ["spark1", 0.5] };
-  const ROLL = { snow: 0.8, rock: 1.2, log: 1.5, daruma: 1.4, cherry: 1.6, candy: 1.6, lavaball: 1 }, HUM = { ufo: 1.25, drone: 1.5, hover: 0.9, invader: 1.1 }, GO = { retrocar: 1.25, hover: 1.5, drone: 1.9, skier: 2.2 };
-  let rev = 25, frameN = 0, haz = [], hazOf = null, near = { roll: 0, rollP: 0, rollR: 1, hum: 0, humP: 0, humR: 1, twist: 0, bee: 0, beeP: 0 }, dists = [], H = [], Q = {};
+  const LOOK = { press: ["press", 1], cube: ["thud", 0.9], coconut: ["knock", 1], icicle: ["ice", 1], star: ["starfall", 0.8], lavabomb: ["blast", 1], bolt: ["strike", 0.8], slime: ["geyser", 0.9], flame: ["fire", 0.9], hammer: ["sweep", 0.8], axe: ["sweep", 0.8, 1.2], bell: ["gong", 0.8], sheep: ["baa", 0.7], ghost: ["owl", 0.6, 0.75], elephant: ["thud", 0.8, 0.65], robot: ["servo", 0.7], bumper: ["knock", 0.6, 1.3], drum: ["beat", 0.8], wave: ["surf", 1.1], penguin: ["hop", 0.4, 1.5], laser: ["spark1", 0.5], train: ["whistle", 1], scorpion: ["tick", 1, 0.7], sandjet: ["geyser", 0.7, 0.8], jelly: ["bubble", 0.6], anchor: ["sweep", 0.9, 0.8], bubbles: ["bubble", 1, 0.8], cannonball: ["blast", 0.8], foot: ["stampf", 1], raptor: ["screech", 0.6], geyser: ["geyser", 1], windup: ["ratchet", 0.6], brick: ["knock", 1], gummy: ["squeak", 0.5], choco: ["geyser", 0.9, 0.7], lolly: ["knock", 0.8, 1.2], pendulum: ["tock", 1], striker: ["press", 0.9], spirit: ["whale", 0.7] };
+  const ROLL = { snow: 0.8, rock: 1.2, log: 1.5, daruma: 1.4, cherry: 1.6, candy: 1.6, lavaball: 1, tumble: 2, barrel: 1.5, egg: 1.6, marble: 1.8, doughnut: 1.3, gear: 1.7, comet: 1.2 }, HUM = { top: 1.6, ufo: 1.25, drone: 1.5, hover: 0.9, invader: 1.1 }, GO = { retrocar: 1.25, hover: 1.5, drone: 1.9, skier: 2.2 };
+  let flip = 1, rev = 25, frameN = 0, haz = [], hazOf = null, near = { roll: 0, rollP: 0, rollR: 1, hum: 0, humP: 0, humR: 1, twist: 0, steam: 0, steamP: 0, bee: 0, beeP: 0 }, dists = [], H = [], Q = {};
   function around(race, k) { // hazards and things that fly: what is near, what has just come down
     if (hazOf !== race) { hazOf = race; haz = race.T.hazards.map(() => [NaN, NaN]); } for (const x in near) near[x] = 0; near.rollR = near.humR = 1; const L = race.len, my = race.T.ms(k.r, k.s);
     race.T.hazards.forEach((z, i) => {
       const h = race.hazardAt(z, race.t, H), ds = wrap(race.T.ms(z.r, h[0]) - my, L), st = haz[i], f0 = st[0], d0 = st[1]; st[0] = h[4]; st[1] = ds; if (Math.abs(ds) > 75) return;
       const q = race.T.place(z.r, h[0], h[1], h[2] || 0, Q), dist = Math.hypot(q.x - k.x, q.y - k.y, q.z - k.z), v = clamp(1.15 - dist / 55, 0, 1) ** 1.4, p = pan(k, q.x, q.y, q.z), l = LOOK[z.look];
       if (v > 0.02 && l && f0 === f0) for (const c of TICK[z.k] || []) if (f0 !== h[4] && (f0 < h[4] ? f0 < c && h[4] >= c : c > f0 || h[4] >= c)) play(l[0], { v: v * l[1], rate: l[2] || 1, pan: p });
-      if (h[3] && z.k === "roll" && ROLL[z.look] && v > near.roll) { near.roll = v; near.rollP = p; near.rollR = ROLL[z.look]; } if (h[3] && z.look === "tornado") near.twist = Math.max(near.twist, v);
+      if (h[3] && z.k === "roll" && ROLL[z.look] && v > near.roll) { near.roll = v; near.rollP = p; near.rollR = ROLL[z.look]; } if (h[3] && z.look === "train") { near.steam = Math.max(near.steam, v); near.steamP = p; } if (h[3] && z.look === "tornado") near.twist = Math.max(near.twist, v);
       const hu = z.look === "laser" ? (h[3] ? 1 : 0) : HUM[z.look]; if (hu && v * 0.8 > near.hum && h[3]) { near.hum = v * 0.8; near.humP = p; near.humR = hu; }
       if (GO[z.look] && h[3] && d0 > 0 && ds <= 14 && d0 > 14 && d0 - ds < 12) play("pass", { v: 0.75, rate: GO[z.look], pan: p });
     });
@@ -136,9 +139,9 @@ window.KartSound = function (o) { // o: { on() -> sound allowed, vol() 0..1 (a f
     hold("loose", soft && surf !== 2 ? "snow" : "gravel", off ? Math.min(1, v * 1.8) * (k.rough ? 0.9 : 0.5) : 0, 0.8 + v * 0.5); hold("road", "road", ground && !off ? 0.34 * Math.min(1.3, v) ** 1.5 : 0, 0.7 + v * 0.5);
     hold("wind", "wind", clamp((k.glide ? 0.55 + 0.35 * Math.max(0, -(k.nose || 0)) : 0.26 * v * v) + (boost ? 0.12 : 0) + near.twist * 0.8 + (k.air ? 0.1 : 0), 0, 1.1), 0.75 + 0.45 * v); hold("burn", "burn", boost ? 0.5 : 0, 1.05);
     // what comes towards one
-    const dg = s.danger || 0; hold("rumble", "rumble", Math.max(dg * 1.2, near.roll * 0.8), dg * 1.2 > near.roll * 0.8 ? 0.85 + dg * 0.3 : near.rollR, dg ? 0 : near.rollP); hold("hum", "hum", near.hum * 0.4, near.humR, near.humP); hold("bee", "buzz", near.bee * 0.9, 0.95 + near.bee * 0.25, near.beeP);
+    const dg = s.danger || 0; hold("rumble", "rumble", Math.max(dg * 1.2, near.roll * 0.8), dg * 1.2 > near.roll * 0.8 ? 0.85 + dg * 0.3 : near.rollR, dg ? 0 : near.rollP); hold("hum", "hum", near.hum * 0.4, near.humR, near.humP); hold("steam", "steam", near.steam, 1, near.steamP); hold("bee", "buzz", near.bee * 0.9, 0.95 + near.bee * 0.25, near.beeP);
     const st = Math.abs(wrap(race.T.ms(k.r, k.s) - race.T.start, race.len)); hold("crowd", "crowd", name === "stern" || name === "spuk" ? 0 : clamp(1.1 - st / 85, 0, 1) * 0.55, 1, 0);
     const F = FAR[land]; if (F && t > 2) { if (!farT) farT = t + rnd(2, F[2]); else if (t > farT) { farT = t + rnd(F[1], F[2]); play(F[0], { v: F[3], pan: rnd(-0.8, 0.8) }); } }
   }
-  return { play, frame, quiet, land: place, music: M, load: () => { if (o.on()) load(); }, set side(v) { side = v; }, pan, get state() { return { ctx: a && a.state, fx: !!fx, shift, loops: Object.keys(LOOPS), tune: now && now.name, want: want.name, land, files: [...files.keys()], rev, near, desk: B, out }; } };
+  return { play, frame, quiet, land: place, music: M, load: () => { if (o.on()) load(); }, set side(v) { side = v; }, set flip(v) { flip = v; }, pan, get state() { return { ctx: a && a.state, fx: !!fx, shift, loops: Object.keys(LOOPS), tune: now && now.name, want: want.name, land, files: [...files.keys()], rev, near, desk: B, out }; } };
 };

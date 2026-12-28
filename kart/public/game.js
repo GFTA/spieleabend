@@ -17,7 +17,7 @@
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const CUPS = Tr.CUPS, MIX = 4; // a cup: its four tracks; "mix": four drawn at random
   const COURSES = Object.assign(Object.fromEntries(Object.entries(CUPS).map(([id, c]) => [id, c.name])), { mix: "Bunt gemischt" }, Object.fromEntries(Tr.LIST.map((id) => [id, Tr.DEFS[id].name])));
-  const CLASSES = { 1: "Gemütlich", 2: "Flott", 3: "Rasant" };
+  const CLASSES = { 1: "Gemütlich", 2: "Flott", 3: "Rasant", 4: "Spiegel" }; // 4: as fast as 3, and left is right (the browser turns the picture and the steering round)
   const ITEMS = { 1: "Mit Items", 0: "Ohne Items" };
   const LAPS = [1, 2, 3, 4, 5];
   const KARTS = Rc.KARTS;

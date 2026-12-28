@@ -7,6 +7,11 @@ MintoDog, https://opengameart.org/users/mintodog - CC0 1.0
   Strange Factory, Hot Roadway (+Remake), Neon sign Circuit (+Remake), Sky Blue Street, Pure Raceway,
   Racing Game Menu, Racing Game Result, Racing Game Finish & Jingle
 
+Umplix - CC0: The Cowboy's Theme (Wild West Music) | Some Weirdo - CC0: Frenzied Swimming | TAD - CC0: Treasure Hunter
+cynicmusic - CC0: Enchanted Tiki 86 | skrjablin - CC0: A Clockwork
+Zane Little Music - CC0: Toy Soldiers, Flowerbed Fields, Dizzy Racing
+  all from https://opengameart.org (search for the title)
+
 RECORDINGS (fx.mp3, amb-*.mp3)
 Joseph SARDIN, https://bigsoundbank.com - CC0 1.0; by the number there (https://bigsoundbank.com/search?q=<number>)
   engine of a quad 0711 0712 0713 | tyres 2368 2369 2370 2371 | roads 1284 1286 0208 | a car passing 2987 | brake 1490
@@ -16,6 +21,7 @@ Joseph SARDIN, https://bigsoundbank.com - CC0 1.0; by the number there (https://
   thunder 3114 3115 | explosions 1807 1808 1023 | stones 1022 | steel 1776 | electricity 0134 0952 2118 | slap 0597
   water 1519 1520 1521 1074 | sheep 2343 2346 | owl 1764 | screaming piha 1762 | bumblebee 1001 | wind 0152
   surroundings: sea 0267, fair 3599, storm 0740, forest 2749, frogs 0998, printing press 3404, Paris by night 0680,
+  steam engine and whistle 3018 3321 | clocks 1567 3360 | ratchet 0795 | squeaky toy 0879 | music box 1867 1870 1871 | snoring 0170
   stream 2713, boiling water 0149, wind 0155 0595, countryside 0097
 
 SOUND PACKS (parts of fx.mp3)

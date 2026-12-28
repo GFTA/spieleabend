@@ -4,7 +4,7 @@
   else root.KartTracks = factory(root.KartTrack);
 })(typeof self !== "undefined" ? self : this, function (K) {
   "use strict";
-  const { S, C, LOOP, JUMP, GLIDE } = K;
+  const { S, C, LOOP, JUMP, GLIDE, CANNON } = K;
 
   const DEFS = {
     // Along the beach, over an inlet, up to the lighthouse and with the glider back over the bay. The first one: wide, walls almost everywhere.
@@ -463,6 +463,211 @@
       jumps: [{ at: ["mole", 60], d: -5, w: 2.4 }, { at: ["mole", 60], d: 5, w: 2.4 }],
       winds: [{ at: ["damm", 10], len: 80, v: 8, every: 6 }, { at: ["klippe", 10], len: 70, v: 6, every: 5 }],
       hazards: [{ k: "pass", look: "wave", at: ["damm", 50], w: 24, la: 3.4, lb: 4, every: 7, on: 0.45, tall: 3.4 }, { k: "pass", look: "wave", at: ["damm", 82], w: 24, la: 3.4, lb: 4, every: 7, off: 0.5, on: 0.45, tall: 3.4 }, { k: "roll", look: "tornado", at: ["wirbel", 60], len: 120, dir: -1, d: 0, w: 6, weave: 1.5, every: 8, rad: 2.2, lift: 15 }, { k: "stomp", look: "bolt", at: ["hafen", 40], d: -4, every: 3.6, rad: 2 }, { k: "stomp", look: "bolt", at: ["hafen", 66], d: 4, every: 3.6, off: 0.5, rad: 2 }, { k: "stomp", look: "bolt", at: ["ende", 50], d: 0, every: 3.4, rad: 2 }]
+    },
+
+    // ---------- adventures ----------
+    // Between dunes and pyramids, an express train across the road, through the canyon and over it.
+    wueste: {
+      name: "Wüstenexpress", c: ["#e8873a", "#3fb0c8"], theme: "desert", w: 9, sh: 4, y: 3, start: ["go", 52], fast: 1.12,
+      path: [
+        S(148, { id: "go", tag: "start" }),
+        C(180, 49, { id: "duenen", tag: "dunes" }),
+        S("free", { id: "gleise", tag: "rails" }),
+        C(-185, 32, { id: "oase", y: 6, tag: "oasis" }),
+        S(90, { id: "schlucht", y: 12, tag: "canyon" }),
+        C(225, 65, { id: "fels", y: 22, tag: "canyon" }),
+        S(47, { id: "kante", y: 24 }),
+        JUMP(27, { id: "canyon", dy: -2, y: 21 }),
+        S("free", { id: "mesa", y: 10 }),
+        C(25, 53, { id: "ruinen", y: 5, tag: "ruins" }),
+        S(47, { id: "sandbett", surf: "sand", y: 3 }),
+        C(115, 75, { id: "ende", surf: "road" })
+      ],
+      boxes: [{ at: ["duenen", 12] }, { at: ["oase", 12] }, { at: ["kante", 8] }, { at: ["ende", 14] }],
+      coins: [{ at: ["duenen", 50], n: 7, d: 6 }, { at: ["gleise", 8], n: 5, d: [-5, 5] }, { at: ["fels", 60], n: 8, d: 6 }, { at: ["mesa", 52], n: 6, d: 0 }, { at: ["ende", 70], n: 7, d: 6 }],
+      pads: [{ at: ["kante", -16], w: 3.6 }, { at: ["go", 96], w: 3 }, { at: ["schlucht", 44], w: 3 }],
+      jumps: [{ at: ["mesa", 22], d: -5 }, { at: ["mesa", 22], d: 5 }, { at: ["go", 118], d: 0 }],
+      rings: [{ at: ["mesa", 34], h: 5, d: -5 }, { at: ["mesa", 34], h: 5, d: 5 }, { at: ["go", 130], h: 5, d: 0 }],
+      hazards: [{ k: "pass", look: "train", at: ["gleise", 62], w: 46, la: 2, lb: 17, every: 9, on: 0.55, tall: 4 }, { k: "roll", look: "tumble", at: ["schlucht", 84], len: 84, dir: -1, d: 2, w: 4, weave: 1.5, every: 6, rad: 1.4, soft: true }, { k: "cross", look: "scorpion", at: ["duenen", 104], w: 6, every: 6, rad: 1.6 }, { k: "cross", look: "scorpion", at: ["fels", 150], w: 6, every: 5.4, off: 0.4, rad: 1.6 }, { k: "jet", look: "sandjet", at: ["sandbett", 24], d: -4.5, every: 3.6, rad: 1.7, lift: 13 }, { k: "jet", look: "sandjet", at: ["sandbett", 24], d: 4.5, every: 3.6, off: 0.5, rad: 1.7, lift: 13 }],
+      ways: [{ from: ["fels", 14, 7], to: ["fels", -14, 7], arc: 18.5, w: 4, sh: 0.5, surf: "dirt", tag: "deep" }]
+    },
+    // On the bottom of the sea: everything falls slowly, currents push, bubbles lift one up.
+    tiefsee: {
+      name: "Korallenriff", c: ["#0f7ac0", "#ff6f8f"], theme: "reef", w: 9, sh: 4, y: 3, start: ["go", 50], grav: 0.55,
+      path: [
+        S(135, { id: "go", tag: "start" }),
+        C(-215, 44, { id: "riff", tag: "coral" }),
+        S(57, { id: "strom", tag: "tunnel" }),
+        C(215, 44, { id: "hoehle", y: 8, tag: "cave" }),
+        S("free", { id: "wrack", y: 14, tag: "wreck" }),
+        C(-220, 49, { id: "kuppel", y: 20, tag: "dome" }),
+        S(62, { id: "anlauf", y: 21 }),
+        JUMP(27, { id: "graben", dy: -2, y: 17 }),
+        S("free", { id: "tang", y: 8, tag: "kelp" }),
+        C(-140, 69, { id: "bogen", y: 3 })
+      ],
+      boxes: [{ at: ["riff", 16] }, { at: ["hoehle", 12] }, { at: ["wrack", 12] }, { at: ["bogen", 16] }],
+      coins: [{ at: ["riff", 60], n: 7, d: -6 }, { at: ["strom", 10], n: 7, d: 0, gap: 5 }, { at: ["hoehle", 60], n: 7, d: 6 }, { at: ["kuppel", 50], n: 8, d: -6 }, { at: ["tang", 14], n: 6, d: [-5, 5] }, { at: ["bogen", 70], n: 7, d: -6 }],
+      pads: [{ at: ["anlauf", -22], w: 3.6 }, { at: ["bogen", 6], w: 3 }],
+      belts: [{ at: ["strom", 6], d: 0, w: 8, l: 44, v: 10 }, { at: ["tang", 30], d: 0, w: 8.5, l: 18, side: 6 }],
+      jumps: [{ at: ["go", 96], d: 0 }, { at: ["wrack", 30], d: -5.4 }, { at: ["wrack", 30], d: 5.4 }],
+      rings: [{ at: ["go", 116], h: 7, d: 0 }, { at: ["wrack", 48], h: 6.5, d: -5 }, { at: ["wrack", 48], h: 6.5, d: 5 }],
+      hazards: [{ k: "cross", look: "jelly", at: ["riff", 110], w: 6, every: 6, rad: 1.7, soft: true }, { k: "cross", look: "jelly", at: ["kuppel", 110], w: 6, every: 5.4, off: 0.3, rad: 1.7, soft: true }, { k: "roll", look: "puffer", at: ["bogen", 130], len: 100, dir: -1, d: 0, w: 5, weave: 1.5, every: 7, rad: 1.7 }, { k: "swing", look: "anchor", at: ["anlauf", 20], w: 7, every: 4.4, rad: 1.8, tall: 3 }, { k: "jet", look: "bubbles", at: ["hoehle", 110], d: 4, every: 3.8, rad: 1.8, lift: 9 }, { k: "jet", look: "bubbles", at: ["hoehle", 126], d: -4, every: 3.8, off: 0.5, rad: 1.8, lift: 9 }],
+      ways: [{ from: ["kuppel", 14, -7], to: ["kuppel", -14, -7], arc: -18, w: 4, sh: 0.5, surf: "dirt", tag: "deep" }]
+    },
+    // The bay of the pirates: over the pier, up to the fort and out of the big cannon across the water.
+    kanone: {
+      name: "Kanonenbucht", c: ["#1f7f9a", "#c8323c"], theme: "pirate", w: 8, sh: 4, y: 3, start: ["go", 50],
+      path: [
+        S(132, { id: "go", tag: "start" }),
+        C(170, 41, { id: "hafen", tag: "harbour" }),
+        S("free", { id: "pier", surf: "wood", deck: 1, sh: 0, tag: "pier" }),
+        C(-185, 57, { id: "dorf", surf: "road", deck: 0, sh: 4, y: 7, tag: "village" }),
+        C(230, 51, { id: "fort", y: 19, tag: "fort" }),
+        S(51, { id: "rohr", y: 21, w: 7, sh: 2, tag: "fort" }),
+        CANNON(170, { id: "schuss", dy: -17, y: 3, w: 8 }),
+        S(54, { id: "insel", w: 9, sh: 5, surf: "sand", tag: "beach" }),
+        C(120, 50, { id: "palmen", w: 8, sh: 4, surf: "road", tag: "palms" }),
+        S("free", { id: "hoehle", tag: "cave" }),
+        C(25, 63, { id: "ende" })
+      ],
+      boxes: [{ at: ["hafen", 12] }, { at: ["dorf", 24] }, { at: ["rohr", 6] }, { at: ["hoehle", 10] }],
+      coins: [{ at: ["hafen", 40], n: 7, d: 5 }, { at: ["pier", 10], n: 6, d: [-4, 4] }, { at: ["fort", 60], n: 8, d: 5 }, { at: ["schuss", 16], n: 12, gap: 12, gun: true }, { at: ["palmen", 30], n: 7, d: 5 }],
+      pads: [{ at: ["pier", 4], w: 3 }, { at: ["go", 92], w: 3 }, { at: ["insel", 30], w: 3 }],
+      jumps: [{ at: ["hoehle", 52], d: -4.6 }, { at: ["hoehle", 52], d: 4.6 }, { at: ["go", 110], d: 0 }],
+      rings: [{ at: ["hoehle", 64], h: 5, d: -4.6 }, { at: ["hoehle", 64], h: 5, d: 4.6 }, { at: ["go", 122], h: 5, d: 0 }],
+      hazards: [{ k: "roll", look: "barrel", at: ["fort", 190], len: 130, dir: -1, d: 3.6, w: 2.4, weave: 1, every: 6.4, rad: 1.4 }, { k: "roll", look: "barrel", at: ["fort", 190], len: 130, dir: -1, d: -3.6, w: 2.4, weave: 1, every: 6.4, off: 0.5, rad: 1.4 }, { k: "stomp", look: "cannonball", at: ["dorf", 90], d: -3.8, every: 3.8, rad: 1.7 }, { k: "stomp", look: "cannonball", at: ["dorf", 110], d: 3.8, every: 3.8, off: 0.5, rad: 1.7 }, { k: "swing", look: "anchor", at: ["hafen", 98], w: 7, every: 4.2, rad: 1.8, tall: 3 }, { k: "cross", look: "crab", at: ["insel", 44], w: 7, every: 5.6, rad: 1.5 }],
+      ways: [{ from: ["fort", 12, 6], to: ["fort", -12, 6], arc: 17, w: 3.8, sh: 0.5, surf: "dirt", tag: "deep" }]
+    },
+    // The valley of the dinosaurs: under their feet, through ribs, past eggs and hot springs.
+    dino: {
+      name: "Urzeittal", c: ["#3f8a3a", "#e07a2e"], theme: "dino", w: 9, sh: 4, y: 3, start: ["go", 50], fast: 1.06,
+      path: [
+        S(138, { id: "go", tag: "start" }),
+        C(-195, 49, { id: "farn" }),
+        S("free", { id: "herde", tag: "herd" }),
+        C(210, 46, { id: "teich", y: 8, tag: "lake" }),
+        S(93, { id: "gerippe", y: 14, tag: "bones" }),
+        C(-195, 39, { id: "hang", y: 26 }),
+        S(49, { id: "klippe", y: 28 }),
+        JUMP(27, { id: "schlucht", dy: -3, y: 24 }),
+        S(49, { id: "plateau", y: 20 }),
+        C(-85, 70, { id: "nest", y: 12, tag: "nest" }),
+        S("free", { id: "tal", y: 4 }),
+        C(-95, 49, { id: "ende", y: 3 })
+      ],
+      boxes: [{ at: ["farn", 16] }, { at: ["teich", 14] }, { at: ["klippe", 8] }, { at: ["nest", 18] }],
+      coins: [{ at: ["farn", 60], n: 7, d: -6 }, { at: ["teich", 60], n: 7, d: 6 }, { at: ["gerippe", 12], n: 6, d: [-5, 5], gap: 6 }, { at: ["hang", 40], n: 7, d: -6 }, { at: ["tal", 60], n: 6, d: 0 }],
+      pads: [{ at: ["klippe", -18], w: 3.6 }, { at: ["gerippe", 60], w: 3 }, { at: ["go", 96], w: 3 }],
+      jumps: [{ at: ["tal", 26], d: -5 }, { at: ["tal", 26], d: 5 }, { at: ["go", 116], d: 0 }],
+      rings: [{ at: ["tal", 38], h: 5, d: -5 }, { at: ["tal", 38], h: 5, d: 5 }, { at: ["go", 128], h: 5, d: 0 }],
+      hazards: [{ k: "stomp", look: "foot", at: ["herde", 18], d: -4.6, every: 4.4, rad: 2.3 }, { k: "stomp", look: "foot", at: ["herde", 30], d: 4.6, every: 4.4, off: 0.5, rad: 2.3 }, { k: "stomp", look: "foot", at: ["herde", 52], d: 0, every: 4.4, off: 0.25, rad: 2.3 }, { k: "cross", look: "raptor", at: ["farn", 110], w: 7, every: 5.2, rad: 1.6 }, { k: "cross", look: "raptor", at: ["hang", 90], w: 7, every: 5.6, off: 0.4, rad: 1.6 }, { k: "roll", look: "egg", at: ["nest", 100], len: 90, dir: -1, d: 0, w: 5, weave: 1.5, every: 7, rad: 1.5 }, { k: "jet", look: "geyser", at: ["teich", 110], d: 4, every: 3.8, rad: 1.8, lift: 13 }, { k: "jet", look: "geyser", at: ["teich", 126], d: -4, every: 3.8, off: 0.5, rad: 1.8, lift: 13 }],
+      ways: [{ from: ["farn", 14, -7], to: ["farn", -14, -7], arc: -18, w: 4, sh: 0.5, surf: "dirt", tag: "deep" }]
+    },
+    // ---------- dreams ----------
+    // As small as a toy: over books, along the ruler, through the loop, on the carpet between bricks.
+    zimmer: {
+      name: "Kinderzimmer", c: ["#ff5a4d", "#2f9dff"], theme: "toys", w: 8, sh: 2, y: 2, start: ["go", 50],
+      path: [
+        S(126, { id: "go", tag: "start" }),
+        C(-195, 30, { id: "teppich", y: 2 }),
+        S(43, { id: "buecher", deck: 1, y: 11, tag: "books" }),
+        JUMP(27, { id: "luecke", dy: -2, y: 8 }),
+        S("free", { id: "tisch", tag: "desk" }),
+        C(175, 28, { id: "lineal", y: 9, tag: "ruler" }),
+        S(45, { id: "schwung" }),
+        LOOP(14, 20, { id: "loop", w: 7 }),
+        S(45, { id: "nachloop", w: 8 }),
+        C(-195, 39, { id: "bahn", deck: 0, y: 2, tag: "rails" }),
+        S("free", { id: "bett", y: 2, tag: "bed" }),
+        C(-145, 58, { id: "kloetze", tag: "bricks" })
+      ],
+      boxes: [{ at: ["teppich", 16] }, { at: ["tisch", 6] }, { at: ["nachloop", 14] }, { at: ["kloetze", 20] }],
+      coins: [{ at: ["teppich", 40], n: 7, d: -5 }, { at: ["lineal", 24], n: 7, d: 5 }, { at: ["loop", 14], n: 6, gap: 13 }, { at: ["bahn", 30], n: 7, d: -5 }, { at: ["bett", 74], n: 6, d: 0 }, { at: ["kloetze", 60], n: 7, d: -5 }],
+      pads: [{ at: ["schwung", -10], w: 3 }, { at: ["buecher", -18], w: 3.2 }, { at: ["go", 88], w: 3 }],
+      jumps: [{ at: ["bett", 40], d: -4.4 }, { at: ["bett", 40], d: 4.4 }, { at: ["go", 106], d: 0 }],
+      rings: [{ at: ["bett", 52], h: 5, d: -4.4 }, { at: ["bett", 52], h: 5, d: 4.4 }, { at: ["go", 118], h: 5, d: 0 }],
+      discs: [{ at: ["tisch", 26], rad: 7, w: 1.7 }],
+      hazards: [{ k: "cross", look: "top", at: ["teppich", 66], w: 5.6, every: 5, rad: 1.6 }, { k: "cross", look: "windup", at: ["kloetze", 100], w: 5.6, every: 5.6, off: 0.3, rad: 1.6 }, { k: "roll", look: "marble", at: ["bahn", 110], len: 90, dir: -1, d: 3.4, w: 2, weave: 1, every: 6, rad: 1.6 }, { k: "roll", look: "marble", at: ["bahn", 110], len: 90, dir: -1, d: -3.4, w: 2, weave: 1, every: 6, off: 0.5, rad: 1.6 }, { k: "stomp", look: "brick", at: ["bett", 16], d: -3.6, every: 3.6, rad: 1.9 }, { k: "stomp", look: "brick", at: ["bett", 16], d: 3.6, every: 3.6, off: 0.5, rad: 1.9 }],
+      ways: [{ from: ["kloetze", 10, -6], to: ["kloetze", -10, -6], arc: -14.5, w: 3.6, sh: 0.5, surf: "dirt", tag: "deep" }]
+    },
+    // Everything can be eaten: chocolate river, turning cookies, gummy bears, a doughnut to drive around.
+    zucker: {
+      name: "Naschwerk", c: ["#ff7fb8", "#8a5a34"], theme: "candy", w: 8, sh: 4, y: 3, start: ["go", 50],
+      path: [
+        S(100, { id: "go", tag: "start" }),
+        C(150, 37, { id: "lolli", tag: "lolly" }),
+        S("free", { id: "keks", tag: "cookie" }),
+        C(-195, 28, { id: "torte", y: 12, tag: "cake" }),
+        S(69, { id: "schoko", y: 16 }),
+        C(225, 60, { id: "donut", y: 27, tag: "donut" }),
+        S(41, { id: "kante", y: 30, w: 9 }),
+        GLIDE(150, { id: "flug", dy: -24, y: 4, w: 11 }),
+        S(45, { id: "landung", w: 9 }),
+        C(115, 54, { id: "wald", w: 8 }),
+        S("free", { id: "fluss", y: 3 }),
+        C(65, 47, { id: "ende" })
+      ],
+      boxes: [{ at: ["lolli", 14] }, { at: ["schoko", 8] }, { at: ["kante", 5] }, { at: ["fluss", 8] }],
+      coins: [{ at: ["lolli", 40], n: 7, d: 5 }, { at: ["torte", 30], n: 7, d: -5 }, { at: ["donut", 60], n: 9, d: 5 }, { at: ["flug", 30], n: 7, h: 9, gap: 7, d: [-5, 5] }, { at: ["wald", 40], n: 7, d: 5 }],
+      pads: [{ at: ["kante", -16], w: 3.4 }, { at: ["go", 78], w: 3 }, { at: ["landung", 20], w: 3 }],
+      jumps: [{ at: ["fluss", 72], d: -4.6 }, { at: ["fluss", 72], d: 4.6 }],
+      rings: [{ at: ["flug", 42], n: 5, gap: 20, h: [4, 10, 12, 8, 3], d: [0, 5, 0, -5, 0] }, { at: ["fluss", 84], h: 5, d: -4.6 }, { at: ["fluss", 84], h: 5, d: 4.6 }],
+      discs: [{ at: ["keks", 25], rad: 7, w: 1.5 }, { at: ["fluss", 42], rad: 7, w: -1.5 }],
+      hazards: [{ k: "cross", look: "gummy", at: ["lolli", 74], w: 6, every: 5.6, rad: 1.7, soft: true }, { k: "cross", look: "gummy", at: ["wald", 80], w: 6, every: 5, off: 0.4, rad: 1.7, soft: true }, { k: "roll", look: "doughnut", at: ["donut", 200], len: 130, dir: -1, d: 0, w: 4, weave: 1.5, every: 6.4, rad: 1.6 }, { k: "jet", look: "choco", at: ["schoko", 40], d: -3.8, every: 3.6, rad: 1.7, lift: 13 }, { k: "jet", look: "choco", at: ["schoko", 40], d: 3.8, every: 3.6, off: 0.5, rad: 1.7, lift: 13 }, { k: "stomp", look: "lolly", at: ["donut", 40], d: -3.8, every: 4, rad: 1.7 }],
+      ways: [{ from: ["donut", 14, 6], to: ["donut", -14, 6], arc: 17, w: 3.8, sh: 0.5, surf: "dirt", tag: "deep" }]
+    },
+    // Inside a clock: wheels that turn the road, pendulums, springs, the bell high up.
+    uhr: {
+      name: "Uhrwerk", c: ["#c8923a", "#2f6f8a"], theme: "clock", w: 9, sh: 1, y: 3, start: ["go", 48], surf: "metal",
+      path: [
+        S(98, { id: "go", tag: "start", deck: 1 }),
+        C(105, 60, { id: "feder" }),
+        S("free", { id: "raeder", tag: "wheels" }),
+        C(225, 54, { id: "turm", y: 22, tag: "tower" }),
+        S(47, { id: "bruecke", y: 25 }),
+        C(-200, 32, { id: "schraube", y: 30 }),
+        S(37, { id: "anlauf", y: 32 }),
+        JUMP(27, { id: "luecke", dy: -2, y: 29 }),
+        S(66, { id: "unruh", y: 24, tag: "wheels" }),
+        C(195, 52, { id: "glocke", y: 12, tag: "bell" }),
+        S("free", { id: "pendel", y: 4, tag: "pendulum" }),
+        C(35, 30, { id: "ende", y: 3 })
+      ],
+      boxes: [{ at: ["feder", 18] }, { at: ["turm", 16] }, { at: ["schraube", 14] }, { at: ["glocke", 16] }],
+      coins: [{ at: ["feder", 50], n: 7, d: 5 }, { at: ["turm", 70], n: 8, d: 6 }, { at: ["schraube", 50], n: 7, d: -6 }, { at: ["glocke", 60], n: 8, d: 6 }, { at: ["pendel", 12], n: 5, d: 0, gap: 22 }],
+      pads: [{ at: ["anlauf", -16], w: 3.6 }, { at: ["go", 78], w: 3 }, { at: ["pendel", 92], w: 3 }],
+      belts: [{ at: ["bruecke", 8], d: -4.4, w: 3.8, l: 30, v: 9 }, { at: ["bruecke", 8], d: 4.4, w: 3.8, l: 30, v: -5 }],
+      discs: [{ at: ["raeder", 20], rad: 7.6, w: 1.6 }, { at: ["raeder", 50], rad: 7.6, w: -1.6 }, { at: ["raeder", 80], rad: 7.6, w: 1.6 }, { at: ["unruh", 38], rad: 7.6, w: -1.8 }],
+      hazards: [{ k: "swing", look: "pendulum", at: ["pendel", 22], w: 7.4, every: 3.8, rad: 1.8, tall: 3 }, { k: "swing", look: "pendulum", at: ["pendel", 48], w: 7.4, every: 3.8, off: 0.33, rad: 1.8, tall: 3 }, { k: "swing", look: "pendulum", at: ["pendel", 74], w: 7.4, every: 3.8, off: 0.66, rad: 1.8, tall: 3 }, { k: "roll", look: "gear", at: ["glocke", 160], len: 120, dir: -1, d: 0, w: 4.5, weave: 1.5, every: 6.4, rad: 1.7 }, { k: "stomp", look: "striker", at: ["turm", 130], d: -4, every: 3.6, rad: 1.9 }, { k: "stomp", look: "striker", at: ["turm", 130], d: 4, every: 3.6, off: 0.5, rad: 1.9 }],
+      ways: [{ from: ["glocke", 12, 6], to: ["glocke", -12, 6], arc: 16, w: 3.6, edge: "oo", surf: "metal", deck: 1, tag: "beam" }]
+    },
+    // The last one: a road of light under the aurora, no wall anywhere, a loop, and out of a cannon through the sky.
+    nordlicht: {
+      name: "Nordlicht", c: ["#1f3f8a", "#4fffb0"], theme: "aurora", w: 10, sh: 0, edge: "oo", bare: true, surf: "metal", y: 30, start: ["go", 60], fast: 1.25,
+      path: [
+        S(99, { id: "go", tag: "start", deck: 1 }),
+        C(-60, 100, { id: "auf", y: 36 }),
+        S(90, { id: "welle", y: 40 }),
+        C(95, 49, { id: "schleier", y: 30 }),
+        S("free", { id: "eis", surf: "ice", y: 28 }),
+        LOOP(20, 25, { id: "loop", surf: "metal" }),
+        S(87, { id: "nachloop", roll: 360 }),
+        C(-205, 79, { id: "krone", y: 44, tag: "crown" }),
+        S(81, { id: "rohr", y: 46 }),
+        CANNON(210, { id: "schuss", dy: -16, y: 28 }),
+        S(105, { id: "landung", w: 11 }),
+        C(-55, 106, { id: "bogen", w: 10 }),
+        S("free", { id: "funkeln", y: 30 }),
+        C(-135, 59, { id: "ende" })
+      ],
+      boxes: [{ at: ["auf", 14] }, { at: ["eis", 12] }, { at: ["krone", 30] }, { at: ["funkeln", 12] }],
+      coins: [{ at: ["schleier", 16], n: 8, d: 6 }, { at: ["loop", 16], n: 7, gap: 16 }, { at: ["krone", 90], n: 9, d: -6 }, { at: ["schuss", 20], n: 14, gap: 12, gun: true }, { at: ["ende", 40], n: 8, d: -6 }],
+      pads: [{ at: ["eis", -16], w: 4 }, { at: ["go", 80], w: 3.4 }, { at: ["landung", 24], w: 3.4 }, { at: ["welle", 30], d: -5, w: 2.4 }, { at: ["welle", 52], d: 5, w: 2.4 }],
+      jumps: [{ at: ["funkeln", 52], d: -5.5, w: 2.4 }, { at: ["funkeln", 52], d: 5.5, w: 2.4 }],
+      rings: [{ at: ["funkeln", 66], h: 5.5, d: -5.5 }, { at: ["funkeln", 66], h: 5.5, d: 5.5 }],
+      hazards: [{ k: "roll", look: "comet", at: ["krone", 240], len: 170, dir: -1, d: -3, w: 4, weave: 1.5, every: 7, rad: 1.8 }, { k: "stomp", look: "star", at: ["landung", 60], d: -4.4, every: 4, rad: 1.7 }, { k: "stomp", look: "star", at: ["landung", 60], d: 4.4, every: 4, off: 0.5, rad: 1.7 }, { k: "cross", look: "spirit", at: ["ende", 80], w: 7, every: 6, rad: 1.7, soft: true }],
+      ways: [{ from: ["krone", 20, -6], to: ["krone", -20, -6], arc: -17, w: 3.8, edge: "oo", surf: "metal", deck: 1, tag: "beam" }]
     }
   };
   // Cups: four tracks each. "mix" draws four at random
@@ -470,7 +675,9 @@
     cup: { name: "Klassik-Pokal", list: ["sonne", "rummel", "frost", "stern"] },
     cup2: { name: "Wilder Pokal", list: ["dschungel", "spuk", "werk", "pixel"] },
     cup3: { name: "Sagen-Pokal", list: ["neon", "wolken", "tempel", "vulkan"] },
-    cup4: { name: "Turbo-Pokal", list: ["retro", "lawine", "hyper", "sturm"] }
+    cup4: { name: "Turbo-Pokal", list: ["retro", "lawine", "hyper", "sturm"] },
+    cup5: { name: "Abenteuer-Pokal", list: ["wueste", "tiefsee", "kanone", "dino"] },
+    cup6: { name: "Traum-Pokal", list: ["zimmer", "zucker", "uhr", "nordlicht"] }
   };
   return { DEFS, CUPS, LIST: Object.keys(DEFS), get: (id) => K.get(id, DEFS) };
 });

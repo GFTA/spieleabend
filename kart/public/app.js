@@ -55,7 +55,7 @@
   const SND = Spieleabend.sound({ key: K.sound, effects: () => ({
     beep: (n = 3) => HEAR.play(["", "beep3", "beep2", "beep"][n], { own: true }), go: plain("go", { own: true }), rev: (r = 1) => HEAR.play("rev", { rate: r }), hop: plain("hop", { v: 0.6 }), spark: (n) => HEAR.play("spark" + n, { v: 0.8 }), turbo: (n, v = 1) => HEAR.play("turbo" + n, { v }), boost: near("boost"), spring: near("spring"), ring: plain("ring"),
     quake: () => {}, coin: plain("coin", { v: 0.7 }), box: near("box", { v: 0.9 }), tick: plain("tick", { v: 0.6 }), got: plain("got"), throw: near("throw"), hit: near("hit"), wall: near("wall"), bump: near("bump"), jump: plain("jump"), trick: plain("trick"), land: near("land"), glide: plain("glide"), fall: plain("fall"), back: plain("back"),
-    block: near("block"), star: near("star"), bubble: near("bubble"), rocket: near("rocket"), zap: plain("zap"), strike: near("strike"), splash: near("splash"), splat: plain("splat"), warn: plain("warn", { v: 0.8, own: true }), lap: plain("lap", { own: true }), stall: plain("stall"),
+    block: near("block"), star: near("star"), bubble: near("bubble"), rocket: near("rocket"), zap: plain("zap"), strike: near("strike"), splash: near("splash"), splat: plain("splat"), warn: plain("warn", { v: 0.8, own: true }), cannon: near("cannon", { own: true }), horn: near("klaxon"), ghost: near("ghost"), sticky: near("sticky"), lap: plain("lap", { own: true }), stall: plain("stall"),
     pop: plain("pop", { v: 0.8 }), low: plain("low", { v: 0.8 }), chime: plain("chime", { v: 0.6, own: true }), turn: plain("chime", { v: 0.7, own: true }), bad: plain("bad"), win: () => {}
   }) });
   const { sfx, buzz, wake } = SND, ring = () => sfx(document.hidden ? "turn" : "chime"); // in the background the chime all games have, it also blinks
@@ -150,7 +150,7 @@
   }
   function gather(k) {
     const auto = opt("gas", touch), g = keys.has("g") || pad.on && pad.gas, b = keys.has("b") || tc.brake || pad.on && pad.brake;
-    let st = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0) + tc.st + (pad.on ? pad.st : 0);
+    let st = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0) + tc.st + (pad.on ? pad.st : 0); if (mirror) st = -st;
     inp.brake = b; inp.gas = (g || auto) && !b; inp.dr = keys.has("d") || tc.dr || pad.on && pad.dr; inp.go = auto ? g || inp.dr : g;
     inp.up = k.glide ? clamp((climb && keys.has("g") ? 1 : 0) - (keys.has("b") ? 1 : 0) + tc.up + (pad.on ? pad.up || 0 : 0), -1, 1) : 0; if (k.glide) inp.brake = false;
     // steering aid: it leans against the edge before the kart gets there
@@ -174,9 +174,10 @@
 
   // ---------- an avalanche behind me: which side is safe? ----------
   const danger = { near: 0, side: 0, T: [] };
-  function lookBack(k, now) { let near = 0, side = 0; if (k && !k.fin && race.t > 0) for (const z of race.T.hazards) if (z.k === "slide") { const h = race.hazardAt(z, race.t, danger.T), d = Rc.wrap(k.s - h[0], race.len); if (h[3] && d > -12 && d < 95) { near = clamp(1.05 - Math.max(0, d) / 95, 0.12, 1); side = -h[5]; } } danger.near = near; danger.side = side; show(el.alarm, near > 0); if (near) { const l = side < 0; if (el.alarm._s !== side) { el.alarm._s = side; el.alarm.classList.toggle("left", l); el.alarm.querySelector("span").textContent = l ? "Nach links!" : "Nach rechts!"; } if (now - (danger.t || 0) > 420) { danger.t = now; if (near > 0.6) world.shake(near * 0.35); } } }
+  function lookBack(k, now) { let near = 0, side = 0; const flip = mirror ? -1 : 1; if (k && !k.fin && race.t > 0) for (const z of race.T.hazards) if (z.k === "slide") { const h = race.hazardAt(z, race.t, danger.T), d = Rc.wrap(k.s - h[0], race.len); if (h[3] && d > -12 && d < 95) { near = clamp(1.05 - Math.max(0, d) / 95, 0.12, 1); side = -h[5] * flip; } } danger.near = near; danger.side = side; show(el.alarm, near > 0); if (near) { const l = side < 0; if (el.alarm._s !== side) { el.alarm._s = side; el.alarm.classList.toggle("left", l); el.alarm.querySelector("span").textContent = l ? "Nach links!" : "Nach rechts!"; } if (now - (danger.t || 0) > 420) { danger.t = now; if (near > 0.6) world.shake(near * 0.35); } } }
 
   // ---------- what happens in the race: sound, sparks, words ----------
+  let mirror = false; // the mirror class: the race is the same, but the picture, the map, the steering and the ears are turned round
   let shake = 0, lastItem = "", finT = 0, shownLap = 0, count = 9, follow = -1, watchI = -1, closing = 0; void shake;
   const loud = (i) => { const c = camKart(); if (!race || c < 0 || i < 0) return 0.5; if (i === c) return 1; const a = race.karts[i], b = race.karts[c], d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); return d > 55 ? 0 : 0.6 * (1 - d / 55); };
   const at = (i, kind, col) => { const k = race.karts[i]; if (loud(i) > 0) world.burst(k.x, k.y, k.z, kind, col); };
@@ -191,7 +192,7 @@
     else if (t === "stall") { if (me) { say("Abgewürgt!", "Zu früh Gas gegeben", 1200); sfx("stall"); } at(a, "puff", "#777777"); }
     else if (t === "coin") { if (me) sfx("coin"); if (v) { const q = race.T.coins[b]; world.burst(q.x, q.y, q.z, "coin"); } }
     else if (t === "box") { const q = race.T.boxes[a], w = loud(b); if (w) { world.burst(q.x, q.y, q.z, "box"); sfx("box", w); } }
-    else if (t === "use") { if (v) { if (b === "disco") sfx("star", v); else if (b === "blase") sfx("bubble", v); else if (b === "rakete") sfx("rocket", v); else if (!/^chili/.test(b)) sfx("throw", v); } if (me) { buzz(15); done("used"); } }
+    else if (t === "use") { if (v) { if (b === "disco") sfx("star", v); else if (b === "blase") sfx("bubble", v); else if (b === "rakete") sfx("rocket", v); else if (b === "hupe") { sfx("horn", v); const k = race.karts[a]; world.wave(k.x, k.y, k.z); if (me) { world.shake(0.4); knock([70, 20, 40]); } } else if (b === "geist") { sfx("ghost", v); at(a, "puff", "#dfe6ff"); } else if (!/^chili/.test(b)) sfx("throw", v); } if (me) { buzz(15); done("used"); } }
     else if (t === "hit") { if (v) { sfx("hit", v); at(a, b === "zap" ? "boom" : "hit"); } if (me) { world.shake(0.9); knock([90, 40, 60, 40, 40]); if (c >= 0 && c !== a) toast(`${V.players[c].name} hat dich erwischt!`); } else if (c === V.me && a !== V.me) { toast(`Treffer: ${V.players[a].name}!`); sfx("got"); } }
     else if (t === "block") { if (v) { sfx("block", v); at(a, "puff", "#bfeeff"); } }
     else if (t === "bounce") { if (v) { sfx("bump", v); at(a, "wall"); } if (me) world.shake(0.5); }
@@ -201,6 +202,9 @@
     else if (t === "jump") { if (me) sfx("jump"); }
     else if (t === "trick") { if (me) sfx("trick"); if (v) at(a, "coin"); }
     else if (t === "land") { if (v) { sfx("land", v * Math.min(1, b / 9)); at(a, "land", c); } if (me) { world.shake(Math.min(0.5, b / 26)); if (b > 2) knock(Math.round(Math.min(70, 12 + b * 5))); } }
+    else if (t === "cannon") { if (v) { sfx("cannon", v); world.cannon(); } if (me) { world.shake(1); knock([120, 30, 90, 30, 60]); } }
+    else if (t === "steal") { if (me) toast(`Stibitzt: ${Rc.ITEMS[c][0]} von ${V.players[b].name}!`); else if (b === V.me) { toast(`${V.players[a].name} klaut dein Item!`); sfx("bad"); } }
+    else if (t === "sticky") { if (v) sfx("sticky", v); if (me) knock([50, 30, 30]); }
     else if (t === "glide") { if (me) { sfx("glide"); climb = false; knock(18); const n = opt("glided", 0); if (n < 3) { store.set(K.glided, n + 1); say("Gleiten", touch ? "Daumen hoch: steigen. Runter: Sturzflug" : pad.on ? "Stick hoch: steigen. Runter: Sturzflug" : "↑ steigen, ↓ Sturzflug", 2400); } } }
     else if (t === "spring") { if (v) { sfx("spring", v); const k = race.karts[a]; world.spring(k.x, k.z); at(a, "land", 1); } if (me) knock([28, 30, 12]); }
     else if (t === "ring") { if (cam) { world.ring(b); sfx("ring"); const q = race.T.rings[b]; world.burst(q.x, q.y, q.z, "box"); } if (me) knock([14, 24, 14]); }
@@ -292,7 +296,7 @@
   function drawMap() { const g = el.map.getContext("2d"); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, el.map.width, el.map.height); g.drawImage(mapBase, 0, 0); g.scale(2, 2); const c = camKart(); for (let p = race.order.length - 1; p >= 0; p--) { const i = race.order[p]; if (i === c) continue; dot(g, i, 5); } if (c >= 0) dot(g, c, 7.5); }
   function dot(g, i, r) { const k = race.karts[i], p = mapFit(k.x, k.z); g.beginPath(); g.arc(p[0], p[1], r, 0, 7); g.fillStyle = colorOf(i); g.fill(); g.lineWidth = 2; g.strokeStyle = "#fff"; g.stroke(); }
   const tagEls = [];
-  function tags() { const c = camKart(), me = race.karts[c]; race.karts.forEach((k, i) => { let e = tagEls[i]; if (!e) { e = tagEls[i] = document.createElement("span"); e.className = "tag"; e.textContent = V.players[i].name; $("#tags").append(e); } const d = me ? Math.hypot(k.x - me.x, k.y - me.y, k.z - me.z) : 99, q = i !== c && d < 42 && k.resc <= 0 ? world.project(k.x + k.ux * 2.7, k.y + k.uy * 2.7, k.z + k.uz * 2.7) : null, on = !!q && q[2] && V.stage === "race" && race.t > -3.4; if (e._on !== on) { e._on = on; e.hidden = !on; } if (on) e.style.transform = `translate(${q[0].toFixed(1)}px,${q[1].toFixed(1)}px) translate(-50%,-100%) scale(${clamp(1.25 - d / 60, 0.6, 1).toFixed(2)})`; }); }
+  function tags() { const c = camKart(), me = race.karts[c]; race.karts.forEach((k, i) => { let e = tagEls[i]; if (!e) { e = tagEls[i] = document.createElement("span"); e.className = "tag"; e.textContent = V.players[i].name; $("#tags").append(e); } const d = me ? Math.hypot(k.x - me.x, k.y - me.y, k.z - me.z) : 99, q = i !== c && d < 42 && k.resc <= 0 ? world.project(k.x + k.ux * 2.7, k.y + k.uy * 2.7, k.z + k.uz * 2.7) : null, on = !!q && q[2] && V.stage === "race" && race.t > -3.4; if (e._on !== on) { e._on = on; e.hidden = !on; } if (on) e.style.transform = `translate(${(mirror ? cv.clientWidth - q[0] : q[0]).toFixed(1)}px,${q[1].toFixed(1)}px) translate(-50%,-100%) scale(${clamp(1.25 - d / 60, 0.6, 1).toFixed(2)})`; }); }
 
   function layout() { const a = $("#arena"); if (world && a.clientWidth && a.clientHeight) world.size(a.clientWidth, a.clientHeight); }
   if (window.ResizeObserver) new ResizeObserver(layout).observe($("#arena")); else addEventListener("resize", layout);
@@ -335,7 +339,7 @@
   // three.js and the 3D parts are only fetched when a game starts (and quietly in advance while somebody looks at the start screen)
   let loading = null, failed = "";
   const script = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
-  function need3D() { HEAR.load(); return loading = loading || script("three.min.js").then(() => Promise.all(["models.js", "dangers.js", "figures.js", "surface.js", "post.js", "scenery.js", "lands.js", "lands2.js", "world.js"].map(script))).catch((e) => { loading = null; throw e; }); }
+  function need3D() { HEAR.load(); return loading = loading || script("three.min.js").then(() => Promise.all(["models.js", "dangers.js", "dangers2.js", "figures.js", "surface.js", "post.js", "scenery.js", "lands.js", "lands2.js", "lands3.js", "lands4.js", "world.js"].map(script))).catch((e) => { loading = null; throw e; }); }
   setTimeout(() => need3D().catch(() => {}), 1200);
   async function openWorld() {
     if (world || failed) return;
@@ -371,19 +375,20 @@
 
   // ---------- the garage ----------
   const pick = { kart: "" };
-  const BARS = { top: "Tempo", acc: "Antrieb", turn: "Lenkung", kg: "Gewicht" }, level5 = (k, v) => ({ top: (v - 0.96) / 0.018 + 1.4, acc: (v - 0.6) / 0.14, turn: (v - 0.88) / 0.045, kg: v * 3 }[k]);
+  const BARS = { top: "Tempo", acc: "Antrieb", turn: "Lenkung", kg: "Gewicht", off: "Gelände" }, level5 = (k, v) => ({ top: (v - 0.96) / 0.018 + 0.9, acc: (v - 0.6) / 0.14, turn: (v - 0.88) / 0.045, kg: v * 2.6, off: ((v || 0.56) - 0.56) / 0.18 * 3 + 2 }[k]);
   function garage() {
     const on = V.stage === "garage", me = V.me >= 0 ? V.players[V.me] : null; show($("#garage"), on); if (!on) return;
     if (!pick.kart) { const k = store.get(K.kart); pick.kart = Object.prototype.hasOwnProperty.call(G.KARTS, String(k)) ? k : (me || V.players[0]).kart; }
     if (me && !me.ready && me.kart !== pick.kart && garage.sent !== pick.kart + V.rid) { garage.sent = pick.kart + V.rid; doAct({ t: "pick", kart: pick.kart }); return; }
     const dis = !me || me.ready ? " disabled" : "";
-    set($("#karts"), Object.entries(G.KARTS).map(([id, k]) => `<button type="button" data-kart="${id}" aria-pressed="${id === pick.kart}"${dis}>${icons ? `<img src="${icons.kart[id]}" alt="">` : ""}<b>${k.name}</b><span class="bars">${Object.entries(BARS).map(([q, n]) => `<i><em>${n}</em><u style="--v:${clamp(level5(q, k[q]), 0.6, 5) / 5}"></u></i>`).join("")}</span></button>`).join(""));
-    set($("#gaTracks"), V.tracks.map((id, i) => `<div class="gt"><img src="${mapPic(id)}" alt=""><b>${V.n > 1 ? `<span>${i + 1}. </span>` : ""}${esc(G.COURSES[id])}</b></div>`).join("")); $("#gaTracks").classList.toggle("one", V.n === 1);
+    set($("#karts"), Object.entries(G.KARTS).map(([id, k]) => `<button type="button" data-kart="${id}" aria-pressed="${id === pick.kart}"${dis}>${icons ? `<img src="${icons.kart[id]}" alt="">` : ""}<b>${k.name}</b></button>`).join(""));
+    { const k = G.KARTS[pick.kart]; set($("#kartBars"), Object.entries(BARS).map(([q, n]) => `<i><em>${n}</em><u style="--v:${clamp(level5(q, k[q]), 0.6, 5) / 5}"></u></i>`).join("")); }
+    set($("#gaTracks"), V.tracks.map((id, i) => `<div class="gt"><img src="${mapPic(id)}" alt=""><b>${V.n > 1 ? `<span>${i + 1}. </span>` : ""}${esc(G.COURSES[id])}</b></div>`).join("")); $("#gaTracks").classList.toggle("one", V.n === 1); $("#gaTracks").classList.toggle("flip", V.cls === 4);
     put($("#gaInfo"), `${G.CLASSES[V.cls]} · ${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}${V.items ? "" : " · ohne Items"}`);
     const wait = V.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.me).map((p) => p.name); $("#goBtn").hidden = !me; $("#goBtn").disabled = !!(me && me.ready); put($("#goBtn"), me && me.ready ? (wait.length ? `Warte auf ${wait.length > 2 ? `${wait.length} andere` : wait.join(" und ")} …` : "Gleich geht es los …") : "Los geht’s!");
   }
   const pics = {}; function mapPic(id) { if (!pics[id]) { const was = [mapBase, mapFit, el.map.width, el.map.height, el.map.style.aspectRatio]; pics[id] = mapFor(Tr.get(id)).toDataURL(); if (was[0]) { [mapBase, mapFit] = was; el.map.width = was[2]; el.map.height = was[3]; el.map.style.aspectRatio = was[4]; } } return pics[id]; }
-  $("#garage").addEventListener("click", (e) => { const b = e.target.closest("[data-kart]"); if (!b || b.disabled) return; pick.kart = b.dataset.kart; store.set(K.kart, pick.kart); sfx("rev", { flitzer: 1, brummer: 0.8, floh: 1.25 }[pick.kart]); garage.sent = ""; if (V.me >= 0) doAct({ t: "pick", kart: pick.kart }); render(); });
+  $("#garage").addEventListener("click", (e) => { const b = e.target.closest("[data-kart]"); if (!b || b.disabled) return; pick.kart = b.dataset.kart; store.set(K.kart, pick.kart); sfx("rev", { flitzer: 1, brummer: 0.8, floh: 1.25, pfeil: 1.15, kugel: 1.05, stampfer: 0.66 }[pick.kart]); garage.sent = ""; if (V.me >= 0) doAct({ t: "pick", kart: pick.kart }); render(); });
   $("#goBtn").addEventListener("click", () => { if (mode === "online") $("#goBtn").disabled = true; doAct({ t: "ready" }); });
 
   // ---------- the points between two races and at the end ----------
@@ -403,7 +408,7 @@
   function renderGame() {
     if (!world) { openWorld(); if (!failed) $("#loading").hidden = false; }
     if (V.phase !== "roundEnd") peek = false;
-    const g = $("#game"); if (g.dataset.stage !== V.stage) { g.dataset.stage = V.stage; if (V.stage !== "race") { document.body.classList.remove("racing"); $("#title").classList.remove("show"); show(el.warn, false); show(el.wrong, false); HEAR.land(null); if (V.stage === "garage") music.garage(); else music.result(); $("#splat").classList.remove("on"); tagEls.forEach((t) => { t.hidden = true; t._on = false; }); } else { say(G.COURSES[V.track], `${V.n > 1 ? `Rennen ${V.ri + 1} von ${V.n} · ` : ""}${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}`, 3600); } if (V.stage === "garage" || V.stage === "end") { raceKey = ""; race = null; if (world) world.clear(); } }
+    const g = $("#game"); mirror = V.cls === 4 && (V.stage === "race" || V.stage === "pause"); g.classList.toggle("mirrored", mirror); HEAR.flip = mirror ? -1 : 1; if (g.dataset.stage !== V.stage) { g.dataset.stage = V.stage; if (V.stage !== "race") { document.body.classList.remove("racing"); $("#title").classList.remove("show"); show(el.warn, false); show(el.wrong, false); HEAR.land(null); if (V.stage === "garage") music.garage(); else music.result(); $("#splat").classList.remove("on"); tagEls.forEach((t) => { t.hidden = true; t._on = false; }); } else { say(G.COURSES[V.track], `${V.n > 1 ? `Rennen ${V.ri + 1} von ${V.n} · ` : ""}${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}`, 3600); } if (V.stage === "garage" || V.stage === "end") { raceKey = ""; race = null; if (world) world.clear(); } }
     garage(); renderPause(); wakeUp(); $("#reactBtn").hidden = mode !== "online"; $("#resultBtn").hidden = !(V.phase === "roundEnd" && peek);
     const over = V.phase === "roundEnd"; $("#roundEnd").hidden = !over || peek;
     if (over) {

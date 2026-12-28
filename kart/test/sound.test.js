@@ -5,12 +5,12 @@ const read = (f) => fs.readFileSync(path.join(P, f), "utf8"), fx = JSON.parse(re
 test("every sound the game asks for exists", () => {
   const names = new Set(); for (const m of (snd + app).matchAll(/(?:play|plain|near)\("(\w+)"(?! \+)/g)) names.add(m[1]); for (const m of snd.matchAll(/hold\([^,]+, "(\w+)"/g)) names.add(m[1]);
   for (const m of /const LOOK = \{(.*?)\};/s.exec(snd)[1].matchAll(/\["(\w+)"/g)) names.add(m[1]); for (const m of /FAR = \{(.*?)\};/s.exec(snd)[1].matchAll(/\["(\w+)"/g)) names.add(m[1]);
-  for (const n of ["beep", "beep2", "beep3", "spark1", "spark2", "spark3", "turbo1", "turbo2", "turbo3", "snow", "gravel"]) names.add(n); assert.ok(names.size > 60); for (const n of names) assert.ok(fx[n], n);
+  for (const n of ["cannon", "klaxon", "ghost", "sticky", "steam", "beep", "beep2", "beep3", "spark1", "spark2", "spark3", "turbo1", "turbo2", "turbo3", "snow", "gravel"]) names.add(n); assert.ok(names.size > 60); for (const n of names) assert.ok(fx[n], n);
   const same = /const SAME = \{(.*?)\}, last/s.exec(snd)[1]; for (const m of same.matchAll(/"(\w+)"/g)) assert.ok(fx[m[1]], m[1]);
   const used = new Set([...app.matchAll(/sfx\("(\w+)"/g)].map((m) => m[1])), has = /effects: \(\) => \(\{(.*?)\n  \}\) \}\);/s.exec(app)[1]; for (const n of used) assert.match(has, new RegExp(`\\b${n}:`), n);
 });
 test("music, last lap and surroundings of every track", () => {
-  for (const id of Tr.LIST) for (const t of ["", "-last"]) { assert.ok(len[id + t] > 40, id + t); assert.ok(fs.statSync(path.join(D, `mus-${id}${t}.mp3`)).size > 3e5); }
+  for (const id of Tr.LIST) for (const t of ["", "-last"]) { if (t && !len[id + t]) continue; assert.ok(len[id + t] > 40, id + t); assert.ok(fs.statSync(path.join(D, `mus-${id}${t}.mp3`)).size > 3e5); }
   for (const n of ["garage", "best", "good", "poor"]) assert.ok(len[n] > 40 && fs.existsSync(path.join(D, `mus-${n}.mp3`))); for (const m of snd.matchAll(/"(jin-\w+)"/g)) assert.ok(fs.existsSync(path.join(D, m[1] + ".mp3")), m[1]);
   for (const m of /const LAND = \{(.*?)\};/s.exec(snd)[1].matchAll(/: "(\w+)"/g)) assert.ok(len["amb-" + m[1]] && fs.existsSync(path.join(D, `amb-${m[1]}.mp3`)), m[1]);
 });
@@ -31,7 +31,7 @@ test("all tracks by ear: hazards, engine, ground; nothing piles up and no value 
   const had = {}, put = (k, v) => { had[k] = globalThis[k]; globalThis[k] = v; }; put("window", { AudioContext: Ctx, OfflineAudioContext: Ctx }); put("document", { hidden: false, addEventListener() {} }); put("fetch", async (f) => ({ ok: true, arrayBuffer: async () => { const b = fs.readFileSync(path.join(P, f.replace(/\?.*/, ""))); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); } })); let look = null; put("setInterval", (f) => { look = f; return 0; });
   try {
     (0, eval)(snd); const H = window.KartSound({ on: () => true, vol: () => 1, music: () => true }), Rc = require("../public/race.js"), turn = () => new Promise((r) => setImmediate(r)); look(); H.music.garage(); for (let i = 0; i < 20; i++) await turn(); look(); assert.equal(H.state.out.gain.value, 1, "the main slider is up"); assert.ok(H.state.desk.mus.gain.value > 0.3); assert.ok(Math.abs(H.state.shift - 0.02) < 1e-3, "how far this decoder is off");
-    const nameOf = (o) => Object.keys(fx).find((k) => Math.abs(fx[k][0] + H.state.shift - o) < 1e-4), LOOKS = { press: "press", cube: "thud", coconut: "knock", icicle: "ice", star: "starfall", lavabomb: "blast", bolt: "strike", slime: "geyser", flame: "fire", hammer: "sweep", axe: "sweep", bell: "gong", sheep: "baa", ghost: "owl", robot: "servo", drum: "beat", wave: "surf", retrocar: "pass", skier: "pass" };
+    const nameOf = (o) => Object.keys(fx).find((k) => Math.abs(fx[k][0] + H.state.shift - o) < 1e-4), LOOKS = { press: "press", cube: "thud", coconut: "knock", icicle: "ice", star: "starfall", lavabomb: "blast", bolt: "strike", slime: "geyser", flame: "fire", hammer: "sweep", axe: "sweep", bell: "gong", sheep: "baa", ghost: "owl", robot: "servo", drum: "beat", wave: "surf", retrocar: "pass", skier: "pass", train: "whistle", foot: "stampf", raptor: "screech", geyser: "geyser", windup: "ratchet", gummy: "squeak", pendulum: "tock", cannonball: "blast", brick: "knock", spirit: "whale", sandjet: "geyser", jelly: "bubble" };
     for (const id of Tr.LIST) {
       const R = Rc.create(Array.from({ length: 8 }, (_, i) => ({ kart: "flitzer", lv: 1 + i % 3, bot: true })), { track: id, cls: 2, laps: 3, seed: 4 }), k = R.karts[2]; log.length = 0; H.land(id); H.music.race(id); for (let i = 0; i < 8; i++) await turn(); assert.equal(H.state.tune, "mus-" + id);
       R.t = -3; const t0 = clock, count = {}; let most = 0; for (let i = 0; i < 60 * 75; i++) { clock += 1 / 60; R.step(); R.out.length = 0; H.frame(R, k, { on: true, track: id, gas: true, brake: false, danger: 0, dt: 1 / 60 }); most = Math.max(most, H.state.loops.length); }
@@ -40,7 +40,7 @@ test("all tracks by ear: hazards, engine, ground; nothing piles up and no value 
     }
     // the volume is the very last thing: a limiter behind it would make up for what is turned down
     { const seen = [], walk = (n) => { seen.push(n.kind); for (const m of n.to || []) walk(m); }; walk(H.state.desk.mus); assert.ok(seen.includes("limit") && seen.includes("shape")); assert.deepEqual(H.state.out.to.map((n) => n.kind), ["out"]); assert.ok(H.state.desk.mus.to.every((n) => n !== H.state.out)); }
-    H.music.last("sonne"); for (let i = 0; i < 8; i++) await turn(); assert.equal(H.state.tune, "mus-sonne-last"); H.music.finish(1, 8); for (let i = 0; i < 8; i++) await turn(); assert.equal(H.state.tune, "mus-best"); H.music.off(); assert.equal(H.state.tune, null);
+    H.music.last("sonne"); for (let i = 0; i < 8; i++) await turn(); assert.equal(H.state.tune, "mus-sonne-last"); H.music.last("uhr"); for (let i = 0; i < 8; i++) await turn(); assert.equal(H.state.tune, "mus-uhr"); H.music.finish(1, 8); for (let i = 0; i < 8; i++) await turn(); assert.equal(H.state.tune, "mus-best"); H.music.off(); assert.equal(H.state.tune, null);
     for (let i = 0; i < 50; i++) H.quiet(); assert.equal(H.state.loops.length, 0, "silence after the race");
   } finally { for (const k in had) globalThis[k] = had[k]; }
 });
