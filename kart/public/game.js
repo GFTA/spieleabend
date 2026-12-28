@@ -15,7 +15,8 @@
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Mega Max", "Laser Lea"];
   const AVATARS = AV.AVATARS, BOT_AVATAR = AV.BOT;
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
-  const COURSES = Object.assign({ cup: "Grand Prix" }, Object.fromEntries(Tr.LIST.map((id) => [id, Tr.DEFS[id].name])));
+  const CUPS = Tr.CUPS, MIX = 4; // a cup: its four tracks; "mix": four drawn at random
+  const COURSES = Object.assign(Object.fromEntries(Object.entries(CUPS).map(([id, c]) => [id, c.name])), { mix: "Bunt gemischt" }, Object.fromEntries(Tr.LIST.map((id) => [id, Tr.DEFS[id].name])));
   const CLASSES = { 1: "Gemütlich", 2: "Flott", 3: "Rasant" };
   const ITEMS = { 1: "Mit Items", 0: "Ohne Items" };
   const LAPS = [1, 2, 3, 4, 5];
@@ -38,7 +39,7 @@
   const timeText = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")},${String(Math.floor(t * 100 % 100)).padStart(2, "0")}`;
 
   // ---------- game flow ----------
-  // players: [{ name, bot, avatar }]; course: "cup" (all tracks) or one track
+  // players: [{ name, bot, avatar }]; course: a cup, "mix" or one track
   function newGame(players, course, cls, laps, items, level) {
     const S = {
       players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, lvl: 1 + rand(3), fig: "", kart: "" })),
@@ -50,13 +51,14 @@
   function startRound(S) {
     const now = Date.now(), people = S.players.map((p, i) => (p.bot ? "" : avatarOf(p, i))), pool = AVATARS.filter((a) => a !== BOT_AVATAR && !people.includes(a)), karts = Object.keys(KARTS);
     S.round++; S.phase = "play"; S.last = null; S.cur = -1; S.log = [];
-    S.tracks = S.course === "cup" ? Tr.LIST.slice() : [S.course]; S.n = S.tracks.length; S.ri = 0; S.results = []; S.t0 = 0; S.grid = []; S.seed = 1 + rand(1e6);
+    S.tracks = CUPS[S.course] ? CUPS[S.course].list.slice() : S.course === "mix" ? draw() : [S.course]; S.n = S.tracks.length; S.ri = 0; S.results = []; S.t0 = 0; S.grid = []; S.seed = 1 + rand(1e6);
     for (let i = pool.length - 1; i > 0; i--) { const j = rand(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
     S.players.forEach((p, i) => { p.fig = p.bot ? pool[i % pool.length] : people[i]; if (!p.kart || p.bot) p.kart = karts[rand(karts.length)]; Object.assign(p, { points: 0, ready: p.bot, out: false }); });
     S.stage = "garage"; S.nextAt = S.players.filter((p) => !p.bot).length > 1 ? now + GARAGE : 0;
-    log(S, S.course === "cup" ? `Grand Prix über ${S.n} Strecken.` : `${COURSES[S.course]}, ein Rennen.`);
+    log(S, S.n > 1 ? `${COURSES[S.course]} über ${S.n} Strecken.` : `${COURSES[S.course]}, ein Rennen.`);
     S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // last: the tutorial counts on the random numbers before it
   }
+  function draw() { const l = Tr.LIST.slice(); for (let i = l.length - 1; i > 0; i--) { const j = rand(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l.slice(0, MIX); }
   const lvOf = (S, i) => S.level || S.players[i].lvl || 2; // 0 = random: every computer got its own strength
 
   function openRace(S, ri) {
@@ -107,7 +109,7 @@
   }
   const inPlay = (S) => S.players.filter((p) => !p.out);
   // the best time a decent driver needs: alone one drives against it
-  const parOf = (S) => S.tracks.slice(0, S.results.length).reduce((t, id) => t + Tr.get(id).len * S.laps / (Rc.SPEED[S.cls] * 0.985), 0);
+  const parOf = (S) => S.tracks.slice(0, S.results.length).reduce((t, id) => t + Tr.get(id).len * S.laps / (Rc.speedOf(id, S.cls) * 0.985), 0);
   const standing = (S) => S.players.map((_, i) => i).sort((a, b) => S.players[a].out - S.players[b].out || S.players[b].points - S.players[a].points || lastPlace(S, a) - lastPlace(S, b));
   const lastPlace = (S, i) => { const r = S.results[S.results.length - 1]; return r ? r.list.findIndex((q) => q.i === i) : 0; };
   function endRound(S, events) {
@@ -215,7 +217,7 @@
   }
 
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, CLASSES, ITEMS, LAPS, KARTS, POINTS, INTRO, PAUSE, GARAGE,
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, CUPS, CLASSES, ITEMS, LAPS, KARTS, POINTS, INTRO, PAUSE, GARAGE,
     normCourse, normCls, normLaps, normItems, normLevel, timeText, standing,
     newGame, startRound, restart, act, tick, nextDeadline, shift, botMove, botPlan, live, heard, asked, view
   };

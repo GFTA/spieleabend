@@ -27,13 +27,15 @@
   const STAGE = [0, 0.85, 1.9, 3.1], TURBO = [0, 0.7, 1.2, 1.9];          // drifting: seconds to blue, orange, pink, and how long the turbo then pushes
   const NET = new Set(["box", "item", "use", "drop", "shot", "gone", "hit", "block", "fin", "zap", "pie", "strike", "close"]); // what the server tells everybody
   const SKILL = { 1: { v: 0.875, band: 0.08, drift: 0.35, stage: 1, wob: 2.6, wait: 4 }, 2: { v: 0.945, band: 0.06, drift: 0.8, stage: 2, wob: 1.5, wait: 2.4 }, 3: { v: 0.995, band: 0.035, drift: 1, stage: 3, wob: 0.6, wait: 1.2 } };
+  // the top speed on a track: some are faster than others (def.fast)
+  const speedOf = (track, cls) => (SPEED[cls] || 29) * ((typeof track === "string" ? Tr.DEFS[track] : track.def).fast || 1);
   const wrap = (v, n) => { v %= n; if (v > n / 2) v -= n; else if (v < -n / 2) v += n; return v; };
 
   // players: [{ kart, lv, own, bot }]; o: { track, cls, laps, items (0 off, 1 normal, 2 many), auth, seed }
   function create(players, o) {
     const T = typeof o.track === "string" ? Tr.get(o.track) : o.track, M = T.ribs[0], n = players.length;
     let seed = o.seed || 1; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-    const vc = SPEED[o.cls] || 29, q2 = (vc / 29) * (vc / 29);            // everything in the air scales with it, so a jump is as wide in every class
+    const vc = speedOf(o.track, o.cls), q2 = (vc / 29) * (vc / 29);            // everything in the air scales with it, so a jump is as wide in every class
     const R = { T, n, t: -1e9, vc, laps: o.laps, len: T.len, auth: o.auth !== false, items: o.items === undefined ? 1 : o.items, out: [], drops: [], shots: [], nid: 1, rank: [], order: [], boxT: T.boxes.map(() => -1), coinT: T.coins.map(() => -1), closeAt: 0, over: false, ask: null, floor: null, me: -1, lastRare: {} };
     const ev = (...a) => { R.out.push(a); };
     const Q = {}, A = {}, B = {};
@@ -43,7 +45,7 @@
       x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 1, ux: 0, uy: 1, uz: 0, v: 0, vx: 0, vy: 0, vz: 0, r: 0, seg: 0, s: 0, d: 0, h: 0, al: 0, g: 0, prog: 0, lap: 0,
       air: false, airT: 0, glide: false, off: false, steer: 0, sl: 0, drift: 0, ch: 0, stage: 0, hop: 0, hopV: 0, hh: 0, wasDr: false, bt: 0, bk: 1, spin: 0, crush: 0, imm: 0, small: 0, star: 0, shield: 0, auto: 0, coins: 0,
       item: "", cnt: 0, roll: 0, trick: 0, tw: 0, wind: 0, resc: 0, fin: 0, place: 0, done: false, px: 0, py: 0, pz: 0, rough: false, wrong: 0, rev: 0, stall: 0, brake: false, kick: 0,
-      safe: { r: 0, s: 0, t: 0, gl: false }, pie: 0, line: 0, wob: rnd() * 6, useT: 0, dT: 0, way: 0, stuck: 0, es: 0, ed: 0, eh: 0, ea: 0, look: 0, tun: 0.97 + rnd() * 0.06
+      safe: { r: 0, s: 0, t: 0, gl: false }, pie: 0, nose: 0, ringT: 0, padT: 0, line: 0, wob: rnd() * 6, useT: 0, dT: 0, way: 0, stuck: 0, es: 0, ed: 0, eh: 0, ea: 0, look: 0, tun: 0.97 + rnd() * 0.06
     }));
     // the grid: two in a row, staggered, behind the line
     const grid = o.grid || R.karts.map((_, i) => i);
@@ -121,8 +123,10 @@
         const R1 = T.ribs[k.r], sticky = R1.sticky[q.c] && !k.off, g = G * q2; turn(k, k.steer * (k.glide ? 0.95 : 0.55) * dt * (vc / 29));
         const sp = sq(k.vx * k.vx + k.vz * k.vz) || 1;
         if (k.glide) {
-          // the glider holds a height over the line through the air; up and down move it
-          const wantH = q.ground ? -1 : 1.4 + Math.max(-0.7, (inp.up || 0) * 5), sink = Math.min(q.ground ? -3 : 99, q.ty * k.v + clamp((wantH - k.h) * 1.4, -9, 7)), f = vc * k.st.top * (k.bt > 0 ? 1.3 : 1.0) * (slow ? 0.8 : 1); k.v += clamp(f - k.v, -20 * dt, 14 * dt);
+          // up and down are free between a little above the line of the flight and a ceiling that comes down towards the landing. Diving is fast, climbing slow
+          const up = clamp(inp.up || 0, -1, 1), top = q.ground ? 0 : Math.min(16, 0.8 + R1.rest[q.c] * 0.17), hv = q.h; k.nose += (up - k.nose) * Math.min(1, dt * 5);
+          let rise = up > 0.05 ? up * 9.5 : up < -0.05 ? up * 13 : clamp((1.8 - hv) * 0.3, -2, 3); if (hv > top) rise = Math.min(rise, -4 - (hv - top) * 3); else if (rise > 0) rise *= clamp((top - hv) / 1.6, 0, 1); else if (hv < 2.2) rise *= clamp((hv - 0.7) / 1.5, 0, 1);
+          const sink = q.ground ? Math.min(-3, q.ty * k.v + clamp((-1 - hv) * 1.4, -10, 7)) : q.ty * k.v + rise * vc / 29, f = vc * k.st.top * (k.bt > 0 ? 1.3 : 1.0) * (slow ? 0.8 : 1) * (1 - (k.nose > 0 ? 0.14 : 0.2) * k.nose); k.v += clamp(f - k.v, -20 * dt, 16 * dt);
           k.vx = k.hx * k.v; k.vz = k.hz * k.v; k.vy += (sink - k.vy) * Math.min(1, dt * 3.2);
         } else {
           if (sticky) { k.vx -= q.ux * g * dt; k.vy -= q.uy * g * dt; k.vz -= q.uz * g * dt; } else k.vy -= g * dt;
@@ -145,7 +149,7 @@
         if (q.ground && q.h <= g1 + 0.02 && q.h > (k.airT < 0.25 ? -3 : -2.1) && Math.abs(q.d) <= lim && (k.vx * q.ux + k.vy * q.uy + k.vz * q.uz) < 3) land(k, q, g1, dr, st);
         else if (Math.abs(q.d) > lim && q.h < 0.4 && !gl) { if (change(k, q, false) && q.h <= 0.1) land(k, q, 0, dr, st); }
         if (k.air && R.floor && (q.h < -0.6 || k.off) && !k.glide && k.y < R.floor(k.x, k.z) + 0.3) { fall(k); return; }
-        if (k.air && (q.h < -10 || k.airT > 9 || (k.off && k.airT > 1.1))) { fall(k); return; }
+        if (k.air && (q.h < -10 || k.airT > (k.glide ? 25 : 9) || (k.off && k.airT > 1.1))) { fall(k); return; }
         k.h = q.h; k.d = q.d;
         // the kart levels out
         const w = Math.min(1, dt * 4), ux = sticky ? q.ux : 0, uy = sticky ? q.uy : 1, uz = sticky ? q.uz : 0; k.ux += (ux - k.ux) * w; k.uy += (uy - k.uy) * w; k.uz += (uz - k.uz) * w; level(k);
@@ -215,7 +219,14 @@
       if (!k.air) {
         const near = T.ribs[k.r].near[Math.floor(q.s / 8)];
         if (near) for (const p of near.pad) { let a = q.s - p.s; if (a < -T.ribs[k.r].len / 2) a += T.ribs[k.r].len; if (a >= -0.5 && a <= p.l && Math.abs(q.d - p.d) <= p.w + 0.5 && free(k)) { if (k.bt < 0.6) ev("boost", k.i, "pad"); boost(k, 0.95, 1.36); } }
+        if (near && k.hh <= 0.3) {
+          const on = (p) => { let a = q.s - p.s; if (a < -T.ribs[k.r].len / 2) a += T.ribs[k.r].len; return a >= -0.3 && a <= p.l && Math.abs(q.d - p.d) <= p.w + 0.4; };
+          for (const p of near.belt) if (on(p)) { const a = p.v * 6 * dt, b = p.side * 6 * dt; k.px += q.tx * a + q.rx * b; k.py += q.ty * a + q.ry * b; k.pz += q.tz * a + q.rz * b; k.belt = R.t; }
+          for (const p of near.jump) if (on(p) && k.v > 6 && R.t > k.padT && free(k)) { k.padT = R.t + 0.6; k.v = Math.max(k.v, vc * 0.8); leave(k, q, p.v * vc / 29, false); ev("spring", k.i, p.v); break; }
+        }
       }
+      if (T.winds.length && k.r === 0 && k.resc <= 0) for (const z of T.winds) { const a = wrap(q.s - z.s, T.len), g = R.windAt(z, R.t); if (a > 0 && a < z.len && g) { const b = g * z.v * 6 * dt * Math.min(1, a / 8, (z.len - a) / 8) * (k.star > 0 ? 0.3 : 1); k.px += q.rx * b; k.py += q.ry * b; k.pz += q.rz * b; } }
+      if (R.t > k.ringT) for (let i = 0; i < T.rings.length; i++) { const c = T.rings[i], x = k.x - c.x, y = k.y + 0.9 - c.y, z = k.z - c.z, a = x * c.tx + y * c.ty + z * c.tz; if (Math.abs(a) > 1.4 || x * x + y * y + z * z - a * a > 10.5) continue; k.ringT = R.t + 0.4; if (k.coins < 10) k.coins++; boost(k, 0.9, 1.3); ev("ring", k.i, i); break; }
       for (let i = 0; i < T.coins.length; i++) { const c = T.coins[i]; if (R.coinT[i] > R.t || Math.abs(c.x - k.x) > 1.6 || Math.abs(c.z - k.z) > 1.6 || Math.abs(c.y - k.y) > 2.4) continue; R.coinT[i] = R.t + 7; if (k.coins < 10) k.coins++; ev("coin", k.i, i); }
       if (R.items) for (let i = 0; i < T.boxes.length; i++) { const c = T.boxes[i]; if (R.boxT[i] > R.t || Math.abs(c.x - k.x) > 1.9 || Math.abs(c.z - k.z) > 1.9 || Math.abs(c.y - k.y) > 2.6) continue; if (R.auth) R.box(i, k); else { R.boxT[i] = R.t + 1.6; ev("box", i, k.i); if (R.ask) R.ask("box", i); } }
       let w = false; if (!k.air && k.v > vc * 0.7) for (const j of R.karts) if (j !== k && j.r === k.r && j.resc <= 0) { const a = j.prog - k.prog; if (a > 3 && a < 13 && Math.abs(j.d - k.d) < 1.5) { w = true; break; } }
@@ -225,15 +236,21 @@
       k.look += ((k.drift ? k.drift * (0.46 + 0.16 * k.steer * k.drift) : k.steer * 0.1) - k.look) * Math.min(1, dt * 9);
     }
 
+    // a gust across the road: from -1 to 1, sideways, calm in between
+    R.windAt = (z, t) => { const w = t / z.every + z.off, f = w - Math.floor(w); return f < 0.55 ? Math.sin(f / 0.55 * Math.PI) * (Math.floor(w) % 2 ? -1 : 1) : 0; };
+
     // ---------- moving things on the road: where are they now? Only the clock of the race decides ----------
-    // Returns [s, d, h, on]: on = dangerous right now
+    // Returns [s, d, h, on, how far through its round, side]: on = dangerous right now. la, lb: half length along and across (else rad)
     R.hazardAt = (z, t, o) => {
       o = o || []; const w = t / (z.every || 4) + (z.off || 0), f = w - Math.floor(w); o[0] = z.s; o[1] = z.d || 0; o[2] = 0; o[3] = 1; o[4] = f;
       if (z.k === "cross") { const g = f < 0.5 ? f * 2 : 2 - f * 2; o[1] = (z.d || 0) + (g * 2 - 1) * z.w; o[5] = f < 0.5 ? 1 : -1; }                              // walks to and fro
       else if (z.k === "roll") { const l = z.len || 60; o[0] = z.s + (z.dir || -1) * f * l; o[1] = (z.d || 0) + Math.sin(f * 6.28 * (z.weave || 0)) * (z.w || 0); o[3] = f > 0.03 && f < 0.97 ? 1 : 0; } // rolls along the road
       else if (z.k === "stomp") { o[2] = f < 0.55 ? 6 : f < 0.62 ? 6 * (1 - ((f - 0.55) / 0.07) ** 2) : f < 0.78 ? 0 : 6 * (f - 0.78) / 0.22; o[3] = o[2] < 1.6 ? 1 : 0; }       // comes down
       else if (z.k === "swing") { const a = Math.sin(f * 6.2832); o[1] = (z.d || 0) + a * z.w; o[2] = (1 - Math.cos(a * 1.1)) * 3; o[5] = a; }                       // hangs from above
-      else if (z.k === "jet") { o[3] = f > 0.62 ? 1 : 0; }                                                                                                       // fire, steam: on and off
+      else if (z.k === "jet") { o[3] = f > 0.62 ? 1 : 0; }                                                                                                       // fire, steam, water: on and off. lift: it throws up instead of hurting
+      else if (z.k === "gate") { o[5] = Math.floor(w) % 2 ? 1 : -1; o[1] = (z.d || 0) + o[5] * z.w; o[3] = f > 0.3 ? 1 : 0; }                                       // a barrier over half the road, then over the other half
+      else if (z.k === "pass") { const p = z.on || 0.4; o[5] = z.dir || 1; o[1] = o[5] * ((f / p) * 2 - 1) * z.w; o[3] = f < p ? 1 : 0; }                          // runs across once: trains
+      else if (z.k === "slide") { const p = z.on || 0.5; o[5] = Math.floor(w) % 2 ? 1 : -1; o[0] = z.s + Math.min(1, f / p) * z.len; o[1] = (z.d || 0) + o[5] * z.w; o[3] = f < p ? 1 : 0; } // comes down the road from behind on one side: avalanches                                                                                                       // fire, steam: on and off
       return o;
     };
     const HZ = [];
@@ -241,9 +258,10 @@
       for (const z of T.hazards) {
         if (z.r !== k.r) continue; const rough = wrap(k.s - z.s, T.len); if (Math.abs(rough) > (z.len || 0) + 8) continue;
         const o1 = R.hazardAt(z, R.t, HZ); if (!o1[3]) continue;
-        const a = Math.abs(wrap(k.s - o1[0], T.len)), b = Math.abs(k.d - o1[1]), rad = z.rad || 1.4;
-        if (a < rad + 0.9 && b < rad + 0.7 && k.h - k.g < o1[2] + (z.tall || 2.4) && k.h + 1.2 > o1[2]) {
-          if (z.k === "stomp") hurt(k, "crush", -1); else if (z.soft) { const s = Math.sign(k.d - o1[1]) || 1, q = T.place(k.r, k.s, k.d, 0, B); k.px += q.rx * 16 * s; k.py += q.ry * 16 * s; k.pz += q.rz * 16 * s; k.v *= 0.72; k.imm = 0.5; ev("bounce", k.i, z.id); } else hurt(k, "spin", -1);
+        const a1 = wrap(k.s - o1[0], T.len), a = z.k === "slide" ? (a1 > 0 ? a1 : Math.max(0, -a1 - (z.body || 16))) : Math.abs(a1), b = Math.abs(k.d - o1[1]), rad = z.rad || 1.4;
+        if (a < (z.la || rad) + 0.9 && b < (z.lb || rad) + 0.7 && k.h - k.g < o1[2] + (z.tall || 2.4) && k.h + 1.2 > o1[2]) {
+          if (z.lift) { if (!k.air && R.t > k.padT) { k.padT = R.t + 0.8; leave(k, T.frame(k.r, k.seg, k.x, k.y, k.z, Q), z.lift * vc / 29, false); ev("spring", k.i, z.lift); } return; }
+          if (z.k === "stomp") hurt(k, "crush", -1); else if (z.k === "slide") { if (hurt(k, "spin", -1)) { const q = T.place(k.r, k.s, k.d, 0, B); k.px += q.tx * 26; k.py += q.ty * 26; k.pz += q.tz * 26; } } else if (z.soft) { const s = Math.sign(k.d - o1[1]) || 1, q = T.place(k.r, k.s, k.d, 0, B); k.px += q.rx * 16 * s; k.py += q.ry * 16 * s; k.pz += q.rz * 16 * s; k.v *= 0.72; k.imm = 0.5; ev("bounce", k.i, z.id); } else hurt(k, "spin", -1);
           return;
         }
       }
@@ -393,7 +411,7 @@
       const ref = R.pace; I.f = k.done ? 0.86 : S.v * k.tun * (1 - clamp((k.prog - ref) / 260, -1, 1) * S.band);
       k.wob += dt * (0.5 + 0.2 * (k.i % 3)); const look = 7 + Math.max(4, k.v) * 0.44;
       if (!k.way && k.r === 0 && !k.done) for (let w = 1; w < T.ribs.length; w++) { const W = T.ribs[w], a = wrap(W.m0 - k.s, T.len); if (a > 0 && a < 34 && k.asked !== w * 1000 + k.lap) { k.asked = w * 1000 + k.lap; const fast = W.surf[Math.floor(W.n / 2)] !== 2 || (k.item && /chili|disco/.test(k.item)); if (fast && rnd() < 0.25 + 0.2 * k.lv) k.way = w; } }
-      let aim;
+      let aim, slow = false; if (k.glide) { let b = 60, up = 0.12; for (const c of T.rings) { const a = wrap(c.s - k.s, T.len); if (a > 2 && a < b) { b = a; up = clamp((c.h - 0.9 - k.h) * 0.35, -1, 1); } } I.up = k.lv > 1 || k.i % 2 ? up : 0; }
       if (k.way && k.r === 0) { const W = T.ribs[k.way], a = wrap(k.s - W.m0, T.len); if (a > 34) { k.way = 0; } else aim = T.place(k.way, Math.max(0, a + look), 0, 0, A); }
       if (k.way && k.r === k.way) { k.wayIn = true; } else if (k.wayIn) { k.way = 0; k.wayIn = false; }
       if (!aim) {
@@ -403,7 +421,9 @@
         if (!k.item && R.items && !k.done) { let best = 1e9, bd = 0; for (const b of T.boxes) if (b.r === r) { const a = wrap(b.s - k.s, T.len); if (a > 3 && a < 40) { const c = Math.abs(b.d - k.d) + a * 0.05; if (c < best) { best = c; bd = b.d; } } } if (best < 1e9) d = bd; }
         // around what lies or moves on the road
         const dodge = (a, dd, rad) => { if (a > 1 && a < look + 9 && Math.abs(dd - d) < rad) d = clamp(dd + (d >= dd ? rad : -rad), -room - 1, room + 1); };
-        if (k.lv > 1 || (k.i + k.lap) % 2) { for (const x of R.drops) if (x.r === k.r) dodge(wrap(x.s - k.s, T.len), x.d, 2.4); for (const z of T.hazards) if (z.r === k.r && Math.abs(wrap(z.s - k.s, T.len)) < 90) { const h = R.hazardAt(z, R.t + (look / Math.max(8, k.v)), HZ); if (h[3] || z.k === "stomp") dodge(wrap(h[0] - k.s, T.len), h[1], (z.rad || 1.4) + 1.6); } }
+        if (k.lv > 1 || (k.i + k.lap) % 2) { for (const x of R.drops) if (x.r === k.r) dodge(wrap(x.s - k.s, T.len), x.d, 2.4); for (const z of T.hazards) if (z.r === k.r && Math.abs(wrap(z.s - k.s, T.len)) < 90) { const h = R.hazardAt(z, R.t + (look / Math.max(8, k.v)), HZ); if (z.lift) continue;
+            const a = wrap(h[0] - k.s, T.len); if (z.k === "slide") { if (h[3] && a > -46 && a < 14) d = -h[5] * room * 0.72; } else if (z.k === "gate") { if (a > 0 && a < 60) d = -h[5] * room * 0.6; } else if (z.k === "pass") { if (h[3] && a > 2 && a < 24 && !k.air && Math.abs(h[1] - k.d) < (z.lb || 2) + 5) slow = true; } else if (h[3] || z.k === "stomp") dodge(a, h[1], (z.lb || z.rad || 1.4) + 1.6); }
+          for (const p of T.jumps) if (p.r === k.r) { const a = wrap(p.s - k.s, T.len); if (a > 2 && a < 44 && (k.i + k.lap + p.s) % 3 > 1) d = p.d; } }
         aim = T.place(r, s, d, 0, A);
       }
       const x = aim.x - k.x, y = aim.y - k.y, z = aim.z - k.z, r1 = k.hy * k.uz - k.hz * k.uy, r2 = k.hz * k.ux - k.hx * k.uz, r3 = k.hx * k.uy - k.hy * k.ux;
@@ -418,6 +438,7 @@
         I.st = clamp(kp * (8 + 15.5 * clamp(k.v / vc, 0, 1)) * 1.25, -1, 1); k.dT -= dt;
         if (!k.air && k.hh <= 0 && Math.abs(ka) > 1 / 41 && k.v > vc * 0.6 && k.dT <= 0 && R1.hw[k.seg] - k.d * Math.sign(ka) > 5) { if (rnd() < S.drift) { I.dr = true; k.hold = Math.sign(ka); k.dT = 0.5; } else k.dT = 2; }
         if (k.hold && (k.hop || I.dr)) { I.dr = true; if (I.st * k.hold < 0.25) I.st = 0.25 * k.hold; } else k.hold = 0;
+        if (slow && k.v > 9) { I.gas = false; I.brake = true; }
         if (Math.abs(ang) > 1.2 && k.v > 12) { I.gas = false; I.brake = true; }
         if (k.air && k.airT < 0.1 && k.lv > 1 && !k.trick && rnd() < 0.12 * k.lv) I.dr = true;
       }
@@ -528,5 +549,5 @@
     return R;
   }
 
-  return { create, DT, SPEED, KARTS, ITEMS, CODE, NET, STAGE, SKILL, wrap };
+  return { create, DT, SPEED, speedOf, KARTS, ITEMS, CODE, NET, STAGE, SKILL, wrap };
 });

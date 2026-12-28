@@ -221,6 +221,8 @@
     for (const R of T.ribs) raceLine(R);
     // in the air: how far across a kart may be, so that it meets the road at the other end (wide in the middle of the flight, narrow before the landing)
     for (const R of T.ribs) { R.air = new Float64Array(R.n).fill(99); for (let i = 0; i < R.n; i++) if (!R.ground[i]) { let j = i, s = 0; while (!R.ground[j % R.n] && j - i < R.n) s += R.ds[j++ % R.n]; const q = j % R.n; R.air[i] = Math.min(R.hw[i] + (R.glide[i] ? 5 : R.sh[i]), R.hw[q] + R.sh[q] - 1.6 + Math.max(0, s - 6) * 0.3); } }
+    // in the air: how far it still is to the landing (0 on the ground); a glider may only be as high as it can come down from
+    for (const R of T.ribs) { R.rest = new Float64Array(R.n); for (let i = 0; i < R.n; i++) if (!R.ground[i]) { let j = i, s = 0; while (!R.ground[j % R.n] && j - i < R.n) s += R.ds[j++ % R.n]; R.rest[i] = s; } }
     // progress on the main ribbon that belongs to a place on any ribbon
     T.ms = (r, s) => { const R = T.ribs[r]; return r === 0 ? s : R.m0 + (R.m1 - R.m0) * clamp(s / R.len, 0, 1); };
 
@@ -247,14 +249,19 @@
 
     // ---------- what lies on the track ----------
     const spread = (n, w) => Array.from({ length: n }, (_, i) => (n < 2 ? 0 : -w + 2 * w * i / (n - 1)));
-    T.boxes = []; T.coins = []; T.pads = []; T.ramps = []; T.hazards = [];
+    T.boxes = []; T.coins = []; T.pads = []; T.ramps = []; T.hazards = []; T.jumps = []; T.belts = []; T.winds = []; T.rings = [];
     for (const b of def.boxes || []) { const s = sOf(b.at), R = T.ribs[b.rib || 0], hw = R.hw[T.idx(R, s)]; for (const d of b.d || spread(b.n || 5, hw * 0.72)) { const p = T.place(b.rib || 0, s, d, b.h || 0, {}); T.boxes.push({ r: b.rib || 0, s, d, h: b.h || 0, x: p.x + p.ux * 1.1, y: p.y + p.uy * 1.1, z: p.z + p.uz * 1.1 }); } }
     for (const c of def.coins || []) { const n = c.n || 5, s0 = sOf(c.at); for (let i = 0; i < n; i++) { const s = s0 + i * (c.gap || 4), d = Array.isArray(c.d) ? mix(c.d[0], c.d[1], n < 2 ? 0 : i / (n - 1)) : c.d || 0, h = c.h ? (c.arc ? c.h * Math.sin(Math.PI * i / (n - 1)) : c.h) : 0, p = T.place(c.rib || 0, s, d, h, {}); T.coins.push({ r: c.rib || 0, s, d, h, x: p.x + p.ux * 0.9, y: p.y + p.uy * 0.9, z: p.z + p.uz * 0.9 }); } }
     for (const p of def.pads || []) T.pads.push({ r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 1.8, l: p.l || 5 });
     for (const p of def.ramps || []) T.ramps.push({ r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 2.6, l: p.l || 6, up: p.up || 1.5 });
     for (const h of def.hazards || []) T.hazards.push(Object.assign({}, h, { r: h.rib || 0, s: h.rib ? h.at : sOf(h.at), id: T.hazards.length }));
-    // per 8 units of a ribbon: the pads and ramps near there
-    T.ribs.forEach((R, r) => { R.near = Array.from({ length: Math.ceil(R.len / 8) + 1 }, () => null); for (const [k, list] of [["pad", T.pads], ["ramp", T.ramps]]) for (const p of list) if (p.r === r) for (let s = p.s - 8; s <= p.s + p.l + 8; s += 4) { const c = Math.floor((((s % R.len) + R.len) % R.len) / 8); const q = R.near[c] = R.near[c] || { pad: [], ramp: [] }; if (!q[k].includes(p)) q[k].push(p); } });
+    // jumps throw a kart up (v), belts carry it along (v) or sideways (side), winds blow across a stretch (len, v, every), rings hang in the air (h) and push
+    for (const p of def.jumps || []) T.jumps.push({ r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 1.9, l: p.l || 3.4, v: p.v || 12 });
+    for (const p of def.belts || []) T.belts.push({ r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 3, l: p.l || 20, v: p.v || 0, side: p.side || 0 });
+    for (const p of def.winds || []) T.winds.push({ s: sOf(p.at), len: p.len || 60, v: p.v || 7, every: p.every || 6, off: p.off || 0 });
+    for (const c of def.rings || []) { const n = c.n || 1, s0 = sOf(c.at), f = (v, i) => (Array.isArray(v) ? v[i % v.length] : v || 0); for (let i = 0; i < n; i++) { const s = s0 + i * (c.gap || 22), p = T.place(0, s, f(c.d, i), f(c.h, i), {}); T.rings.push({ s: ((s % M.len) + M.len) % M.len, d: f(c.d, i), h: f(c.h, i), x: p.x, y: p.y, z: p.z, tx: p.tx, ty: p.ty, tz: p.tz }); } }
+    // per 8 units of a ribbon: what lies on the road near there
+    T.ribs.forEach((R, r) => { R.near = Array.from({ length: Math.ceil(R.len / 8) + 1 }, () => null); for (const [k, list] of [["pad", T.pads], ["ramp", T.ramps], ["jump", T.jumps], ["belt", T.belts]]) for (const p of list) if (p.r === r) for (let s = p.s - 8; s <= p.s + p.l + 8; s += 4) { const c = Math.floor((((s % R.len) + R.len) % R.len) / 8); const q = R.near[c] = R.near[c] || { pad: [], ramp: [], jump: [], belt: [] }; if (!q[k].includes(p)) q[k].push(p); } });
     // height of a ramp at (s, d) above the road
     T.bump = (r, s, d) => { const R = T.ribs[r], q = R.near[Math.floor(s / 8)]; if (!q || !q.ramp.length) return 0; for (const p of q.ramp) { let a = s - p.s; if (a < -R.len / 2) a += R.len; if (a >= 0 && a <= p.l && Math.abs(d - p.d) <= p.w) { const f = a / p.l; return p.up * f * (0.6 + 0.4 * f); } } return 0; };
     T.start = sOf(def.start || 0);
