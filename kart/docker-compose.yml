@@ -1,0 +1,25 @@
+services:
+  kart:
+    build:
+      context: ..
+      dockerfile: kart/Dockerfile
+      args:
+        GAME: kart
+    image: kart:latest
+    container_name: kart
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    environment:
+      PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
+    ports:
+      - "${KART_PORT:-8121}:8080"
+    volumes:
+      - kart-data:/data
+
+volumes:
+  kart-data:

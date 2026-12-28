@@ -1,0 +1,525 @@
+// One race: how karts drive, drift, jump and glide, what lies on the road, the items and the computer drivers. No DOM, runs in the browser and on the server.
+//
+// Who works out what: a kart with `own` is driven here (alone against the computer: all of them; online: mine in my browser, the computers' on the server).
+// Every other kart is only shown: it rolls on from the last thing we heard (read, coast). `auth` is the one place that decides about items and hits
+// (the server, or the browser when playing alone). Without it a kart that touches something asks (R.ask).
+//
+// Units: a kart is about 2 long, speeds in units per second. r, s, d, h: ribbon, along, across, above (track.js). Turning right is +.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./track.js"), require("./tracks.js"));
+  else root.KartRace = factory(root.KartTrack, root.KartTracks);
+})(typeof self !== "undefined" ? self : this, function (K, Tr) {
+  "use strict";
+  const { clamp } = K, DT = 1 / 60, G = 19.5, DK = 0.036, DS = 0.022, sq = Math.sqrt;
+  const SPEED = { 1: 24, 2: 29, 3: 35 };                                  // top speed by class
+  const KARTS = {                                                         // top speed, pull, turning, weight
+    flitzer: { name: "Flitzer", top: 1, acc: 1, turn: 1, kg: 1 },
+    brummer: { name: "Brummer", top: 1.025, acc: 0.82, turn: 0.94, kg: 1.5 },
+    floh: { name: "Floh", top: 0.98, acc: 1.25, turn: 1.07, kg: 0.7 }
+  };
+  // name, and how likely by place: first, front, middle, back, last
+  const ITEMS = {
+    banane: ["Banane", 30, 18, 7, 0, 0], blase: ["Seifenblase", 26, 13, 6, 0, 0], flummi: ["Flummi", 28, 24, 16, 5, 0], hummel: ["Hummel", 0, 20, 19, 10, 3],
+    chili: ["Chili", 9, 17, 23, 18, 8], chili3: ["Drei Chilis", 0, 2, 12, 23, 22], torte: ["Sahnetorte", 0, 6, 8, 6, 3], disco: ["Discokugel", 0, 0, 3, 12, 20],
+    rakete: ["Rakete", 0, 0, 0, 9, 22], schrumpf: ["Schrumpfstrahl", 0, 0, 2, 6, 10], wolke: ["Gewitterwolke", 0, 0, 4, 9, 8]
+  };
+  const CODE = Object.keys(ITEMS), RARE = { schrumpf: 1, wolke: 1, rakete: 1 };
+  const STAGE = [0, 0.85, 1.9, 3.1], TURBO = [0, 0.7, 1.2, 1.9];          // drifting: seconds to blue, orange, pink, and how long the turbo then pushes
+  const NET = new Set(["box", "item", "use", "drop", "shot", "gone", "hit", "block", "fin", "zap", "pie", "strike", "close"]); // what the server tells everybody
+  const SKILL = { 1: { v: 0.875, band: 0.08, drift: 0.35, stage: 1, wob: 2.6, wait: 4 }, 2: { v: 0.945, band: 0.06, drift: 0.8, stage: 2, wob: 1.5, wait: 2.4 }, 3: { v: 0.995, band: 0.035, drift: 1, stage: 3, wob: 0.6, wait: 1.2 } };
+  const wrap = (v, n) => { v %= n; if (v > n / 2) v -= n; else if (v < -n / 2) v += n; return v; };
+
+  // players: [{ kart, lv, own, bot }]; o: { track, cls, laps, items (0 off, 1 normal, 2 many), auth, seed }
+  function create(players, o) {
+    const T = typeof o.track === "string" ? Tr.get(o.track) : o.track, M = T.ribs[0], n = players.length;
+    let seed = o.seed || 1; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    const vc = SPEED[o.cls] || 29, q2 = (vc / 29) * (vc / 29);            // everything in the air scales with it, so a jump is as wide in every class
+    const R = { T, n, t: -1e9, vc, laps: o.laps, len: T.len, auth: o.auth !== false, items: o.items === undefined ? 1 : o.items, out: [], drops: [], shots: [], nid: 1, rank: [], order: [], boxT: T.boxes.map(() => -1), coinT: T.coins.map(() => -1), closeAt: 0, over: false, ask: null, me: -1, lastRare: {} };
+    const ev = (...a) => { R.out.push(a); };
+    const Q = {}, A = {}, B = {};
+
+    R.karts = players.map((p, i) => ({
+      i, own: p.own !== false, bot: !!p.bot, lv: p.lv || 2, st: KARTS[p.kart] || KARTS.flitzer,
+      x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 1, ux: 0, uy: 1, uz: 0, v: 0, vx: 0, vy: 0, vz: 0, r: 0, seg: 0, s: 0, d: 0, h: 0, al: 0, g: 0, prog: 0, lap: 0,
+      air: false, airT: 0, glide: false, off: false, steer: 0, sl: 0, drift: 0, ch: 0, stage: 0, hop: 0, hopV: 0, hh: 0, wasDr: false, bt: 0, bk: 1, spin: 0, crush: 0, imm: 0, small: 0, star: 0, shield: 0, auto: 0, coins: 0,
+      item: "", cnt: 0, roll: 0, trick: 0, tw: 0, wind: 0, resc: 0, fin: 0, place: 0, done: false, px: 0, py: 0, pz: 0, rough: false, wrong: 0, rev: 0, stall: 0, brake: false, kick: 0,
+      safe: { r: 0, s: 0, t: 0, gl: false }, pie: 0, line: 0, wob: rnd() * 6, useT: 0, dT: 0, way: 0, stuck: 0, es: 0, ed: 0, eh: 0, ea: 0, look: 0, tun: 0.97 + rnd() * 0.06
+    }));
+    // the grid: two in a row, staggered, behind the line
+    const grid = o.grid || R.karts.map((_, i) => i);
+    grid.forEach((ki, pos) => {
+      const k = R.karts[ki]; if (!k) return;
+      put(k, 0, T.start - 7 - pos * 4.6, (pos % 2 ? 1 : -1) * M.hw[0] * 0.42, 0); k.prog = -7 - pos * 4.6; k.place = pos + 1; k.safe.s = k.s;
+    });
+    function put(k, r, s, d, h) { const q = T.place(r, s, d, h, A); k.r = r; k.seg = q.i; k.s = r ? s : ((s % T.len) + T.len) % T.len; k.d = d; k.h = h; k.x = q.x; k.y = q.y; k.z = q.z; k.hx = q.tx; k.hy = q.ty; k.hz = q.tz; k.ux = q.ux; k.uy = q.uy; k.uz = q.uz; k.al = 0; k.air = h > 0.2; k.vx = k.vy = k.vz = 0; k.g = 0; }
+    R.put = put;
+
+    // ---------- driving ----------
+    const boost = (k, t, f, why) => { if (k.bt < t) k.bt = t; k.bk = Math.max(k.bt > 0.05 ? k.bk : 1, f); if (why) ev("boost", k.i, why); };
+    R.boost = boost;
+    const free = (k) => k.spin <= 0 && k.crush <= 0 && k.resc <= 0;
+
+    function drive(k, inp, dt) {
+      for (const f of ["bt", "spin", "crush", "imm", "small", "star", "shield", "pie", "kick", "tw", "stall"]) if (k[f] > 0) k[f] = Math.max(0, k[f] - dt);
+      if (k.bt <= 0) k.bk = 1;
+      if (k.resc > 0) return rescue(k, dt);
+      if (k.auto > 0) return rocket(k, dt);
+      const st = free(k) ? clamp(inp.st || 0, -1, 1) : 0, gas = !!inp.gas && k.stall <= 0, dr = !!inp.dr && free(k), press = dr && !k.wasDr, slow = k.small > 0;
+      k.wasDr = !!inp.dr;
+      if (press) k.tw = 0.32;                                              // a hop shortly before or after take-off is a trick
+      k.steer += clamp(st - k.steer, -7 * dt, 7 * dt);
+      let q = T.frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
+      const R0 = T.ribs[k.r], surf = R0.surf[q.c], ice = surf === 1;
+      let max = vc * k.st.top * (1 + k.coins * 0.006) * (slow ? 0.76 : 1) * (k.star > 0 ? 1.14 : 1) * (inp.f || 1);
+      k.rough = !k.air && Math.abs(q.d) > q.hw + 0.2 && k.star <= 0;
+      if (k.rough && k.bt <= 0) max *= 0.56; else if ((surf === 2 || surf === 6) && k.bt <= 0 && k.star <= 0) max *= surf === 2 ? 0.6 : 0.8;
+      if (k.bt > 0) max *= k.bk;
+      if (!k.drift && !k.air) max *= 1 - 0.07 * Math.abs(k.steer);
+
+      if (!k.air) {
+        // speed
+        if (!free(k)) { k.v -= k.v * (k.crush > 0 ? 5 : 2.4) * dt; }
+        else if (inp.brake && !gas) { k.v = Math.max(-8, k.v - (k.v > 0 ? 38 : 12) * dt); }
+        else if (gas || k.bt > 0) {
+          if (k.v < max) { const f = clamp(k.v / max, 0, 1); k.v += (k.bt > 0 ? 62 : 27 * k.st.acc * (1 - Math.pow(f, 1.7)) + 1.5) * (vc / 29) * dt; if (k.v > max) k.v = max; }
+          else k.v += Math.max(max - k.v, -(k.rough ? 34 : 15) * dt);
+        } else k.v -= Math.sign(k.v) * Math.min(Math.abs(k.v), 9 * dt);
+        k.brake = !!inp.brake && k.v > 1;
+        const up = q.tx * k.hx + q.ty * k.hy + q.tz * k.hz, sticky = R0.sticky[q.c]; if (!sticky) k.v -= q.ty * Math.sign(up) * 5 * dt;
+        if (sticky && k.v < vc * 0.55 && free(k) && gas) k.v += 30 * dt;     // nobody gets stuck in a loop
+
+        // the hop, and out of it the drift
+        if (press && k.hh <= 0 && !k.drift) { k.hopV = 5.4; k.hop = 1; ev("hop", k.i); }
+        if (k.hh > 0 || k.hopV > 0) { k.hopV -= 30 * dt; k.hh += k.hopV * dt; if (k.hh <= 0) { k.hh = 0; k.hopV = 0; if (k.hop && dr && Math.abs(st) > 0.2 && k.v > vc * 0.42 && !k.rough) startDrift(k, Math.sign(st)); k.hop = 0; } }
+        else if (dr && !k.drift && !k.hop && k.kick <= 0 && Math.abs(st) > 0.55 && k.v > vc * 0.5 && !k.rough && inp.keep) startDrift(k, Math.sign(st));
+        if (k.drift) {
+          if (!dr || k.v < vc * 0.36 || (k.rough && k.bt <= 0)) endDrift(k, !dr && k.v >= vc * 0.36);
+          else { const was = k.stage, f = 1 + 0.45 * k.steer * k.drift; k.ch += dt * f; k.stage = k.ch > STAGE[3] ? 3 : k.ch > STAGE[2] ? 2 : k.ch > STAGE[1] ? 1 : 0; if (k.stage > was) ev("spark", k.i, k.stage); }
+        }
+        // steering: a curvature, so a bend is as wide in every class
+        const v1 = clamp(Math.abs(k.v) / vc, 0, 1);
+        let kap = k.drift ? k.drift * (DK + DS * k.steer * k.drift) : k.steer / (8 + 15.5 * Math.pow(v1, 1.4));
+        kap *= k.st.turn * (ice ? 0.86 : 1); if (k.hh > 0) kap *= 0.7;
+        turn(k, kap * k.v * dt);
+        if (R0.loop[q.c] && !k.drift) turn(k, -k.al * Math.min(1, dt * 5) * (1 - 0.8 * Math.abs(k.steer))); // a loop leads sideways: the road takes the kart along
+        const want = k.drift ? -k.drift * k.v * (ice ? 0.16 : 0.07) : ice ? -k.steer * k.v * 0.14 : 0; k.sl += (want - k.sl) * Math.min(1, dt * (ice ? 2.2 : 7));
+        let r1 = k.hy * k.uz - k.hz * k.uy, r2 = k.hz * k.ux - k.hx * k.uz, r3 = k.hx * k.uy - k.hy * k.ux; // to the right of the kart
+        k.x += (k.hx * k.v + r1 * k.sl + k.px) * dt; k.y += (k.hy * k.v + r2 * k.sl + k.py) * dt; k.z += (k.hz * k.v + r3 * k.sl + k.pz) * dt;
+        q = T.frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
+        if (q.out) q = change(k, q, true) || q;
+        q = walls(k, q, dt);
+        const lim = q.hw + q.sh, g0 = k.g, g1 = q.ground && Math.abs(q.d) <= lim + 0.4 ? T.bump(k.r, q.s, q.d) : 0;
+        if (!q.ground || Math.abs(q.d) > lim + 0.4) {
+          if (Math.abs(q.d) > lim + 0.4) { if (change(k, q, false)) { stick(k, q, 0); prog(k, q); return after(k, q, inp, dt); } k.off = true; }
+          leave(k, q, 0, !!R0.glide[q.c]);
+        } else if (g0 - g1 > 0.4) { stick(k, q, g0); leave(k, q, 4.2 + 0.19 * k.v, false); k.kick = 0.3; }
+        else stick(k, q, g1);
+      } else {
+        // in the air
+        k.airT += dt;
+        if (press && k.airT < 0.45 && !k.trick && !k.off) { k.trick = 1; ev("trick", k.i); }
+        const R1 = T.ribs[k.r], sticky = R1.sticky[q.c] && !k.off, g = G * q2; turn(k, k.steer * (k.glide ? 0.95 : 0.55) * dt * (vc / 29));
+        const sp = sq(k.vx * k.vx + k.vz * k.vz) || 1;
+        if (k.glide) {
+          // the glider holds a height over the line through the air; up and down move it
+          const wantH = q.ground ? -1 : 1.2 + (inp.up || 0) * 5, sink = Math.min(q.ground ? -3 : 99, q.ty * k.v + clamp((wantH - k.h) * 1.4, -9, 7)), f = vc * k.st.top * (k.bt > 0 ? 1.3 : 1.0) * (slow ? 0.8 : 1); k.v += clamp(f - k.v, -20 * dt, 14 * dt);
+          k.vx = k.hx * k.v; k.vz = k.hz * k.v; k.vy += (sink - k.vy) * Math.min(1, dt * 3.2);
+        } else {
+          if (sticky) { k.vx -= q.ux * g * dt; k.vy -= q.uy * g * dt; k.vz -= q.uz * g * dt; } else k.vy -= g * dt;
+          const l = sq(k.hx * k.hx + k.hz * k.hz) || 1; if (!sticky) { const w = Math.min(1, dt * 2.5); k.vx += (k.hx / l * sp - k.vx) * w; k.vz += (k.hz / l * sp - k.vz) * w; }
+        }
+        k.x += (k.vx + k.px) * dt; k.y += (k.vy + k.py) * dt; k.z += (k.vz + k.pz) * dt;
+        q = T.frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
+        if (q.out) q = change(k, q, true) || q;
+        const lim = q.hw + q.sh, gl = R1.glide[q.c];
+        if (gl && Math.abs(q.d) > q.hw) { const w = (Math.abs(q.d) - q.hw) * 3 * dt * Math.sign(q.d); k.x -= q.rx * w; k.y -= q.ry * w; k.z -= q.rz * w; if (Math.abs(q.d) > q.hw + 5) turn(k, -Math.sign(q.d) * 1.4 * dt); }
+        if (gl && k.airT > 0.22 && !k.glide && !k.off) { k.glide = true; ev("glide", k.i); }
+        if (q.ground && !k.off) q = walls(k, q, dt);
+        const g1 = q.ground && Math.abs(q.d) <= lim ? T.bump(k.r, q.s, q.d) : 0;
+        if (q.ground && q.h <= g1 + 0.02 && q.h > (k.airT < 0.25 ? -3 : -2.1) && Math.abs(q.d) <= lim && (k.vx * q.ux + k.vy * q.uy + k.vz * q.uz) < 3) land(k, q, g1, dr, st);
+        else if (Math.abs(q.d) > lim && q.h < 0.4 && !gl) { if (change(k, q, false) && q.h <= 0.1) land(k, q, 0, dr, st); }
+        if (k.air && (q.h < -10 || k.airT > 9 || (k.off && k.airT > 1.1))) { fall(k); return; }
+        k.h = q.h; k.d = q.d;
+        // the kart levels out
+        const w = Math.min(1, dt * 4), ux = sticky ? q.ux : 0, uy = sticky ? q.uy : 1, uz = sticky ? q.uz : 0; k.ux += (ux - k.ux) * w; k.uy += (uy - k.uy) * w; k.uz += (uz - k.uz) * w; level(k);
+      }
+      prog(k, q);
+      after(k, q, inp, dt);
+    }
+
+    function level(k) { let l = 1 / sq(k.ux * k.ux + k.uy * k.uy + k.uz * k.uz); k.ux *= l; k.uy *= l; k.uz *= l; const c = k.hx * k.ux + k.hy * k.uy + k.hz * k.uz; k.hx -= k.ux * c; k.hy -= k.uy * c; k.hz -= k.uz * c; l = 1 / (sq(k.hx * k.hx + k.hy * k.hy + k.hz * k.hz) || 1); k.hx *= l; k.hy *= l; k.hz *= l; }
+    function turn(k, a) { // + = to the right, around the kart's own up
+      const r1 = k.hy * k.uz - k.hz * k.uy, r2 = k.hz * k.ux - k.hx * k.uz, r3 = k.hx * k.uy - k.hy * k.ux, c = Math.cos(a), s = Math.sin(a);
+      k.hx = k.hx * c + r1 * s; k.hy = k.hy * c + r2 * s; k.hz = k.hz * c + r3 * s;
+    }
+    function stick(k, q, g) { // on the road
+      k.ux = q.ux; k.uy = q.uy; k.uz = q.uz; level(k); k.x = q.px + q.rx * q.d + q.ux * g; k.y = q.py + q.ry * q.d + q.uy * g; k.z = q.pz + q.rz * q.d + q.uz * g; k.g = g; k.h = g; k.d = q.d; k.air = false;
+    }
+    function leave(k, q, lift, gl) {
+      k.air = true; k.airT = 0; k.g = 0; k.vx = k.hx * k.v + q.ux * lift; k.vy = k.hy * k.v + q.uy * lift; k.vz = k.hz * k.v + q.uz * lift;
+      if (k.drift) endDrift(k, true); k.hh = k.hopV = k.hop = 0; k.trick = 0;
+      if (k.tw > 0 && !k.off) { k.trick = 1; ev("trick", k.i); }
+      if (gl) k.airT = 0.01; ev("jump", k.i);
+    }
+    function land(k, q, g, dr, st) {
+      const vu = k.vx * q.ux + k.vy * q.uy + k.vz * q.uz, vf = k.vx * k.hx + k.vy * k.hy + k.vz * k.hz; k.v = k.glide ? k.v : Math.max(vf, 0); k.glide = false; k.off = false; k.sl = 0;
+      stick(k, q, g); ev("land", k.i, -vu, k.trick); if (k.trick) { boost(k, 0.75, 1.26, "trick"); k.trick = 0; }
+      if (dr && Math.abs(st) > 0.3 && k.v > vc * 0.5) startDrift(k, Math.sign(st));
+    }
+    function startDrift(k, dir) { k.drift = dir; k.ch = 0; k.stage = 0; ev("drift", k.i, dir); }
+    function endDrift(k, ok) { const g = k.stage; k.drift = 0; k.ch = 0; k.stage = 0; if (ok && g) { boost(k, TURBO[g], 1.17 + 0.05 * g); ev("turbo", k.i, g); } }
+
+    // over the edge of a ribbon: is there another one? (side ways start and end inside the main road) Then q describes the place on that one
+    // (it is the same object, Q) and the answer is q, else null
+    function change(k, q, end) {
+      const o1 = T.other(k.x, k.y, k.z, k.r, 3.5);
+      if (o1) { k.r = o1[0]; k.seg = o1[1]; const w = T.frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = w.i; return w; }
+      if (end && k.r) { const R1 = T.ribs[k.r], s = q.out < 0 ? R1.m0 : R1.m1; k.r = 0; k.seg = T.idx(M, s); const w = T.frame(0, k.seg, k.x, k.y, k.z, Q); k.seg = w.i; return w; }
+      return null;
+    }
+    function walls(k, q, dt) {
+      const lim = q.hw + q.sh - 0.95, R1 = T.ribs[k.r]; if (Math.abs(q.d) <= lim) return q;
+      const side = Math.sign(q.d); if (!(side < 0 ? R1.el[q.c] : R1.er[q.c])) return q;
+      if (change(k, q, false)) return q;
+      if (Math.abs(q.d) > lim + 4) return q;
+      const out = (k.hx * q.rx + k.hy * q.ry + k.hz * q.rz) * side, sp = Math.abs(k.v) + 0.01;
+      const m = q.d - side * lim; k.x -= q.rx * m; k.y -= q.ry * m; k.z -= q.rz * m; q.d = side * lim;
+      if (k.air) { const vo = (k.vx * q.rx + k.vy * q.ry + k.vz * q.rz) * side; if (vo > 0) { const w = vo * 1.3 * side; k.vx -= q.rx * w; k.vy -= q.ry * w; k.vz -= q.rz * w; } }
+      if (out > 0 && k.v > 0) { // turn along the wall, lose speed by how hard it was
+        const w = (out + 0.05) * side; k.hx -= q.rx * w; k.hy -= q.ry * w; k.hz -= q.rz * w; level(k);
+        const hit = out * sp; k.v *= 1 - Math.min(0.55, out * 0.8); if (hit > 3.5) { ev("wall", k.i, hit, side); const p = Math.min(9, hit * 0.5) * -side; k.px += q.rx * p; k.py += q.ry * p; k.pz += q.rz * p; if (hit > 9 && k.drift) endDrift(k, false); }
+        else k.v -= k.v * 0.5 * dt;
+      }
+      return q;
+    }
+    function prog(k, q) {
+      k.s = q.s; const m = T.ms(k.r, q.s), now = wrap(m - T.start, T.len), was = wrap(k.prog, T.len), d = wrap(now - was, T.len);
+      if (Math.abs(d) < 90) { k.prog += d; k.far = 0; } else if ((k.far = (k.far || 0) + 1) > 90 && k.own) { fall(k); k.far = 0; }
+      const l = Math.floor(k.prog / T.len) + 1; if (l > k.lap) { k.lap = l; if (l > 1 && l <= R.laps) ev("lap", k.i, l); }
+      let c = k.hx * q.tx + k.hy * q.ty + k.hz * q.tz; const w = k.hx * q.rx + k.hy * q.ry + k.hz * q.rz; k.al = Math.atan2(w, c);
+      if (c < -0.35 && !k.air && Math.abs(k.v) > 3) k.wrong += DT; else k.wrong = 0;
+      if (!k.air && q.ground && Math.abs(q.d) < q.hw + q.sh && R.t - k.safe.t > 0.2) { k.safe.r = k.r; k.safe.s = q.s; k.safe.t = R.t; k.safe.gl = false; }
+      else if (k.glide && T.ribs[k.r].glide[q.c]) { k.safe.r = k.r; k.safe.s = q.s; k.safe.gl = true; }
+    }
+    // pads, coins, boxes, slipstream: whatever a kart that is driven here touches
+    function after(k, q, inp, dt) {
+      const e = Math.min(1, dt * 6); k.px -= k.px * e; k.py -= k.py * e; k.pz -= k.pz * e;
+      if (k.roll > 0) k.roll = Math.max(0, k.roll - dt);
+      if (!k.air) {
+        const near = T.ribs[k.r].near[Math.floor(q.s / 8)];
+        if (near) for (const p of near.pad) { let a = q.s - p.s; if (a < -T.ribs[k.r].len / 2) a += T.ribs[k.r].len; if (a >= -0.5 && a <= p.l && Math.abs(q.d - p.d) <= p.w + 0.5 && free(k)) { if (k.bt < 0.6) ev("boost", k.i, "pad"); boost(k, 0.95, 1.36); } }
+      }
+      for (let i = 0; i < T.coins.length; i++) { const c = T.coins[i]; if (R.coinT[i] > R.t || Math.abs(c.x - k.x) > 1.6 || Math.abs(c.z - k.z) > 1.6 || Math.abs(c.y - k.y) > 2.4) continue; R.coinT[i] = R.t + 7; if (k.coins < 10) k.coins++; ev("coin", k.i, i); }
+      if (R.items) for (let i = 0; i < T.boxes.length; i++) { const c = T.boxes[i]; if (R.boxT[i] > R.t || Math.abs(c.x - k.x) > 1.9 || Math.abs(c.z - k.z) > 1.9 || Math.abs(c.y - k.y) > 2.6) continue; if (R.auth) R.box(i, k); else { R.boxT[i] = R.t + 1.6; ev("box", i, k.i); if (R.ask) R.ask("box", i); } }
+      let w = false; if (!k.air && k.v > vc * 0.7) for (const j of R.karts) if (j !== k && j.r === k.r && j.resc <= 0) { const a = j.prog - k.prog; if (a > 3 && a < 13 && Math.abs(j.d - k.d) < 1.5) { w = true; break; } }
+      if (w) { k.wind += dt; if (k.wind > 1.25) { k.wind = 0; boost(k, 1.0, 1.2, "wind"); } } else k.wind = Math.max(0, k.wind - dt * 2);
+      if (k.imm <= 0 && free(k) && k.star <= 0) hazard(k);
+      // body: how far the kart looks into the bend
+      k.look += ((k.drift ? k.drift * (0.46 + 0.16 * k.steer * k.drift) : k.steer * 0.1) - k.look) * Math.min(1, dt * 9);
+    }
+
+    // ---------- moving things on the road: where are they now? Only the clock of the race decides ----------
+    // Returns [s, d, h, on]: on = dangerous right now
+    R.hazardAt = (z, t, o) => {
+      o = o || []; const w = t / (z.every || 4) + (z.off || 0), f = w - Math.floor(w); o[0] = z.s; o[1] = z.d || 0; o[2] = 0; o[3] = 1; o[4] = f;
+      if (z.k === "cross") { const g = f < 0.5 ? f * 2 : 2 - f * 2; o[1] = (z.d || 0) + (g * 2 - 1) * z.w; o[5] = f < 0.5 ? 1 : -1; }                              // walks to and fro
+      else if (z.k === "roll") { const l = z.len || 60; o[0] = z.s + (z.dir || -1) * f * l; o[1] = (z.d || 0) + Math.sin(f * 6.28 * (z.weave || 0)) * (z.w || 0); o[3] = f > 0.03 && f < 0.97 ? 1 : 0; } // rolls along the road
+      else if (z.k === "stomp") { o[2] = f < 0.55 ? 6 : f < 0.62 ? 6 * (1 - ((f - 0.55) / 0.07) ** 2) : f < 0.78 ? 0 : 6 * (f - 0.78) / 0.22; o[3] = o[2] < 1.6 ? 1 : 0; }       // comes down
+      else if (z.k === "swing") { const a = Math.sin(f * 6.2832); o[1] = (z.d || 0) + a * z.w; o[2] = (1 - Math.cos(a * 1.1)) * 3; o[5] = a; }                       // hangs from above
+      else if (z.k === "jet") { o[3] = f > 0.62 ? 1 : 0; }                                                                                                       // fire, steam: on and off
+      return o;
+    };
+    const HZ = [];
+    function hazard(k) {
+      for (const z of T.hazards) {
+        if (z.r !== k.r) continue; const rough = wrap(k.s - z.s, T.len); if (Math.abs(rough) > (z.len || 0) + 8) continue;
+        const o1 = R.hazardAt(z, R.t, HZ); if (!o1[3]) continue;
+        const a = Math.abs(wrap(k.s - o1[0], T.len)), b = Math.abs(k.d - o1[1]), rad = z.rad || 1.4;
+        if (a < rad + 0.9 && b < rad + 0.7 && k.h - k.g < o1[2] + (z.tall || 2.4) && k.h + 1.2 > o1[2]) {
+          if (z.k === "stomp") hurt(k, "crush", -1); else if (z.soft) { const s = Math.sign(k.d - o1[1]) || 1, q = T.place(k.r, k.s, k.d, 0, B); k.px += q.rx * 16 * s; k.py += q.ry * 16 * s; k.pz += q.rz * 16 * s; k.v *= 0.72; k.imm = 0.5; ev("bounce", k.i, z.id); } else hurt(k, "spin", -1);
+          return;
+        }
+      }
+    }
+
+    // ---------- hits, falls ----------
+    // a kart that is driven here (or stands for a player elsewhere) is hit
+    function hurt(k, kind, by) {
+      if (k.imm > 0 || k.resc > 0) return false;
+      if (k.star > 0 || k.auto > 0) return false;
+      if (k.shield > 0) { k.shield = 0; k.imm = 0.8; ev("block", k.i, by); if (!R.auth && R.ask) R.ask("pop", 0); return false; }
+      const t = kind === "crush" ? 1.5 : kind === "zap" ? 1.7 : 1.15; if (kind === "crush") k.crush = t; else k.spin = t; k.spin0 = t;
+      k.imm = t + 1.9; k.drift = 0; k.stage = 0; k.ch = 0; k.bt = 0; k.coins = Math.max(0, k.coins - (kind === "zap" ? 4 : 3)); ev("hit", k.i, kind, by); return true;
+    }
+    R.hurt = hurt;
+    function fall(k) { if (k.resc > 0) return; k.resc = 2.5; k.drift = 0; k.stage = 0; k.bt = 0; k.glide = false; k.coins = Math.max(0, k.coins - 2); ev("fall", k.i); }
+    R.fall = fall;
+    function rescue(k, dt) {
+      const was = k.resc; k.resc = Math.max(0, k.resc - dt);
+      if (was > 1.75 && k.resc > 1.75) { k.vy -= G * dt; k.x += k.vx * dt; k.y += Math.max(-30, k.vy) * dt; k.z += k.vz * dt; return; }
+      if (was > 1.75) { // set down: before a jump one could not make from standing, on its other side; in the glide back into the air
+        const p = k.safe, R1 = T.ribs[p.r]; let s = p.s;
+        if (!p.gl && p.r === 0) for (let a = 0; a < 62; a += 2) { const i = T.idx(M, s + a); if (!M.ground[i]) { if (M.glide[i]) break; let b = a; while (!M.ground[T.idx(M, s + b)]) b += 2; s += b + 5; break; } }
+        const gl = p.gl; put(k, p.r, p.r ? clamp(s, 0, R1.len - 1) : s, 0, gl ? 3 : 4.5); k.v = 0; k.off = false; k.airT = 0;
+        const d = wrap(T.ms(p.r, k.s) - T.start - wrap(k.prog, T.len), T.len); if (Math.abs(d) < 160) k.prog += d; if (gl) { k.glide = true; k.v = vc * 0.7; }
+        ev("back", k.i);
+      }
+      if (k.glide) { if (k.resc <= 0) { k.air = true; k.imm = 2; } return; }
+      const q = T.place(k.r, k.s, 0, 0.0 + 4.5 * clamp((k.resc - 0.25) / 1.5, 0, 1), A); k.x = q.x; k.y = q.y; k.z = q.z; k.h = 0; k.d = 0; k.air = k.resc > 0.3; if (k.resc <= 0) { k.air = false; k.imm = 2; k.g = 0; }
+    }
+    // the rocket takes over: down the middle, very fast
+    function rocket(k, dt) {
+      k.auto = Math.max(0, k.auto - dt); const v = vc * 1.62; k.v += clamp(v - k.v, -40 * dt, 60 * dt); if (k.r) { const m = T.ms(k.r, k.s); k.r = 0; k.s = m % T.len; }
+      const s = k.s + k.v * dt, d = k.d + clamp(M.line[k.seg] * 0.4 - k.d, -6 * dt, 6 * dt), i = T.idx(M, s), gap = !M.ground[i]; k.flyH = (k.flyH || 0) + clamp((gap ? 1.6 : 0.5) - (k.flyH || 0), -3 * dt, 3 * dt);
+      put(k, 0, s, d, k.flyH); k.drift = 0; k.glide = false; k.off = false; k.spin = 0;
+      const last = k.auto <= 0; if (last && (gap || !M.ground[T.idx(M, s + 14)])) k.auto = 0.05; else if (last) { k.flyH = 0; k.air = false; k.h = 0; k.g = 0; k.imm = 1.2; boost(k, 0.8, 1.25); ev("rocketend", k.i); }
+      T.frame(0, k.seg, k.x, k.y, k.z, Q); prog(k, Q); after(k, Q, {}, dt);
+    }
+
+    // ---------- items ----------
+    const by = (i) => R.karts[i];
+    R.box = (i, k) => {
+      R.boxT[i] = R.t + 1.6; ev("box", i, k.i); if (k.item || k.fin || k.done || k.auto > 0) return;
+      const f = R.n < 2 ? 2 : clamp((k.place - 1) / (R.n - 1), 0, 1) * 4, lo = Math.floor(f), hi = Math.min(4, lo + 1), w = f - lo; let sum = 0;
+      const list = CODE.map((c) => { let p = ITEMS[c][1 + lo] * (1 - w) + ITEMS[c][1 + hi] * w; if (RARE[c] && (R.t < 18 || R.t - (R.lastRare[c] || -99) < (c === "rakete" ? 6 : 24))) p = 0; if (c === "hummel" && k.place === 1) p = 0; if (R.n < 2 && !/chili|disco|blase/.test(c)) p = 0; sum += p; return p; });
+      let x = rnd() * sum, j = 0; while (j < list.length - 1 && (x -= list[j]) > 0) j++;
+      const c = CODE[j]; if (RARE[c]) R.lastRare[c] = R.t;
+      R.give(k, c);
+    };
+    R.give = (k, c) => { k.item = c; k.cnt = c === "chili3" ? 3 : 1; k.roll = 1.5; k.useT = 0; ev("item", k.i, c); };
+    const SHOT = { flummi: 1.45, hummel: 1.7, wolke: 3 };
+    // what a player does to himself is done where he is driven, at once
+    R.self = (k, c) => {
+      if (c === "chili" || c === "chili3") boost(k, 1.15, 1.42, "chili");
+      else if (c === "disco") { k.star = 7.5; k.spin = k.crush = 0; k.small = 0; }
+      else if (c === "blase") k.shield = 12;
+      else if (c === "rakete") { k.auto = 4.2; k.flyH = k.h; k.spin = k.crush = 0; k.small = 0; k.glide = false; }
+    };
+    R.use = (k, back) => {
+      if (!k.item || k.roll > 0 || k.spin > 0 || k.crush > 0 || k.resc > 0 || k.auto > 0 || R.t < 0) return false;
+      const c = k.item; if (--k.cnt <= 0) { k.item = ""; k.cnt = 0; }
+      ev("use", k.i, c, back ? 1 : 0);
+      if (/^(chili3?|disco|blase|rakete)$/.test(c)) { R.self(k, c); return true; }
+      if (!R.auth) return true;
+      if (c === "banane") {
+        const R1 = T.ribs[k.r]; let s = back === false ? k.s + 26 : k.s - 3.2, r = k.r, d = k.d; if (!R1.closed && (s < 0 || s > R1.len)) { s = T.ms(k.r, k.s) + (back === false ? 26 : -3.2); r = 0; }
+        for (let g = 0; g < 70 && !T.ribs[r].ground[T.idx(T.ribs[r], s)]; g += 2) s += back === false ? 2 : -2;
+        R.drop("banane", r, s, d, k.i, back === false ? 0.55 : 0);
+      } else if (SHOT[c]) {
+        const id = R.nid++, b = c === "flummi" && back === true, sh = { id, c, r: k.r, s: k.s + (b ? -2.6 : 2.6), d: k.d, h: c === "wolke" ? 7 : 0.5, v: (b ? -1.1 : SHOT[c]) * vc, vd: c === "flummi" ? Math.sin(k.al) * vc * SHOT[c] : 0, by: k.i, to: -1, life: c === "wolke" ? 14 : 9, q: 0, wait: 0 };
+        if (c === "hummel") sh.to = ahead(k); if (c === "wolke") sh.to = R.order.find((i) => !by(i).fin) ?? -1; if (c === "flummi") sh.v = b ? sh.v : Math.max(sh.v, k.v + 9);
+        R.shots.push(sh); ev("shot", id, c, k.i, sh.to);
+      } else if (c === "schrumpf") { ev("zap", k.i); for (const j of R.karts) if (j !== k) shrink(j, k.i); }
+      else if (c === "torte") { const l = R.karts.filter((j) => j !== k && !j.fin && j.place < k.place && j.star <= 0).map((j) => j.i); for (const i of l) by(i).pie = 5; ev("pie", k.i, l); }
+      return true;
+    };
+    function shrink(j, by1) {
+      if (j.fin || j.star > 0 || j.auto > 0 || j.resc > 0) return; if (j.shield > 0) { j.shield = 0; ev("block", j.i, by1); return; }
+      j.small = 3.4 + 3 * (1 - (j.place - 1) / Math.max(1, R.n - 1)); j.spin = Math.max(j.spin, 0.7); j.spin0 = 0.7; j.drift = 0; j.stage = 0; j.imm = Math.max(j.imm, 1); ev("shrink", j.i);
+    }
+    const ahead = (k) => { const p = R.order.indexOf(k.i); for (let j = p - 1; j >= 0; j--) if (!by(R.order[j]).fin) return R.order[j]; return -1; };
+    R.drop = (c, r, s, d, i, wait) => { const q = T.place(r, s, d, 0, B), R1 = T.ribs[r]; const x = { id: R.nid++, c, r, s: R1.closed ? ((s % R1.len) + R1.len) % R1.len : s, d, x: q.x, y: q.y, z: q.z, by: i, on: R.t + (wait || 0), t: R.t }; if (R.drops.length > 40) gone(R.drops[0], ""); R.drops.push(x); ev("drop", x.id, c, r, +x.s.toFixed(2), +d.toFixed(2), i, wait || 0); return x; };
+    const gone = (x, why) => { const i = R.drops.indexOf(x), j = R.shots.indexOf(x); if (i >= 0) R.drops.splice(i, 1); if (j >= 0) R.shots.splice(j, 1); ev("gone", x.id, why || ""); };
+    R.gone = gone;
+
+    function touchDrops() {
+      for (let a = R.drops.length - 1; a >= 0; a--) {
+        const x = R.drops[a]; if (!x || x.on > R.t) continue;
+        for (const k of R.karts) {
+          if (!k.own && !R.auth) continue; if (k.i === x.by && R.t - x.t < 0.9) continue; const rad = k.own ? 1.5 : 1.05;
+          if (Math.abs(k.x - x.x) > rad || Math.abs(k.z - x.z) > rad || Math.abs(k.y - x.y) > 1.6 || k.resc > 0) continue;
+          if (R.auth) { gone(x, "hit"); hurt(k, "spin", x.by); } else { if (k.imm <= 0 || k.star > 0) { R.drops.splice(a, 1); hurt(k, "spin", x.by); R.out.push(["gone", x.id, "hit"]); if (R.ask) R.ask("drop", x.id); } }
+          break;
+        }
+      }
+    }
+    // things that fly run along the ribbon; the browser runs the same from the last thing it heard
+    R.moveShot = (x, dt) => {
+      let R1 = T.ribs[x.r]; x.life -= dt;
+      if (x.c === "flummi") { x.s += x.v * dt; x.d += x.vd * dt; const i = T.idx(R1, x.s), lim = R1.hw[i] + R1.sh[i] - 0.5; if (Math.abs(x.d) > lim && x.vd * x.d > 0) { if (R1.ground[i] && !(x.d < 0 ? R1.el[i] : R1.er[i])) x.life = Math.min(x.life, 0.15); else { x.d = Math.sign(x.d) * lim; x.vd = -x.vd; x.q++; x.v *= 0.99; } } }
+      else {
+        const k = x.to >= 0 ? by(x.to) : null, dir = 1; if (x.wait > 0) x.wait -= dt;
+        if (k && !k.fin) {
+          const gap = wrap(T.ms(k.r, k.s) - T.ms(x.r, x.s), T.len); if (x.r !== k.r && Math.abs(gap) < 45) { x.r = k.r; R1 = T.ribs[x.r]; x.s = k.s - gap; if (!R1.closed) x.s = clamp(x.s, 0, R1.len - 0.1); }
+          const over = x.c === "wolke" && Math.abs(gap) < 3; if (over) { x.s += clamp(gap, -60 * dt, 60 * dt); x.hang = (x.hang || 0) + dt; } else { const v = x.v * dt; x.s += gap > 0 && gap < v ? gap : gap < -20 && gap > -60 ? 0 : v; }
+          x.d += clamp(k.d - x.d, -14 * dt, 14 * dt);
+        } else x.s += x.v * dt * dir;
+      }
+      if (R1.closed) x.s = ((x.s % R1.len) + R1.len) % R1.len; else if (x.s > R1.len - 0.5 || x.s < 0) { const m = x.s < 0 ? R1.m0 : R1.m1; x.r = 0; x.s = m % T.len; }
+    };
+    function flyShots(dt) {
+      for (let a = R.shots.length - 1; a >= 0; a--) {
+        const x = R.shots[a]; R.moveShot(x, dt); if (!R.auth) { if (x.life < -1) R.shots.splice(a, 1); continue; }
+        const q = T.place(x.r, x.s, x.d, x.h, B); let end = x.life <= 0 || x.q > 9;
+        if (x.c === "wolke") { if (x.hang > 1.25) { ev("strike", +q.px.toFixed(1), +q.py.toFixed(1), +q.pz.toFixed(1)); for (const k of R.karts) if ((k.x - q.px) ** 2 + (k.y - q.py) ** 2 + (k.z - q.pz) ** 2 < 49) hurt(k, "zap", x.by); end = true; } }
+        else for (const k of R.karts) {
+          if (k.resc > 0 || (k.i === x.by && x.life > 8)) continue; const dd = (k.x - q.x) ** 2 + (k.y - q.y) ** 2 + (k.z - q.z) ** 2;
+          if (dd < (x.c === "hummel" && k.i === x.to ? 6 : 3.2)) { hurt(k, "spin", x.by); end = true; break; }
+        }
+        if (!end && x.c !== "wolke") for (const y of R.drops) if (y.on <= R.t && (y.x - q.x) ** 2 + (y.y - q.y) ** 2 + (y.z - q.z) ** 2 < 3) { gone(y, "hit"); end = true; break; } // a banana stops a ball or a bee
+        if (end) gone(x, "hit");
+      }
+    }
+
+    // ---------- karts among each other ----------
+    function push() {
+      const l = R.karts;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const a = l[i], b = l[j]; if ((!a.own && !b.own && !R.auth) || a.resc > 0 || b.resc > 0) continue;
+        const x = b.x - a.x, y = b.y - a.y, z = b.z - a.z, d2 = x * x + y * y + z * z; if (d2 > 5 || d2 < 1e-6) continue;
+        if (R.auth) { const sa = a.star > 0 || a.auto > 0, sb = b.star > 0 || b.auto > 0; if (sa !== sb) { hurt(sa ? b : a, "spin", sa ? i : j); continue; } }
+        if (d2 > 3.8 || a.auto > 0 || b.auto > 0) continue;
+        const dd = sq(d2), m = (1.95 - dd) / dd, ka = a.st.kg * (a.small > 0 ? 0.5 : 1), kb = b.st.kg * (b.small > 0 ? 0.5 : 1), fa = kb / (ka + kb), fb = 1 - fa, p = 4.5 / dd;
+        const da = a.hx * x + a.hy * y + a.hz * z; // mostly sideways: a kart behind should not stop the one in front
+        if (a.own) { a.x -= x * m * fa; a.z -= z * m * fa; a.px -= x * p * fa; a.pz -= z * p * fa; if (da > dd * 0.8 && a.v > b.v) a.v = Math.max(b.v, a.v - 3); }
+        if (b.own) { b.x += x * m * fb; b.z += z * m * fb; b.px += x * p * fb; b.pz += z * p * fb; if (da < -dd * 0.8 && b.v > a.v) b.v = Math.max(a.v, b.v - 3); }
+        if (R.t - (a.bumpT || 0) > 0.35) { a.bumpT = R.t; ev("bump", i, j); }
+      }
+    }
+
+    // ---------- the computer drives ----------
+    const inp0 = { st: 0, gas: true, brake: false, dr: false, up: 0, keep: true, f: 1 };
+    const kAhead = (R1, s, a, b) => { let t = 0, c = 0; for (let e = a; e <= b; e += 3) { t += R1.k[T.idx(R1, s + e)]; c++; } return t / c; };
+    function think(k, dt) {
+      const S = SKILL[k.lv] || SKILL[2], R1 = T.ribs[k.r], I = inp0; I.gas = true; I.brake = false; I.up = 0; I.dr = false;
+      // not all equally fast, and nobody runs away from the players or loses touch for good
+      const ref = R.pace; I.f = k.done ? 0.86 : S.v * k.tun * (1 - clamp((k.prog - ref) / 260, -1, 1) * S.band);
+      k.wob += dt * (0.5 + 0.2 * (k.i % 3)); const look = 7 + Math.max(4, k.v) * 0.44;
+      if (!k.way && k.r === 0 && !k.done) for (let w = 1; w < T.ribs.length; w++) { const W = T.ribs[w], a = wrap(W.m0 - k.s, T.len); if (a > 0 && a < 34 && k.asked !== w * 1000 + k.lap) { k.asked = w * 1000 + k.lap; const fast = W.surf[Math.floor(W.n / 2)] !== 2 || (k.item && /chili|disco/.test(k.item)); if (fast && rnd() < 0.25 + 0.2 * k.lv) k.way = w; } }
+      let aim;
+      if (k.way && k.r === 0) { const W = T.ribs[k.way], a = wrap(k.s - W.m0, T.len); if (a > 34) { k.way = 0; } else aim = T.place(k.way, Math.max(0, a + look), 0, 0, A); }
+      if (k.way && k.r === k.way) { k.wayIn = true; } else if (k.wayIn) { k.way = 0; k.wayIn = false; }
+      if (!aim) {
+        let r = k.r, s = k.s + look; if (r && s > R1.len - 0.5) { s = R1.m1 + (s - R1.len); r = 0; }
+        const X = T.ribs[r], i = T.idx(X, s), room = X.hw[i] - 1.4; let d = X.line[i] * (0.65 + 0.12 * k.lv) + Math.sin(k.wob + k.i * 1.7) * S.wob;
+        d = clamp(d + (k.i % 2 ? 0.8 : -0.8), -room, room);
+        if (!k.item && R.items && !k.done) { let best = 1e9, bd = 0; for (const b of T.boxes) if (b.r === r) { const a = wrap(b.s - k.s, T.len); if (a > 3 && a < 40) { const c = Math.abs(b.d - k.d) + a * 0.05; if (c < best) { best = c; bd = b.d; } } } if (best < 1e9) d = bd; }
+        // around what lies or moves on the road
+        const dodge = (a, dd, rad) => { if (a > 1 && a < look + 9 && Math.abs(dd - d) < rad) d = clamp(dd + (d >= dd ? rad : -rad), -room - 1, room + 1); };
+        if (k.lv > 1 || (k.i + k.lap) % 2) { for (const x of R.drops) if (x.r === k.r) dodge(wrap(x.s - k.s, T.len), x.d, 2.4); for (const z of T.hazards) if (z.r === k.r && Math.abs(wrap(z.s - k.s, T.len)) < 90) { const h = R.hazardAt(z, R.t + (look / Math.max(8, k.v)), HZ); if (h[3] || z.k === "stomp") dodge(wrap(h[0] - k.s, T.len), h[1], (z.rad || 1.4) + 1.6); } }
+        aim = T.place(r, s, d, 0, A);
+      }
+      const x = aim.x - k.x, y = aim.y - k.y, z = aim.z - k.z, r1 = k.hy * k.uz - k.hz * k.uy, r2 = k.hz * k.ux - k.hx * k.uz, r3 = k.hx * k.uy - k.hy * k.ux;
+      const ang = Math.atan2(x * r1 + y * r2 + z * r3, x * k.hx + y * k.hy + z * k.hz), kp = 2 * Math.sin(clamp(ang, -1.4, 1.4)) / Math.max(6, sq(x * x + y * y + z * z));
+      const ka = kAhead(R1, k.s, 4, 26);
+      if (k.drift) {
+        // hold it while the bend goes on; let go when it ends, when the turbo is as good as this driver waits for, or before the inner edge
+        const need = kp * k.drift, on = kAhead(R1, k.s, 3, 21) * k.drift, room = R1.hw[k.seg] - k.d * k.drift;
+        I.st = k.drift * clamp((need - DK) / DS + (room < 2.2 ? -0.8 : 0), -1, 1); I.dr = true;
+        if (on < 1 / 110 || (need < 0.002 && room < 3) || need < -0.02 || (k.stage >= S.stage && on < 1 / 48)) I.dr = false;
+      } else {
+        I.st = clamp(kp * (8 + 15.5 * clamp(k.v / vc, 0, 1)) * 1.25, -1, 1); k.dT -= dt;
+        if (!k.air && k.hh <= 0 && Math.abs(ka) > 1 / 41 && k.v > vc * 0.6 && k.dT <= 0 && R1.hw[k.seg] - k.d * Math.sign(ka) > 5) { if (rnd() < S.drift) { I.dr = true; k.hold = Math.sign(ka); k.dT = 0.5; } else k.dT = 2; }
+        if (k.hold && (k.hop || I.dr)) { I.dr = true; if (I.st * k.hold < 0.25) I.st = 0.25 * k.hold; } else k.hold = 0;
+        if (Math.abs(ang) > 1.2 && k.v > 12) { I.gas = false; I.brake = true; }
+        if (k.air && k.airT < 0.1 && k.lv > 1 && !k.trick && rnd() < 0.12 * k.lv) I.dr = true;
+      }
+      if (k.v < 2 && R.t > 3 && free(k)) { k.stuck += dt; if (k.stuck > 2) { fall(k); k.stuck = 0; } } else k.stuck = 0;
+      if (R.auth && k.item && k.roll <= 0 && !k.done && free(k)) items(k, S, ka, dt);
+      return I;
+    }
+    function items(k, S, ka, dt) {
+      k.useT += dt; if (k.useT < 0.4 + ((k.i * 7 + k.lap * 3) % 5) * 0.2 * S.wait) return;
+      const late = k.useT > S.wait * 3.2, c = k.item, near = (a, b, w) => R.karts.some((j) => j !== k && !j.fin && j.prog - k.prog > a && j.prog - k.prog < b && Math.abs(j.d - k.d) < w), straight = Math.abs(ka) < 1 / 90 && !k.air;
+      if (c === "chili" || c === "chili3") { if ((straight || k.rough) && k.bt <= 0) R.use(k); }
+      else if (c === "banane") { if (near(-22, -3, 6) || late) R.use(k, true); }
+      else if (c === "flummi") { if (near(5, 38, 2.6) && straight) R.use(k, false); else if (near(-26, -5, 2) && k.lv > 1) R.use(k, true); else if (late) R.use(k, false); }
+      else if (c === "blase") { if (k.lv > 2 ? R.shots.some((x) => x.to === k.i) || late : k.useT > 2) R.use(k); }
+      else if (c === "rakete" || c === "disco") { if (!k.air) R.use(k); }
+      else R.use(k, false);
+    }
+
+    // ---------- karts driven somewhere else ----------
+    R.pack = (k) => {
+      const b = (k.air ? 1 : 0) | (k.glide ? 2 : 0) | (k.drift > 0 ? 4 : k.drift < 0 ? 8 : 0) | (k.stage << 4) | (k.bt > 0 ? 64 : 0) | (k.spin > 0 ? 128 : 0) | (k.small > 0 ? 256 : 0) | (k.star > 0 ? 512 : 0) | (k.shield > 0 ? 1024 : 0) | (k.auto > 0 ? 2048 : 0) | (k.resc > 0 ? 4096 : 0) | (k.fin || k.done ? 8192 : 0) | (k.rough ? 16384 : 0) | (k.crush > 0 ? 32768 : 0) | (k.trick ? 65536 : 0) | (k.brake ? 131072 : 0) | (k.pie > 0 ? 262144 : 0);
+      return [k.r, Math.round(k.s * 100) / 100, Math.round(k.d * 100) / 100, Math.round(k.h * 100) / 100, Math.round(k.al * 1000) / 1000, Math.round(k.v * 10) / 10, b, Math.round(k.steer * 100) / 100, k.coins, Math.round(k.prog * 10) / 10];
+    };
+    // a = what pack sent, age = how old it is (s). Shown is where the kart is by now; what was wrong before melts away
+    R.read = (k, a, age, full) => {
+      const R1 = T.ribs[a[0]], was = k.heard && k.r === a[0] ? [k.s + k.es, k.d + k.ed, k.h + k.eh, k.al + k.ea] : null, b = a[6];
+      k.heard = true; k.r = a[0]; k.v = a[5]; k.steer = a[7]; k.coins = a[8]; k.air = !!(b & 1); k.glide = !!(b & 2); k.drift = b & 4 ? 1 : b & 8 ? -1 : 0; k.stage = (b >> 4) & 3; k.bt = b & 64 ? 0.3 : 0; k.rough = !!(b & 16384); k.brake = !!(b & 131072); k.trick = b & 65536 ? 1 : 0;
+      const on = (f, bit, t) => { if (b & bit) { if (k[f] <= 0.12) k[f] = t; } else k[f] = 0; }; on("spin", 128, 0.6); on("crush", 32768, 0.6); on("resc", 4096, 0.4); if (full) { on("small", 256, 0.6); on("star", 512, 0.6); on("shield", 1024, 0.6); on("auto", 2048, 0.4); on("pie", 262144, 0.6); }
+      const st = b & 4096 ? 0 : k.v * age; let s = a[1] + Math.cos(a[4]) * st; if (R1.closed) s = ((s % R1.len) + R1.len) % R1.len; else s = clamp(s, 0, R1.len);
+      k.s = s; k.d = a[2] + Math.sin(a[4]) * st; k.h = a[3]; k.al = a[4]; k.prog = a[9] + Math.cos(a[4]) * st;
+      if (was) { const e = R1.closed ? wrap(was[0] - s, R1.len) : was[0] - s; if (Math.abs(e) < 14) { k.es = e; k.ed = was[1] - k.d; k.eh = was[2] - k.h; k.ea = Math.atan2(Math.sin(was[3] - k.al), Math.cos(was[3] - k.al)); } else k.es = k.ed = k.eh = k.ea = 0; } else k.es = k.ed = k.eh = k.ea = 0;
+      set(k);
+    };
+    function set(k) {
+      const q = T.place(k.r, k.s + k.es, k.d + k.ed, Math.max(k.h + k.eh, k.air ? -30 : 0), A), al = k.al + k.ea, c = Math.cos(al), s = Math.sin(al); k.seg = q.i; k.x = q.x; k.y = q.y; k.z = q.z;
+      k.hx = q.tx * c + q.rx * s; k.hy = q.ty * c + q.ry * s; k.hz = q.tz * c + q.rz * s; const up = !k.air || T.ribs[k.r].sticky[q.i]; const w = up ? 1 : 0.1; k.ux += (( up ? q.ux : 0) - k.ux) * w; k.uy += ((up ? q.uy : 1) - k.uy) * w; k.uz += ((up ? q.uz : 0) - k.uz) * w; level(k); k.lap = Math.floor(k.prog / T.len) + 1;
+    }
+    function coast(k, dt) {
+      const R1 = T.ribs[k.r]; if (k.resc <= 0) { const m = k.v * dt; k.s += Math.cos(k.al) * m; k.prog += Math.cos(k.al) * m; const lim = R1.hw[k.seg] + R1.sh[k.seg]; k.d = clamp(k.d + Math.sin(k.al) * m, -lim, lim); if (R1.closed) k.s = ((k.s % R1.len) + R1.len) % R1.len; else if (k.s > R1.len) { k.r = 0; k.s = R1.m1 % T.len; } if (k.drift) k.al += k.drift * (DK + DS * k.steer * k.drift) * m - R1.k[k.seg] * m; }
+      const e = Math.min(1, dt * 7); k.es -= k.es * e; k.ed -= k.ed * e; k.eh -= k.eh * e; k.ea -= k.ea * e; set(k);
+      for (const f of ["spin", "crush", "imm", "small", "star", "shield", "auto", "pie", "bt"]) if (k[f] > 0) k[f] = Math.max(0, k[f] - dt); if (k.roll > 0) k.roll = Math.max(0, k.roll - dt);
+      k.look += ((k.drift ? k.drift * (0.46 + 0.16 * k.steer * k.drift) : k.steer * 0.1) - k.look) * Math.min(1, dt * 9);
+    }
+
+    // ---------- what the server tells (online, in a browser) ----------
+    R.hear = (e) => {
+      const [t, a, b, c] = e, me = R.karts[R.me], mine = me && me.own;
+      if (t === "box") { if (b === R.me && R.boxT[a] > R.t) return; R.boxT[a] = R.t + 1.6; }
+      else if (t === "item") { const k = R.karts[a]; k.item = b; k.cnt = b === "chili3" ? 3 : 1; k.roll = 1.5; }
+      else if (t === "use") { if (a === R.me && mine) return; }                                 // done already, when I pressed
+      else if (t === "drop") R.drops.push(place(a, b, c, e[4], e[5], e[6], e[7]));
+      else if (t === "gone") { const i = R.drops.findIndex((x) => x.id === a), j = R.shots.findIndex((x) => x.id === a); if (i < 0 && j < 0) return; const x = i >= 0 ? R.drops[i] : R.shots[j], q = i >= 0 ? x : T.place(x.r, x.s, x.d, x.h, {}); if (i >= 0) R.drops.splice(i, 1); else R.shots.splice(j, 1); e = ["gone", a, b, q.x, q.y, q.z, x.c]; }
+      else if (t === "hit") { if (a === R.me && mine) { me.shield = 0; hurt(me, b, c); return; } }
+      else if (t === "block") { if (a === R.me && mine) { me.shield = 0; me.imm = Math.max(me.imm, 0.8); } }
+      else if (t === "fin") { const k = R.karts[a]; k.fin = b; k.done = true; k.item = ""; places(); }
+      else if (t === "zap") { if (mine && a !== R.me) shrink(me, a); }
+      else if (t === "pie") { for (const i of b) R.karts[i].pie = 5; }
+      else if (t === "close") R.closeAt = R.t + a;
+      R.out.push(e);
+    };
+    const place = (id, c, r, s, d, by1, wait) => { const q = T.place(r, s, d, 0, B); return { id, c, r, s, d, x: q.x, y: q.y, z: q.z, by: by1, on: R.t + (wait || 0), t: R.t }; };
+    R.lay = (l) => { R.drops = l.map((x) => place(x[0], x[1], x[2], x[3], x[4], x[5], 0)); };
+    R.fly = (l, age) => { R.shots = l.map((x) => { const y = { id: x[0], c: x[1], r: x[2], s: x[3], d: x[4], h: x[5], v: x[6], vd: x[7], by: x[8], to: x[9], life: x[10], q: 0, wait: 0 }; if (age > 0) R.moveShot(y, Math.min(0.3, age)); return y; }); };
+
+    // ---------- places, end of the race ----------
+    function places() {
+      R.order = R.karts.map((k) => k.i).sort((a, b) => { const p = R.karts[a], q = R.karts[b]; return p.fin || q.fin ? (p.fin || 1e9) - (q.fin || 1e9) : q.prog - p.prog; });
+      R.order.forEach((i, p) => { R.karts[i].place = p + 1; });
+      let h = -1e9, l = -1e9; for (const k of R.karts) { if (!k.bot && !k.fin && k.prog > h) h = k.prog; if (!k.fin && k.prog > l) l = k.prog; } R.pace = h > -1e9 ? h : l - 25;
+    }
+    R.places = places;
+    const goal = () => T.len * R.laps;
+    function finish() {
+      let left = 0, humans = 0;
+      for (const k of R.karts) {
+        if (!k.fin && k.prog >= goal() && R.auth) { k.fin = Math.max(0.01, R.t - (k.prog - goal()) / Math.max(5, k.v)); k.done = true; if (k.own) k.bot0 = true; k.item = ""; places(); ev("fin", k.i, +k.fin.toFixed(3), k.place); }
+        else if (!k.fin && k.prog >= goal() && k.own && !k.done) { k.done = true; k.item = ""; ev("goal", k.i); }
+        if (!k.fin) { left++; if (!k.bot) humans++; }
+      }
+      if (!R.auth || R.over) return;
+      const f = R.n - left; if (f && !R.closeAt && f >= Math.ceil(R.n / 2)) { R.closeAt = R.t + 45; if (humans) ev("close", 45); }
+      if (!R.endAt && (left === 0 || (humans === 0 && R.karts.some((k) => !k.bot)))) R.endAt = R.t + 4;
+      if ((R.endAt && R.t >= R.endAt) || (R.closeAt && R.t >= R.closeAt) || R.t > 600) R.over = true;
+    }
+    // who came where; whoever is still driving gets the time he would have needed
+    R.result = () => { places(); return R.order.map((i) => { const k = R.karts[i], rest = Math.max(0, goal() - k.prog); return { i, time: k.fin || Math.max(R.t, 1) + rest / (vc * 0.9), fin: !!k.fin || (k.bot && !R.closeAt) || (k.bot && !k.fin && R.t < R.closeAt) }; }).sort((a, b) => (b.fin - a.fin) || a.time - b.time); };
+
+    // ---------- one step of 1/60 s ----------
+    // inputs: { [kart]: { st, gas, brake, dr, up } } for the karts driven here by people
+    const still = { st: 0, gas: false, brake: false, dr: false };
+    R.step = (inputs) => {
+      if (R.trace) for (const k of R.karts) { const q = k.o || (k.o = {}); q.x = k.x; q.y = k.y; q.z = k.z; q.hx = k.hx; q.hy = k.hy; q.hz = k.hz; q.ux = k.ux; q.uy = k.uy; q.uz = k.uz; } // for pictures between two steps
+      R.t += DT;
+      if (R.t < 0) { // the lights: gas (or the hop button) at the right moment gives a flying start
+        for (const k of R.karts) if (k.own && !k.bot) { const a = inputs && inputs[k.i], on = !!a && (a.go !== undefined ? a.go : a.gas); if (on && !k.revOn) k.rev = R.t; if (!on) k.rev = 0; k.revOn = on; }
+        return;
+      }
+      if (!R.gone1) { R.gone1 = true; ev("go"); for (const k of R.karts) if (k.own) { if (k.bot) { if (rnd() < 0.2 * k.lv) boost(k, 0.8, 1.25, "start"); } else if (k.rev && k.rev > -1.25) boost(k, k.rev > -0.75 ? 1.2 : 0.8, 1.32, "start"); else if (k.rev && k.rev < -2.2 && !k.noStall) { k.stall = 0.8; ev("stall", k.i); } } }
+      for (const k of R.karts) {
+        if (!k.own) { coast(k, DT); continue; }
+        drive(k, k.bot || k.done ? think(k, DT) : (inputs && inputs[k.i]) || still, DT);
+      }
+      push(); touchDrops(); flyShots(DT);
+      if ((R.tick = (R.tick || 0) + 1) % 6 === 0 || !R.order.length) places();
+      finish();
+    };
+    places();
+    return R;
+  }
+
+  return { create, DT, SPEED, KARTS, ITEMS, CODE, NET, STAGE, SKILL, wrap };
+});

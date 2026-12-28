@@ -1,0 +1,53 @@
+# Kart
+
+3D-Kartrennen für den Spieleabend: bis zu 8 Leute online, allein gegen Computer oder gegen die Uhr.
+Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, siehe [`ARCHITECTURE.md`](../ARCHITECTURE.md).
+
+- **Vier Strecken**, einzeln oder als Grand Prix:
+  - **Sonnenbucht**: Strand, Sprung über eine Bucht, Dorf, Leuchtturm, mit dem Gleiter zurück über das Meer.
+  - **Rummelplatz**: Abenddämmerung, zwei Loopings, eine Schraube, die Abfahrt der Achterbahn, schwingende Hämmer, Autoscooter.
+  - **Frostgipfel**: Serpentinen, rollende Schneebälle, Sprungschanze, zugefrorener See, Eishöhle.
+  - **Sternenstraße**: leuchtendes Band zwischen Planeten, Looping, Steilwand, Spirale, Schraube, stellenweise ohne Bande.
+- **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen, je Strecke eine Abkürzung.
+- **Elf Items**: Chili, Drei Chilis, Banane, Flummi, Hummel, Seifenblase, Sahnetorte, Discokugel, Rakete, Schrumpfstrahl, Gewitterwolke. Wer hinten liegt, bekommt die stärkeren.
+- **Acht Fahrer, drei Karts** (Flitzer, Brummer, Floh), drei Geschwindigkeiten, Computer in drei Stufen.
+- **Steuerung**: Tastatur, Gamepad oder Handy (Daumen links lenkt, rechts Drift und Item, Gas geht von selbst). Lenkhilfe und Musik im Menü.
+
+## Regeln
+
+- Punkte je Rennen: 15, 12, 10, 9, 8, 7, 6, 5. Bei Gleichstand zählt das letzte Rennen.
+- Ist die Hälfte im Ziel, haben die anderen noch 45 Sekunden. Sind alle Menschen da, ist das Rennen nach 4 Sekunden vorbei, die Zeiten der Computer werden hochgerechnet.
+- Allein zählt eine Fahrt als gewonnen, wenn sie unter der Vorgabezeit bleibt.
+- Wer aufgibt oder geht, dessen Kart fährt der Computer weiter.
+
+## Aufbau
+
+| Datei | Inhalt |
+| --- | --- |
+| `public/track.js` | Eine Strecke ist ein Band im Raum: gelaufene Stücke (Gerade, Kurve, Looping, Sprung, Gleiter), daraus Stützpunkte mit Richtung, rechts und oben |
+| `public/tracks.js` | die vier Strecken als Daten |
+| `public/race.js` | ein Rennen: Fahrphysik (60 Schritte je Sekunde), Items, Hindernisse, Computerfahrer |
+| `public/game.js` | der Pokal darum: Garage, Rennen, Punkte |
+| `server.js` | dünner Adapter um `../shared/room-server.js` mit dem Live-Kanal des Rennens |
+| `public/world.js`, `models.js`, `scenery.js` | das Bild: Straße, Karts, Landschaften, Funken, Kamera |
+| `public/music.js` | Musik und Motor, im Browser erzeugt |
+| `public/app.js` | Steuerung, Anzeige, Abgleich mit dem Server |
+
+Online fährt jeder Browser sein eigenes Kart sofort, ohne auf den Server zu warten. Der Server rechnet Computer, Items und Treffer und schickt
+etwa 20-mal in der Sekunde den Stand an alle.
+
+Eine Strecke ansehen (Grundriss und Höhen): `node test/plan.js frost plan.html`, alle: `node test/plan.js all plan.html`.
+
+## Starten
+
+    cd kart
+    npm ci && npm start          # http://localhost:8080 (PORT ändert das)
+    npm test
+
+Auf dem Server, vom Repo-Ordner aus (der Build braucht `../shared`):
+
+    cd kart
+    docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
+
+Läuft dann auf Port 8121 (`KART_PORT` in `.env` ändert das) und im Tunnel als
+`http://kart:8080`. Die `.env` mit `TUNNEL_NETWORK` und `PARTY_SECRET` liegt nicht im Repo.

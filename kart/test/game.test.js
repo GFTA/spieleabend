@@ -1,0 +1,112 @@
+"use strict";
+const test = require("node:test"), assert = require("node:assert");
+const K = require("../public/track.js"), Tr = require("../public/tracks.js"), Rc = require("../public/race.js"), Game = require("../public/game.js");
+
+// a clock the tests can push forward
+const real = Date.now.bind(Date); let skew = 0; Date.now = () => real() + skew;
+const P = (...bots) => bots.map((b, i) => ({ name: "ABCDEFGH"[i], bot: !!b }));
+const bots = (n, lv, kart) => Array.from({ length: n }, () => ({ kart: kart || "flitzer", lv: lv || 2, bot: true }));
+// one race of computers to its end; watch(e, R) sees every event
+function drive(o, players, watch, secs = 420) { const R = Rc.create(players, { cls: 2, laps: 1, seed: 7, ...o }); R.t = -0.05; for (let i = 0; i < secs * 60 && !R.over; i++) { R.step({}); for (const e of R.out) if (watch) watch(e, R); R.out.length = 0; } return R; }
+function finish(S) { for (let i = 0; i < 200000 && S.phase !== "roundEnd"; i++) { skew += Math.max(0, Game.nextDeadline(S)) + 30; Game.tick(S); if (S.stage === "pause" || S.stage === "garage") S.players.forEach((p, k) => { if (!p.ready) Game.act(S, k, { t: "ready" }); }); } }
+
+test("tracks: closed, smooth, nothing on the same height crosses, pads and boxes lie on the road", () => {
+  assert.strictEqual(Tr.LIST.length, 4);
+  for (const id of Tr.LIST) {
+    const T = Tr.get(id), M = T.ribs[0]; assert.ok(T.len > 900 && T.len < 1700, `${id}: ${T.len}`);
+    for (let i = 0; i < M.n; i++) {
+      const j = (i + 1) % M.n, dot = M.tx[i] * M.tx[j] + M.ty[i] * M.ty[j] + M.tz[i] * M.tz[j]; assert.ok(M.ds[i] > 0.3 && M.ds[i] < 2.2, `${id}: gap of ${M.ds[i]} at ${i}`); assert.ok(dot > 0.98, `${id}: kink at ${M.s[i].toFixed(0)}`);
+      const up = M.ux[i] ** 2 + M.uy[i] ** 2 + M.uz[i] ** 2; assert.ok(Math.abs(up - 1) < 1e-6);
+      for (let k = i + 60; k < M.n; k += 9) { const along = Math.min(M.s[k] - M.s[i], M.len - M.s[k] + M.s[i]); if (along < 60 || !M.ground[i] || !M.ground[k] || M.loop[i] || M.loop[k]) continue; const d = Math.hypot(M.x[i] - M.x[k], M.z[i] - M.z[k]); if (d < M.hw[i] + M.hw[k]) assert.ok(Math.abs(M.y[i] - M.y[k]) > 6, `${id}: two pieces run into each other at ${M.s[i].toFixed(0)} and ${M.s[k].toFixed(0)}`); }
+    }
+    for (const b of T.boxes) { const R = T.ribs[b.r], i = T.idx(R, b.s); assert.ok(R.ground[i] && Math.abs(b.d) < R.hw[i], `${id}: a box beside the road`); }
+    for (const p of T.pads) { const R = T.ribs[p.r]; for (const s of [p.s, p.s + p.l]) { const i = T.idx(R, s % R.len); assert.ok(R.ground[i] && Math.abs(p.d) + p.w <= R.hw[i] + 0.5, `${id}: a pad beside the road`); } }
+    assert.ok(T.boxes.length >= 12 && T.coins.length >= 15 && T.hazards.length >= 3 && T.ribs.length >= 2, id);
+  }
+  const all = Tr.LIST.map((id) => Tr.get(id).ribs[0]); assert.ok(all.some((M) => M.loop.some(Boolean)), "a loop"); assert.ok(all.filter((M) => M.glide.some(Boolean)).length >= 3, "gliders");
+});
+
+test("a place on the track and back again: loops, twists and side ways", () => {
+  const o = {}, q = {};
+  for (const id of Tr.LIST) { const T = Tr.get(id); T.ribs.forEach((R, r) => { for (let s = 3; s < R.len - 3; s += 7.3) for (const d of [-3, 0, 2.5]) { T.place(r, s, d, 0.4, o); T.frame(r, o.i, o.x, o.y, o.z, q); assert.ok(Math.abs(q.s - s) < 0.7 && Math.abs(q.d - d) < 0.2 && Math.abs(q.h - 0.4) < 0.2, `${id} ribbon ${r} at ${s}: ${q.s} ${q.d} ${q.h}`); } }); }
+});
+
+test("computers finish every track in every class, nobody gets lost", () => {
+  for (const id of Tr.LIST) for (const cls of [1, 2, 3]) {
+    let falls = 0; const R = drive({ track: id, cls, items: 0 }, bots(4), (e) => { if (e[0] === "fall") falls++; });
+    assert.ok(R.karts.every((k) => k.fin), `${id} class ${cls}: ${R.karts.map((k) => k.prog.toFixed(0))}`); assert.ok(falls <= 2, `${id} class ${cls}: ${falls} falls`);
+    const best = Math.min(...R.karts.map((k) => k.fin)); assert.ok(best > T0(id, cls) * 0.8 && best < T0(id, cls) * 1.35, `${id} class ${cls}: ${best}`);
+  }
+  function T0(id, cls) { return Tr.get(id).len / Rc.SPEED[cls]; }
+});
+
+test("a better computer is faster, a drift gives a turbo", () => {
+  for (const id of ["sonne", "rummel"]) { const t = [1, 2, 3].map((lv) => { let turbo = 0; const R = drive({ track: id, laps: 2, items: 0 }, bots(1, lv), (e) => { if (e[0] === "turbo") turbo++; }); return [R.karts[0].fin, turbo]; }); assert.ok(t[0][0] > t[1][0] && t[1][0] > t[2][0], `${id}: ${t.map((x) => x[0].toFixed(1))}`); assert.ok(t[2][1] >= 4); }
+});
+
+test("driving: gas, walls, offroad, a loop upside down, the glider", () => {
+  const one = (id) => { const R = Rc.create([{ kart: "flitzer", own: true }], { track: id, cls: 2, laps: 3, items: 0 }); R.t = -0.01; return [R, R.karts[0]]; };
+  let [R, k] = one("sonne"); for (let i = 0; i < 150; i++) R.step({ 0: { st: 0, gas: true } }); assert.ok(k.v > 25 && k.v < 31, `speed ${k.v}`);
+  for (let i = 0; i < 400; i++) R.step({ 0: { st: -1, gas: true } }); const M = R.T.ribs[0]; assert.ok(Math.abs(k.d) <= M.hw[k.seg] + M.sh[k.seg], "stays inside the walls");
+  [R, k] = one("sonne"); R.put(k, 0, 20, 10, 0); k.prog = 20 - R.T.start; for (let i = 0; i < 100; i++) R.step({ 0: { st: 0, gas: true } }); assert.ok(k.rough && k.v < 20, "slow beside the road");
+  [R, k] = one("rummel"); const l = R.T.ribs[0].ids.loop1; R.put(k, 0, l.s - 6, 0, 0); k.prog = l.s - 6 - R.T.start; k.v = 27; let low = 1; for (let i = 0; i < 260; i++) { R.step({ 0: { st: 0, gas: true } }); low = Math.min(low, k.uy); } assert.ok(low < -0.9, "upside down in the loop"); assert.ok(k.uy > 0.9 && k.resc === 0 && !k.air, "and out of it again");
+  [R, k] = one("sonne"); const f = R.T.ribs[0].ids.flug; R.put(k, 0, f.s - 30, 0, 0); k.prog = f.s - 30 - R.T.start; k.v = 27; let flew = 0, fell = 0; for (let i = 0; i < 600; i++) { R.step({ 0: { st: 0, gas: true } }); if (k.glide) flew++; for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; } assert.ok(flew > 180 && !fell && !k.air, `glider: ${flew} steps`);
+});
+
+test("start: the right moment gives a flying start, too early stalls", () => {
+  const go = (from) => { const R = Rc.create([{ own: true }], { track: "sonne", items: 0 }); R.t = -3.5; const ev = []; while (R.t < 0.3) { R.step({ 0: { st: 0, gas: R.t >= from } }); ev.push(...R.out.splice(0).map((e) => e[0] + (e[2] || ""))); } return ev; };
+  assert.ok(go(-0.6).includes("booststart")); assert.ok(go(-3).includes("stall0") || go(-3).includes("stall")); assert.ok(!go(0.05).some((e) => /start|stall/.test(e)));
+});
+
+test("items: every one does something, the last gets the strong ones, a bubble saves", () => {
+  const seen = { first: {}, last: {} };
+  for (let seed = 1; seed < 260; seed++) for (const w of ["first", "last"]) { const R = Rc.create(bots(8), { track: "sonne", seed }); R.t = 60; R.karts.forEach((k, i) => { k.prog = 500 - i * 20; }); R.places(); const k = R.karts[w === "first" ? 0 : 7]; R.box(0, k); seen[w][k.item] = (seen[w][k.item] || 0) + 1; }
+  assert.ok(!seen.first.hummel && !seen.first.rakete && !seen.first.wolke && seen.first.banane > 30); assert.ok(!seen.last.banane && seen.last.rakete > 20 && seen.last.disco > 20);
+  for (const c of Rc.CODE) {
+    const R = Rc.create(bots(4), { track: "sonne", seed: 3 }), a = R.karts[2], got = new Set(); R.t = 40; R.karts.forEach((k, i) => { R.put(k, 0, 150 - i * 9, 0, 0); k.prog = 100 - i * 9; k.v = 25; }); R.places(); R.give(a, c); a.roll = 0; assert.ok(R.use(a, c === "banane" ? false : undefined), c);
+    for (let i = 0; i < 60 * 8; i++) { R.step({}); for (const e of R.out) got.add(e[0]); R.out.length = 0; } if (/chili|disco|blase|rakete/.test(c)) assert.ok(got.has("use")); else assert.ok(got.has(c === "schrumpf" ? "zap" : c === "torte" ? "pie" : "hit") || got.has("gone"), `${c}: ${[...got]}`);
+  }
+  const R = Rc.create(bots(2), { track: "sonne" }), k = R.karts[0]; R.t = 10; k.shield = 5; assert.ok(!R.hurt(k, "spin", 1)); assert.ok(k.shield === 0 && k.spin === 0); k.imm = 0; k.coins = 5; assert.ok(R.hurt(k, "spin", 1)); assert.ok(k.coins === 2 && k.spin > 0); assert.ok(!R.hurt(k, "spin", 1), "not twice");
+});
+
+test("side ways are open at both ends and count as progress", () => {
+  for (const id of Tr.LIST) { const T = Tr.get(id); for (let r = 1; r < T.ribs.length; r++) { const W = T.ribs[r], R = Rc.create([{ own: true, bot: true, lv: 3 }], { track: id, items: 0 }), k = R.karts[0]; R.t = 5; R.put(k, 0, W.m0 - 25, 0, 0); k.prog = Rc.wrap(W.m0 - 25 - T.start, T.len); k.v = 26; k.way = r; let used = 0, fell = 0; for (let i = 0; i < 900 && T.ms(k.r, k.s) !== -1; i++) { R.pace = k.prog; k.asked = -1; if (!used) k.way = r; R.step({}); if (k.r === r) used++; for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; if (used && k.r === 0) break; } assert.ok(used > 60 && k.r === 0 && !fell, `${id} way ${r}: used ${used}, fell ${fell}`); assert.ok(Math.abs(Rc.wrap(k.prog - (W.m1 - T.start), T.len)) < 25, `${id}: progress ${k.prog} at ${W.m1 - T.start}`); } }
+});
+
+test("a cup: garage, four races, points add up, one winner, a new number every time", () => {
+  const S = Game.newGame(P(0, 1, 1, 1), "cup", 3, 1, 1, 2); assert.strictEqual(S.stage, "garage"); assert.strictEqual(Game.nextDeadline(S), -1, "one person alone has all the time");
+  assert.ok(Game.act(S, 0, { t: "pick", drv: "frosch", kart: "floh" }).ok); assert.ok(Game.act(S, 0, { t: "ready" }).ok); assert.strictEqual(S.stage, "race"); assert.strictEqual(S.players[0].drv, "frosch");
+  assert.ok(!Game.act(S, 0, { t: "pick", drv: "fuchs", kart: "floh" }).ok); S.players[0].bot = true; finish(S);
+  assert.strictEqual(S.results.length, 4); assert.deepStrictEqual(S.results.map((r) => r.track), Tr.LIST); for (const r of S.results) assert.deepStrictEqual(r.list.map((x) => x.pts), [15, 12, 10, 9]);
+  assert.strictEqual(S.players.reduce((a, p) => a + p.points, 0), 4 * 46); const w = S.last.winners[0]; assert.ok(S.players.every((p) => p.points <= S.players[w].points)); assert.ok(S.last.over);
+  const uid = S.uid; assert.ok(Game.act(S, 0, { t: "next" }).ok); assert.strictEqual(S.uid, uid + 1); assert.strictEqual(S.stage, "garage"); assert.strictEqual(S.players[0].points, 0);
+});
+
+test("alone it is against the clock; giving up ends a game for two", () => {
+  const S = Game.newGame(P(0), "sonne", 2, 1, 1, 2); Game.act(S, 0, { t: "ready" }); S.players[0].bot = true; finish(S); assert.ok(S.last.alone && S.last.par > 20 && S.last.total > 20, "roundEnd with a time");
+  const D = Game.newGame(P(0, 0), "sonne"); assert.ok(Game.act(D, 1, { t: "giveup" }).ok); assert.strictEqual(D.phase, "roundEnd"); assert.deepStrictEqual(D.last.winners, []);
+});
+
+test("hostile messages change nothing", () => {
+  const S = Game.newGame(P(0, 0, 1), "cup"), bad = [undefined, null, 5, "x", [], {}, { t: 5 }, { t: "constructor" }, { t: "__proto__" }, { t: "pick" }, { t: "pick", drv: "constructor", kart: "flitzer" }, { t: "pick", drv: "__proto__", kart: "toString" }, { t: "pick", drv: ["fuchs"], kart: "floh" }, { t: "pick", drv: "fuchs", kart: null }, { t: "next" }];
+  for (const a of bad) for (const pi of [0, 1, -1, 9, "0", null]) { const was = JSON.stringify(S); assert.strictEqual(Game.act(S, pi, a).ok, false); assert.strictEqual(JSON.stringify(S), was); }
+  Game.act(S, 0, { t: "ready" }); Game.act(S, 1, { t: "ready" }); Game.tick(S); skew += Game.INTRO + 2000; Game.tick(S); for (let i = 0; i < 40; i++) { skew += 50; Game.tick(S); }
+  const W = Game.live(S), k = W.karts[0], ok = W.pack(k), at = [k.x, k.y, k.z, k.prog].join();
+  for (const a of [null, {}, [], "x", ok.slice(1), ok.concat(1), ok.map(() => "constructor"), ok.map(() => NaN), ok.map(() => Infinity), ok.map(() => 1e9), [7, ...ok.slice(1)], [-1, ...ok.slice(1)], [0.5, ...ok.slice(1)], [ok[0], 700, ...ok.slice(2)], [...ok.slice(0, 5), 500, ...ok.slice(6)], [...ok.slice(0, 6), -3, ...ok.slice(7)]]) assert.strictEqual(Game.heard(S, 0, a, W.t), false, JSON.stringify(a));
+  assert.strictEqual(Game.heard(S, 0, ok, "x"), false); assert.strictEqual(Game.heard(S, 2, ok, W.t), false, "not for a computer"); assert.strictEqual(at, [k.x, k.y, k.z, k.prog].join()); assert.ok(Game.heard(S, 0, ok, W.t));
+  for (const m of [{}, { k: "box" }, { k: "box", i: "constructor" }, { k: "box", i: 1e9 }, { k: "box", i: 9 }, { k: "drop", i: -1 }, { k: "use" }, { k: "__proto__" }]) assert.strictEqual(Game.asked(S, 0, m), false, JSON.stringify(m)); assert.strictEqual(k.item, "");
+});
+
+test("a person who jumps ahead on the track is not believed", () => {
+  const S = Game.newGame(P(0, 1), "sonne"); Game.act(S, 0, { t: "ready" }); Game.tick(S); skew += Game.INTRO + 500; Game.tick(S); const W = Game.live(S), k = W.karts[0]; for (let i = 0; i < 30; i++) { skew += 50; Game.tick(S); }
+  const far = [0, (W.T.start + 300) % W.len, 0, 0, 0, 30, 0, 0, 0, 0]; assert.strictEqual(Game.heard(S, 0, far, W.t), false); assert.ok(k.prog < 40);
+});
+
+test("the server's only thread: a whole room costs little", () => {
+  const R = Rc.create(bots(8, 3), { track: "rummel", laps: 3 }); R.t = 0; const t0 = process.hrtime.bigint(); for (let i = 0; i < 1800; i++) { R.step({}); R.out.length = 0; } const ms = Number(process.hrtime.bigint() - t0) / 1e6;
+  assert.ok(ms < 1500, `30 s of racing took ${ms.toFixed(0)} ms`); const t1 = Date.now(); for (const id of Tr.LIST) K.build(Tr.DEFS[id]); assert.ok(Date.now() - t1 < 3000);
+});
+
+test("the state survives saving, a race starts again after a restart", () => {
+  const S = Game.newGame(P(0, 1), "frost"); Game.act(S, 0, { t: "ready" }); skew += 20000; Game.tick(S); const C = JSON.parse(JSON.stringify(S)); Game.tick(C); assert.ok(Game.live(C).t < 0, "from the lights again"); assert.strictEqual(C.stage, "race"); assert.ok(JSON.stringify(Game.view(C, 0)).length < 6000); assert.ok(Array.isArray(Game.view(C, -1).log)); assert.strictEqual(Game.botPlan(C), null); assert.strictEqual(Game.botMove(C, 1), null);
+});

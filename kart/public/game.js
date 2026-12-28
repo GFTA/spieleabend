@@ -1,0 +1,222 @@
+// Kart engine: the cup around the races. Pure state + rules, shared by the browser (single player) and the Node server (online). No DOM, no I/O.
+// How karts drive and what items do is in race.js, what a track is in track.js, which tracks there are in tracks.js.
+//
+// S is what is saved and sent to everybody. The race itself (60 steps a second) lives beside it (live): it is worked out up to "now" whenever the clock
+// is looked at (tick) and is gone after a restart, then the race simply starts again.
+//
+// S.stage: "garage" (everybody picks a driver and a kart), "race" (S.t0 = when the lights go green), "pause" (points between two races, until S.nextAt), "end".
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./tracks.js"), require("./race.js"), require("../../shared/avatars.js"));
+  else root.KartGame = factory(root.KartTracks, root.KartRace, root.SAAvatars);
+})(typeof self !== "undefined" ? self : this, function (Tr, Rc, AV) {
+  "use strict";
+
+  const MAX_PLAYERS = 8;
+  const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Mega Max", "Laser Lea"];
+  const AVATARS = AV.AVATARS, BOT_AVATAR = AV.BOT;
+  const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
+  const COURSES = Object.assign({ cup: "Grand Prix" }, Object.fromEntries(Tr.LIST.map((id) => [id, Tr.DEFS[id].name])));
+  const CLASSES = { 1: "Gemütlich", 2: "Flott", 3: "Rasant" };
+  const ITEMS = { 1: "Mit Items", 0: "Ohne Items" };
+  const LAPS = [1, 2, 3, 4, 5];
+  const DRIVERS = { fuchs: "Fuchs", panda: "Panda", frosch: "Frosch", katze: "Katze", pinguin: "Pinguin", hase: "Hase", loewe: "Löwe", baer: "Bär" };
+  const KARTS = Rc.KARTS;
+  const POINTS = [15, 12, 10, 9, 8, 7, 6, 5];
+  const INTRO = 8000;        // the look at the track and the lights
+  const PAUSE = 16000;       // how long the points stay between two races
+  const GARAGE = 45000;      // time to pick, when somebody else is waiting
+
+  const has = (o, k) => (typeof k === "number" || typeof k === "string") && k !== "" && Object.prototype.hasOwnProperty.call(o, k);
+  const normCourse = (n) => (typeof n === "string" && has(COURSES, n) ? n : "cup");
+  const normCls = (n) => (has(CLASSES, n) ? +n : 2);
+  const normLaps = (n) => (LAPS.includes(+n) ? +n : 3);
+  const normItems = (n) => (n != null && has(ITEMS, n) ? +n : 1);
+  const normLevel = (n) => (has(LEVELS, n) ? +n : 2);
+  const avatarOf = (p, i) => (p.bot ? BOT_AVATAR : AVATARS.includes(p.avatar) ? p.avatar : AVATARS[i % AVATARS.length]);
+  const rand = (n) => Math.floor(Math.random() * n);
+  const log = (S, msg) => { S.log.push(msg); if (S.log.length > 60) S.log.shift(); };
+  const timeText = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")},${String(Math.floor(t * 100 % 100)).padStart(2, "0")}`;
+
+  // ---------- game flow ----------
+  // players: [{ name, bot, avatar }]; course: "cup" (all tracks) or one track
+  function newGame(players, course, cls, laps, items, level) {
+    const S = {
+      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, lvl: 1 + rand(3), drv: "", kart: "" })),
+      course: normCourse(course), cls: normCls(cls), laps: normLaps(laps), items: normItems(items), level: normLevel(level), round: 0, log: [], last: null
+    };
+    startRound(S);
+    return S;
+  }
+  function startRound(S) {
+    const now = Date.now(), pool = Object.keys(DRIVERS), karts = Object.keys(KARTS);
+    S.round++; S.phase = "play"; S.last = null; S.cur = -1; S.log = [];
+    S.tracks = S.course === "cup" ? Tr.LIST.slice() : [S.course]; S.n = S.tracks.length; S.ri = 0; S.results = []; S.t0 = 0; S.grid = []; S.seed = 1 + rand(1e6);
+    for (let i = pool.length - 1; i > 0; i--) { const j = rand(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    S.players.forEach((p, i) => { if (!p.drv || p.bot) p.drv = pool[i % pool.length]; if (!p.kart || p.bot) p.kart = karts[rand(karts.length)]; Object.assign(p, { points: 0, ready: p.bot, out: false }); });
+    S.stage = "garage"; S.nextAt = S.players.filter((p) => !p.bot).length > 1 ? now + GARAGE : 0;
+    log(S, S.course === "cup" ? `Grand Prix über ${S.n} Strecken.` : `${COURSES[S.course]}, ein Rennen.`);
+    S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // last: the tutorial counts on the random numbers before it
+  }
+  const lvOf = (S, i) => S.level || S.players[i].lvl || 2; // 0 = random: every computer got its own strength
+
+  function openRace(S, ri) {
+    const now = Date.now(), n = S.players.length, l = S.players.map((_, i) => i);
+    S.ri = ri; S.stage = "race"; S.t0 = now + INTRO; S.nextAt = 0; S.seed = 1 + rand(1e6);
+    if (!ri) { for (let i = n - 1; i > 0; i--) { const j = rand(i + 1); [l[i], l[j]] = [l[j], l[i]]; } if (n > 3) l.sort((a, b) => S.players[b].bot - S.players[a].bot); } // the computers in front, there is something to overtake
+    else l.sort((a, b) => S.players[a].points - S.players[b].points); // whoever leads starts at the back
+    S.grid = l; for (const p of S.players) p.ready = p.bot || p.out;
+    lives.delete(S); log(S, `Rennen ${ri + 1}: ${COURSES[S.tracks[ri]]}, ${S.laps} ${S.laps === 1 ? "Runde" : "Runden"}.`);
+  }
+
+  // the race beside the state. solo: everything is driven here; otherwise the karts of people are driven in their browsers
+  const lives = new WeakMap();
+  const driven = (S, p) => !!(S.solo || p.bot || p.out);
+  function live(S) {
+    if (S.stage !== "race") return null;
+    let W = lives.get(S);
+    if (!W) {
+      if (Date.now() > S.t0 + 1500) S.t0 = Date.now() + 4000; // the page or the server was gone in the middle of the race: once more from the lights
+      W = Rc.create(S.players.map((p, i) => ({ kart: p.kart, lv: lvOf(S, i), bot: p.bot || p.out, own: driven(S, p) })), { track: S.tracks[S.ri], cls: S.cls, laps: S.laps, items: S.items, auth: true, seed: S.seed, grid: S.grid });
+      W.t = (Date.now() - S.t0) / 1000; W.inputs = {}; lives.set(S, W);
+    }
+    return W;
+  }
+  // the same race once more from the lights
+  const restart = (S) => { lives.delete(S); };
+  // work the race out up to now
+  function run(S) {
+    const W = live(S), want = (Date.now() - S.t0) / 1000;
+    S.players.forEach((p, i) => { const k = W.karts[i], b = !!(p.bot || p.out), own = driven(S, p); if (k.bot !== b || k.own !== own) { if (own && !k.own) { const v = k.v, g = k.prog; W.put(k, k.r, k.s, k.d, 0); k.v = v; k.prog = g; } k.bot = b; k.own = own; } });
+    for (const k of W.karts) if (!k.own && W.t > 1 && W.t - (k.heardT || 0) > 0.8) k.v *= 0.9; // nothing heard from this one: it rolls to a stop
+    if (want - W.t > 20) { S.t0 += (want - W.t - 0.1) * 1000; return W; } // the computer slept
+    if (W.hand && Date.now() - W.hand < 250) return W; // the browser makes the steps itself, picture by picture
+    while (W.t + Rc.DT <= want && !W.over) W.step(W.inputs);
+    if (W.out.length > 4000) W.out.splice(0, 2000); // nobody listens
+    return W;
+  }
+
+  function closeRace(S, events) {
+    const W = lives.get(S), l = W.result(), inn = l.filter((r) => !S.players[r.i].out).concat(l.filter((r) => S.players[r.i].out));
+    const res = { track: S.tracks[S.ri], list: inn.map((r, p) => ({ i: r.i, t: Math.round(r.time * 1000) / 1000, fin: r.fin, pts: S.players[r.i].out ? 0 : POINTS[p] || 0 })) };
+    for (const r of res.list) S.players[r.i].points += r.pts;
+    S.results.push(res); lives.delete(S);
+    const a = res.list[0]; log(S, `${COURSES[res.track]}: ${S.players[a.i].name} gewinnt in ${timeText(a.t)}.`);
+    events.push({ t: "race", ri: S.ri, first: a.i });
+    if (S.ri + 1 >= S.n || inPlay(S).length < Math.min(2, S.players.length)) return endRound(S, events);
+    S.stage = "pause"; S.nextAt = Date.now() + PAUSE; for (const p of S.players) p.ready = p.bot || p.out;
+  }
+  const inPlay = (S) => S.players.filter((p) => !p.out);
+  // the best time a decent driver needs: alone one drives against it
+  const parOf = (S) => S.tracks.slice(0, S.results.length).reduce((t, id) => t + Tr.get(id).len * S.laps / (Rc.SPEED[S.cls] * 0.985), 0);
+  const standing = (S) => S.players.map((_, i) => i).sort((a, b) => S.players[a].out - S.players[b].out || S.players[b].points - S.players[a].points || lastPlace(S, a) - lastPlace(S, b));
+  const lastPlace = (S, i) => { const r = S.results[S.results.length - 1]; return r ? r.list.findIndex((q) => q.i === i) : 0; };
+  function endRound(S, events) {
+    const alone = S.players.length === 1, total = S.results.reduce((t, r) => t + r.list[0].t, 0), par = alone ? Math.round(parOf(S) * 1000) / 1000 : 0, l = standing(S);
+    const winners = !S.results.length ? [] : alone ? (total <= par ? [0] : []) : S.players[l[0]].out ? [] : [l[0]];
+    S.phase = "roundEnd"; S.stage = "end"; S.nextAt = 0;
+    for (const i of winners) S.players[i].wins++;
+    S.last = { winners, over: true, alone, par, total, order: l };
+    log(S, alone ? `Ziel in ${timeText(total)}, Vorgabe ${timeText(par)}.` : winners.length ? `${S.players[winners[0]].name} gewinnt mit ${S.players[winners[0]].points} Punkten.` : "Das Spiel ist vorbei.");
+    events.push({ t: "end", winners });
+  }
+
+  const waiting = (S) => S.players.some((p) => !p.ready && !p.bot && !p.out);
+  // The race asks for its steps itself: a look at the clock every few hundredths of a second. In the browser every picture does that (solo)
+  function nextDeadline(S) {
+    if (S.phase !== "play") return -1;
+    if (S.stage === "race") return S.solo ? 500 : 12;
+    if (!waiting(S)) return 300;
+    return S.nextAt ? Math.max(0, S.nextAt - Date.now()) : -1;
+  }
+  function tick(S) {
+    const events = [];
+    if (S.phase !== "play") return events;
+    if (S.stage === "race") { if (run(S).over) closeRace(S, events); }
+    else if (!waiting(S) || (S.nextAt && Date.now() >= S.nextAt)) { openRace(S, S.stage === "garage" ? 0 : S.ri + 1); events.push({ t: "open", ri: S.ri }); }
+    return events;
+  }
+  // single player: the menu was open or the page closed, everything moves back by ms
+  function shift(S, ms) { for (const k of ["t0", "nextAt"]) if (S[k]) S[k] += ms; }
+
+  // Actions: {t:"pick", drv, kart} (garage), {t:"ready"} (garage: done, pause: go on), {t:"giveup"}, {t:"next"}
+  function act(S, pi, a) {
+    const events = [], fail = (error) => ({ ok: false, error, events: [] }), ok = () => ({ ok: true, events });
+    const p = Number.isInteger(pi) ? S.players[pi] : null;
+    if (!p) return fail("Unbekannter Spieler.");
+    if (!a || typeof a.t !== "string") return fail("Unbekannte Aktion.");
+    if (a.t === "next") {
+      if (S.phase !== "roundEnd") return fail("Das Rennen läuft noch.");
+      startRound(S); events.push({ t: "garage" });
+      return ok();
+    }
+    if (S.phase !== "play") return fail("Das Spiel ist vorbei.");
+    if (a.t === "giveup") {
+      if (p.out) return fail("Du bist schon raus.");
+      p.out = true; p.ready = true; log(S, `${p.name} gibt auf.`); events.push({ t: "giveup", pi });
+      if (inPlay(S).length < Math.min(2, S.players.length)) endRound(S, events);
+      return ok();
+    }
+    if (a.t === "pick") {
+      if (S.stage !== "garage") return fail("Das Rennen hat schon begonnen.");
+      if (typeof a.drv !== "string" || typeof a.kart !== "string" || !has(DRIVERS, a.drv) || !has(KARTS, a.kart)) return fail("Diese Auswahl gibt es nicht.");
+      p.drv = a.drv; p.kart = a.kart; events.push({ t: "pick", pi });
+      return ok();
+    }
+    if (a.t === "ready") {
+      if (S.stage !== "garage" && S.stage !== "pause") return fail("Gerade läuft ein Rennen.");
+      if (p.ready) return fail("Du bist schon bereit.");
+      p.ready = true; events.push({ t: "ready", pi });
+      if (!waiting(S)) { openRace(S, S.stage === "garage" ? 0 : S.ri + 1); events.push({ t: "open", ri: S.ri }); }
+      return ok();
+    }
+    return fail("Unbekannte Aktion.");
+  }
+
+  // The computers drive inside the race (race.js, think), here they have nothing to decide
+  const botMove = () => null, botPlan = () => null;
+
+  // ---------- messages of a kart that is driven in a browser (online) ----------
+  const num = (v, a, b) => typeof v === "number" && v >= a && v <= b;
+  // k: what R.pack sent, clock: the race clock it belongs to. The place is believed within what a kart can drive in the time since the last message
+  function heard(S, pi, a, clock) {
+    const p = S.players[pi], W = S.stage === "race" ? live(S) : null, k = W && W.karts[pi]; if (!k || k.own || !p) return false;
+    if (!Array.isArray(a) || a.length !== 10 || !a.every((v) => typeof v === "number" && Number.isFinite(v)) || !num(clock, -20, 1e4)) return false;
+    const R1 = Number.isInteger(a[0]) && a[0] >= 0 ? W.T.ribs[a[0]] : null;
+    if (!R1 || !num(a[1], 0, R1.len + 0.1) || !num(a[2], -40, 40) || !num(a[3], -40, 60) || !num(a[4], -3.2, 3.2) || !num(a[5], -12, W.vc * 2.3) || !Number.isInteger(a[6]) || a[6] < 0 || a[6] >= 1 << 20 || !num(a[7], -1, 1) || !num(a[8], 0, 10)) return false;
+    if (W.t < 0) return true;
+    const age = Math.max(0, Math.min(0.5, W.t - clock)), now = Rc.wrap(W.T.ms(a[0], a[1]) - W.T.start, W.len), d = Rc.wrap(now - Rc.wrap(k.prog, W.len), W.len), room = (W.t - (k.heardT === undefined ? 0 : k.heardT)) * W.vc * 2.3 + 30;
+    if (Math.abs(d) > room) return false;
+    k.heardT = W.t; W.read(k, a.slice(0, 9).concat(k.prog + d), k.fin ? 0 : age, false);
+    k.coins = Math.round(a[8]);
+    return true;
+  }
+  // something a kart in a browser asks for: { k: "use", b } its item, "box" / "drop" with i (touched it), "pop" (its bubble burst on something)
+  function asked(S, pi, m) {
+    const W = S.stage === "race" ? live(S) : null, k = W && W.karts[pi]; if (!k || k.own || W.t < 0 || k.fin) return false;
+    const close = (x, r) => (x.x - k.x) ** 2 + (x.y - k.y) ** 2 + (x.z - k.z) ** 2 < r * r;
+    if (m.k === "use") return W.use(k, m.b === true ? true : m.b === false ? false : undefined);
+    if (m.k === "pop") { k.shield = 0; return true; }
+    if (!Number.isInteger(m.i)) return false;
+    if (m.k === "box") { const b = W.T.boxes[m.i]; if (!W.items || !b || W.boxT[m.i] > W.t + 0.25 || !close(b, 14)) return false; W.box(m.i, k); return true; }
+    if (m.k === "drop") { const x = W.drops.find((y) => y.id === m.i); if (!x || !close(x, 14)) return false; W.gone(x, "hit"); W.hurt(k, "spin", x.by); return true; }
+    return false;
+  }
+
+  // Nothing is hidden; pi only marks who "me" is. The race itself is not in here, it has its own messages (server.js)
+  function view(S, pi) {
+    const now = Date.now();
+    return {
+      me: S.players[pi] ? pi : -1, phase: S.phase, cur: -1, round: S.round, rid: S.uid, stage: S.stage, ri: S.ri, n: S.n, tracks: S.tracks, track: S.tracks[S.ri],
+      course: S.course, cls: S.cls, laps: S.laps, items: S.items, level: S.level, grid: S.grid, seed: S.seed,
+      clock: S.t0 ? now - S.t0 : 0, wait: S.nextAt ? Math.max(0, S.nextAt - now) : null,
+      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, drv: p.drv, kart: p.kart, points: p.points, ready: !!p.ready, out: !!p.out, lv: lvOf(S, i) })),
+      results: S.results, log: S.log.slice(), last: S.last
+    };
+  }
+
+  return {
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, CLASSES, ITEMS, LAPS, DRIVERS, KARTS, POINTS, INTRO, PAUSE, GARAGE,
+    normCourse, normCls, normLaps, normItems, normLevel, timeText, standing,
+    newGame, startRound, restart, act, tick, nextDeadline, shift, botMove, botPlan, live, heard, asked, view
+  };
+});
