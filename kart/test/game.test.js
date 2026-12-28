@@ -53,10 +53,10 @@ test("driving: gas, walls, offroad, a loop upside down, the glider", () => {
   [R, k] = one("sonne"); const f = R.T.ribs[0].ids.flug; R.put(k, 0, f.s - 30, 0, 0); k.prog = f.s - 30 - R.T.start; k.v = 27; let flew = 0, fell = 0; for (let i = 0; i < 600; i++) { R.step({ 0: { st: 0, gas: true } }); if (k.glide) flew++; for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; } assert.ok(flew > 180 && !fell && !k.air, `glider: ${flew} steps`);
 });
 
-test("whoever takes off also lands: gliders and jumps, however one steers", () => {
+test("whoever takes off also lands: gliders and jumps, however one steers (without walls: unless one steers off)", () => {
   for (const id of Tr.LIST) { const T = Tr.get(id), M = T.ribs[0]; for (const [name, p] of Object.entries(M.ids)) {
     const i0 = T.idx(M, p.s + 3); if (M.ground[i0]) continue; const glide = !!M.glide[i0];
-    for (const cls of [1, 3]) for (const st of [-1, -0.4, 0, 0.4, 1]) for (const up of glide ? [-1, 0, 1] : [0]) for (const v0 of [0.95, 1.35]) for (const d0 of [-6, 0, 6]) for (const wave of [0, 1]) {
+    for (const cls of [1, 3]) for (const st of Tr.DEFS[id].bare ? [-0.4, 0, 0.4] : [-1, -0.4, 0, 0.4, 1]) for (const up of glide ? [-1, 0, 1] : [0]) for (const v0 of [0.95, 1.35]) for (const d0 of [-6, 0, 6]) for (const wave of [0, 1]) {
       const R = Rc.create([{ own: true }], { track: id, cls, laps: 3, items: 0 }), k = R.karts[0]; R.t = 5; R.put(k, 0, p.s - 6, d0, 0); k.prog = p.s - 6 - T.start; k.v = R.vc * v0; let landed = false, fell = false;
       for (let i = 0; i < 700 && !landed && !fell; i++) { R.step({ 0: { st: wave ? st * Math.sin(i / 25) : i > 8 ? st : 0, gas: true, up } }); for (const e of R.out) { if (e[0] === "fall") fell = true; if (e[0] === "land" && k.s > p.s + 5) landed = true; } R.out.length = 0; }
       assert.ok(landed && !fell, `${id} ${name}: class ${cls}, steering ${st}${wave ? " to and fro" : ""}, up ${up}, speed ${v0}, from ${d0}`);
@@ -80,6 +80,11 @@ test("items: every one does something, the last gets the strong ones, a bubble s
   const R = Rc.create(bots(2), { track: "sonne" }), k = R.karts[0]; R.t = 10; k.shield = 5; assert.ok(!R.hurt(k, "spin", 1)); assert.ok(k.shield === 0 && k.spin === 0); k.imm = 0; k.coins = 5; assert.ok(R.hurt(k, "spin", 1)); assert.ok(k.coins === 2 && k.spin > 0); assert.ok(!R.hurt(k, "spin", 1), "not twice");
 });
 
+test("the rainbow road has no wall anywhere, and one can fall off it", () => {
+  const M = Tr.get("stern").ribs[0], B = Tr.get("wolken").ribs[0]; for (let i = 0; i < M.n; i++) if (M.ground[i]) assert.ok(!M.el[i] && !M.er[i], `wall at ${M.s[i]}`);
+  const p = B.ids.regenbogen; for (let s = p.s + 1; s < p.s + 30; s += 3) { const i = B.closed && Tr.get("wolken").idx(B, s); assert.ok(!B.el[i] && !B.er[i], `wall on the rainbow at ${s}`); }
+  const R = Rc.create([{ own: true }], { track: "stern", cls: 2, laps: 3, items: 0 }); R.t = 5; let fell = false; for (let i = 0; i < 600 && !fell; i++) { R.step({ 0: { st: 1, gas: true } }); fell = R.out.some((e) => e[0] === "fall"); R.out.length = 0; } assert.ok(fell);
+});
 test("side ways are open at both ends and count as progress", () => {
   for (const id of Tr.LIST) { const T = Tr.get(id); for (let r = 1; r < T.ribs.length; r++) { const W = T.ribs[r], R = Rc.create([{ own: true, bot: true, lv: 3 }], { track: id, items: 0 }), k = R.karts[0]; R.t = 5; R.put(k, 0, W.m0 - 25, 0, 0); k.prog = Rc.wrap(W.m0 - 25 - T.start, T.len); k.v = 26; k.way = r; let used = 0, fell = 0; for (let i = 0; i < 900 && T.ms(k.r, k.s) !== -1; i++) { R.pace = k.prog; k.asked = -1; if (!used) k.way = r; R.step({}); if (k.r === r) used++; for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; if (used && k.r === 0) break; } assert.ok(used > 60 && k.r === 0 && !fell, `${id} way ${r}: used ${used}, fell ${fell}`); assert.ok(Math.abs(Rc.wrap(k.prog - (W.m1 - T.start), T.len)) < 25, `${id}: progress ${k.prog} at ${W.m1 - T.start}`); } }
 });

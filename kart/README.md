@@ -11,7 +11,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
   - **Sonnenbucht**: Strand, Sprung über eine Bucht, Dorf, Leuchtturm, mit dem Gleiter zurück über das Meer.
   - **Rummelplatz**: Abenddämmerung, zwei Loopings, eine Schraube, die Abfahrt der Achterbahn, schwingende Hämmer, Autoscooter.
   - **Frostgipfel**: Serpentinen, rollende Schneebälle, Sprungschanze, zugefrorener See, Eishöhle.
-  - **Sternenstraße**: leuchtendes Band zwischen Planeten, Looping, Steilwand, Spirale, Schraube, stellenweise ohne Bande.
+  - **Sternenstraße**: leuchtendes Band zwischen Planeten, Looping, Steilwand, Spirale, Schraube, ganz ohne Bande.
 - **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen, Abkürzungen. Im Gleitflug steigen oder in den Sturzflug gehen, durch Ringe fliegen.
 - **Gefahren**: Lawinen, Geysire, Laser, Pressen, Wellen, Wirbelstürme, Blitze, Gegenverkehr; dazu Sprungfelder, Förderbänder und Windböen.
 - **Vibration** am Handy und am Gamepad, passend zu Drift, Untergrund, Turbo und Treffern.
@@ -40,7 +40,8 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 | `public/dangers.js` | ihre Hindernisse und Sprungfelder |
 | `public/figures.js` | jeder Avatar als 3D-Figur |
 | `public/surface.js`, `post.js` | Flächen, Himmel und Gras aus der Grafikkarte; Leuchten, Schatten, Sonnenstrahlen und Farben des fertigen Bildes |
-| `public/music.js` | Musik und Motor, im Browser erzeugt |
+| `public/sound.js`, `public/sound/` | Geräusche (Aufnahmen) und Musik, alles gemeinfrei, Quellen in `sound/CREDITS.txt` |
+| `tools/sounds.js` | schneidet und mischt die Klangdateien aus den Aufnahmen |
 | `public/app.js` | Steuerung, Anzeige, Abgleich mit dem Server |
 
 Online fährt jeder Browser sein eigenes Kart sofort, ohne auf den Server zu warten. Der Server rechnet Computer, Items und Treffer und schickt

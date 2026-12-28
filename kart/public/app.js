@@ -5,7 +5,7 @@
   "use strict";
   const G = window.KartGame, Rc = window.KartRace, Tr = window.KartTracks;
   // An old cached game.js next to a new app.js: reload once without cache instead of breaking.
-  if (!G || !G.botMove || !G.AVATARS || !Rc || !Tr || !window.KartMusic) {
+  if (!G || !G.botMove || !G.AVATARS || !Rc || !Tr || !window.KartSound) {
     let tried = false;
     try { tried = sessionStorage.getItem("kart.reloaded") === "1"; sessionStorage.setItem("kart.reloaded", "1"); } catch (e) {}
     if (!tried) { const u = new URL(location.href); u.searchParams.set("fresh", Date.now()); location.replace(u.toString()); }
@@ -49,31 +49,16 @@
   const ord = (n) => `${n}.`, opt = (k, d) => { const v = store.get(K[k]); return v == null ? d : v; };
   const set = (el, html) => { if (el._h !== html) { el._h = html; el.innerHTML = html; } }, put = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } }, show = (el, on) => { if (el.hidden === !!on) el.hidden = !on; };
 
-  const SND = Spieleabend.sound({
-    key: K.sound,
-    effects: ({ tone, noise }) => ({
-      beep: () => tone(440, 0, 0.18, "square", 0.12), go: () => { tone(880, 0, 0.5, "square", 0.13); tone(1320, 0, 0.5, "triangle", 0.1); },
-      hop: (v = 1) => tone(260, 0, 0.09, "triangle", 0.1 * v, 420), spark: (n) => tone([0, 700, 950, 1250][n], 0, 0.12, "sawtooth", 0.07, [0, 1000, 1350, 1800][n]),
-      turbo: (n, v = 1) => { noise(0, 0.35 + n * 0.12, 0.2 * v, 3400); tone(190 + n * 40, 0, 0.35 + n * 0.1, "sawtooth", 0.09 * v, 640 + n * 170); },
-      boost: (v = 1) => { noise(0, 0.6, 0.26 * v, 2600); tone(150, 0, 0.55, "sawtooth", 0.12 * v, 760); },
-      spring: (v = 1) => { tone(170, 0, 0.34, "sine", 0.3 * v, 620); tone(340, 0.02, 0.22, "triangle", 0.12 * v, 980); }, ring: () => [988, 1319, 1760].forEach((f, i) => tone(f, i * 0.045, 0.22, "triangle", 0.09)), quake: (v = 1) => { noise(0, 0.6, 0.5 * v, 170); tone(46, 0, 0.5, "sine", 0.3 * v, 38); },
-      coin: () => { tone(1245, 0, 0.07, "square", 0.05); tone(1661, 0.06, 0.2, "square", 0.05); },
-      box: (v = 1) => { [900, 1300, 1700, 2200].forEach((f, i) => tone(f, i * 0.035, 0.1, "triangle", 0.1 * v)); noise(0, 0.1, 0.1 * v, 6000); },
-      tick: () => tone(1100, 0, 0.03, "square", 0.03), got: () => { tone(784, 0, 0.09, "square", 0.07); tone(1175, 0.08, 0.2, "square", 0.07); },
-      throw: (v = 1) => { noise(0, 0.16, 0.16 * v, 1500); tone(620, 0, 0.16, "triangle", 0.12 * v, 240); },
-      hit: (v = 1) => { noise(0, 0.3, 0.4 * v, 900); tone(420, 0, 0.5, "sawtooth", 0.13 * v, 70); [500, 420, 350, 280].forEach((f, i) => tone(f, 0.1 + i * 0.1, 0.1, "square", 0.05 * v, f * 0.8)); },
-      wall: (v = 1) => { noise(0, 0.12, 0.3 * v, 700); tone(120, 0, 0.12, "square", 0.1 * v, 60); }, bump: (v = 1) => { noise(0, 0.07, 0.2 * v, 1200); tone(210, 0, 0.1, "triangle", 0.16 * v, 110); },
-      jump: () => tone(300, 0, 0.3, "triangle", 0.1, 720), trick: () => { [660, 880, 1100, 1320].forEach((f, i) => tone(f, i * 0.05, 0.1, "square", 0.06)); }, land: (v = 1) => { noise(0, 0.14, 0.24 * v, 500); tone(110, 0, 0.12, "sine", 0.2 * v, 55); },
-      glide: () => { noise(0, 0.5, 0.16, 1800); tone(400, 0, 0.4, "sine", 0.08, 800); }, fall: () => tone(900, 0, 0.9, "sine", 0.14, 110), back: () => [523, 659, 784].forEach((f, i) => tone(f, i * 0.07, 0.14, "triangle", 0.1)),
-      block: () => { tone(1500, 0, 0.12, "sine", 0.16, 500); noise(0, 0.12, 0.16, 5000); }, star: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.06, 0.16, "square", 0.07)), bubble: () => tone(320, 0, 0.3, "sine", 0.16, 1100),
-      rocket: () => { noise(0, 1.1, 0.34, 1500); tone(80, 0, 1.1, "sawtooth", 0.16, 420); }, zap: () => { for (let i = 0; i < 5; i++) tone(1800 - i * 260, i * 0.06, 0.12, "sawtooth", 0.08, 300); noise(0, 0.4, 0.2, 7000); }, strike: () => { noise(0, 1.0, 0.6, 420); noise(0, 0.12, 0.4, 7000); tone(70, 0, 0.8, "sawtooth", 0.2, 34); },
-      splash: (v = 1) => { noise(0, 0.7, 0.4 * v, 1500); tone(300, 0, 0.35, "sine", 0.12 * v, 80); }, splat: () => { noise(0, 0.22, 0.4, 600); tone(180, 0, 0.2, "sine", 0.2, 60); }, warn: () => tone(1320, 0, 0.06, "square", 0.05), lap: () => [784, 988, 1175].forEach((f, i) => tone(f, i * 0.09, 0.2, "square", 0.08)),
-      last: () => [784, 784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.1, 0.18, "square", 0.09)), goal: () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * 0.09, 0.3, "triangle", 0.15)),
-      pop: () => tone(740, 0, 0.06, "sine", 0.12), low: () => tone(700, 0, 0.05, "sine", 0.06), turn: () => { tone(660, 0, 0.12); tone(880, 0.12, 0.18); }, bad: () => { tone(300, 0, 0.14, "sawtooth", 0.08); tone(200, 0.14, 0.24, "sawtooth", 0.08); },
-      win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.25, "triangle", 0.16))
-    })
-  });
-  const { sfx, buzz, wake } = SND, music = window.KartMusic({ on: () => SND.isOn(), vol: () => Spieleabend.pref("vol", 100) / 100, music: () => opt("music", true) !== false });
+  // what one hears: sound.js plays recordings; here only which one belongs to what
+  const HEAR = window.KartSound({ on: () => SND.isOn(), vol: () => Spieleabend.pref("vol", 100) / 100, music: () => opt("music", true) !== false }), music = HEAR.music;
+  const plain = (n, q) => () => HEAR.play(n, q), near = (n, q) => (v = 1) => HEAR.play(n, { ...q, v: v * ((q && q.v) || 1) });
+  const SND = Spieleabend.sound({ key: K.sound, effects: () => ({
+    beep: (n = 3) => HEAR.play(["", "beep3", "beep2", "beep"][n], { own: true }), go: plain("go", { own: true }), rev: (r = 1) => HEAR.play("rev", { rate: r }), hop: plain("hop", { v: 0.6 }), spark: (n) => HEAR.play("spark" + n, { v: 0.8 }), turbo: (n, v = 1) => HEAR.play("turbo" + n, { v }), boost: near("boost"), spring: near("spring"), ring: plain("ring"),
+    quake: () => {}, coin: plain("coin", { v: 0.7 }), box: near("box", { v: 0.9 }), tick: plain("tick", { v: 0.6 }), got: plain("got"), throw: near("throw"), hit: near("hit"), wall: near("wall"), bump: near("bump"), jump: plain("jump"), trick: plain("trick"), land: near("land"), glide: plain("glide"), fall: plain("fall"), back: plain("back"),
+    block: near("block"), star: near("star"), bubble: near("bubble"), rocket: near("rocket"), zap: plain("zap"), strike: near("strike"), splash: near("splash"), splat: plain("splat"), warn: plain("warn", { v: 0.8, own: true }), lap: plain("lap", { own: true }), stall: plain("stall"),
+    pop: plain("pop", { v: 0.8 }), low: plain("low", { v: 0.8 }), chime: plain("chime", { v: 0.6, own: true }), turn: plain("chime", { v: 0.7, own: true }), bad: plain("bad"), win: () => {}
+  }) });
+  const { sfx, buzz, wake } = SND, ring = () => sfx(document.hidden ? "turn" : "chime"); // in the background the chime all games have, it also blinks
 
   // ---------- colours and names ----------
   const PALETTE = ["#ff4d42", "#2f9dff", "#ffc928", "#4fd65c", "#b968ff", "#ff8f1f", "#2fd9c8", "#ff6fbd"];
@@ -95,7 +80,7 @@
   // a new race is on: build the track and put everybody on the grid
   function openRace() {
     const key = `${mode}:${V.rid}:${V.ri}`; if (key === raceKey || !world) return;
-    raceKey = key; if (mode === "local" && !pausedAt) pausedAt = Date.now(); follow = -1; lastItem = ""; finT = 0; shownLap = 0; count = 9; watchI = -1; closing = 0; sent = 0;
+    raceKey = key; if (mode === "local" && !pausedAt) pausedAt = Date.now(); follow = -1; lastItem = ""; finT = 0; shownLap = 0; count = 9; watchI = -1; closing = 0; sent = 0; { const id = V.track, key1 = key, left = () => (raceKey === key1 ? -3 - clock(performance.now()) : -99); HEAR.land(id); if (left() > 0) music.intro(id, left); else music.race(id); }
     if (mode === "local") { L.solo = true; race = G.live(L); }
     else { race = Rc.create(V.players.map((p, i) => ({ kart: p.kart, lv: p.lv, bot: p.bot, own: i === V.me && !p.bot && !p.out })), { track: V.track, cls: V.cls, laps: V.laps, items: V.items, auth: false, seed: V.seed, grid: V.grid }); race.t = V.clock / 1000; race.ask = (k, i) => wsSend({ t: "x", k, i }); }
     race.me = V.me; race.trace = true; race.floor = world.floor; for (const k of ["go", "m", "turbo", "item", "used"]) delete $("#game").dataset[k];
@@ -189,7 +174,7 @@
 
   // ---------- an avalanche behind me: which side is safe? ----------
   const danger = { near: 0, side: 0, T: [] };
-  function lookBack(k, now) { let near = 0, side = 0; if (k && !k.fin && race.t > 0) for (const z of race.T.hazards) if (z.k === "slide") { const h = race.hazardAt(z, race.t, danger.T), d = Rc.wrap(k.s - h[0], race.len); if (h[3] && d > -12 && d < 95) { near = clamp(1.05 - Math.max(0, d) / 95, 0.12, 1); side = -h[5]; } } danger.near = near; danger.side = side; show(el.alarm, near > 0); if (near) { const l = side < 0; if (el.alarm._s !== side) { el.alarm._s = side; el.alarm.classList.toggle("left", l); el.alarm.querySelector("span").textContent = l ? "Nach links!" : "Nach rechts!"; } if (now - (danger.t || 0) > 420) { danger.t = now; sfx("quake", near); if (near > 0.6) world.shake(near * 0.35); } } }
+  function lookBack(k, now) { let near = 0, side = 0; if (k && !k.fin && race.t > 0) for (const z of race.T.hazards) if (z.k === "slide") { const h = race.hazardAt(z, race.t, danger.T), d = Rc.wrap(k.s - h[0], race.len); if (h[3] && d > -12 && d < 95) { near = clamp(1.05 - Math.max(0, d) / 95, 0.12, 1); side = -h[5]; } } danger.near = near; danger.side = side; show(el.alarm, near > 0); if (near) { const l = side < 0; if (el.alarm._s !== side) { el.alarm._s = side; el.alarm.classList.toggle("left", l); el.alarm.querySelector("span").textContent = l ? "Nach links!" : "Nach rechts!"; } if (now - (danger.t || 0) > 420) { danger.t = now; if (near > 0.6) world.shake(near * 0.35); } } }
 
   // ---------- what happens in the race: sound, sparks, words ----------
   let shake = 0, lastItem = "", finT = 0, shownLap = 0, count = 9, follow = -1, watchI = -1, closing = 0; void shake;
@@ -197,18 +182,18 @@
   const at = (i, kind, col) => { const k = race.karts[i]; if (loud(i) > 0) world.burst(k.x, k.y, k.z, kind, col); };
   const done = (k, v = 1) => { const d = $("#game").dataset; if (d[k] !== String(v)) d[k] = v; }; // what has happened, for the tutorial
   function onRace(e) {
-    const [t, a, b, c, d1] = e, me = a === V.me, cam = a === camKart(), v = typeof a === "number" && a < race.n ? loud(a) : 0;
-    if (t === "go") { done("go"); sfx("go"); knock(110); music.play(V.track); }
+    const [t, a, b, c, d1] = e, me = a === V.me, cam = a === camKart(), v = typeof a === "number" && a < race.n ? loud(a) : 0; HEAR.side = v && !cam ? HEAR.pan(race.karts[camKart()], race.karts[a].x, race.karts[a].y, race.karts[a].z) : 0;
+    if (t === "go") { done("go"); sfx("go"); knock(110); music.race(V.track); if (race.laps < 3) music.soon(V.track); }
     else if (t === "hop") { if (me) sfx("hop"); }
     else if (t === "spark") { if (cam) { sfx("spark", b); knock([10 + b * 7]); } }
     else if (t === "turbo") { if (me) { done("turbo"); knock([26 + b * 16]); } if (v) sfx("turbo", b, v); }
     else if (t === "boost") { if (v && b !== "wind") sfx("boost", v); if (me && b === "start") say("Raketenstart!", "", 1100); else if (me && b === "wind") sfx("turbo", 1, 0.7); if (me) knock(b === "start" ? 90 : 34); }
-    else if (t === "stall") { if (me) { say("Abgewürgt!", "Zu früh Gas gegeben", 1200); sfx("bad"); } at(a, "puff", "#777777"); }
+    else if (t === "stall") { if (me) { say("Abgewürgt!", "Zu früh Gas gegeben", 1200); sfx("stall"); } at(a, "puff", "#777777"); }
     else if (t === "coin") { if (me) sfx("coin"); if (v) { const q = race.T.coins[b]; world.burst(q.x, q.y, q.z, "coin"); } }
     else if (t === "box") { const q = race.T.boxes[a], w = loud(b); if (w) { world.burst(q.x, q.y, q.z, "box"); sfx("box", w); } }
-    else if (t === "use") { if (v) { if (b === "disco") sfx("star"); else if (b === "blase") sfx("bubble"); else if (b === "rakete") sfx("rocket"); else if (!/^chili/.test(b)) sfx("throw", v); } if (me) { buzz(15); done("used"); } }
+    else if (t === "use") { if (v) { if (b === "disco") sfx("star", v); else if (b === "blase") sfx("bubble", v); else if (b === "rakete") sfx("rocket", v); else if (!/^chili/.test(b)) sfx("throw", v); } if (me) { buzz(15); done("used"); } }
     else if (t === "hit") { if (v) { sfx("hit", v); at(a, b === "zap" ? "boom" : "hit"); } if (me) { world.shake(0.9); knock([90, 40, 60, 40, 40]); if (c >= 0 && c !== a) toast(`${V.players[c].name} hat dich erwischt!`); } else if (c === V.me && a !== V.me) { toast(`Treffer: ${V.players[a].name}!`); sfx("got"); } }
-    else if (t === "block") { if (v) { sfx("block"); at(a, "puff", "#bfeeff"); } }
+    else if (t === "block") { if (v) { sfx("block", v); at(a, "puff", "#bfeeff"); } }
     else if (t === "bounce") { if (v) { sfx("bump", v); at(a, "wall"); } if (me) world.shake(0.5); }
     else if (t === "shrink") at(a, "puff", "#b48bff");
     else if (t === "wall") { if (v) { sfx("wall", v * Math.min(1, b / 14)); const k = race.karts[a]; world.burst(k.x, k.y, k.z, "wall"); } if (me) { world.shake(Math.min(0.7, b / 22)); knock(b > 7 ? 55 : 18); } }
@@ -222,11 +207,11 @@
     else if (t === "fall") { if (me) { sfx("fall"); knock([60, 50, 30]); } }
     else if (t === "splash") { const k = race.karts[a], wet = world.wet(k.x, k.z); if (v) sfx(wet ? "splash" : "land", v); world.burst(k.x, k.y, k.z, wet ? "splash" : "land", 1); }
     else if (t === "back") { if (me) sfx("back"); at(a, "puff"); }
-    else if (t === "lap") { if (me) { if (b === race.laps) { say("Letzte Runde!", "", 1700); sfx("last"); music.fast(true); } else { say(`Runde ${b}`, "", 1200); sfx("lap"); } } }
-    else if (t === "goal" || (t === "fin" && me)) { if (!finT && (t === "fin" || a === V.me)) { finT = performance.now(); const p = race.karts[V.me].place; say(race.n > 1 ? `${ord(p)} Platz!` : "Ziel!", G.timeText(race.karts[V.me].fin || race.t), 3400, p <= 3); sfx("goal"); knock([60, 60, 60, 60, 160]); music.play(null); if (p === 1 && race.n > 1 && !calm()) confetti(); world.reset(); } }
+    else if (t === "lap") { if (me) { if (b === race.laps) { say("Letzte Runde!", "", 1700); music.last(V.track); } else { say(`Runde ${b}`, "", 1200); sfx("lap"); if (b === race.laps - 1) music.soon(V.track); } } }
+    else if (t === "goal" || (t === "fin" && me)) { if (!finT && (t === "fin" || a === V.me)) { finT = performance.now(); const p = race.karts[V.me].place; say(race.n > 1 ? `${ord(p)} Platz!` : "Ziel!", G.timeText(race.karts[V.me].fin || race.t), 3400, p <= 3); music.finish(p, race.n); knock([60, 60, 60, 60, 160]); if (p === 1 && race.n > 1 && !calm()) confetti(); world.reset(); } }
     else if (t === "zap") { sfx("zap"); if (a !== V.me && V.me >= 0) toast(`${V.players[a].name} schrumpft alle!`); }
     else if (t === "pie") { if (b.includes(V.me)) splat(a); else if (loud(a)) sfx("throw", loud(a)); }
-    else if (t === "strike") { world.bolt(a, b, c); sfx("strike"); }
+    else if (t === "strike") { world.bolt(a, b, c); const k = race.karts[camKart()]; if (k) { HEAR.side = HEAR.pan(k, a, b, c); sfx("strike", clamp(1.25 - Math.hypot(a - k.x, b - k.y, c - k.z) / 170, 0.25, 1)); } }
     else if (t === "gone") { if (b === "hit" && c !== undefined) world.burst(c, e[4], e[5], "puff", e[6] === "flummi" ? "#ff7fc4" : "#ffe14a"); }
     else if (t === "close") closing = race.t + a;
     void d1;
@@ -249,8 +234,8 @@
     if (lastT && now - lastT < gap) { raf = requestAnimationFrame(frame); return; }
     const dt = lastT ? clamp((now - lastT) / 1000, 0.0005, 0.1) : 1 / 60; lastT = now; gamepad();
     $("#loading").hidden = !(world.busy && V.stage === "race"); const quiet = hush(), w = cv.clientWidth, h = cv.clientHeight;
-    if (V.stage === "garage") { const p = V.players[Math.max(0, V.me)]; studio.garage({ kart: V.me >= 0 ? pick.kart : p.kart, av: p.fig, color: colorOf(Math.max(0, V.me)) }, dt, w, h, w > h * 1.15 ? -0.27 : 0, w > h * 1.15 ? 0.02 : -0.2); music.engine(false); }
-    else if (V.stage === "end") { const l = V.last.order.filter((i) => !V.players[i].out).slice(0, 3).map((i) => ({ kart: V.players[i].kart, av: V.players[i].fig, color: colorOf(i) })); studio.podium(l, quiet ? 0 : dt, w, h, w > h * 1.15 && !peek ? (h < 520 ? -0.31 : -0.23) : 0, w > h * 1.15 ? (peek ? 0.05 : 0.02) : peek ? 0 : -0.37); music.engine(false); }
+    if (V.stage === "garage") { const p = V.players[Math.max(0, V.me)]; studio.garage({ kart: V.me >= 0 ? pick.kart : p.kart, av: p.fig, color: colorOf(Math.max(0, V.me)) }, dt, w, h, w > h * 1.15 ? -0.27 : 0, w > h * 1.15 ? 0.02 : -0.2); HEAR.quiet(); }
+    else if (V.stage === "end") { const l = V.last.order.filter((i) => !V.players[i].out).slice(0, 3).map((i) => ({ kart: V.players[i].kart, av: V.players[i].fig, color: colorOf(i) })); studio.podium(l, quiet ? 0 : dt, w, h, w > h * 1.15 && !peek ? (h < 520 ? -0.31 : -0.23) : 0, w > h * 1.15 ? (peek ? 0.05 : 0.02) : peek ? 0 : -0.37); HEAR.quiet(); }
     else if (race) drive(now, dt, quiet);
     if (mode === "local" && !quiet) { const ev = G.tick(L); if (ev.length) { saveLocal(); receive(ev, G.view(L, 0)); render(); } }
     raf = requestAnimationFrame(frame);
@@ -262,7 +247,7 @@
       if (running) {
         race.hand = Date.now(); if (T1 - race.t > 1.2) { if (mode === "online") race.t = T1 - DT; } // the page was asleep
         const input = me && me.own && !me.bot ? { [V.me]: canDrive() ? gather(me) : { st: 0, gas: false } } : {}; let n = 0;
-        while (race.t + DT <= T1 && n++ < 90) { race.step(input); if (race.out.length) { const l = race.out.splice(0); for (const e of l) onRace(e); } }
+        while (race.t + DT <= T1 && n++ < 90) { race.step(input); if (race.out.length) { const l = race.out.splice(0); for (const e of l) onRace(e); HEAR.side = 0; } }
         if (mode === "online" && !race.told && now - (race.asked || 0) > 1500) { race.asked = now; wsSend({ t: "hi" }); } // where is everybody? Until that is known my kart says nothing (after a reload it would report from the start)
         if (mode === "online" && race.told && me && me.own && now - sent > 48 && race.t > -1) { sent = now; wsSend({ t: "k", a: race.pack(me), c: Math.round(race.t * 1000) / 1000 }); }
       } else { for (const k of race.karts) { k.own = true; k.done = true; } race.auth = false; race.step({}); race.out.length = 0; } // between two races they roll on
@@ -270,7 +255,7 @@
     const f = running && !quiet ? clamp((T1 - race.t) / DT, 0, 1) : 1, c = camKart(), t = race.t;
     if (c >= 0) { const k = race.karts[c]; if (t < -3.4 && running && !calm()) world.tour(clamp((t + G.INTRO / 1000) / (G.INTRO / 1000 - 3.4), 0, 0.999)); else if (!running || (finT && now - finT > 900) || (k.fin && c !== V.me)) world.orbit(k, f, dt); else world.chase(k, f, dt, backView || (pad.on && pad.back)); }
     world.lamps(t >= 0 ? 9 : t > -1 ? 3 : t > -2 ? 2 : t > -3 ? 1 : 0); world.frame(quiet ? 0.0001 : dt, f);
-    const k = c >= 0 ? race.karts[c] : null; music.engine(running && !quiet && !!k && t > -3.4 && !k.fin, t < 0 ? (inp.go ? 0.35 : 0.04) : k ? k.v / race.vc : 0, k && (k.bt > 0 || k.auto > 0), k && k.drift && !k.air, k && k.glide, k && k.rough);
+    const k = c >= 0 ? race.karts[c] : null; HEAR.frame(race, k, { on: running && !quiet && !!k && t > -3.4 && !k.fin, track: V.track, gas: t < 0 ? inp.go : k && k.i === V.me && !k.bot ? inp.gas : k && k.v > 4, brake: !!k && k.i === V.me && inp.brake, danger: danger.near, dt });
     hud(now, t, k, running); hum(now, running && !quiet && k && k.i === V.me ? k : null);
   }
 
@@ -279,7 +264,7 @@
   let hudT = 0, drum = 0, drumI = 0;
   function hud(now, t, k, running) {
     const n = t < -3 || !running ? 4 : t < 0 ? Math.ceil(-t) : 0; // the lights: 3, 2, 1, go
-    if (n !== count) { count = n; if (n > 0 && n < 4) { put(el.big, String(n)); el.big.className = "count on"; void el.big.offsetWidth; el.big.classList.add("pop"); sfx("beep"); knock(24); } else if (n === 0 && t < 1) { put(el.big, "LOS!"); el.big.className = "count on go"; void el.big.offsetWidth; el.big.classList.add("pop"); setTimeout(() => { el.big.className = "count"; }, 900); } else el.big.className = "count"; }
+    if (n !== count) { count = n; if (n > 0 && n < 4) { put(el.big, String(n)); el.big.className = "count on"; void el.big.offsetWidth; el.big.classList.add("pop"); sfx("beep", n); knock(24); } else if (n === 0 && t < 1) { put(el.big, "LOS!"); el.big.className = "count on go"; void el.big.offsetWidth; el.big.classList.add("pop"); setTimeout(() => { el.big.className = "count"; }, 900); } else el.big.className = "count"; }
     if (now - hudT > 60 && k) {
       hudT = now; const over = !!k.fin || k.done, lap = clamp(k.lap, 1, race.laps);
       document.body.classList.toggle("racing", running && t > -3.4); document.body.classList.toggle("finished", k.i === V.me && over); if (el.place._p !== k.place) { el.place._p = k.place; el.place.innerHTML = `${k.place}<small>/${race.n}</small>`; el.place.dataset.p = k.place; el.place.classList.remove("pop"); void el.place.offsetWidth; el.place.classList.add("pop"); }
@@ -311,7 +296,7 @@
 
   function layout() { const a = $("#arena"); if (world && a.clientWidth && a.clientHeight) world.size(a.clientWidth, a.clientHeight); }
   if (window.ResizeObserver) new ResizeObserver(layout).observe($("#arena")); else addEventListener("resize", layout);
-  document.addEventListener("visibilitychange", () => { hush(); if (!document.hidden) wakeUp(); else music.engine(false); });
+  document.addEventListener("visibilitychange", () => { hush(); if (!document.hidden) wakeUp(); else HEAR.quiet(); });
 
   // ---------- events and state from the engine ----------
   function handleEvents(events) {
@@ -319,10 +304,10 @@
       if (ev.t === "giveup") toast(ev.pi === V.me ? "Du hast aufgegeben, der Computer fährt weiter." : `${V.players[ev.pi].name} gibt auf.`);
       if (ev.t === "ready" && ev.pi !== V.me) sfx("low");
       if (ev.t === "pick" && ev.pi !== V.me) sfx("low");
-      if (ev.t === "garage") { peek = false; sfx("turn"); }
-      if (ev.t === "open") sfx("turn");
+      if (ev.t === "garage") { peek = false; ring(); }
+      if (ev.t === "open") ring();
       if (ev.t === "race") sfx("pop");
-      if (ev.t === "end") { if (studio) studio.reset(); setTimeout(() => sfx("win"), 300); }
+      if (ev.t === "end") { if (studio) studio.reset(); music.result(); }
     }
   }
   function receive(events, view) {
@@ -350,7 +335,7 @@
   // three.js and the 3D parts are only fetched when a game starts (and quietly in advance while somebody looks at the start screen)
   let loading = null, failed = "";
   const script = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
-  function need3D() { return loading = loading || script("three.min.js").then(() => Promise.all(["models.js", "dangers.js", "figures.js", "surface.js", "post.js", "scenery.js", "lands.js", "lands2.js", "world.js"].map(script))).catch((e) => { loading = null; throw e; }); }
+  function need3D() { HEAR.load(); return loading = loading || script("three.min.js").then(() => Promise.all(["models.js", "dangers.js", "figures.js", "surface.js", "post.js", "scenery.js", "lands.js", "lands2.js", "world.js"].map(script))).catch((e) => { loading = null; throw e; }); }
   setTimeout(() => need3D().catch(() => {}), 1200);
   async function openWorld() {
     if (world || failed) return;
@@ -365,7 +350,7 @@
 
   // ---------- rendering ----------
   function showScreen(id) { for (const s of ["home", "lobby", "game"]) $("#" + s).hidden = s !== id; }
-  function reset() { raceKey = ""; race = null; if (world) world.clear(); if (studio) studio.reset(); music.play(null); music.engine(false); $("#pause").hidden = true; $("#title").classList.remove("show"); document.body.classList.remove("racing"); el.big.className = "count"; tagEls.forEach((t) => t.remove()); tagEls.length = 0; }
+  function reset() { raceKey = ""; race = null; if (world) world.clear(); if (studio) studio.reset(); music.off(); HEAR.quiet(); HEAR.land(null); $("#pause").hidden = true; $("#title").classList.remove("show"); document.body.classList.remove("racing"); el.big.className = "count"; tagEls.forEach((t) => t.remove()); tagEls.length = 0; }
 
   function render() {
     if (mode === "local" && L) {
@@ -398,7 +383,7 @@
     const wait = V.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.me).map((p) => p.name); $("#goBtn").hidden = !me; $("#goBtn").disabled = !!(me && me.ready); put($("#goBtn"), me && me.ready ? (wait.length ? `Warte auf ${wait.length > 2 ? `${wait.length} andere` : wait.join(" und ")} …` : "Gleich geht es los …") : "Los geht’s!");
   }
   const pics = {}; function mapPic(id) { if (!pics[id]) { const was = [mapBase, mapFit, el.map.width, el.map.height, el.map.style.aspectRatio]; pics[id] = mapFor(Tr.get(id)).toDataURL(); if (was[0]) { [mapBase, mapFit] = was; el.map.width = was[2]; el.map.height = was[3]; el.map.style.aspectRatio = was[4]; } } return pics[id]; }
-  $("#garage").addEventListener("click", (e) => { const b = e.target.closest("[data-kart]"); if (!b || b.disabled) return; pick.kart = b.dataset.kart; store.set(K.kart, pick.kart); sfx("pop"); garage.sent = ""; if (V.me >= 0) doAct({ t: "pick", kart: pick.kart }); render(); });
+  $("#garage").addEventListener("click", (e) => { const b = e.target.closest("[data-kart]"); if (!b || b.disabled) return; pick.kart = b.dataset.kart; store.set(K.kart, pick.kart); sfx("rev", { flitzer: 1, brummer: 0.8, floh: 1.25 }[pick.kart]); garage.sent = ""; if (V.me >= 0) doAct({ t: "pick", kart: pick.kart }); render(); });
   $("#goBtn").addEventListener("click", () => { if (mode === "online") $("#goBtn").disabled = true; doAct({ t: "ready" }); });
 
   // ---------- the points between two races and at the end ----------
@@ -418,7 +403,7 @@
   function renderGame() {
     if (!world) { openWorld(); if (!failed) $("#loading").hidden = false; }
     if (V.phase !== "roundEnd") peek = false;
-    const g = $("#game"); if (g.dataset.stage !== V.stage) { g.dataset.stage = V.stage; if (V.stage !== "race") { document.body.classList.remove("racing"); $("#title").classList.remove("show"); show(el.warn, false); show(el.wrong, false); music.play("garage"); $("#splat").classList.remove("on"); tagEls.forEach((t) => { t.hidden = true; t._on = false; }); } else { music.play(null); say(G.COURSES[V.track], `${V.n > 1 ? `Rennen ${V.ri + 1} von ${V.n} · ` : ""}${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}`, 3600); } if (V.stage === "garage" || V.stage === "end") { raceKey = ""; race = null; if (world) world.clear(); } }
+    const g = $("#game"); if (g.dataset.stage !== V.stage) { g.dataset.stage = V.stage; if (V.stage !== "race") { document.body.classList.remove("racing"); $("#title").classList.remove("show"); show(el.warn, false); show(el.wrong, false); HEAR.land(null); if (V.stage === "garage") music.garage(); else music.result(); $("#splat").classList.remove("on"); tagEls.forEach((t) => { t.hidden = true; t._on = false; }); } else { say(G.COURSES[V.track], `${V.n > 1 ? `Rennen ${V.ri + 1} von ${V.n} · ` : ""}${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}`, 3600); } if (V.stage === "garage" || V.stage === "end") { raceKey = ""; race = null; if (world) world.clear(); } }
     garage(); renderPause(); wakeUp(); $("#reactBtn").hidden = mode !== "online"; $("#resultBtn").hidden = !(V.phase === "roundEnd" && peek);
     const over = V.phase === "roundEnd"; $("#roundEnd").hidden = !over || peek;
     if (over) {
@@ -505,7 +490,7 @@
     },
     menu: {
       open() {
-        LOOK.render(); music.engine(false);
+        LOOK.render(); HEAR.quiet();
         for (const [id, k, d] of [["#optMusic", "music", true], ["#optGas", "gas", touch], ["#optAid", "aid", touch]]) $(id).checked = opt(k, d) !== false;
         if (V) scoreList($("#menuScores"), []);
         $("#menuRules").textContent = V ? `${G.COURSES[V.course]}, ${G.CLASSES[V.cls]}, ${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}.` : "";

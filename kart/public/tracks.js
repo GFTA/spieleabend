@@ -110,26 +110,26 @@
 
     // A ribbon of light between the planets: a loop, a wall to drive on, a spiral, a twist, and no walls where it hurts.
     stern: {
-      name: "Sternenstraße", c: ["#5a2fc8", "#e03fb0"], theme: "space", w: 8, sh: 0, y: 40, start: ["go", 50], surf: "metal",
+      name: "Sternenstraße", c: ["#5a2fc8", "#e03fb0"], theme: "space", w: 9, sh: 0, edge: "oo", bare: true, y: 40, start: ["go", 50], surf: "metal",
       path: [
         S(84, { id: "go", tag: "start", deck: 1 }),
         C(190, 35, { id: "kurve1" }),
         S(37, { id: "schwung" }),
-        LOOP(16, 21, { id: "loop", w: 7 }),
-        S(36, { id: "nachloop", w: 8, edge: "oo", y: 37 }),
+        LOOP(16, 21, { id: "loop", w: 8 }),
+        S(36, { id: "nachloop", w: 9, y: 37 }),
         C(25, 61, { id: "offen", y: 28 }),
-        S(26, { id: "hinein", edge: "ww", roll: 70, y: 25 }),
+        S(26, { id: "hinein", roll: 70, y: 25 }),
         C(110, 38, { id: "wand" }),
         S(28, { id: "heraus", roll: 0 }),
         JUMP(28, { id: "luecke", dy: -2, y: 25 }),
         S("free", { id: "insel" }),
         C(-230, 36, { id: "spirale", y: 62 }),
         S(84, { id: "dreh", roll: 360, y: 64 }),
-        S(28, { id: "rampe", w: 9 }),
+        S(28, { id: "rampe" }),
         GLIDE(150, { id: "flug", dy: -28, y: 38, w: 12 }),
-        S(46, { id: "landung", w: 9 }),
-        C(185, 29, { id: "kurve5", w: 8, edge: "oo" }),
-        S("free", { id: "zurueck", edge: "ww" }),
+        S(46, { id: "landung", w: 10 }),
+        C(185, 29, { id: "kurve5" }),
+        S("free", { id: "zurueck" }),
         C(80, 60, { id: "bogen", y: 40 })
       ],
       boxes: [{ at: ["schwung", 6] }, { at: ["insel", 12] }, { at: ["rampe", 3] }, { at: ["zurueck", 20] }],
@@ -138,7 +138,7 @@
       rings: [{ at: ["flug", 44], n: 4, gap: 24, h: [4, 11, 9, 3], d: [0, -6, 6, 0] }],
       ramps: [{ at: ["insel", 40], d: 0, w: 3 }],
       hazards: [{ k: "cross", look: "ufo", at: ["insel", 62], w: 6, every: 5, rad: 1.7, soft: true }, { k: "roll", look: "rock", at: ["bogen", 74], len: 90, dir: -1, d: 2, w: 4, weave: 1.5, every: 8, rad: 1.8 }, { k: "stomp", look: "star", at: ["go", 74], d: -4, every: 4, rad: 1.7 }, { k: "stomp", look: "star", at: ["go", 74], d: 4, every: 4, off: 0.5, rad: 1.7 }],
-      ways: [{ from: ["spirale", 6, -4], to: ["spirale", -6, -4], arc: -14.5, w: 3.3, edge: "oo", surf: "metal", deck: 1, tag: "beam" }]
+      ways: [{ from: ["spirale", 6, -5], to: ["spirale", -6, -5], arc: -14.5, w: 3.3, edge: "oo", surf: "metal", deck: 1, tag: "beam" }]
     },
     // ---------- a track for every kind of avatar ----------
     // Animals: through the jungle, over drums, along the waterfall, past elephants and rolling logs.
@@ -290,8 +290,8 @@
         C(115, 57, { id: "zucker" }),
         S(90, { id: "pilze" }),
         C(-60, 54, { id: "wiese", y: 44 }),
-        S("free", { id: "regenbogen", surf: "metal", sh: 0, deck: 1, y: 48 }),
-        C(220, 57, { id: "schloss", surf: "road", sh: 3, deck: 0, y: 64, tag: "castle" }),
+        S("free", { id: "regenbogen", surf: "metal", sh: 0, deck: 1, y: 48, edge: "oo" }),
+        C(220, 57, { id: "schloss", surf: "road", sh: 3, deck: 0, y: 64, edge: "ww", tag: "castle" }),
         S(41, { id: "balkon", w: 9 }),
         GLIDE(160, { id: "flug", dy: -28, y: 38, w: 12 }),
         S(43, { id: "landung", w: 9 }),

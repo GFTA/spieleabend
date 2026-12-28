@@ -143,7 +143,7 @@
         l.p.j0 = out.length;
         for (let j = 0; j < m; j++) {
           const o = j / m, w = o * 2 * Math.PI, e = ease((o - 0.12) / 0.76), go = l.p.up * Math.sin(w) + l.p.adv * ease(o), hi = l.p.up * (1 - Math.cos(w));
-          out.push(Object.assign({}, l.more, { x: x0 + f[0] * go + r[0] * l.p.shift * e, y: y0 + hi, z: z0 + f[1] * go + r[1] * l.p.shift * e, u: [-Math.sin(w) * f[0], Math.cos(w), -Math.sin(w) * f[1]], hw: l.hw, sh: 0, k: 0, el: true, er: true }));
+          out.push(Object.assign({}, l.more, { x: x0 + f[0] * go + r[0] * l.p.shift * e, y: y0 + hi, z: z0 + f[1] * go + r[1] * l.p.shift * e, u: [-Math.sin(w) * f[0], Math.cos(w), -Math.sin(w) * f[1]], hw: l.hw, sh: 0, k: 0, el: !def.bare, er: !def.bare }));
         }
       }
       q.j = out.length; out.push(q);
@@ -166,6 +166,7 @@
   // ---------- a whole track ----------
   function build(def) {
     const T = { def, ribs: [main(def)], len: 0 }, M = T.ribs[0];
+    if (def.bare) for (let i = 0; i < M.n; i++) if (!M.ground[i]) M.el[i] = M.er[i] = 1; // a road without any walls: only in the air something keeps one over the landing
     T.len = M.len;
     const sOf = (at) => { if (typeof at === "number") return ((at % M.len) + M.len) % M.len; const p = M.ids[at[0]]; if (!p) throw new Error(`${def.name}: no piece "${at[0]}"`); const o = at[1] || 0; return (p.s + (o < 0 ? p.len + o : o) + M.len) % M.len; };
     T.sOf = sOf;

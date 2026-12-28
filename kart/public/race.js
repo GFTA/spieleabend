@@ -190,7 +190,7 @@
     }
     function walls(k, q, dt) {
       const lim = q.hw + q.sh - 0.95, R1 = T.ribs[k.r]; if (Math.abs(q.d) <= lim) return q;
-      const side = Math.sign(q.d); if (!(side < 0 ? R1.el[q.c] : R1.er[q.c])) return q;
+      const side = Math.sign(q.d); if (!(side < 0 ? R1.el[q.c] : R1.er[q.c])) return (!k.air && !k.off && q.ground && change(k, q, false)) || q; // no wall: at the edge onto the road that branches off here, if there is one
       if (change(k, q, false)) return q;
       if (Math.abs(q.d) > lim + 4) return q;
       const out = (k.hx * q.rx + k.hy * q.ry + k.hz * q.rz) * side, sp = Math.abs(k.v) + 0.01;
