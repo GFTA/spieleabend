@@ -7,7 +7,7 @@
 - Einstellungen, die auf der Startseite (Seitenleiste neben dem Spiel) oder in einem anderen Tab geändert werden, kommen über das `storage`-Ereignis sofort an (`follow`): Design, Ton, Lautstärke, Bewegung, Kontrast, Farbenblind. Neue Einstellung = dort eintragen.
 - `look({key, sizeLabel})` → Tisch-Design (`data-table` an `<html>`) und Größe (`--cs`); `sizeLabel: null`, wenn das Spiel seinen Platz immer ausfüllt (dann kein Größe-Regler); `TABLES` = 8 freie, dazu Level- und Shop-Designs. `gameLooks`/`setLook`: durch Meisterstücke gewonnene Designs je Spiel (`data-look`).
 - `identity()` Name und Avatar, `profile` = `SAProfile`, `gameId` (Promise aus `/info`).
-- `sound({key, effects})` → `{sfx, buzz, wake}`; alles synthetisch (`tone`, `noise`). `sfx("turn")` klingelt am PC auch im Hintergrund.
+- `sound({key, effects})` → `{sfx, buzz, loud, wake}`; alles synthetisch (`tone`, `noise`). Der Lautstärkeregler wirkt im Quadrat (`loud()` = Faktor), weil das Ohr Verhältnisse hört: 50 % klingt etwa halb so laut. Eigene Tonmodule (Kart) nehmen `SND.loud()`, nie `pref("vol")` direkt, und stellen die Lautstärke ganz am Ende, hinter einem Begrenzer. `sfx("turn")` klingelt am PC auch im Hintergrund.
 - Rückmeldung: `toast`, `confetti`, `showBubble`, `flash(el, "trace"|"wobble")`, `toss(el, von)`, `mine(bool)` (atmender Rand), `notify`, `badge`, `say` (Vorlesen).
 - `followTurn(box, sel)` hält den Spieler am Zug sichtbar. `sortToggle` für Kartenhände.
 - `skin.set/style/apply`: Würfel- und Karten-Aussehen je Besitzer (siehe Notiz `skins`).

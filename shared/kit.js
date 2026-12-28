@@ -388,9 +388,11 @@
 
   // ---------- sound and haptics: synthesized effects (no files), the on/off switch, screen wake lock ----------
   // key: where on/off is stored; vol: default loudness of tone(); noiseFilter: "lowpass" | "bandpass";
-  // effects: ({tone, noise}) => ({name: (...args) => ...}). Returns { sfx, buzz, isOn, wake }.
+  // effects: ({tone, noise}) => ({name: (...args) => ...}). Returns { sfx, buzz, isOn, loud, wake }; loud() = the slider as a factor, for games with sounds of their own.
   function sound({ key, vol: defVol = 0.18, noiseFilter = "lowpass", effects }) {
-    let on = pref("sound", store.get(key) !== false), actx = null, noiseBuf = null, lock = null, volMul = pref("vol", 100) / 100;
+    let on = pref("sound", store.get(key) !== false), actx = null, noiseBuf = null, lock = null, volPos = pref("vol", 100) / 100;
+    // the ear hears ratios: the square makes half way sound like half as loud (straight through it was three quarters, and the first steps jumped)
+    const loud = () => volPos * volPos;
     function audio() {
       if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
       if (actx.state === "suspended") actx.resume().catch(() => {});
@@ -399,9 +401,9 @@
     // iOS only unlocks audio inside a touch
     document.addEventListener("pointerdown", () => { if (on) audio(); }, { once: true, capture: true });
     function tone(freq, start, dur, type = "sine", vol = defVol, to) {
-      if (volMul < 0.01) return;
+      if (volPos < 0.01) return;
       const a = audio(); if (!a) return;
-      vol *= volMul;
+      vol *= loud();
       const t = a.currentTime + start, o = a.createOscillator(), g = a.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, t);
       if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
@@ -411,9 +413,9 @@
       o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
     }
     function noise(start, dur, vol, freq) {
-      if (volMul < 0.01) return;
+      if (volPos < 0.01) return;
       const a = audio(); if (!a) return;
-      vol *= volMul;
+      vol *= loud();
       if (!noiseBuf) {
         noiseBuf = a.createBuffer(1, a.sampleRate, a.sampleRate);
         const d = noiseBuf.getChannelData(0);
@@ -448,7 +450,7 @@
     const sync = () => {
       const box = $("#soundOn"), vol = $("#soundVol");
       if (box) box.checked = on;
-      if (vol) { vol.value = String(Math.round(volMul * 100)); vol.disabled = !on; }
+      if (vol) { vol.value = String(Math.round(volPos * 100)); vol.disabled = !on; }
     };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", sync); else sync();
     document.addEventListener("change", (e) => {
@@ -458,13 +460,13 @@
     });
     document.addEventListener("input", (e) => {
       if (!e.target || e.target.id !== "soundVol") return;
-      volMul = Math.min(100, Math.max(0, +e.target.value || 0)) / 100; P.setPrefs({ vol: Math.round(volMul * 100) });
+      volPos = Math.min(100, Math.max(0, +e.target.value || 0)) / 100; P.setPrefs({ vol: Math.round(volPos * 100) });
     });
     async function wake() {
       try { if ("wakeLock" in navigator && !lock) { lock = await navigator.wakeLock.request("screen"); lock.addEventListener("release", () => { lock = null; }); } } catch (e) {}
     }
-    follow.push(() => { on = pref("sound", on); volMul = pref("vol", 100) / 100; sync(); });
-    const api = { sfx, buzz, warn, isOn: () => on, wake };
+    follow.push(() => { on = pref("sound", on); volPos = pref("vol", 100) / 100; sync(); });
+    const api = { sfx, buzz, warn, isOn: () => on, loud, wake };
     window.Spieleabend.sounds = api; // room-ui.js rings it for a nudge
     return api;
   }
