@@ -44,6 +44,7 @@ Das ist der Bauplan für jedes neue Spiel in diesem Repo. Arbeitsanweisung für 
 | Wizard | [`wizard/`](wizard/) | Stiche ansagen und genau treffen, Zauberer und Narren, Ziehen per Drag & Drop; 3–6 Spieler plus Zuschauer, Computer-Gegner in drei Stufen · Port 8118 |
 | Imposter | [`imposter/`](imposter/) | Geheimes Wort, Hinweise, Abstimmung, auch Undercover mit ähnlichem Wort; 3–10 Spieler plus Zuschauer, Computer spielen mit · Port 8119 |
 | Minigolf | [`minigolf/`](minigolf/) | 3D-Minigolf mit eigener Physik: vier Welten mit je 18 Bahnen, alle schlagen gleichzeitig, 1–8 Spieler plus Zuschauer, Computer-Gegner · Port 8120 |
+| Kart | [`kart/`](kart/) | 3D-Kartrennen: Loopings, Steilwände, Sprünge, Gleiter, Drift, elf Items, vier Strecken, Grand Prix; 1–8 Spieler plus Zuschauer, Computer-Gegner · Port 8121 |
 
 Alle Spiele auf einen Blick: **https://games.cool-kidz.net** (Ordner [`start/`](start/)).
 

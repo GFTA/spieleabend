@@ -79,7 +79,7 @@
   "start/server.js": "fd2d10694601",
   "start/party.js": "d810b2d3bfdf",
   "start/sync.js": "b34f50f5cebd",
-  "start/public/index.html": "f19f3ed2f18b",
+  "start/public/index.html": "31b918fdb844",
   "start/public/sidebar.js": "ec02fa8c93d8",
   "start/public/sw.js": "d4b7289fe3ce"
  },
@@ -89,6 +89,21 @@
   "imposter/public/game.js": "931b74ede787",
   "imposter/public/index.html": "3f405faa155f",
   "imposter/public/tour.js": "9e3d5300ef9c"
+ },
+ "kart": {
+  "kart/server.js": "4e26f5099a7e",
+  "kart/public/app.js": "acd5d579d1a1",
+  "kart/public/game.js": "20b61b5aed79",
+  "kart/public/index.html": "5ed69ac38b27",
+  "kart/public/models.js": "04de91517484",
+  "kart/public/music.js": "7200da9f134c",
+  "kart/public/race.js": "c3c65652d7a0",
+  "kart/public/scenery.js": "bcd14553b4f0",
+  "kart/public/three.min.js": "151b168a78ab",
+  "kart/public/tour.js": "ffa6617da044",
+  "kart/public/track.js": "280e8e926db3",
+  "kart/public/tracks.js": "d17d3e6a2646",
+  "kart/public/world.js": "75eba6aff412"
  },
  "kit": {
   "shared/kit.js": "52bd1cc52f12",
@@ -239,7 +254,7 @@
   "scripts/e2e/lib.sh": "995e6f9ea130"
  },
  "skins": {
-  "shared/skins.js": "3f2fef208093",
+  "shared/skins.js": "1ce8b8d30be7",
   "shared/skins.css": "12fb68d63e8d"
  },
  "skipbo": {
