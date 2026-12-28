@@ -96,7 +96,7 @@
     const key = `${mode}:${V.rid}:${V.ri}`; if (key === raceKey || !world) return;
     raceKey = key; $("#loading").hidden = true; follow = -1; lastItem = ""; finT = 0; shownLap = 0; count = 9; watchI = -1; closing = 0; sent = 0;
     if (mode === "local") { L.solo = true; race = G.live(L); }
-    else { race = Rc.create(V.players.map((p, i) => ({ kart: p.kart, lv: p.lv, bot: p.bot, own: i === V.me && !p.bot && !p.out })), { track: V.track, cls: V.cls, laps: V.laps, items: V.items, auth: false, seed: V.seed, grid: V.grid }); race.t = V.clock / 1000; race.ask = (k, i) => wsSend({ t: "x", k, i }); wsSend({ t: "hi" }); }
+    else { race = Rc.create(V.players.map((p, i) => ({ kart: p.kart, lv: p.lv, bot: p.bot, own: i === V.me && !p.bot && !p.out })), { track: V.track, cls: V.cls, laps: V.laps, items: V.items, auth: false, seed: V.seed, grid: V.grid }); race.t = V.clock / 1000; race.ask = (k, i) => wsSend({ t: "x", k, i }); }
     race.me = V.me; race.trace = true; for (const k of ["go", "m", "turbo", "item", "used"]) delete $("#game").dataset[k];
     world.load(race, V.players.map((p, i) => ({ kart: p.kart, drv: p.drv, color: colorOf(i) }))); world.reset(); layout(); mapFor(race.T); tagEls.forEach((t) => t.remove()); tagEls.length = 0;
   }
@@ -106,7 +106,7 @@
   function hear(m) {
     if (!race || !V || V.stage !== "race" || mode !== "online" || m.k.length !== race.n) return;
     heardClock(m.c * 1000); const age = clamp(race.t - m.c, 0, 0.4), full = m.t === "full", me = V.me;
-    if (full) { race.lay(m.d); m.b.forEach((t, i) => { race.boxT[i] = t ? race.t + t : -1; }); m.f.forEach((t, i) => { if (t) { race.karts[i].fin = t; race.karts[i].done = true; } }); if (m.e) race.closeAt = race.t + m.e; }
+    if (full) { race.told = true; race.lay(m.d); m.b.forEach((t, i) => { race.boxT[i] = t ? race.t + t : -1; }); m.f.forEach((t, i) => { if (t) { race.karts[i].fin = t; race.karts[i].done = true; } }); if (m.e) race.closeAt = race.t + m.e; }
     m.k.forEach((a, i) => {
       const k = race.karts[i], item = a[10] ? Rc.CODE[a[10] - 1] : "";
       if (i === me && k.own) { // my own kart: only what the server decides about
@@ -241,7 +241,8 @@
         race.hand = Date.now(); if (T1 - race.t > 1.2) { if (mode === "online") race.t = T1 - DT; } // the page was asleep
         const input = me && me.own && !me.bot ? { [V.me]: canDrive() ? gather(me) : { st: 0, gas: false } } : {}; let n = 0;
         while (race.t + DT <= T1 && n++ < 90) { race.step(input); if (race.out.length) { const l = race.out.splice(0); for (const e of l) onRace(e); } }
-        if (mode === "online" && me && me.own && now - sent > 48 && race.t > -1) { sent = now; wsSend({ t: "k", a: race.pack(me), c: Math.round(race.t * 1000) / 1000 }); }
+        if (mode === "online" && !race.told && now - (race.asked || 0) > 1500) { race.asked = now; wsSend({ t: "hi" }); } // where is everybody? Until that is known my kart says nothing (after a reload it would report from the start)
+        if (mode === "online" && race.told && me && me.own && now - sent > 48 && race.t > -1) { sent = now; wsSend({ t: "k", a: race.pack(me), c: Math.round(race.t * 1000) / 1000 }); }
       } else { for (const k of race.karts) { k.own = true; k.done = true; } race.auth = false; race.step({}); race.out.length = 0; } // between two races they roll on
     }
     const f = running && !quiet ? clamp((T1 - race.t) / DT, 0, 1) : 1, c = camKart(), t = race.t;
@@ -333,8 +334,8 @@
     if (world || failed) return;
     try { await need3D(); } catch (e) { $("#loading").textContent = "Die 3D-Ansicht lädt nicht. Bitte die Seite neu laden."; setTimeout(() => { if (mode) openWorld(); }, 3000); return; }
     if (world) return;
-    try { world = window.KartWorld(cv, { onQuality: (q) => store.set(K.gfx, q) }); studio = world.studio(); icons = studio.icons(); } catch (e) { console.error(e); world = null; failed = "Dieser Browser zeigt kein 3D (WebGL fehlt oder ist ausgeschaltet)."; $("#loading").textContent = failed; return; }
-    { const q = store.get(K.gfx); if (Number.isInteger(q) && q > world.level) world.quality(q); }
+    try { world = window.KartWorld(cv, { onQuality: (q) => store.set(K.gfx, { q, t: Date.now() }) }); studio = world.studio(); icons = studio.icons(); } catch (e) { console.error(e); world = null; failed = "Dieser Browser zeigt kein 3D (WebGL fehlt oder ist ausgeschaltet)."; $("#loading").textContent = failed; return; }
+    { const g = store.get(K.gfx); if (g && Number.isInteger(g.q) && g.q > world.level && Date.now() - g.t < 3 * 864e5) world.quality(g.q); } // remembered for three days, then it tries the finer picture again
     $("#loading").hidden = true;
     cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); toast("Die 3D-Ansicht startet neu …"); setTimeout(() => location.reload(), 800); });
     layout(); raceKey = ""; if (V) { if (V.stage === "race") openRace(); render(); } wakeUp();

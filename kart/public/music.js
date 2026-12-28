@@ -65,6 +65,8 @@ window.KartMusic = function (o) { // o: { on() -> sound allowed, vol() 0..1, mus
     eng.x.frequency.setTargetAtTime(f, t, 0.05); eng.y.frequency.setTargetAtTime(f * 0.502, t, 0.05); eng.f.frequency.setTargetAtTime(320 + s * 900 + (boost ? 900 : 0), t, 0.06); eng.g.gain.setTargetAtTime(vol * (glide ? 0.018 : 0.05 + s * 0.028), t, 0.06);
     eng.t.gain.setTargetAtTime(vol * (drift ? 0.045 : 0), t, 0.04); eng.w.gain.setTargetAtTime(vol * (glide ? 0.12 : boost ? 0.09 : rough ? 0.1 : 0), t, 0.1);
   }
+  // phones only let a page make sound that was started by a finger
+  for (const t of ["pointerdown", "touchend", "keydown"]) addEventListener(t, () => { if (o.on()) ready(); }, { capture: true, passive: true });
   return {
     play(name) { const t = TUNES[name] || null; if (t === tune) return; tune = t; step = 0; next = 0; fast = false; clearInterval(timer); if (t) timer = setInterval(pump, 60); else if (mus) mus.gain.setTargetAtTime(0, a.currentTime, 0.15); },
     fast(v) { fast = v; }, engine, get name() { return tune; }

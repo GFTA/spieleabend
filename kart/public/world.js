@@ -360,9 +360,14 @@ window.KartWorld = function (canvas, o) {
   const Q = [{ px: 2, sh: 2048 }, { px: small ? 1.7 : 1.5, sh: small ? 0 : 1024 }, { px: 1.25, sh: 0 }, { px: 1, sh: 0 }];
   function size(w, h) { vw = w; vh = h; cam.aspect = w / h; const px = Math.min(devicePixelRatio || 1, Q[level].px); gl.setPixelRatio(px); gl.setSize(w, h, false); fire.mat.uniforms.px.value = dust.mat.uniforms.px.value = h * px * 0.85; rush.material.uniforms.asp.value = w / h; }
   function quality(q) { level = clamp(q, 0, 3); const s = Q[level].sh; gl.shadowMap.enabled = s > 0; sun.castShadow = s > 0; if (s && sun.shadow.mapSize.x !== s) { sun.shadow.mapSize.set(s, s); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } const c = sun.shadow.camera, r = level ? 34 : 46; c.left = c.bottom = -r; c.right = c.top = r; c.near = 1; c.far = 190; c.updateProjectionMatrix(); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.06; if (W) W.root.traverse((x) => { for (const m of x.material ? [].concat(x.material) : []) m.needsUpdate = true; }); size(vw, vh); }
-  // too slow: one step coarser. Measured over a good second, the slowest pictures do not count
-  const ms = []; let calm = 0;
-  function watch(dt) { if (!auto || dt > 0.25) return; if (calm > 0) { calm -= dt; return; } ms.push(dt); if (ms.length < 70) return; ms.sort((a, b) => a - b); const mid = ms[35]; ms.length = 0; if (mid > 1 / 44 && level < 3) { quality(level + 1); calm = 2; if (o.onQuality) o.onQuality(level); } }
+  // too slow: one step coarser, measured over a good second. When that does not help, drawing is not what is slow (a phone that saves power only
+  // shows 30 pictures a second): back to the finer step and leave it at that
+  const ms = []; let pause = 0, was = 0;
+  function watch(dt) {
+    if (!auto || dt > 0.25) return; if (pause > 0) { pause -= dt; return; } ms.push(dt); if (ms.length < 70) return; ms.sort((a, b) => a - b); const mid = ms[35]; ms.length = 0;
+    if (was) { if (mid > was * 0.9) { was = 0; auto = false; quality(level - 1); return; } was = 0; if (o.onQuality) o.onQuality(level); }
+    if (mid > 1 / 44 && level < 3) { was = mid; quality(level + 1); pause = 1.5; }
+  }
 
   // dt: seconds since the last picture; f: how far between two steps of the race
   function frame(dt, f) {
