@@ -65,6 +65,7 @@
 - Der Browser behält die Dateien selbst (Cache `kart-sound`), der Server verbietet es für unbekannte Endungen. Ist der Ton aus, wird nichts geladen. Im Speicher bleibt nur, was als Nächstes kommt (`keep`), entpackt mit 32 kHz.
 - Motor: drei Aufnahmen eines Quads (25, 36, 63 Zündungen/s) überblendet (`mixE`), dazu die zwei nächsten Gegner mit Richtung und Tonhöhe beim Vorbeifahren. `hold` = Dauerton je Stimme, `around` hört Hindernisse ab (`LOOK`, `ROLL`, `HUM`, `GO`), `FAR` = ab und zu etwas in der Ferne.
 - Ablauf: `music.intro` (Fanfare endet genau an der Ampel) → `race` → `soon` lädt vor → `last` (Fanfare, schnellere Fassung) → `finish` nach Platz → `garage`.
+- Der Lautstärkeregler (`out`) sitzt hinter dem Begrenzer. Davor holte der wieder auf, was man leiser stellte.
 - Pegel `LEVEL`, gemessen im laufenden Rennen: Musik −23, Motor −25, Effekte −22, Umgebung −30 LUFS, zusammen etwa −18.
 
 ## Oberfläche (`app.js`)

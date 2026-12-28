@@ -92,19 +92,19 @@
  },
  "kart": {
   "kart/server.js": "4e26f5099a7e",
-  "kart/public/app.js": "c37039ec5a61",
+  "kart/public/app.js": "d34c0f07f801",
   "kart/public/dangers.js": "ef48698c4ef9",
   "kart/public/figures.js": "05d3637a22ce",
   "kart/public/game.js": "e2045785b492",
   "kart/public/index.html": "63477156a189",
   "kart/public/lands.js": "a7a75f4304d9",
-  "kart/public/lands2.js": "98227874117f",
+  "kart/public/lands2.js": "383a0a560e7b",
   "kart/public/models.js": "7899e9a4169d",
   "kart/public/post.js": "c96d12afe84c",
   "kart/public/race.js": "d0720d4d8bab",
   "kart/public/scenery.js": "84139a13f6c0",
-  "kart/public/sound.js": "72d8dbfcfe6f",
-  "kart/public/surface.js": "d78de1161042",
+  "kart/public/sound.js": "87a14e0e28fa",
+  "kart/public/surface.js": "3fde384b8c7b",
   "kart/public/three.min.js": "0a04da0c5e4f",
   "kart/public/tour.js": "75e4d9f7ba20",
   "kart/public/track.js": "9e3d51137196",
@@ -112,7 +112,7 @@
   "kart/public/world.js": "f7754f7c335b"
  },
  "kit": {
-  "shared/kit.js": "52bd1cc52f12",
+  "shared/kit.js": "917596fa77fb",
   "shared/kit.css": "647e6452f5d4"
  },
  "kniffel": {
