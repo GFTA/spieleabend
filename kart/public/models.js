@@ -54,12 +54,13 @@ window.KartModels = function (T, detail) { // detail < 1: fewer corners (phones)
     }
     put(g, c, m, c2) {
       const P = g.attributes.position, N = g.attributes.normal, b = this.p.length / 3; n3.getNormalMatrix(m); const C = c === null ? g.attributes.color : null, F = c === null ? g.attributes.surf : null; if (!C) col.set(c); // c null: the net keeps its own colours
-      const flip = m.determinant() < 0;
+      const flip = m.determinant() < 0, K = g.userData.tone; // tone: light and dark that belongs to the shape
       let lo = 0, hi = 1; if (c2 !== undefined) { col2.set(c2); g.computeBoundingBox(); lo = g.boundingBox.min.y; hi = g.boundingBox.max.y; }
       for (let i = 0; i < P.count; i++) {
         va.fromBufferAttribute(P, i); const f = c2 === undefined ? 1 : (va.y - lo) / (hi - lo || 1);
         va.applyMatrix4(m); this.p.push(va.x, va.y, va.z); va.fromBufferAttribute(N, i).applyMatrix3(n3).normalize(); this.n.push(va.x, va.y, va.z); if (F) this.m.push(F.getX(i), F.getY(i), F.getZ(i)); else this.m.push(this.s[0], this.s[1], this.s[2]);
         if (C) this.c.push(C.getX(i), C.getY(i), C.getZ(i)); else if (c2 === undefined) this.c.push(col.r, col.g, col.b); else this.c.push(col2.r + (col.r - col2.r) * f, col2.g + (col.g - col2.g) * f, col2.b + (col.b - col2.b) * f);
+        if (K) { const j = this.c.length; this.c[j - 3] *= K[i]; this.c[j - 2] *= K[i]; this.c[j - 1] *= K[i]; }
       }
       const I = g.index; const n = I ? I.count : P.count; for (let i = 0; i < n; i += 3) { const a = b + (I ? I.getX(i) : i), d = b + (I ? I.getX(i + 1) : i + 1), e = b + (I ? I.getX(i + 2) : i + 2); if (flip) this.i.push(a, e, d); else this.i.push(a, d, e); }
       return this;
@@ -72,16 +73,40 @@ window.KartModels = function (T, detail) { // detail < 1: fewer corners (phones)
 
   // ---------- materials ----------
   // One material for nearly everything: colour, metal, roughness and glow come from the corners of the net (attribute surf), so a figure is one draw call
+  // light as on a toy: it wraps around the shape a little, and the edge catches the sky
+  const soft = (h) => { h.fragmentShader = h.fragmentShader.replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
+    { float rim = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.);
+    #if NUM_DIR_LIGHTS > 0
+      float sd = dot(normal, directionalLights[0].direction); reflectedLight.indirectDiffuse += RECIPROCAL_PI * diffuseColor.rgb * directionalLights[0].color * (max(0., sd * .5 + .5) - max(0., sd)) * .42;
+    #endif
+    #if NUM_HEMI_LIGHTS > 0
+      reflectedLight.indirectDiffuse += (diffuseColor.rgb * .7 + .06) * hemisphereLights[0].skyColor * rim * (.55 + .45 * dot(normal, hemisphereLights[0].direction)) * .55;
+    #endif
+    }`); };
   function surfed(mat, more) {
     mat.onBeforeCompile = (h) => {
       h.vertexShader = h.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 surf; varying vec3 vSurf;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvSurf = surf;");
-      h.fragmentShader = h.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSurf;").replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurf.y;").replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurf.x;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * vSurf.z;");
-      if (more) more(h);
+      h.fragmentShader = h.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vSurf;").replace("#include <roughnessmap_fragment>", "float roughnessFactor = vSurf.y;").replace("#include <metalnessmap_fragment>", "float metalnessFactor = vSurf.x;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += diffuseColor.rgb * max(0., vSurf.z);");
+      soft(h); if (more) more(h);
     };
     mat.customProgramCacheKey = () => "surf" + (more ? more.key || "x" : ""); return mat;
   }
   const cloth = surfed(new T.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1 }));
-  const paint = surfed(new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.15 }));  // car paint: a clear coat over the colour
+  // car paint: a clear coat over the colour, and what is painted on it: stripes, dots and a round field with a star. The pattern is the third number of
+  // surf (negative, hulls do not glow): -1 flitzer, -2 brummer, -3 floh. All of it is worked out in the picture, so it is sharp from everywhere
+  const paint = surfed(new T.MeshPhysicalMaterial({ vertexColors: true, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.95 }), Object.assign((h) => {
+    h.vertexShader = h.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vOb, vOn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvOb = position; vOn = normal;");
+    h.fragmentShader = h.fragmentShader.replace("#include <common>", `#include <common>
+      varying vec3 vOb, vOn; float inn(float d){ return 1. - smoothstep(0., fwidth(d) * 1.4 + 1e-5, d); }
+      float star5(vec2 p, float r){ float a = atan(p.x, p.y), k = 6.28318 / 5.; a = mod(a + k * .5, k) - k * .5; vec2 q = length(p) * vec2(cos(a), abs(sin(a))); vec2 t = vec2(cos(k * .5), sin(k * .5)) * r * .5, e = t - vec2(r, 0.); vec2 n = normalize(vec2(-e.y, e.x)); return dot(q - vec2(r, 0.), n) * (n.x < 0. ? -1. : 1.); }
+      vec3 badge(vec3 c, vec2 q, float r, vec3 ink){ float l = length(q); c = mix(c, ink, inn(l - r)); c = mix(c, vec3(.96), inn(l - r * .86)); return mix(c, ink, inn(star5(q, r * .7))); }`)
+      .replace("#include <color_fragment>", `#include <color_fragment>
+      { vec3 ink = diffuseColor.rgb, c = ink; float x = abs(vOb.x), top = step(.2, vOn.y); vec2 sd = vec2(vOb.z * (vOb.x > 0. ? -1. : 1.), vOb.y);
+        if (vSurf.z < -2.5) { for (int i = 0; i < 5; i++) { float f = float(i); vec2 o1 = i == 0 ? vec2(.32, .12) : i == 1 ? vec2(.38, -.32) : i == 2 ? vec2(.17, -.72) : i == 3 ? vec2(.45, .5) : vec2(0., .62); float r = i == 4 ? .13 : i == 2 ? .1 : .105; c = mix(c, vec3(.96), inn(length(vec2(x, vOb.z) - o1) - r) * step(.05, vOn.y)); } if (x > .5) c = badge(c, sd - vec2(0., .5), .145, ink * .55); c = mix(c, vec3(.96), inn(vOb.y - .36) * step(x, .56)); }
+        else if (vSurf.z < -1.5) { c = mix(c, vec3(.96), inn(x - .19)); c = mix(c, vec3(.96), inn(abs(x - .265) - .018)); if (vOb.z > .5 && top > .5) c = badge(c, vec2(vOb.x, vOb.z - .84), .23, ink); if (x < .62) c = mix(c, ink * .42, inn(vOb.y - .5) * step(vOb.z, .9)); }
+        else if (vSurf.z < -.5) { float w = mix(.1, .05, smoothstep(.4, 1.5, vOb.z)); c = mix(c, vec3(.96), inn(x - w * 1.5)); c = mix(c, vec3(.96), inn(abs(x - w * 2.4) - w * .22)); if (vOb.z < -.6 && vOb.y > 1.) c = ink; if (x > .66 && vOb.y < .7) c = badge(c, sd - vec2(vOb.x > 0. ? .2 : -.2, .37), .15, ink); if (x > .4) c = mix(c, ink * .42, inn(vOb.y - .27)); }
+        diffuseColor.rgb = c; }`);
+  }, { key: "paint" }));
   const gold = new T.MeshStandardMaterial({ color: 0xffb21e, roughness: 0.22, metalness: 0.9, envMapIntensity: 1.6, emissive: 0xff8a00, emissiveIntensity: 0.32 });
   const glow = new T.MeshBasicMaterial({ vertexColors: true });
 
@@ -92,6 +117,7 @@ window.KartModels = function (T, detail) { // detail < 1: fewer corners (phones)
   // hull: what is painted (its own material), net: all the rest. wheels: [half track, height of the axle, z, radius, width] front and back; seat: where the
   // driver sits; pipes: where the fire comes out; lights: where the lamps are
   const tube = (n, a, b, r, c) => { va.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); const l = va.length(); q4.setFromUnitVectors(vb.set(0, 1, 0), va.normalize()); n.put(cyl(1, 1, 1, 8), c, m4.compose(V((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2), q4, V(r, l, r))); };
+  function spring(n, a, b, r, c) { n.as("metal"); tube(n, a, b, r * 0.4, "#d5dce6"); n.as("plastic"); va.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(); const q = new T.Quaternion().setFromUnitVectors(V(0, 0, 1), va.clone()), k = detail < 1 ? 3 : 5; for (let i = 0; i < k; i++) { const f = (i + 0.7) / (k + 0.4); n.put(ring(1, 0.26, 12, 6), c, new T.Matrix4().compose(V(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f), q, V(r, r, r))); } }
   function cockpit(n, y, z = 0) { // seat, steering wheel, belts
     n.as("cloth").add(loft([[-0.32, 0.62, 0.16, 0, 0.5], [0, 0.72, 0.2, -0.01, 0.5], [0.34, 0.66, 0.14, 0.03, 0.6]], 16), "#23262f", [0, 0.56 + y, -0.16 + z]).add(blob(0.74, 0.86, 0.2, 0.45, 0.6, 16), "#23262f", [0, 0.92 + y, -0.5 + z], [-0.17, 0, 0]).add(blob(0.36, 0.2, 0.17, 0.5), "#191b22", [0, 1.36 + y, -0.58 + z], [-0.17, 0, 0]);
     n.both(blob(0.13, 0.6, 0.2, 0.6), "#31353f", [0.33, 0.92 + y, -0.42 + z], [-0.17, 0, 0]);
@@ -101,47 +127,47 @@ window.KartModels = function (T, detail) { // detail < 1: fewer corners (phones)
   const tail = (n, x, y, z, w) => n.as([0, 0.25, 1.15]).both(blob(w, 0.09, 0.05, 0.4), "#ff2b2b", [x, y, z]);
   const KARTS = {
     flitzer(c) {
-      const h = new Net().as([0.25, 0.32, 0]), n = new Net(), d = shade(c, -0.42), l = shade(c, 0.35);
+      const h = new Net().as([0, 0.34, -1]), n = new Net(), d = shade(c, -0.42), l = shade(c, 0.35);
       h.add(loft([[-1.12, 0.62, 0.3, 0.42, 0.55], [-0.72, 0.94, 0.44, 0.42, 0.5], [-0.1, 1.0, 0.36, 0.38, 0.45], [0.5, 0.8, 0.36, 0.4, 0.55], [1.02, 0.5, 0.27, 0.38, 0.7], [1.52, 0.24, 0.14, 0.33, 0.85]], 26, 6), c);
       h.both(loft([[-0.72, 0.18, 0.18, 0.36, 0.6], [-0.44, 0.36, 0.34, 0.37, 0.5], [0.02, 0.38, 0.32, 0.35, 0.5], [0.42, 0.24, 0.2, 0.31, 0.65]], 18), c, [0.58, 0, 0]);
       h.add(loft([[-0.17, 1.42, 0.03, 0, 0.5], [0, 1.46, 0.08, 0.01, 0.6], [0.17, 1.4, 0.03, -0.01, 0.6]], 16), d, [0, 0.21, 1.42]).both(blob(0.05, 0.24, 0.44, 0.45), l, [0.73, 0.29, 1.4]);                        // front wing
       h.add(loft([[-0.2, 1.4, 0.03, 0.05, 0.5], [0, 1.44, 0.075, 0.02, 0.6], [0.22, 1.42, 0.03, -0.05, 0.6]], 16), c, [0, 1.24, -1.12]).add(blob(1.36, 0.05, 0.16, 0.4), l, [0, 1.12, -1.2]).both(blob(0.05, 0.34, 0.56, 0.4), d, [0.73, 1.16, -1.12]); // rear wing
-      h.as([0.1, 0.4, 0]).add(loft([[0.42, 0.2, 0.02, 0.6, 0.6], [0.9, 0.17, 0.02, 0.545, 0.6], [1.4, 0.1, 0.02, 0.43, 0.6]], 10), "#ffffff").both(cyl(0.17, 0.17, 0.02, 24), "#ffffff", [0.785, 0.37, -0.2], [0, 0, PI / 2]);
+      h.both(cyl(0.17, 0.17, 0.03, 26), c, [0.785, 0.37, -0.2], [0, 0, PI / 2]); for (const s of [1, -1]) { spring(n, [s * 0.3, 0.6, 0.72], [s * 0.52, 0.36, 0.84], 0.055, "#ffd23f"); spring(n, [s * 0.3, 0.72, -0.62], [s * 0.54, 0.42, -0.74], 0.065, "#ffd23f"); tube(n.as("plastic"), [s * 0.5, 0.3, 1.0], [s * 0.3, 0.3, 1.32], 0.03, "#f4f6fb"); }
       n.as("plastic").add(blob(0.72, 0.5, 0.56, 0.45, 0.5, 18), "#23262f", [0, 0.66, -0.82]).add(blob(0.94, 0.07, 1.9, 0.4), "#17181d", [0, 0.2, 0]); for (let i = 0; i < 5; i++) n.as("metal").add(box(0.6, 0.035, 0.05), "#aeb7c4", [0, 0.92, -1.0 + i * 0.09]);
       n.as("metal").both(blob(0.05, 0.5, 0.13, 0.5), "#9aa3b2", [0.4, 0.96, -1.06], [-0.12, 0, 0]); for (const s of [1, -1]) { n.as("metal"); for (const z of [0.7, 0.98]) for (const y of [0.3, 0.42]) tube(n, [s * 0.24, y, 0.86], [s * 0.62, 0.33, z], 0.018, "#b9c2cf"); tube(n, [s * 0.3, 0.4, -0.78], [s * 0.66, 0.38, -0.78], 0.05, "#8f98a8"); n.as("chrome").add(cyl(0.085, 0.07, 0.42, 16), "#d5dce6", [s * 0.23, 0.62, -1.12], [PI / 2 - 0.12, 0, 0]).as("rubber").add(cyl(0.06, 0.06, 0.43, 12), "#0c0d10", [s * 0.23, 0.62, -1.125], [PI / 2 - 0.12, 0, 0]); n.as("plastic"); tube(n, [s * 0.42, 0.62, 0.42], [s * 0.62, 0.8, 0.42], 0.016, "#23262f"); n.as("chrome").add(blob(0.17, 0.1, 0.06, 0.6), "#dfe6ef", [s * 0.66, 0.82, 0.42]); }
       lamp(n, 0.2, 0.43, 1.22, 0.075); tail(n, 0.3, 0.42, -1.14, 0.22); cockpit(n, 0);
-      return { hull: h, net: n, wheels: [[0.69, 0.33, 0.86, 0.33, 0.31], [0.72, 0.39, -0.78, 0.39, 0.42]], seat: [0, 0.54, -0.16], pipes: [[0.23, 0.64, -1.34], [-0.23, 0.64, -1.34]] };
+      return { hull: h, net: n, wheels: [[0.69, 0.33, 0.86, 0.33, 0.31], [0.72, 0.39, -0.78, 0.39, 0.42]], seat: [0, 0.54, -0.16], pipes: [[0.23, 0.64, -1.34], [-0.23, 0.64, -1.34]], rim: "#ffc62e" };
     },
     brummer(c) {
-      const h = new Net().as([0.25, 0.34, 0]), n = new Net(), d = shade(c, -0.42), l = shade(c, 0.3);
+      const h = new Net().as([0, 0.34, -2]), n = new Net(), d = shade(c, -0.42), l = shade(c, 0.3);
       h.add(loft([[-1.08, 1.02, 0.36, 0.62, 0.4], [-0.7, 1.18, 0.46, 0.6, 0.38], [0.1, 1.18, 0.42, 0.56, 0.36], [0.5, 1.12, 0.6, 0.66, 0.42], [1.06, 0.98, 0.56, 0.66, 0.45], [1.24, 0.82, 0.38, 0.62, 0.5]], 26, 6), c);
       for (const [x, z, w, e] of [[0.74, 0.78, 0.5, 0.94], [0.76, -0.74, 0.54, 1.02]]) { const p = []; for (let i = 0; i <= 12; i++) { const a = 0.32 + i / 12 * (PI - 0.64); p.push([Math.cos(a) * e * 0.62, Math.sin(a) * e * 0.62]); } for (let i = 0; i < 12; i++) h.both(blob(w, 0.075, 0.2, 0.35), i % 11 ? c : d, [x, 0.46 + (p[i][1] + p[i + 1][1]) / 2, z + (p[i][0] + p[i + 1][0]) / 2], [Math.atan2(p[i + 1][1] - p[i][1], -(p[i + 1][0] - p[i][0])) , 0, 0]); } // mudguards
-      h.add(blob(0.5, 0.1, 0.56, 0.4), l, [0, 0.98, 0.82]).as([0.1, 0.4, 0]).add(cyl(0.2, 0.2, 0.02, 26), "#ffffff", [0, 1.035, 0.8]);
+      h.add(blob(0.5, 0.1, 0.56, 0.4), l, [0, 0.98, 0.82]); for (const s of [1, -1]) { spring(n, [s * 0.44, 0.9, 0.62], [s * 0.6, 0.5, 0.76], 0.08, "#ffd23f"); spring(n, [s * 0.46, 0.98, -0.6], [s * 0.62, 0.55, -0.72], 0.085, "#ffd23f"); }
       n.as("plastic").add(blob(1.02, 0.12, 2.1, 0.35), "#17181d", [0, 0.36, 0]).add(blob(0.98, 0.42, 0.42, 0.4), "#23262f", [0, 0.88, -0.98]); for (let i = 0; i < 6; i++) n.as("chrome").add(blob(0.075, 0.3, 0.05, 0.4), "#dfe6ef", [-0.3 + i * 0.12, 0.66, 1.2]);
       n.as("chrome").add(cyl(0.075, 0.075, 1.4, 14), "#e4e9f1", [0, 0.44, 1.3], [0, 0, PI / 2]); for (const s of [1, -1]) { tube(n, [s * 0.42, 0.44, 1.3], [s * 0.42, 0.5, 1.05], 0.05, "#b9c2cf"); n.add(ball(0.09, 10), "#e4e9f1", [s * 0.7, 0.44, 1.3]); tube(n, [s * 0.5, 0.74, -0.52], [s * 0.46, 1.74, -0.62], 0.05, "#dfe6ef"); tube(n, [s * 0.46, 1.74, -0.62], [s * 0.42, 1.0, -1.08], 0.04, "#dfe6ef"); n.as("chrome").add(cyl(0.1, 0.1, 0.8, 16), "#cfd7e2", [s * 0.52, 1.18, -1.04]).as("rubber").add(cyl(0.075, 0.075, 0.81, 12), "#0c0d10", [s * 0.52, 1.185, -1.04]).as("chrome"); for (let i = 0; i < 4; i++) n.add(cyl(0.108, 0.108, 0.03, 16), "#8f98a8", [s * 0.52, 0.95 + i * 0.12, -1.04]); }
       tube(n, [0.46, 1.74, -0.62], [-0.46, 1.74, -0.62], 0.05, "#dfe6ef"); for (const x of [-0.27, -0.09, 0.09, 0.27]) n.as("plastic").add(cyl(0.075, 0.06, 0.09, 14), "#23262f", [x, 1.84, -0.6], [PI / 2, 0, 0]).as([0, 0.2, 1.0]).add(ball(0.062, 10), "#fff3cf", [x, 1.84, -0.555], undefined, [1, 1, 0.4]);
       lamp(n, 0.34, 0.76, 1.19, 0.13); tail(n, 0.36, 0.66, -1.1, 0.24); cockpit(n, 0.17, 0);
-      return { hull: h, net: n, wheels: [[0.77, 0.47, 0.78, 0.47, 0.45], [0.8, 0.51, -0.74, 0.51, 0.5]], seat: [0, 0.72, -0.16], pipes: [[0.52, 1.6, -1.04], [-0.52, 1.6, -1.04]], up: true };
+      return { hull: h, net: n, wheels: [[0.77, 0.47, 0.78, 0.47, 0.45], [0.8, 0.51, -0.74, 0.51, 0.5]], seat: [0, 0.72, -0.16], pipes: [[0.52, 1.6, -1.04], [-0.52, 1.6, -1.04]], up: true, rim: "#ff5a3c" };
     },
     floh(c) {
-      const h = new Net().as([0.2, 0.3, 0]), n = new Net(), d = shade(c, -0.35), l = shade(c, 0.45);
+      const h = new Net().as([0, 0.34, -3]), n = new Net(), d = shade(c, -0.35), l = shade(c, 0.45);
       h.add(loft([[-0.94, 0.5, 0.36, 0.5, 0.85], [-0.62, 0.98, 0.56, 0.5, 0.8], [0, 1.12, 0.46, 0.44, 0.75], [0.5, 1.02, 0.56, 0.5, 0.85], [0.92, 0.72, 0.44, 0.48, 0.95], [1.1, 0.3, 0.2, 0.46, 1]], 28, 6), c).add(loft([[0.3, 0.3, 0.05, 0.74, 0.9], [0.62, 0.5, 0.13, 0.73, 0.9], [0.98, 0.26, 0.06, 0.6, 0.9]], 16), l);
       h.both(loft([[-0.5, 0.12, 0.12, 0.3, 0.8], [0, 0.22, 0.2, 0.3, 0.7], [0.46, 0.12, 0.12, 0.3, 0.8]], 14), l, [0.58, 0, 0]); for (const z of [0.64, -0.6]) h.both(blob(0.34, 0.14, 0.66, 0.8), d, [0.6, z > 0 ? 0.64 : 0.7, z]);
-      h.as([0.1, 0.4, 0]).both(cyl(0.13, 0.13, 0.02, 22), "#ffffff", [0.565, 0.5, 0], [0, 0, PI / 2]);
+      h.both(cyl(0.15, 0.15, 0.02, 24), c, [0.565, 0.5, 0], [0, 0, PI / 2]); for (const s of [1, -1]) spring(n, [s * 0.36, 0.56, 0.56], [s * 0.5, 0.33, 0.64], 0.05, "#ffd23f");
       n.as("gloss").both(ball(0.19, 18), "#ffffff", [0.3, 0.68, 0.84]).as("eye").both(ball(0.115, 14), "#16203a", [0.315, 0.695, 0.955]).as([0, 0.2, 1.4]).both(ball(0.035, 8), "#ffffff", [0.35, 0.745, 1.045]);
       n.as("rubber").add(ring(0.25, 0.03, 20, 8, PI), "#1b1b2b", [0, 0.5, 0.99], [0.3, 0, PI]).as("plastic").add(blob(0.9, 0.08, 1.5, 0.6), "#17181d", [0, 0.24, 0]).as("chrome").add(cyl(0.018, 0.018, 0.74, 8), "#dfe6ef", [0.4, 1.08, -0.74], [-0.2, 0, 0]).as([0, 0.3, 0.9]).add(ball(0.085, 14), "#ffd23f", [0.4, 1.46, -0.815]);
       for (const s of [1, -1]) n.as("chrome").add(cyl(0.075, 0.06, 0.34, 16), "#d5dce6", [s * 0.2, 0.42, -0.98], [PI / 2 - 0.1, 0, 0]).as("rubber").add(cyl(0.052, 0.052, 0.35, 12), "#0c0d10", [s * 0.2, 0.42, -0.985], [PI / 2 - 0.1, 0, 0]);
       tail(n, 0.32, 0.56, -0.86, 0.16); cockpit(n, -0.02, 0);
-      return { hull: h, net: n, wheels: [[0.61, 0.3, 0.64, 0.3, 0.3], [0.63, 0.33, -0.6, 0.33, 0.34]], seat: [0, 0.52, -0.14], pipes: [[0.2, 0.44, -1.18], [-0.2, 0.44, -1.18]] };
+      return { hull: h, net: n, wheels: [[0.61, 0.3, 0.64, 0.3, 0.3], [0.63, 0.33, -0.6, 0.33, 0.34]], seat: [0, 0.52, -0.14], pipes: [[0.2, 0.44, -1.18], [-0.2, 0.44, -1.18]], rim: "#3fd0ff" };
     }
   };
-  // one wheel, radius 1, width 1, axle along x
-  function wheel() {
-    const n = new Net(), rot = [0, 0, PI / 2], c = detail < 1 ? 12 : 26; n.as("rubber").add(turned([[0.6, -0.46], [0.74, -0.5], [0.9, -0.47], [0.975, -0.36], [1, -0.18], [1, 0.18], [0.975, 0.36], [0.9, 0.47], [0.74, 0.5], [0.6, 0.46]], detail < 1 ? 18 : 34), RUBBER, [0, 0, 0], rot);
-    for (let i = 0; i < c; i++) { const a = 2 * PI * i / c; for (const s of detail < 1 ? [0] : [1, -1]) n.add(box(detail < 1 ? 0.8 : 0.34, 0.05, detail < 1 ? 0.18 : 0.13), "#2a2c34", [s * 0.27, Math.cos(a + s * 0.06) * 0.985, Math.sin(a + s * 0.06) * 0.985], [a + s * 0.06, s * 0.35, 0]); }
-    for (const s of [1, -1]) { n.as("rubber").add(ring(0.8, 0.02, 30, 6), "#c9ced8", [0.485 * s, 0, 0], [0, PI / 2, 0]).as("metal").add(turned([[0.62, 0], [0.6, 0.06], [0.5, 0.02], [0.18, -0.05], [0, -0.05]], 26), "#cbd3df", [0.4 * s, 0, 0], [0, 0, s > 0 ? -PI / 2 : PI / 2]).as("plastic").add(cyl(0.52, 0.52, 0.02, 22), "#20222a", [0.375 * s, 0, 0], rot); for (let i = 0; i < 5; i++) { const a = 2 * PI * i / 5; n.as("chrome").add(blob(0.07, 0.5, 0.15, 0.5), "#e4e9f1", [0.41 * s, Math.cos(a) * 0.31, Math.sin(a) * 0.31], [a, 0, 0]); } n.as([0.2, 0.3, 0]).add(cyl(0.13, 0.16, 0.1, 14), "#ffc62e", [0.44 * s, 0, 0], rot); }
+  // one wheel, radius 1, width 1, axle along x: a fat tyre with blocks, a painted rim with five holes. tint: colour of the rim (the race colours copies of a white one)
+  const wheel = (tint = "#ffffff") => once("wheel" + tint, () => {
+    const n = new Net(), rot = [0, 0, PI / 2], c = detail < 1 ? 11 : 16; n.as([0, 0.75, 0]).add(turned([[0.58, -0.44], [0.7, -0.5], [0.86, -0.49], [0.96, -0.4], [0.99, -0.22], [0.99, 0.22], [0.96, 0.4], [0.86, 0.49], [0.7, 0.5], [0.58, 0.44]], detail < 1 ? 18 : 34), "#2b2d35", [0, 0, 0], rot);
+    for (let i = 0; i < c; i++) { const a = 2 * PI * i / c; for (const s of [1, -1]) n.add(blob(0.36, 0.07, 0.2, 0.3, 0.3, 8), "#363943", [s * 0.23, Math.cos(a + s * 0.1) * 0.985, Math.sin(a + s * 0.1) * 0.985], [a + s * 0.1, s * 0.3, 0]); }
+    for (const s of [1, -1]) { n.as("cloth").add(ring(0.79, 0.022, 32, 6), "#f4f6fb", [0.495 * s, 0, 0], [0, PI / 2, 0]).as([0, 0.3, 0]).add(turned([[0, 0.05], [0.16, 0.04], [0.24, -0.03], [0.46, -0.02], [0.56, 0.05], [0.63, 0.06], [0.63, -0.1]], 30), tint, [0.42 * s, 0, 0], [0, 0, s > 0 ? -PI / 2 : PI / 2]); for (let i = 0; i < 5; i++) { const a = 2 * PI * i / 5; n.as("cloth").add(cyl(0.105, 0.105, 0.03, 12), "#23252c", [0.4 * s, Math.cos(a) * 0.35, Math.sin(a) * 0.35], rot); } n.as([0, 0.25, 0]).add(ball(0.13, 12), "#f4f6fb", [0.47 * s, 0, 0], undefined, [0.5, 1, 1]); }
     return n.geometry();
-  }
+  });
 
   // ---------- drivers ----------
   // the body in a suit of the player's colour; the head is the avatar (figures.js), it sits at [0, 0, 0] of its own net and turns

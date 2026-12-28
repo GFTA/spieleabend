@@ -32,15 +32,19 @@
 - `figures.js`: ein Kopf je Avatar, Schlüssel `"Gruppe/Name"`. Neue Pixel- und Neon-Avatare entstehen von selbst aus ihrem SVG, alle anderen brauchen hier einen Eintrag, sonst fährt ein Schild.
 
 ## Bild (`world.js`, `scenery.js`, `surface.js`, `post.js`, `models.js`)
+- **Stil: schlicht in der Fläche, reich in der Form.** Fotoartige Oberflächen (Risse, Körnung, Blattkarten, schwarze Schatten) wirkten neben den Spielzeugfiguren unheimlich und sind raus. Neues also mit glatten Farben und großen weichen Formen bauen, Details als Geometrie oder Aufdruck.
 - Eigene Entwürfe statt Nintendo-Figuren und -Items, das Repo ist öffentlich. So lassen.
 - Ablauf: Szene in ein HDR-Bild (`post.js`) → Schatten in Ecken, Leuchten, Sonnenstrahlen, Tempo-Unschärfe, Farben. Eigene Shader schreiben Licht und enden mit `OUT`; Farben vom Bildschirm mit `lin()` umrechnen.
 - Stufen `Q[0..3]`: 0 PC, 1 Handy, 3 ohne Nachbearbeitung. `watch` geht stufenweise runter und erst ganz zurück, wenn auch Stufe 3 nichts bringt (Stromsparmodus zeigt nur 30 Bilder). Gemerkt unter `kart.gfx2`.
-- `surface.js`: Texturen rechnet die Grafikkarte einmal (`TEX`: Farbe, Höhe, Rauheit), daraus Straße, Gelände (3 Schichten, `cover`), Blätter, Gras. Der Himmel wird je Strecke einmal gemalt (`sky`, in 24 Stücken), daraus kommen Umgebungslicht und Spiegelungen. Sterne stehen in `live`, sonst werden sie am Handy klobig.
+- `surface.js`: ruhige gemalte Flächen (`TEX`), einmal von der Grafikkarte gerechnet, `NORM` 0 = ganz glatt. Daraus Straße, Gelände (3 Schichten, `cover`), Gras. Der Himmel wird je Strecke einmal gemalt (`sky`, in 24 Stücken; `clouds` = Haufen aus Kugeln), daraus kommen Umgebungslicht und Spiegelungen. Sterne stehen in `live`, sonst werden sie am Handy klobig.
 - Alles aus `Net` trägt `surf` (Metall, Rauheit, Leuchten): vor dem Hinzufügen `.as("metal")` usw. Leuchten über etwa 1 strahlt, über 2 blendet.
 - `scenery.js` je Thema: Farben, `sky` (GLSL-Text), `layers`, `base` (Land; `d` zur Straße am Boden, `da` zur nächsten Straße überhaupt, bis 190), `cover`, `shoulder`, `wall`, `grass`, `build`. Gelände ist nur Bild, gefahren wird nur auf den Bändern.
-- Pflanzen: Karten aus einem gemalten Blatt (`L.leaf.card`), Felder 0 Laub, 1 Palme, 2 Tanne, 3 Tanne mit Schnee. Stämme mit `stem`.
+- Pflanzen sind volle Formen: `tufts` (Kronen, Büsche), `frond` (Palme, schwingt über `L.leaf`), `tier` (Tanne). Hell und dunkel der Form steht in `g.userData.tone`. Weit weg gröbere Fassungen (`FAR`, `TIER[1]`).
+- An der Strecke: `tyreWalls`, `boards`, `garlands`, `flower`. `L.keep` hält den Kameraflug vor dem Start frei.
+- Karts: Streifen, Punkte und Stern-Emblem malt der Lack-Shader (`paint`), das Muster ist die dritte Zahl von `surf` am Rumpf (−1 Flitzer, −2 Brummer, −3 Floh). Felgenfarbe `rim`.
+- `soft` legt weiches Licht und eine helle Kante auf alles aus `surfed`; Schattenstärke `sun.shadow.intensity`.
 - Stehendes in `L.solid` / `L.light` (`Pile`, Kacheln von 90), fertige Streifen mit `.net(x, z, geo)`.
-- Gemessen: PC 1,0–1,6 Mio. Dreiecke mit Schatten und 100–270 Aufrufe, Handy 0,5–0,75 Mio. Rechenzeit fürs Laden 0,3–0,5 s, dazu das Übersetzen der Shader (`world.busy`, so lange steht allein die Uhr).
+- Gemessen: PC 1,1–2,4 Mio. Dreiecke mit Schatten und 100–270 Aufrufe, Handy 0,5–1 Mio. Rechenzeit fürs Laden 0,3–0,5 s, dazu das Übersetzen der Shader (`world.busy`, so lange steht allein die Uhr).
 - `warm()` übersetzt auch Unsichtbares und fürs richtige Ziel (Nachbearbeitung oder Bildschirm), sonst ruckelt die erste Benutzung. Shaderfehler meldet three nur mit der Option `tex` (kostet Zeit).
 - Texturen je Thema brauchen `st.id` im Schlüssel (`paint`), sonst erbt die nächste Strecke die Farben.
 - Kamera `chase`, `orbit` (nach dem Ziel), `tour` (vor dem Start); Karts direkt vor der Kamera werden ausgeblendet. `studio()` = Garage, Podest, kleine Bilder für Knöpfe.

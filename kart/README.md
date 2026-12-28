@@ -31,7 +31,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 | `server.js` | dünner Adapter um `../shared/room-server.js` mit dem Live-Kanal des Rennens |
 | `public/world.js`, `models.js`, `scenery.js` | das Bild: Straße, Karts, Landschaften, Funken, Kamera |
 | `public/figures.js` | jeder Avatar als 3D-Figur |
-| `public/surface.js`, `post.js` | Texturen, Himmel und Pflanzen aus der Grafikkarte; Leuchten, Schatten, Sonnenstrahlen und Farben des fertigen Bildes |
+| `public/surface.js`, `post.js` | Flächen, Himmel und Gras aus der Grafikkarte; Leuchten, Schatten, Sonnenstrahlen und Farben des fertigen Bildes |
 | `public/music.js` | Musik und Motor, im Browser erzeugt |
 | `public/app.js` | Steuerung, Anzeige, Abgleich mit dem Server |
 
