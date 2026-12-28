@@ -9,7 +9,7 @@
   const DEFS = {
     // Along the beach, over an inlet, up to the lighthouse and with the glider back over the bay. The first one: wide, walls almost everywhere.
     sonne: {
-      name: "Sonnenbucht", theme: "beach", w: 8, sh: 4, y: 3, start: ["go", 50],
+      name: "Sonnenbucht", c: ["#2fa8e8", "#ffb42e"], theme: "beach", w: 8, sh: 4, y: 3, start: ["go", 50],
       path: [
         S(84, { id: "go", tag: "start" }),
         C(180, 34, { id: "strand", tag: "beach" }),
@@ -35,6 +35,7 @@
       boxes: [{ at: ["kisten1", 14] }, { at: ["gasse", 12], n: 4 }, { at: ["klippe", 6] }, { at: ["landung", 34] }],
       coins: [{ at: ["strand", 22], n: 6, d: 5 }, { at: ["anlauf", 4], n: 4, d: -4 }, { at: ["steg", 8], n: 5, d: [-4, 4] }, { at: ["hang", 2], n: 5, d: 0 }, { at: ["flug", 40], n: 7, h: 1.5, gap: 6, d: [-6, 6] }, { at: ["bogen", 6], n: 6, d: 5 }],
       pads: [{ at: ["anlauf", -26], w: 2.6 }, { at: ["klippe", -26], w: 3 }, { at: ["esse", 2], d: 5 }],
+      rings: [{ at: ["flug", 46], n: 4, gap: 24, h: [4, 10, 8, 3], d: [0, -5, 5, 0] }],
       ramps: [{ at: ["zurueck", 6], d: -4.5, w: 2.6 }, { at: ["go", 66], d: 5, w: 2.4 }],
       hazards: [{ k: "cross", look: "crab", at: ["landung", 16], w: 7, every: 6, rad: 1.5 }, { k: "cross", look: "crab", at: ["bogen", 34], w: 6, every: 5, off: 0.4, rad: 1.5 }, { k: "cross", look: "crab", at: ["kisten1", 34], w: 6, every: 5.6, off: 0.7, rad: 1.5 }],
       ways: [{ from: ["strand", 2, 7], to: ["strand", -2, 7], arc: 17.6, w: 3.8, sh: 0.5, surf: "dirt", tag: "dune" }]
@@ -42,7 +43,7 @@
 
     // A fair at dusk: two loops, a corkscrew, the big drop of the roller coaster.
     rummel: {
-      name: "Rummelplatz", theme: "fair", w: 8, sh: 3, y: 2, start: ["go", 50],
+      name: "Rummelplatz", c: ["#ff5f8f", "#7a3fd8"], theme: "fair", w: 8, sh: 3, y: 2, start: ["go", 50],
       path: [
         S(90, { id: "go", tag: "start" }),
         C(85, 33, { id: "tor" }),
@@ -77,7 +78,7 @@
 
     // Up the mountain in hairpins, off the ski jump with the glider, over the frozen lake, through the ice cave.
     frost: {
-      name: "Frostgipfel", theme: "snow", w: 8, sh: 4, y: 4, start: ["go", 50],
+      name: "Frostgipfel", c: ["#3f8fe8", "#9fd8f8"], theme: "snow", w: 8, sh: 4, y: 4, start: ["go", 50],
       path: [
         S(84, { id: "go", tag: "start" }),
         C(160, 35, { id: "huetten", tag: "huts" }),
@@ -100,6 +101,7 @@
       boxes: [{ at: ["kisten1", 40] }, { at: ["hang1", 12] }, { at: ["schanze", 6] }, { at: ["hoehle2", 6] }],
       coins: [{ at: ["huetten", 20], n: 6, d: 5 }, { at: ["kehre2", 8], n: 5, d: 5 }, { at: ["gipfel", 20], n: 5, d: 5 }, { at: ["flug", 40], n: 8, h: 1.5, gap: 6, d: [6, -6] }, { at: ["see", 20], n: 7, d: 8 }, { at: ["ziel", 4], n: 5, d: 4 }],
       pads: [{ at: ["hoehle2", -24], w: 2.8 }, { at: ["schanze", -24], w: 3 }, { at: ["kisten1", 66], d: -5 }],
+      rings: [{ at: ["flug", 46], n: 5, gap: 22, h: [4, 10, 12, 8, 3], d: [0, 5, 0, -5, 0] }],
       ramps: [{ at: ["kisten1", 20], d: 5, w: 2.4 }, { at: ["danach", 8], d: -4.5, w: 2.4 }],
       hazards: [{ k: "roll", look: "snow", at: ["hang1", 56], len: 90, dir: -1, d: 3, w: 2.5, weave: 1, every: 7, rad: 1.8 }, { k: "roll", look: "snow", at: ["hang1", 56], len: 90, dir: -1, d: -3.5, w: 2, weave: 1.5, every: 7, off: 0.55, rad: 1.8 },
         { k: "cross", look: "penguin", at: ["see", 34], w: 9, every: 6, rad: 1.4 }, { k: "cross", look: "penguin", at: ["see", 62], w: 9, every: 7, off: 0.3, rad: 1.4 }, { k: "cross", look: "penguin", at: ["see", 90], w: 9, every: 5.5, off: 0.6, rad: 1.4 }, { k: "stomp", look: "icicle", at: ["hoehle", 22], d: -3.5, every: 4.4, rad: 1.6 }, { k: "stomp", look: "icicle", at: ["hoehle", 34], d: 3.5, every: 4.4, off: 0.5, rad: 1.6 }],
@@ -108,7 +110,7 @@
 
     // A ribbon of light between the planets: a loop, a wall to drive on, a spiral, a twist, and no walls where it hurts.
     stern: {
-      name: "Sternenstraße", theme: "space", w: 8, sh: 0, y: 40, start: ["go", 50], surf: "metal",
+      name: "Sternenstraße", c: ["#5a2fc8", "#e03fb0"], theme: "space", w: 8, sh: 0, y: 40, start: ["go", 50], surf: "metal",
       path: [
         S(84, { id: "go", tag: "start", deck: 1 }),
         C(190, 35, { id: "kurve1" }),
@@ -133,6 +135,7 @@
       boxes: [{ at: ["schwung", 6] }, { at: ["insel", 12] }, { at: ["rampe", 3] }, { at: ["zurueck", 20] }],
       coins: [{ at: ["kurve1", 20], n: 6, d: 5 }, { at: ["loop", 14], n: 6, gap: 13 }, { at: ["wand", 10], n: 6, gap: 9, d: [-4, 4] }, { at: ["dreh", 10], n: 6, gap: 12 }, { at: ["flug", 30], n: 9, h: 1.5, gap: 6, d: [-7, 7] }, { at: ["kurve5", 14], n: 6, d: 4 }],
       pads: [{ at: ["schwung", -10], w: 3 }, { at: ["heraus", -26], w: 3 }, { at: ["rampe", -22], w: 3 }, { at: ["zurueck", 50], d: -4 }, { at: ["zurueck", 66], d: 4 }],
+      rings: [{ at: ["flug", 44], n: 4, gap: 24, h: [4, 11, 9, 3], d: [0, -6, 6, 0] }],
       ramps: [{ at: ["insel", 40], d: 0, w: 3 }],
       hazards: [{ k: "cross", look: "ufo", at: ["insel", 62], w: 6, every: 5, rad: 1.7, soft: true }, { k: "roll", look: "rock", at: ["bogen", 74], len: 90, dir: -1, d: 2, w: 4, weave: 1.5, every: 8, rad: 1.8 }, { k: "stomp", look: "star", at: ["go", 74], d: -4, every: 4, rad: 1.7 }, { k: "stomp", look: "star", at: ["go", 74], d: 4, every: 4, off: 0.5, rad: 1.7 }],
       ways: [{ from: ["spirale", 6, -4], to: ["spirale", -6, -4], arc: -14.5, w: 3.3, edge: "oo", surf: "metal", deck: 1, tag: "beam" }]
@@ -140,7 +143,7 @@
     // ---------- a track for every kind of avatar ----------
     // Animals: through the jungle, over drums, along the waterfall, past elephants and rolling logs.
     dschungel: {
-      name: "Dschungelpfad", theme: "jungle", w: 8, sh: 4, y: 3, start: ["go", 50],
+      name: "Dschungelpfad", c: ["#2f9a4a", "#b8c83a"], theme: "jungle", w: 8, sh: 4, y: 3, start: ["go", 50],
       path: [
         S(120, { id: "go", tag: "start" }),
         C(40, 34, { id: "farn" }),
@@ -169,7 +172,7 @@
     },
     // Monsters: the moor at night, geysers of slime, ghosts, swinging axes in the castle.
     spuk: {
-      name: "Spukmoor", theme: "spook", w: 8, sh: 4, y: 3, start: ["go", 50],
+      name: "Spukmoor", c: ["#4a3a8a", "#7ab83a"], theme: "spook", w: 8, sh: 4, y: 3, start: ["go", 50],
       path: [
         S(82, { id: "go", tag: "start" }),
         C(-225, 42, { id: "friedhof", tag: "grave" }),
@@ -194,7 +197,7 @@
     },
     // Machines: belts that carry, presses, barriers of light, a loop between the pipes.
     werk: {
-      name: "Roboterwerk", theme: "factory", w: 8, sh: 2, y: 2, start: ["go", 50], surf: "metal",
+      name: "Roboterwerk", c: ["#e0622e", "#8a93a8"], theme: "factory", w: 8, sh: 2, y: 2, start: ["go", 50], surf: "metal",
       path: [
         S(135, { id: "go", tag: "start" }),
         C(40, 35, { id: "halle1" }),
@@ -222,7 +225,7 @@
     },
     // Pixels: a land of cubes with square corners, springs, falling blocks and invaders.
     pixel: {
-      name: "Pixelland", theme: "pixel", w: 8, sh: 4, y: 4, start: ["go", 50],
+      name: "Pixelland", c: ["#3f7bff", "#4fc04a"], theme: "pixel", w: 8, sh: 4, y: 4, start: ["go", 50],
       path: [
         S(126, { id: "go", tag: "start" }),
         C(90, 39, { id: "ecke1" }),
@@ -253,7 +256,7 @@
     },
     // Neon signs: the city at night, over the roofs, between flying cars.
     neon: {
-      name: "Neonstadt", theme: "city", w: 9, sh: 1, y: 3, start: ["go", 50], fast: 1.1,
+      name: "Neonstadt", c: ["#3a2fa8", "#ff2fa0"], theme: "city", w: 9, sh: 1, y: 3, start: ["go", 50], fast: 1.1,
       path: [
         S(130, { id: "go", tag: "start" }),
         C(40, 51, { id: "ecke" }),
@@ -281,14 +284,14 @@
     },
     // Magic: a road through the clouds, over the rainbow, mushrooms to bounce on, round the castle.
     wolken: {
-      name: "Wolkenschloss", theme: "dream", w: 8, sh: 3, y: 40, start: ["go", 50],
+      name: "Wolkenschloss", c: ["#e86fb8", "#7aa8f8"], theme: "dream", w: 8, sh: 3, y: 40, start: ["go", 50],
       path: [
         S(126, { id: "go", tag: "start" }),
         C(115, 57, { id: "zucker" }),
         S(90, { id: "pilze" }),
         C(-60, 54, { id: "wiese", y: 44 }),
-        S("free", { id: "regenbogen", sh: 0, deck: 1, y: 48 }),
-        C(220, 57, { id: "schloss", sh: 3, deck: 0, y: 64, tag: "castle" }),
+        S("free", { id: "regenbogen", surf: "metal", sh: 0, deck: 1, y: 48 }),
+        C(220, 57, { id: "schloss", surf: "road", sh: 3, deck: 0, y: 64, tag: "castle" }),
         S(41, { id: "balkon", w: 9 }),
         GLIDE(160, { id: "flug", dy: -28, y: 38, w: 12 }),
         S(43, { id: "landung", w: 9 }),
@@ -306,7 +309,7 @@
     },
     // Legends: cherry blossom, red gates, a wooden bridge over the lake, up to the pagoda.
     tempel: {
-      name: "Kirschtempel", theme: "temple", w: 8, sh: 4, y: 3, start: ["go", 50],
+      name: "Kirschtempel", c: ["#d8323c", "#ff9cc4"], theme: "temple", w: 8, sh: 4, y: 3, start: ["go", 50],
       path: [
         S(126, { id: "go", tag: "start" }),
         C(205, 44, { id: "kirschen" }),
@@ -333,7 +336,7 @@
     },
     // Myths: up the burning mountain, between fountains of fire, off the edge of the crater.
     vulkan: {
-      name: "Drachenvulkan", theme: "lava", w: 8, sh: 4, y: 4, start: ["go", 50],
+      name: "Drachenvulkan", c: ["#8a2f5a", "#ff7a1f"], theme: "lava", w: 8, sh: 4, y: 4, start: ["go", 50],
       path: [
         S(126, { id: "go", tag: "start" }),
         C(30, 43, { id: "asche" }),
@@ -362,7 +365,7 @@
     // ---------- the fast ones ----------
     // The sun that never sets: a wide road over the grid, slow cars, barriers of light.
     retro: {
-      name: "Retrowelle", theme: "retro", w: 10, sh: 2, y: 2, start: ["go", 60], fast: 1.28,
+      name: "Retrowelle", c: ["#7a2fd0", "#ff4f8a"], theme: "retro", w: 10, sh: 2, y: 2, start: ["go", 60], fast: 1.28,
       path: [
         S(158, { id: "go", tag: "start" }),
         C(80, 101, { id: "kurve1" }),
@@ -386,7 +389,7 @@
     },
     // Up the mountain and straight down again, with the avalanche behind.
     lawine: {
-      name: "Lawinenpiste", theme: "alps", w: 10, sh: 5, y: 4, start: ["go", 60], fast: 1.25,
+      name: "Lawinenpiste", c: ["#e8623c", "#a8c0e0"], theme: "alps", w: 10, sh: 5, y: 4, start: ["go", 60], fast: 1.25,
       path: [
         S(139, { id: "go", tag: "start" }),
         C(85, 89, { id: "tal", y: 12, tag: "huts" }),
@@ -409,7 +412,7 @@
     },
     // As fast as it gets: twists, a loop, belts of light high above the clouds.
     hyper: {
-      name: "Hyperring", theme: "hyper", w: 10, sh: 0, y: 40, start: ["go", 60], surf: "metal", fast: 1.45,
+      name: "Hyperring", c: ["#2f5fe8", "#2fc8e8"], theme: "hyper", w: 10, sh: 0, y: 40, start: ["go", 60], surf: "metal", fast: 1.45,
       path: [
         S(180, { id: "go", tag: "start", deck: 1 }),
         C(95, 120, { id: "kurve1" }),
@@ -436,7 +439,7 @@
     },
     // The cape in a thunderstorm: gusts from the side, waves over the dam, whirlwinds that carry one off, lightning.
     sturm: {
-      name: "Sturmkap", theme: "storm", w: 10, sh: 3, y: 4, start: ["go", 60], fast: 1.22,
+      name: "Sturmkap", c: ["#3a4f7a", "#d8b02e"], theme: "storm", w: 10, sh: 3, y: 4, start: ["go", 60], fast: 1.22,
       path: [
         S(156, { id: "go", tag: "start" }),
         C(25, 84, { id: "bucht" }),

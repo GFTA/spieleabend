@@ -1,6 +1,6 @@
 # Kart (3D)
 
-1 bis 8 Karts, alle fahren gleichzeitig (`cur` ist immer −1). Einstellungen `course` (`cup` = alle vier Strecken oder eine), `cls` 1–3, `laps`, `items` 0/1, `level` Computer (0 = zufällig).
+1 bis 8 Karts, alle fahren gleichzeitig (`cur` ist immer −1). Einstellungen `course` (`cup`, `cup2`, `cup3`, `cup4` = je vier Strecken aus `Tr.CUPS`, `mix` = vier zufällige, sonst eine Strecke), `cls` 1–3, `laps`, `items` 0/1, `level` Computer (0 = zufällig).
 
 ## Wer rechnet was
 - Jedes Kart mit `own` wird hier gefahren (`drive`), alle anderen nur gezeigt (`read`, `coast`). Allein: alles im Browser (`S.solo`). Online: mein Kart in meinem Browser, Computer auf dem Server.
@@ -18,10 +18,14 @@
 - **Grundriss finden:** Entwurf mit gewünschten Kurven, dann zufällig Winkel, Radien und Längen variieren lassen (Kosten: freie Längen 28–75, Gesamtlänge, Abstand zwischen Bahnteilen, kleiner Rahmen). So entstanden alle vier. Ansehen mit `test/plan.js`.
 - Kreuzungen brauchen gut 9 Einheiten Höhe Abstand. Kurven nicht enger als Radius 28 (Drift schafft 17, ohne Drift gut 24).
 - Abkürzungen `ways`: `arc` = parallel zur Hauptstraße, weiter innen (glatt); `side`/`hump` für die Schiene. Die Bande öffnet sich von selbst, wo ein anderes Band liegt (`T.other`). `change` gibt dasselbe Objekt Q zurück: nie mit `!==` vergleichen, ob gewechselt wurde.
+- `fast` macht eine Strecke schneller (`Rc.speedOf`); Sprünge bleiben gleich weit, also `JUMP` immer etwa 27. Schnelle Strecken: `w` 10, Radien ab 50.
+- Auf der Straße: `pads`, `jumps` (werfen hoch, etwa 36 weit), `belts` (`v` vor/zurück, `side` quer), `winds`, `rings` (Schub, meist über `jumps` bei +12 bis +16, h 5, oder im Gleitflug). Gefahren (`hazardAt`): `cross`, `roll`, `stomp`, `swing`, `jet` (mit `lift` wirft er hoch), `gate` (Sperre über die halbe Straße, wechselt), `pass` (quert einmal), `slide` (Lawine von hinten, `h[5]` = ihre Seite). `la`/`lb` = halbe Länge/Breite. Ein Test prüft, dass immer ein Weg frei bleibt.
+- Neue Strecke: Entwurf in `tracks.js`, Winkel zusammen ±360, freie Längen 45–110; Farben für den Knopf `c`, ein Pokal in `CUPS`, eine Melodie in `music.js`, eine Landschaft.
 - Flug über Lücken: `R.air` erlaubt nur so viel Abstand zur Mitte, dass man die Landung trifft, dazu eine Mindesthöhe über der Fluglinie. Test: „whoever takes off also lands“.
 - Sprung: `rise` 0,34, 24–28 breit, davor ein Turbofeld. In der Luft skaliert alles mit dem Tempo der Klasse, die Weite ist in jeder gleich.
 
 ## Fahren (`race.js`)
+- Gleiten: `up` 1 steigt (langsamer), −1 Sturzflug (schneller), zwischen 0,7 und einer Decke, die zur Landung hin sinkt (`R.rest`). Tasten: ↑ zählt in der Luft erst, wenn sie neu gedrückt wird (`climb`), sonst stiege jeder, der Gas hält.
 - Lenken ist eine Krümmung, kein Winkeltempo. Drift: `DK ± DS`, Stufen `STAGE` (0,85 / 1,9 / 3,1 s), Turbo `TURBO`. Im Looping lenkt die Bahn mit.
 - Sturz: `fall` → `rescue` 2,5 s; vor einem Sprung wird man dahinter abgesetzt, im Gleitflug wieder in die Luft.
 - Computer: `think` zielt auf einen Punkt der Ideallinie (`line`), hält den Drift bis zum Kurvenende, weicht aus, nimmt manchmal die Abkürzung (über Sand nur mit Chili). `SKILL.v` = Anteil der Spitze, `band` = Gummiband um den besten Menschen (`R.pace`).
@@ -38,6 +42,8 @@
 - Stufen `Q[0..3]`: 0 PC, 1 Handy, 3 ohne Nachbearbeitung. `watch` geht stufenweise runter und erst ganz zurück, wenn auch Stufe 3 nichts bringt (Stromsparmodus zeigt nur 30 Bilder). Gemerkt unter `kart.gfx2`.
 - `surface.js`: ruhige gemalte Flächen (`TEX`), einmal von der Grafikkarte gerechnet, `NORM` 0 = ganz glatt. Daraus Straße, Gelände (3 Schichten, `cover`), Gras. Der Himmel wird je Strecke einmal gemalt (`sky`, in 24 Stücken; `clouds` = Haufen aus Kugeln), daraus kommen Umgebungslicht und Spiegelungen. Sterne stehen in `live`, sonst werden sie am Handy klobig.
 - Alles aus `Net` trägt `surf` (Metall, Rauheit, Leuchten): vor dem Hinzufügen `.as("metal")` usw. Leuchten über etwa 1 strahlt, über 2 blendet.
+- Landschaften: Klassik in `scenery.js`, die übrigen in `lands.js` und `lands2.js` als `KartLands[thema](kit)`; der Baukasten (`kit`) steht am Ende von `scenery.js`. Haken: `mats` (eigener Belag), `land` (eigener Boden, Gitter der Retrowelle), `blocks` (Klötzchen-Gelände), `spring` (Aussehen der Sprungfelder), `water(L, höhe, farben)`. Hindernisse der neuen Strecken: `dangers.js`, Bewegung in `userData.act`, Gesicht zum Fahrer heißt `rotation.y = PI`.
+- `L.keep` gilt auch für Häuser: Kamerafahrt vor dem Start nicht zubauen.
 - `scenery.js` je Thema: Farben, `sky` (GLSL-Text), `layers`, `base` (Land; `d` zur Straße am Boden, `da` zur nächsten Straße überhaupt, bis 190), `cover`, `shoulder`, `wall`, `grass`, `build`. Gelände ist nur Bild, gefahren wird nur auf den Bändern.
 - Pflanzen sind volle Formen: `tufts` (Kronen, Büsche), `frond` (Palme, schwingt über `L.leaf`), `tier` (Tanne). Hell und dunkel der Form steht in `g.userData.tone`. Weit weg gröbere Fassungen (`FAR`, `TIER[1]`).
 - An der Strecke: `tyreWalls`, `boards`, `garlands`, `flower`. `L.keep` hält den Kameraflug vor dem Start frei.
@@ -51,6 +57,7 @@
 
 ## Oberfläche (`app.js`)
 - `V.stage`: `garage`, `race`, `pause`, `end`. `onRace` zeigt jedes Ereignis aus `race.out`.
+- Vibration: `knock` für Ereignisse, `hum` alle 120 ms für Dauerndes (`tremble` 0..1 als Puls-Pause-Muster), dasselbe an Gamepads mit Motor. iPhone-Browser können nicht vibrieren.
 - Merker am `#game` (`data-go, data-m, data-turbo, data-item, data-used`) nur fürs Tutorial.
 - Handy: Gas von selbst, Lenkhilfe an. Beides im Menü abschaltbar.
 

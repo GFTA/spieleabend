@@ -219,5 +219,5 @@ window.KartModels = function (T, detail) { // detail < 1: fewer corners (phones)
   };
   const hazard = (look) => { const m = (LOOK[look] || LOOK.rock)(); m.userData.look = look; return m; };
 
-  return { Net, SURF, surfed, loft, tube, body, blob, ball, cyl, cone, ring, box, turned, geo, shade, paint, cloth, gold, glow, KARTS, wheel, glider, item, itemGeo, hazard };
+  return { Net, SURF, LOOK, surfed, loft, tube, body, blob, ball, cyl, cone, ring, box, turned, geo, shade, paint, cloth, gold, glow, KARTS, wheel, glider, item, itemGeo, hazard };
 };

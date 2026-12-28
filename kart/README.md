@@ -3,12 +3,18 @@
 3D-Kartrennen für den Spieleabend: bis zu 8 Leute online, allein gegen Computer oder gegen die Uhr.
 Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, siehe [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-- **Vier Strecken**, einzeln oder als Grand Prix:
+- **16 Strecken in vier Pokalen**, einzeln, als Pokal oder bunt gemischt. Für jede Avatar-Gruppe gibt es eine:
+  - **Wilder Pokal**: Dschungelpfad (Tierbande), Spukmoor (Monster), Roboterwerk (Mecha), Pixelland (Pixel).
+  - **Sagen-Pokal**: Neonstadt (Neon), Wolkenschloss (Zauberwelt), Kirschtempel (Legenden), Drachenvulkan (Mythen).
+  - **Turbo-Pokal**, alles schneller: Retrowelle, Lawinenpiste, Hyperring, Sturmkap.
+  - **Klassik-Pokal**:
   - **Sonnenbucht**: Strand, Sprung über eine Bucht, Dorf, Leuchtturm, mit dem Gleiter zurück über das Meer.
   - **Rummelplatz**: Abenddämmerung, zwei Loopings, eine Schraube, die Abfahrt der Achterbahn, schwingende Hämmer, Autoscooter.
   - **Frostgipfel**: Serpentinen, rollende Schneebälle, Sprungschanze, zugefrorener See, Eishöhle.
   - **Sternenstraße**: leuchtendes Band zwischen Planeten, Looping, Steilwand, Spirale, Schraube, stellenweise ohne Bande.
-- **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen, je Strecke eine Abkürzung.
+- **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen, Abkürzungen. Im Gleitflug steigen oder in den Sturzflug gehen, durch Ringe fliegen.
+- **Gefahren**: Lawinen, Geysire, Laser, Pressen, Wellen, Wirbelstürme, Blitze, Gegenverkehr; dazu Sprungfelder, Förderbänder und Windböen.
+- **Vibration** am Handy und am Gamepad, passend zu Drift, Untergrund, Turbo und Treffern.
 - **Elf Items**: Chili, Drei Chilis, Banane, Flummi, Hummel, Seifenblase, Sahnetorte, Discokugel, Rakete, Schrumpfstrahl, Gewitterwolke. Wer hinten liegt, bekommt die stärkeren.
 - **Dein Avatar fährt selbst**: alle 69 Avatare gibt es als 3D-Figur. Dazu drei Karts (Flitzer, Brummer, Floh), drei Geschwindigkeiten, Computer in drei Stufen.
 - **Steuerung**: Tastatur, Gamepad oder Handy (Daumen links lenkt, rechts Drift und Item, Gas geht von selbst). Lenkhilfe und Musik im Menü.
@@ -25,11 +31,13 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 | Datei | Inhalt |
 | --- | --- |
 | `public/track.js` | Eine Strecke ist ein Band im Raum: gelaufene Stücke (Gerade, Kurve, Looping, Sprung, Gleiter), daraus Stützpunkte mit Richtung, rechts und oben |
-| `public/tracks.js` | die vier Strecken als Daten |
+| `public/tracks.js` | die Strecken und Pokale als Daten |
 | `public/race.js` | ein Rennen: Fahrphysik (60 Schritte je Sekunde), Items, Hindernisse, Computerfahrer |
 | `public/game.js` | der Pokal darum: Garage, Rennen, Punkte |
 | `server.js` | dünner Adapter um `../shared/room-server.js` mit dem Live-Kanal des Rennens |
 | `public/world.js`, `models.js`, `scenery.js` | das Bild: Straße, Karts, Landschaften, Funken, Kamera |
+| `public/lands.js`, `lands2.js` | die Landschaften der drei neuen Pokale |
+| `public/dangers.js` | ihre Hindernisse und Sprungfelder |
 | `public/figures.js` | jeder Avatar als 3D-Figur |
 | `public/surface.js`, `post.js` | Flächen, Himmel und Gras aus der Grafikkarte; Leuchten, Schatten, Sonnenstrahlen und Farben des fertigen Bildes |
 | `public/music.js` | Musik und Motor, im Browser erzeugt |

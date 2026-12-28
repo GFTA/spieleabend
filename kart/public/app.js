@@ -15,7 +15,7 @@
   try { sessionStorage.removeItem("kart.reloaded"); } catch (e) {}
   const $ = (s) => document.querySelector(s), { DT } = Rc, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const K = { local: "kart.v1", online: "kart.online", me: "kart.me", course: "kart.course", cls: "kart.cls", laps: "kart.laps", items: "kart.items", level: "kart.level",
-    sound: "kart.sound", avatar: "kart.avatar", look: "kart.look", kart: "kart.kart", music: "kart.music", gas: "kart.gas", aid: "kart.aid", best: "kart.best", gfx: "kart.gfx2" };
+    sound: "kart.sound", avatar: "kart.avatar", look: "kart.look", kart: "kart.kart", music: "kart.music", gas: "kart.gas", aid: "kart.aid", best: "kart.best", glided: "kart.glided", gfx: "kart.gfx2" };
   const store = Spieleabend.store;
 
   // table design (shared, kit.js), applied before anything is drawn; the race always fills the screen, so there is no size
@@ -56,6 +56,7 @@
       hop: (v = 1) => tone(260, 0, 0.09, "triangle", 0.1 * v, 420), spark: (n) => tone([0, 700, 950, 1250][n], 0, 0.12, "sawtooth", 0.07, [0, 1000, 1350, 1800][n]),
       turbo: (n, v = 1) => { noise(0, 0.35 + n * 0.12, 0.2 * v, 3400); tone(190 + n * 40, 0, 0.35 + n * 0.1, "sawtooth", 0.09 * v, 640 + n * 170); },
       boost: (v = 1) => { noise(0, 0.6, 0.26 * v, 2600); tone(150, 0, 0.55, "sawtooth", 0.12 * v, 760); },
+      spring: (v = 1) => { tone(170, 0, 0.34, "sine", 0.3 * v, 620); tone(340, 0.02, 0.22, "triangle", 0.12 * v, 980); }, ring: () => [988, 1319, 1760].forEach((f, i) => tone(f, i * 0.045, 0.22, "triangle", 0.09)), quake: (v = 1) => { noise(0, 0.6, 0.5 * v, 170); tone(46, 0, 0.5, "sine", 0.3 * v, 38); },
       coin: () => { tone(1245, 0, 0.07, "square", 0.05); tone(1661, 0.06, 0.2, "square", 0.05); },
       box: (v = 1) => { [900, 1300, 1700, 2200].forEach((f, i) => tone(f, i * 0.035, 0.1, "triangle", 0.1 * v)); noise(0, 0.1, 0.1 * v, 6000); },
       tick: () => tone(1100, 0, 0.03, "square", 0.03), got: () => { tone(784, 0, 0.09, "square", 0.07); tone(1175, 0.08, 0.2, "square", 0.07); },
@@ -122,7 +123,7 @@
 
   // ---------- controls ----------
   const keys = new Set(), inp = { st: 0, gas: false, brake: false, dr: false, up: 0, go: false }, tc = { st: 0, up: 0, dr: false, brake: false }, pad = { on: false, was: [] };
-  let backView = false;
+  let backView = false, climb = false; // climb: in the air the gas key means up, but only when it was pressed anew (it is still held from driving)
   const KEY = { ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r", ArrowUp: "g", KeyW: "g", ArrowDown: "b", KeyS: "b", Space: "d", ShiftLeft: "d", ShiftRight: "d", KeyC: "v" };
   const canDrive = () => race && V && V.stage === "race" && V.me >= 0 && !V.players[V.me].out && !blocked();
   const blocked = () => ["#menu", "#settings", "#chat", "#reactBar", "#pause", "#roundEnd"].some((s) => { const e = $(s); return e && !e.hidden; });
@@ -135,7 +136,7 @@
     if (e.target.closest("input, textarea") || e.ctrlKey || e.metaKey || e.altKey || $("#game").hidden || !V) return;
     if (e.key === "Escape") { const o = ["#menu", "#reactBar"].find((s) => !$(s).hidden); if (o) $(o).hidden = true; else if (V.stage === "race") $("#menuBtn").click(); return; }
     if (V.stage !== "race" || blocked()) return; const k = KEY[e.code];
-    if (k) { e.preventDefault(); keys.add(k); if (k === "v") backView = true; if (document.activeElement && document.activeElement !== document.body && document.activeElement.tagName === "BUTTON") document.activeElement.blur(); }
+    if (k) { e.preventDefault(); if (k === "g" && !e.repeat) climb = true; keys.add(k); if (k === "v") backView = true; if (document.activeElement && document.activeElement !== document.body && document.activeElement.tagName === "BUTTON") document.activeElement.blur(); }
     else if (!e.repeat && (e.code === "KeyE" || e.code === "Enter" || e.code === "ControlLeft" || e.code === "KeyX")) { e.preventDefault(); useItem(keys.has("b") ? true : undefined); }
     else if (!e.repeat && (e.code === "KeyQ" || e.code === "KeyR")) { e.preventDefault(); const it = race && V.me >= 0 ? race.karts[V.me].item : ""; useItem(it === "banane" ? false : true); }
   });
@@ -145,7 +146,7 @@
   // fingers: left half steers (the thumb may land anywhere), on the right drift, item and brake
   const steer = $("#steer"), knob = $("#knob"); let sid = null, sx = 0, sy = 0;
   steer.addEventListener("pointerdown", (e) => { if (sid !== null) return; sid = e.pointerId; try { steer.setPointerCapture(sid); } catch (x) {} const r = steer.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; knob.style.left = `${e.clientX - r.left}px`; knob.style.top = `${e.clientY - r.top}px`; knob.classList.add("on"); e.preventDefault(); });
-  steer.addEventListener("pointermove", (e) => { if (e.pointerId !== sid) return; const w = 52, dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) > w * 1.25) sx = e.clientX - Math.sign(dx) * w * 1.25; const v = clamp((e.clientX - sx) / w, -1, 1); tc.st = Math.sign(v) * Math.pow(Math.abs(v), 1.25); tc.up = clamp(dy / 60, -1, 1); knob.firstElementChild.style.transform = `translate(${v * 34}px,${clamp(dy / 60, -1, 1) * 18}px)`; });
+  steer.addEventListener("pointermove", (e) => { if (e.pointerId !== sid) return; const w = 52, dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) > w * 1.25) sx = e.clientX - Math.sign(dx) * w * 1.25; const v = clamp((e.clientX - sx) / w, -1, 1); tc.st = Math.sign(v) * Math.pow(Math.abs(v), 1.25); tc.up = Math.abs(dy) < 9 ? 0 : clamp(-dy / 46, -1, 1); knob.firstElementChild.style.transform = `translate(${v * 34}px,${clamp(dy / 60, -1, 1) * 18}px)`; });
   const lift = (e) => { if (e.pointerId !== sid) return; sid = null; tc.st = 0; tc.up = 0; knob.classList.remove("on"); knob.firstElementChild.style.transform = ""; };
   for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) steer.addEventListener(t, lift);
   const hold = (el, on, off) => { let id = null; el.addEventListener("pointerdown", (e) => { id = e.pointerId; try { el.setPointerCapture(id); } catch (x) {} el.classList.add("down"); on(e); e.preventDefault(); }); const up = (e) => { if (e.pointerId !== id) return; id = null; el.classList.remove("down"); off(e); }; for (const t of ["pointerup", "pointercancel"]) el.addEventListener(t, up); };
@@ -156,7 +157,7 @@
 
   function gamepad() {
     const l = navigator.getGamepads ? navigator.getGamepads() : [], p = [...l].find((x) => x && x.connected && x.buttons.length > 7); pad.on = !!p; if (!p) return;
-    const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed), x = Math.abs(p.axes[0]) > 0.14 ? p.axes[0] : 0; pad.st = clamp((b(15) ? 1 : 0) - (b(14) ? 1 : 0) + Math.sign(x) * Math.pow(Math.abs(x), 1.3), -1, 1); pad.up = Math.abs(p.axes[1]) > 0.3 ? p.axes[1] : 0;
+    const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed), x = Math.abs(p.axes[0]) > 0.14 ? p.axes[0] : 0; pad.st = clamp((b(15) ? 1 : 0) - (b(14) ? 1 : 0) + Math.sign(x) * Math.pow(Math.abs(x), 1.3), -1, 1); pad.up = b(12) ? 1 : b(13) ? -1 : Math.abs(p.axes[1]) > 0.25 ? -p.axes[1] : 0; pad.dev = p;
     pad.gas = b(0) || b(7) && false; pad.brake = b(1); pad.dr = b(5) || b(7); pad.back = b(2) || b(3);
     const edge = (i) => b(i) && !pad.was[i]; if (edge(4) || edge(6)) useItem(p.axes[1] > 0.5 ? true : p.axes[1] < -0.5 ? false : undefined); if (edge(9)) { if ($("#menu").hidden) $("#menuBtn").click(); else $("#menu").hidden = true; }
     if (edge(0)) for (const id of ["#goBtn", "#paBtn"]) { const e = $(id); if (e.offsetParent && !e.disabled) { e.click(); break; } }
@@ -166,11 +167,29 @@
     const auto = opt("gas", touch), g = keys.has("g") || pad.on && pad.gas, b = keys.has("b") || tc.brake || pad.on && pad.brake;
     let st = (keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0) + tc.st + (pad.on ? pad.st : 0);
     inp.brake = b; inp.gas = (g || auto) && !b; inp.dr = keys.has("d") || tc.dr || pad.on && pad.dr; inp.go = auto ? g || inp.dr : g;
-    inp.up = k.glide ? clamp((keys.has("b") ? 1 : 0) + tc.up + (pad.on ? pad.up || 0 : 0), -1, 1) : 0; if (k.glide) inp.brake = false;
+    inp.up = k.glide ? clamp((climb && keys.has("g") ? 1 : 0) - (keys.has("b") ? 1 : 0) + tc.up + (pad.on ? pad.up || 0 : 0), -1, 1) : 0; if (k.glide) inp.brake = false;
     // steering aid: it leans against the edge before the kart gets there
     if (opt("aid", touch) && !k.air && !k.done && race.t > 0) { const T1 = race.T.ribs[k.r], v = Math.max(0, k.v), t = 0.55, d1 = k.d + (k.al - T1.k[(k.seg + 8) % T1.n] * v * 0.35) * v * t, lim = T1.hw[k.seg] - 0.6; if (Math.abs(d1) > lim && Math.abs(k.al) < 1.2) st -= Math.sign(d1) * Math.min(k.drift ? 0.5 : 0.85, (Math.abs(d1) - lim) * 0.2); }
     inp.st = clamp(st, -1, 1); return inp;
   }
+
+  // ---------- what one feels: knocks for what happens, a hum for what lasts (phones; gamepads that can shake too) ----------
+  let knockT = 0, humT = 0, humA = 0;
+  const shakePad = (ms, a) => { const d = pad.on && pad.dev && pad.dev.vibrationActuator, h = Spieleabend.pref("haptic", null); if (d && d.playEffect && h !== false) d.playEffect("dual-rumble", { duration: ms, strongMagnitude: clamp(a, 0, 1), weakMagnitude: clamp(a * 0.7, 0, 1) }).catch(() => {}); };
+  function knock(p) { const l = [].concat(p), ms = l.reduce((a, b) => a + b, 0); knockT = performance.now() + ms + 25; buzz(p); shakePad(Math.max(60, ms), 0.35 + ms / 260); }
+  // how strongly the kart trembles right now, 0..1
+  function tremble(k) {
+    if (k.fin || k.resc > 0 || race.t < 0) return 0; const R1 = race.T.ribs[k.r], s = R1.surf[k.seg]; let a = 0;
+    if (!k.air) { a = k.rough ? 0.62 : s === 3 ? 0.3 : s === 2 ? 0.4 : 0; if (k.drift) a = Math.max(a, 0.16 + 0.13 * k.stage); if (k.belt && race.t - k.belt < 0.1) a = Math.max(a, 0.3); if (Math.abs(k.v) < 3) a = 0; }
+    if (k.auto > 0) a = 0.85; else if (k.bt > 0) a = Math.max(a, 0.5); if (k.glide) a = Math.max(a, 0.05 + Math.max(0, -k.nose) * 0.35); if (R1.loop[k.seg]) a = Math.max(a, 0.28);
+    for (const z of race.T.winds) { const d = Rc.wrap(k.s - z.s, race.len); if (d > 0 && d < z.len) a = Math.max(a, Math.abs(race.windAt(z, race.t)) * 0.45); }
+    return Math.max(a, danger.near * 0.9);
+  }
+  function hum(now, k) { if (now - humT < 120) return; humT = now; const a = k ? tremble(k) : 0; if (now < knockT) return; if (a > 0.04) { const on = Math.round(4 + a * 20), off = Math.round(34 - a * 22), l = []; for (let t = 0; t < 135; t += on + off) l.push(on, off); buzz(l); shakePad(140, a * 0.5); } else if (humA > 0.04) buzz(0); humA = a; }
+
+  // ---------- an avalanche behind me: which side is safe? ----------
+  const danger = { near: 0, side: 0, T: [] };
+  function lookBack(k, now) { let near = 0, side = 0; if (k && !k.fin && race.t > 0) for (const z of race.T.hazards) if (z.k === "slide") { const h = race.hazardAt(z, race.t, danger.T), d = Rc.wrap(k.s - h[0], race.len); if (h[3] && d > -12 && d < 95) { near = clamp(1.05 - Math.max(0, d) / 95, 0.12, 1); side = -h[5]; } } danger.near = near; danger.side = side; show(el.alarm, near > 0); if (near) { const l = side < 0; if (el.alarm._s !== side) { el.alarm._s = side; el.alarm.classList.toggle("left", l); el.alarm.querySelector("span").textContent = l ? "Nach links!" : "Nach rechts!"; } if (now - (danger.t || 0) > 420) { danger.t = now; sfx("quake", near); if (near > 0.6) world.shake(near * 0.35); } } }
 
   // ---------- what happens in the race: sound, sparks, words ----------
   let shake = 0, lastItem = "", finT = 0, shownLap = 0, count = 9, follow = -1, watchI = -1, closing = 0; void shake;
@@ -179,30 +198,32 @@
   const done = (k, v = 1) => { const d = $("#game").dataset; if (d[k] !== String(v)) d[k] = v; }; // what has happened, for the tutorial
   function onRace(e) {
     const [t, a, b, c, d1] = e, me = a === V.me, cam = a === camKart(), v = typeof a === "number" && a < race.n ? loud(a) : 0;
-    if (t === "go") { done("go"); sfx("go"); music.play(V.track); }
+    if (t === "go") { done("go"); sfx("go"); knock(110); music.play(V.track); }
     else if (t === "hop") { if (me) sfx("hop"); }
-    else if (t === "spark") { if (cam) { sfx("spark", b); buzz(10); } }
-    else if (t === "turbo") { if (me) done("turbo"); if (v) sfx("turbo", b, v); }
-    else if (t === "boost") { if (v && b !== "wind") sfx("boost", v); if (me && b === "start") say("Raketenstart!", "", 1100); else if (me && b === "wind") sfx("turbo", 1, 0.7); if (me) buzz(25); }
+    else if (t === "spark") { if (cam) { sfx("spark", b); knock([10 + b * 7]); } }
+    else if (t === "turbo") { if (me) { done("turbo"); knock([26 + b * 16]); } if (v) sfx("turbo", b, v); }
+    else if (t === "boost") { if (v && b !== "wind") sfx("boost", v); if (me && b === "start") say("Raketenstart!", "", 1100); else if (me && b === "wind") sfx("turbo", 1, 0.7); if (me) knock(b === "start" ? 90 : 34); }
     else if (t === "stall") { if (me) { say("Abgewürgt!", "Zu früh Gas gegeben", 1200); sfx("bad"); } at(a, "puff", "#777777"); }
     else if (t === "coin") { if (me) sfx("coin"); if (v) { const q = race.T.coins[b]; world.burst(q.x, q.y, q.z, "coin"); } }
     else if (t === "box") { const q = race.T.boxes[a], w = loud(b); if (w) { world.burst(q.x, q.y, q.z, "box"); sfx("box", w); } }
     else if (t === "use") { if (v) { if (b === "disco") sfx("star"); else if (b === "blase") sfx("bubble"); else if (b === "rakete") sfx("rocket"); else if (!/^chili/.test(b)) sfx("throw", v); } if (me) { buzz(15); done("used"); } }
-    else if (t === "hit") { if (v) { sfx("hit", v); at(a, b === "zap" ? "boom" : "hit"); } if (me) { world.shake(0.9); buzz([60, 40, 60]); if (c >= 0 && c !== a) toast(`${V.players[c].name} hat dich erwischt!`); } else if (c === V.me && a !== V.me) { toast(`Treffer: ${V.players[a].name}!`); sfx("got"); } }
+    else if (t === "hit") { if (v) { sfx("hit", v); at(a, b === "zap" ? "boom" : "hit"); } if (me) { world.shake(0.9); knock([90, 40, 60, 40, 40]); if (c >= 0 && c !== a) toast(`${V.players[c].name} hat dich erwischt!`); } else if (c === V.me && a !== V.me) { toast(`Treffer: ${V.players[a].name}!`); sfx("got"); } }
     else if (t === "block") { if (v) { sfx("block"); at(a, "puff", "#bfeeff"); } }
     else if (t === "bounce") { if (v) { sfx("bump", v); at(a, "wall"); } if (me) world.shake(0.5); }
     else if (t === "shrink") at(a, "puff", "#b48bff");
-    else if (t === "wall") { if (v) { sfx("wall", v * Math.min(1, b / 14)); const k = race.karts[a]; world.burst(k.x, k.y, k.z, "wall"); } if (me) { world.shake(Math.min(0.7, b / 22)); if (b > 7) buzz(30); } }
-    else if (t === "bump") { const w = Math.max(loud(a), loud(b)); if (w) sfx("bump", w); if (me || b === V.me) buzz(15); }
+    else if (t === "wall") { if (v) { sfx("wall", v * Math.min(1, b / 14)); const k = race.karts[a]; world.burst(k.x, k.y, k.z, "wall"); } if (me) { world.shake(Math.min(0.7, b / 22)); knock(b > 7 ? 55 : 18); } }
+    else if (t === "bump") { const w = Math.max(loud(a), loud(b)); if (w) sfx("bump", w); if (me || b === V.me) knock(22); }
     else if (t === "jump") { if (me) sfx("jump"); }
     else if (t === "trick") { if (me) sfx("trick"); if (v) at(a, "coin"); }
-    else if (t === "land") { if (v) { sfx("land", v * Math.min(1, b / 9)); at(a, "land", c); } if (me) world.shake(Math.min(0.5, b / 26)); }
-    else if (t === "glide") { if (me) sfx("glide"); }
-    else if (t === "fall") { if (me) { sfx("fall"); buzz(80); } }
+    else if (t === "land") { if (v) { sfx("land", v * Math.min(1, b / 9)); at(a, "land", c); } if (me) { world.shake(Math.min(0.5, b / 26)); if (b > 2) knock(Math.round(Math.min(70, 12 + b * 5))); } }
+    else if (t === "glide") { if (me) { sfx("glide"); climb = false; knock(18); const n = opt("glided", 0); if (n < 3) { store.set(K.glided, n + 1); say("Gleiten", touch ? "Daumen hoch: steigen. Runter: Sturzflug" : pad.on ? "Stick hoch: steigen. Runter: Sturzflug" : "↑ steigen, ↓ Sturzflug", 2400); } } }
+    else if (t === "spring") { if (v) { sfx("spring", v); const k = race.karts[a]; world.spring(k.x, k.z); at(a, "land", 1); } if (me) knock([28, 30, 12]); }
+    else if (t === "ring") { if (cam) { world.ring(b); sfx("ring"); const q = race.T.rings[b]; world.burst(q.x, q.y, q.z, "box"); } if (me) knock([14, 24, 14]); }
+    else if (t === "fall") { if (me) { sfx("fall"); knock([60, 50, 30]); } }
     else if (t === "splash") { const k = race.karts[a], wet = world.wet(k.x, k.z); if (v) sfx(wet ? "splash" : "land", v); world.burst(k.x, k.y, k.z, wet ? "splash" : "land", 1); }
     else if (t === "back") { if (me) sfx("back"); at(a, "puff"); }
     else if (t === "lap") { if (me) { if (b === race.laps) { say("Letzte Runde!", "", 1700); sfx("last"); music.fast(true); } else { say(`Runde ${b}`, "", 1200); sfx("lap"); } } }
-    else if (t === "goal" || (t === "fin" && me)) { if (!finT && (t === "fin" || a === V.me)) { finT = performance.now(); const p = race.karts[V.me].place; say(race.n > 1 ? `${ord(p)} Platz!` : "Ziel!", G.timeText(race.karts[V.me].fin || race.t), 3400, p <= 3); sfx("goal"); buzz([40, 60, 40]); music.play(null); if (p === 1 && race.n > 1 && !calm()) confetti(); world.reset(); } }
+    else if (t === "goal" || (t === "fin" && me)) { if (!finT && (t === "fin" || a === V.me)) { finT = performance.now(); const p = race.karts[V.me].place; say(race.n > 1 ? `${ord(p)} Platz!` : "Ziel!", G.timeText(race.karts[V.me].fin || race.t), 3400, p <= 3); sfx("goal"); knock([60, 60, 60, 60, 160]); music.play(null); if (p === 1 && race.n > 1 && !calm()) confetti(); world.reset(); } }
     else if (t === "zap") { sfx("zap"); if (a !== V.me && V.me >= 0) toast(`${V.players[a].name} schrumpft alle!`); }
     else if (t === "pie") { if (b.includes(V.me)) splat(a); else if (loud(a)) sfx("throw", loud(a)); }
     else if (t === "strike") { world.bolt(a, b, c); sfx("strike"); }
@@ -250,21 +271,21 @@
     if (c >= 0) { const k = race.karts[c]; if (t < -3.4 && running && !calm()) world.tour(clamp((t + G.INTRO / 1000) / (G.INTRO / 1000 - 3.4), 0, 0.999)); else if (!running || (finT && now - finT > 900) || (k.fin && c !== V.me)) world.orbit(k, f, dt); else world.chase(k, f, dt, backView || (pad.on && pad.back)); }
     world.lamps(t >= 0 ? 9 : t > -1 ? 3 : t > -2 ? 2 : t > -3 ? 1 : 0); world.frame(quiet ? 0.0001 : dt, f);
     const k = c >= 0 ? race.karts[c] : null; music.engine(running && !quiet && !!k && t > -3.4 && !k.fin, t < 0 ? (inp.go ? 0.35 : 0.04) : k ? k.v / race.vc : 0, k && (k.bt > 0 || k.auto > 0), k && k.drift && !k.air, k && k.glide, k && k.rough);
-    hud(now, t, k, running);
+    hud(now, t, k, running); hum(now, running && !quiet && k && k.i === V.me ? k : null);
   }
 
   // ---------- the display ----------
-  const el = { place: $("#place"), lap: $("#lap"), coins: $("#coins"), time: $("#time"), slot: $("#slot"), slotI: $("#slot img"), slotN: $("#slot b"), warn: $("#warn"), big: $("#count"), wrong: $("#wrong"), map: $("#map") };
+  const el = { place: $("#place"), lap: $("#lap"), coins: $("#coins"), time: $("#time"), slot: $("#slot"), slotI: $("#slot img"), slotN: $("#slot b"), warn: $("#warn"), big: $("#count"), wrong: $("#wrong"), alarm: $("#alarm"), map: $("#map") };
   let hudT = 0, drum = 0, drumI = 0;
   function hud(now, t, k, running) {
     const n = t < -3 || !running ? 4 : t < 0 ? Math.ceil(-t) : 0; // the lights: 3, 2, 1, go
-    if (n !== count) { count = n; if (n > 0 && n < 4) { put(el.big, String(n)); el.big.className = "count on"; void el.big.offsetWidth; el.big.classList.add("pop"); sfx("beep"); } else if (n === 0 && t < 1) { put(el.big, "LOS!"); el.big.className = "count on go"; void el.big.offsetWidth; el.big.classList.add("pop"); setTimeout(() => { el.big.className = "count"; }, 900); } else el.big.className = "count"; }
+    if (n !== count) { count = n; if (n > 0 && n < 4) { put(el.big, String(n)); el.big.className = "count on"; void el.big.offsetWidth; el.big.classList.add("pop"); sfx("beep"); knock(24); } else if (n === 0 && t < 1) { put(el.big, "LOS!"); el.big.className = "count on go"; void el.big.offsetWidth; el.big.classList.add("pop"); setTimeout(() => { el.big.className = "count"; }, 900); } else el.big.className = "count"; }
     if (now - hudT > 60 && k) {
       hudT = now; const over = !!k.fin || k.done, lap = clamp(k.lap, 1, race.laps);
       document.body.classList.toggle("racing", running && t > -3.4); document.body.classList.toggle("finished", k.i === V.me && over); if (el.place._p !== k.place) { el.place._p = k.place; el.place.innerHTML = `${k.place}<small>/${race.n}</small>`; el.place.dataset.p = k.place; el.place.classList.remove("pop"); void el.place.offsetWidth; el.place.classList.add("pop"); }
       set(el.lap, `<small>Runde</small> ${lap}<small>/${race.laps}</small>`); put(el.coins, String(k.coins)); put(el.time, closing && !over && t < closing ? `Noch ${Math.ceil(closing - t)} s` : G.timeText(Math.max(0, k.fin || t))); el.time.classList.toggle("low", !!closing && !over);
       if (k.i === V.me) done("m", Math.max(0, Math.floor(k.prog / 40)));
-      show(el.wrong, k.wrong > 1.1 && !over && k.i === V.me); ranking(); drawMap(); // something is coming for me
+      show(el.wrong, k.wrong > 1.1 && !over && k.i === V.me); lookBack(k.i === V.me && !over ? k : null, now); ranking(); drawMap(); // something is coming for me
       const s = running && race.shots.find((x) => { if (x.to !== k.i && !(x.c === "flummi" && x.by !== k.i)) return false; const g = Rc.wrap(race.T.ms(k.r, k.s) - race.T.ms(x.r, x.s), race.len) * Math.sign(x.v); return g > 0 && g < (x.to === k.i ? 75 : 28) && (x.to === k.i || Math.abs(x.d - k.d) < 4); }); show(el.warn, !!s && !over); if (s && icons) { const u = icons.item[s.c]; if (el.warn._u !== u) { el.warn._u = u; el.warn.firstElementChild.src = u; } if (now - (hud.w || 0) > 330) { hud.w = now; sfx("warn"); } }
     }
     if (k) { // the drum with the items
@@ -329,7 +350,7 @@
   // three.js and the 3D parts are only fetched when a game starts (and quietly in advance while somebody looks at the start screen)
   let loading = null, failed = "";
   const script = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
-  function need3D() { return loading = loading || script("three.min.js").then(() => Promise.all(["models.js", "figures.js", "surface.js", "post.js", "scenery.js", "world.js"].map(script))).catch((e) => { loading = null; throw e; }); }
+  function need3D() { return loading = loading || script("three.min.js").then(() => Promise.all(["models.js", "dangers.js", "figures.js", "surface.js", "post.js", "scenery.js", "lands.js", "lands2.js", "world.js"].map(script))).catch((e) => { loading = null; throw e; }); }
   setTimeout(() => need3D().catch(() => {}), 1200);
   async function openWorld() {
     if (world || failed) return;
@@ -440,9 +461,13 @@
   }
 
   const segHTML = (list, cur) => list.map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${a}</button>`).join("");
+  // the tracks: first the cups, below them the four of the cup one is in; a cup drives all four
+  const cupOf = (c) => (c === "mix" || G.CUPS[c] ? c : Object.keys(G.CUPS).find((k) => G.CUPS[k].list.includes(c)));
+  const courseHTML = (cur) => { const cup = cupOf(cur), b = (v, cls, style) => `<button type="button" class="${cls}"${style || ""} data-v="${v}" aria-pressed="${v === cur}">${esc(G.COURSES[v])}</button>`; return Object.keys(G.CUPS).concat("mix").map((c) => b(c, `cup${c === cup ? " open" : ""}`)).join("") + (cup === "mix" ? `<p class="note">Vier Strecken, jedes Mal andere.</p>` : G.CUPS[cup].list.map((id) => b(id, "trk", ` style="--a:${Tr.DEFS[id].c[0]};--b:${Tr.DEFS[id].c[1]}"`)).join("")); };
+  const choices = (k, v) => (k === "course" ? courseHTML(v) : segHTML(SET[k][0], v));
   function renderHome() {
     LOOK.render();
-    for (const k of Object.keys(SET)) $(`#${k}Local`).innerHTML = segHTML(SET[k][0], own[k]);
+    for (const k of Object.keys(SET)) $(`#${k}Local`).innerHTML = choices(k, own[k]);
     const s = store.get(K.local);
     HOME.resume(s && s.players && s.phase === "play" && Array.isArray(s.tracks) ? (s.stage === "garage" ? "In der Garage" : `${G.COURSES[s.tracks[s.ri]] || ""} · Rennen ${s.ri + 1} von ${s.n}`) : "");
     HOME.render();
@@ -475,7 +500,7 @@
     renderSettings(host) {
       for (const id of Object.keys(SET)) {
         const box = $(`#${id}Online`), k = R[id] + ":" + host;
-        if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = segHTML(SET[id][0], R[id]); for (const b of box.children) b.disabled = !host; }
+        if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = choices(id, R[id]); for (const b of box.querySelectorAll("button")) b.disabled = !host; }
       }
     },
     menu: {
