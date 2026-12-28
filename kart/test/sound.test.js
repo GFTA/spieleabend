@@ -48,3 +48,7 @@ test("the volume slider follows the ear: half way is about half as loud, no jump
   const kit = fs.readFileSync(path.join(__dirname, "..", "..", "shared", "kit.js"), "utf8"), f = new Function("volPos", "return " + /const loud = \(\) => ([^;]+);/.exec(kit)[1]), heard = (p) => 2 ** (20 * Math.log10(f(p)) / 10);
   assert.equal(f(1), 1); assert.equal(f(0), 0); assert.ok(heard(0.5) > 0.35 && heard(0.5) < 0.55, `half way sounds like ${heard(0.5)}`); let last = 0; for (let p = 0.05; p <= 1.001; p += 0.05) { const h = heard(p); assert.ok(h - last < 0.08, `step at ${p}: ${h - last}`); last = h; } assert.doesNotMatch(app, /pref\("vol"/);
 });
+test("what the display takes for the number of a kart is one", () => { // the place of a lightning bolt once was, and stopped the picture
+  const not = new Set([.../const NOKART = new Set\(\[(.*?)\]\)/.exec(app)[1].matchAll(/"(\w+)"/g)].map((m) => m[1])), race = read("race.js"); let n = 0;
+  for (const m of race.matchAll(/\bev\("(\w+)"(?:, ([^,)]+))?/g)) { n++; if (!/^(k|j|sa \? \w+ : \w+)\.i$|^i$/.test(m[2] || "")) assert.ok(not.has(m[1]), `${m[1]}: ${m[2]}`); } assert.ok(n > 40 && not.has("box")); assert.match(app, /try \{ onRace\(e\); \} catch/);
+});

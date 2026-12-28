@@ -493,7 +493,7 @@
     },
     // On the bottom of the sea: everything falls slowly, currents push, bubbles lift one up.
     tiefsee: {
-      name: "Korallenriff", c: ["#0f7ac0", "#ff6f8f"], theme: "reef", w: 9, sh: 4, y: 3, start: ["go", 50], grav: 0.55,
+      name: "Korallenriff", c: ["#0f7ac0", "#ff6f8f"], theme: "reef", w: 9, sh: 4, y: 3, start: ["go", 50], grav: 0.55, shots: [0.15, 0.64, 0.9],
       path: [
         S(135, { id: "go", tag: "start" }),
         C(-215, 44, { id: "riff", tag: "coral" }),
@@ -567,7 +567,7 @@
     // ---------- dreams ----------
     // As small as a toy: over books, along the ruler, through the loop, on the carpet between bricks.
     zimmer: {
-      name: "Kinderzimmer", c: ["#ff5a4d", "#2f9dff"], theme: "toys", w: 8, sh: 2, y: 2, start: ["go", 50],
+      name: "Kinderzimmer", c: ["#ff5a4d", "#2f9dff"], theme: "toys", w: 8, sh: 2, y: 2, start: ["go", 50], shots: [0.3, 0.45, 0.88],
       path: [
         S(126, { id: "go", tag: "start" }),
         C(-195, 30, { id: "teppich", y: 2 }),

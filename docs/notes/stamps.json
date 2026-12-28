@@ -92,7 +92,7 @@
  },
  "kart": {
   "kart/server.js": "4e26f5099a7e",
-  "kart/public/app.js": "0a55759c5069",
+  "kart/public/app.js": "ebe16942eb1e",
   "kart/public/dangers.js": "d30b63a85f74",
   "kart/public/dangers2.js": "151a9f6514ec",
   "kart/public/figures.js": "05d3637a22ce",
@@ -111,7 +111,7 @@
   "kart/public/three.min.js": "0a04da0c5e4f",
   "kart/public/tour.js": "75e4d9f7ba20",
   "kart/public/track.js": "2c82c6749649",
-  "kart/public/tracks.js": "08fe6c673a44",
+  "kart/public/tracks.js": "9c91c72b0b48",
   "kart/public/world.js": "f3e00e320a41"
  },
  "kit": {
