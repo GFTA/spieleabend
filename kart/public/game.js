@@ -12,7 +12,7 @@
   "use strict";
 
   const MAX_PLAYERS = 16, MAX_KARTS = 8; // more than eight people: two in a kart
-  const TRACKS = "d4ce2be4"; // changes with the files that make up tracks and driving (`node test/stamp.js` writes it): a page that is still open then notices that there is a new version
+  const TRACKS = "4772d2ce"; // changes with the files that make up tracks and driving (`node test/stamp.js` writes it): a page that is still open then notices that there is a new version
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Mega Max", "Laser Lea", "Funken Fritz", "Schrauben Susi", "Bolzen Bernd", "Nitro Nina", "Kurven Kurt", "Reifen Rita", "Auspuff Alf", "Blech Bea", "Kolben Karl"];
   const AVATARS = AV.AVATARS, BOT_AVATAR = AV.BOT;
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };

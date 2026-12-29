@@ -10,7 +10,9 @@
   else root.KartRace = factory(root.KartTrack, root.KartTracks);
 })(typeof self !== "undefined" ? self : this, function (K, Tr) {
   "use strict";
-  const { clamp } = K, DT = 1 / 60, G = 19.5, DK = 0.036, DS = 0.022, sq = Math.sqrt;
+  const { clamp } = K, DT = 1 / 60, G = 19.5, sq = Math.sqrt;
+  // a drift: how much it bends by itself (about as much as most roads do), what steering into it adds, what steering against it takes away; TIGHT: how fast it gets tighter
+  const DK = 0.021, DI = 0.037, DO = 0.012, TIGHT = 2.6, bend = (k) => { const u = k.steer * k.drift; return k.drift * (DK + (u > 0 ? DI : DO) * u); };
   const SPEED = { 1: 24, 2: 29, 3: 35, 4: 35 };                           // top speed by class (4: the mirror class, only the picture is turned round)
   const KARTS = {                                                         // top speed, pull, turning, weight
     flitzer: { name: "Flitzer", top: 1, acc: 1, turn: 1, kg: 1 },
@@ -102,7 +104,7 @@
       const st = free(k) ? clamp(inp.st || 0, -1, 1) : 0, gas = !!inp.gas && k.stall <= 0, dr = !!inp.dr && free(k), press = dr && !k.wasDr, slow = k.small > 0;
       k.wasDr = !!inp.dr;
       if (press) { k.tw = 0.32; k.press = R.t; }                                             // a hop shortly before or after take-off is a trick
-      k.steer += clamp(st - k.steer, -7 * dt, 7 * dt);
+      { const in1 = k.drift && k.steer * k.drift >= 0 && st * k.drift > 0 ? TIGHT : 7; k.steer += clamp(st - k.steer, -(k.drift < 0 ? in1 : 7) * dt, (k.drift > 0 ? in1 : 7) * dt); }
       let q = frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
       const R0 = T.ribs[k.r], zone = k.air ? null : zoneAt(k), surf = k.slip > 0 && !k.air ? 1 : zone ? { ice: 1, goo: 2, milk: 6, water: 6 }[zone.k] || 0 : R0.surf[q.c], ice = surf === 1;
       if (zone && zone.k === "lava" && k.hh <= 0 && k.imm <= 0 && free(k) && k.star <= 0 && k.ghost <= 0) hurt(k, "spin", -1);
@@ -140,7 +142,7 @@
         }
         // steering: a curvature, so a bend is as wide in every class
         const v1 = clamp(Math.abs(k.v) / vc, 0, 1);
-        let kap = k.drift ? k.drift * (DK + DS * k.steer * k.drift) : k.steer / (8 + 15.5 * Math.pow(v1, 1.4));
+        let kap = k.drift ? bend(k) : k.steer / (8 + 15.5 * Math.pow(v1, 1.4));
         kap *= k.st.turn * (ice ? 0.86 : 1); if (k.hh > 0) kap *= 0.7;
         turn(k, kap * k.v * dt);
         if (R0.loop[q.c] && !k.drift) turn(k, -k.al * Math.min(1, dt * 5) * (1 - 0.8 * Math.abs(k.steer))); // a loop leads sideways: the road takes the kart along
@@ -218,7 +220,7 @@
       stick(k, q, g); ev("land", k.i, -vu, k.trick); if (k.trick) { boost(k, 0.75, 1.26, "trick"); k.trick = 0; }
       if (dr && Math.abs(st) > 0.3 && k.v > vc * 0.5) startDrift(k, Math.sign(st));
     }
-    function startDrift(k, dir) { k.drift = dir; k.ch = 0; k.stage = 0; ev("drift", k.i, dir); }
+    function startDrift(k, dir) { k.drift = dir; k.steer = 0; k.ch = 0; k.stage = 0; ev("drift", k.i, dir); }
     function endDrift(k, ok) { const g = k.stage; k.drift = 0; k.ch = 0; k.stage = 0; if (ok && g) { boost(k, TURBO[g], 1.17 + 0.05 * g); ev("turbo", k.i, g); } }
 
     // over the edge of a ribbon: is there another one? (side ways start and end inside the main road) Then q describes the place on that one
@@ -572,7 +574,7 @@
       if (k.drift) {
         // hold it while the bend goes on; let go when it ends, when the turbo is as good as this driver waits for, or before the inner edge
         const need = kp * k.drift, on = off ? 0 : kAhead(R1, k.s, 3, 21) * k.drift, room = R1.hw[k.seg] - k.d * k.drift;
-        I.st = k.drift * clamp((need - DK) / DS + (room < 2.2 ? -0.8 : 0), -1, 1); I.dr = true;
+        I.st = k.drift * clamp((need - DK) / (need > DK ? DI : DO) + (room < 2.2 ? -0.8 : 0), -1, 1); I.dr = true;
         if (on < 1 / 110 || (need < 0.002 && room < 3) || need < -0.02 || (k.stage >= S.stage && on < 1 / 48)) I.dr = false;
       } else {
         I.st = clamp(kp * (8 + 15.5 * clamp(k.v / vc, 0, 1)) * 1.25, -1, 1); k.dT -= dt;
@@ -623,7 +625,7 @@
       k.hx = q.tx * c + q.rx * s; k.hy = q.ty * c + q.ry * s; k.hz = q.tz * c + q.rz * s; const up = !k.air || T.ribs[k.r].sticky[q.i]; const w = up ? 1 : 0.1; k.ux += (( up ? q.ux : 0) - k.ux) * w; k.uy += ((up ? q.uy : 1) - k.uy) * w; k.uz += ((up ? q.uz : 0) - k.uz) * w; level(k); k.lap = Math.floor(k.prog / T.len) + 1;
     }
     function coast(k, dt) {
-      const R1 = T.ribs[k.r]; if (k.resc <= 0) { const m = k.v * dt; k.s += Math.cos(k.al) * m; k.prog += Math.cos(k.al) * m; const lim = R1.hw[k.seg] + R1.sh[k.seg]; k.d = clamp(k.d + Math.sin(k.al) * m, -lim, lim); if (R1.closed) k.s = ((k.s % R1.len) + R1.len) % R1.len; else if (k.s > R1.len) { k.r = 0; k.s = R1.m1 % T.len; } if (k.drift) k.al += k.drift * (DK + DS * k.steer * k.drift) * m - R1.k[k.seg] * m; }
+      const R1 = T.ribs[k.r]; if (k.resc <= 0) { const m = k.v * dt; k.s += Math.cos(k.al) * m; k.prog += Math.cos(k.al) * m; const lim = R1.hw[k.seg] + R1.sh[k.seg]; k.d = clamp(k.d + Math.sin(k.al) * m, -lim, lim); if (R1.closed) k.s = ((k.s % R1.len) + R1.len) % R1.len; else if (k.s > R1.len) { k.r = 0; k.s = R1.m1 % T.len; } if (k.drift) k.al += bend(k) * m - R1.k[k.seg] * m; }
       const e = Math.min(1, dt * 7); k.es -= k.es * e; k.ed -= k.ed * e; k.eh -= k.eh * e; k.ea -= k.ea * e; set(k);
       for (const f of ["spin", "crush", "imm", "small", "star", "shield", "ghost", "auto", "pie", "bt"]) if (k[f] > 0) k[f] = Math.max(0, k[f] - dt); if (k.roll > 0) k.roll = Math.max(0, k.roll - dt);
       k.look += ((k.drift ? k.drift * (0.46 + 0.16 * k.steer * k.drift) : k.steer * 0.1) - k.look) * Math.min(1, dt * 9);

@@ -65,6 +65,15 @@ test("whoever takes off also lands: gliders and jumps, however one steers (witho
   } }
 });
 
+test("a drift begins neutral, about as wide as the roads bend; steering in makes it tighter bit by bit, against it wider", () => {
+  for (const dir of [1, -1]) {
+    const go = (f) => { const R = Rc.create([{ kart: "flitzer", own: true }], { track: "sonne", cls: 2, laps: 3, items: 0 }), k = R.karts[0], r = []; R.t = 5; R.put(k, 0, 40, -6 * dir, 0); k.prog = 40 - R.T.start; k.v = R.vc; let h = null;
+      for (let i = 0; i < 90 && r.length < 30; i++) { R.step({ 0: { st: dir * (k.drift ? f : 1), gas: true, dr: i > 4 } }); const a = Math.atan2(k.hx, k.hz); if (k.drift && h !== null) { assert.strictEqual(k.drift, dir); r.push(k.v / 60 / Math.abs(Math.atan2(Math.sin(a - h), Math.cos(a - h)))); } h = a; } assert.strictEqual(r.length, 30); return r; };
+    const none = go(0), into = go(1), out = go(-1); assert.ok(none[2] > 38 && none[29] > 38 && none[29] < 56, `by itself: ${none[2]} ${none[29]}`);
+    assert.ok(into[2] > 34, `the key still held does not throw it in: ${into[2]}`); assert.ok(into[12] < into[2] && into[29] < 20, `tighter: ${into[12]} ${into[29]}`); assert.ok(out[29] > 80, `wider: ${out[29]}`);
+  }
+});
+
 test("start: the right moment gives a flying start, too early stalls", () => {
   const go = (from) => { const R = Rc.create([{ own: true }], { track: "sonne", items: 0 }); R.t = -3.5; const ev = []; while (R.t < 0.3) { R.step({ 0: { st: 0, gas: R.t >= from } }); ev.push(...R.out.splice(0).map((e) => e[0] + (e[2] || ""))); } return ev; };
   assert.ok(go(-0.6).includes("booststart")); assert.ok(go(-3).includes("stall0") || go(-3).includes("stall")); assert.ok(!go(0.05).some((e) => /start|stall/.test(e)));

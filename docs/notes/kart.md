@@ -63,7 +63,7 @@
 
 ## Fahren (`race.js`)
 - Gleiten: `up` 1 steigt (langsamer), −1 Sturzflug (schneller), zwischen 0,7 und einer Decke, die zur Landung hin sinkt (`R.rest`). Tasten: ↑ zählt in der Luft erst, wenn sie neu gedrückt wird (`climb`), sonst stiege jeder, der Gas hält.
-- Lenken ist eine Krümmung, kein Winkeltempo. Drift: `DK ± DS`, Stufen `STAGE` (0,85 / 1,9 / 3,1 s), Turbo `TURBO`. Im Looping lenkt die Bahn mit.
+- Lenken ist eine Krümmung, kein Winkeltempo. Drift: `bend(k)` = `DK` (von selbst, Radius 48, etwa wie die Straßen, Mitte 43), Einlenken bis `+DI` (Radius 17), Gegenlenken bis `−DO` (Radius 110). Beim Start zählt die noch gehaltene Lenktaste nicht (`steer` = 0) und wächst dann mit `TIGHT`; vorher sprang der Drift sofort auf Radius 17 und man musste gegenlenken (2026-12-29). Stufen `STAGE` (0,85 / 1,9 / 3,1 s), Turbo `TURBO`. Im Looping lenkt die Bahn mit.
 - Sturz: `fall` → `rescue` 2,5 s; vor einem Sprung wird man dahinter abgesetzt, im Gleitflug wieder in die Luft.
 - Computer: `think` zielt auf einen Punkt der Ideallinie (`line`), hält den Drift bis zum Kurvenende, weicht aus, nimmt manchmal die Abkürzung (über Sand nur mit Chili). `SKILL.v` = Anteil der Spitze, `band` = Gummiband um den besten Menschen (`R.pace`).
 
