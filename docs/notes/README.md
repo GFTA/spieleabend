@@ -25,6 +25,7 @@ In die Notiz gehört nur, was man dem Index nicht ansieht: warum, in welcher Rei
 | [room-ui](room-ui.md) | Startbildschirm, Warteraum, Menü, Chat, Rundenende, Brücke zur Startseite |
 | [kit](kit.md) | Design, Ton, Einstellungen, Rückmeldungen im Browser |
 | [cards](cards.md) | Karten ziehen und fliegen lassen |
+| [audio](audio.md) | Aufnahmen, Musik, Umgebung (Minigolf, Würmer) |
 | [profile](profile.md) | Statistik, XP, Level, Coins, Katalog, Geräte-Abgleich |
 | [skins](skins.md) | Aussehen von Avataren, Würfeln, Karten, Schildern |
 | [tutorial](tutorial.md) | geskriptete Tutorials |

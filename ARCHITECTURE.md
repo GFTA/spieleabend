@@ -155,6 +155,7 @@ betrifft, auch das Bot-Timing (`Game.botPlan`, s. „Bots & Zug-Timer“);
 | `avatars.js` / `progress.js` / `profile.js` | Avatare (gezeichnet) und Farben; Level, XP, Coins und Katalog der Kosmetik; Profil mit Statistik (s. „Profil, Avatar & Statistik“ und „Level, XP, Coins & Kosmetik“) |
 | `room-ui.css` / `room-ui.js` | Warteraum und Spielmenü (s. u.) |
 | `cards.css` / `cards.js` | Kartentisch-Mechanik für alle Kartenspiele (s. „Karten: `shared/cards.js`“) |
+| `audio.js` | Aufnahmen, Musik und Umgebung für Spiele mit eigenem Ton (Minigolf, Würmer), geschnitten mit `scripts/sounds.js` (Notiz `audio`) |
 
 Reihenfolge in `index.html`: `kit.css`, `room-ui.css`, dann der eigene `<style>` (Spielfarben
 und alles Spielspezifische, darf gemeinsame Regeln überschreiben); Scripts `kit.js`,

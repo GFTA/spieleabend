@@ -9,6 +9,10 @@
  "admin": {
   "start/public/admin.html": "72eeba18c849"
  },
+ "audio": {
+  "shared/audio.js": "cd87a1793497",
+  "scripts/sounds.js": "270c6294dd95"
+ },
  "billard": {
   "billard/server.js": "8f64b5174601",
   "billard/public/app.js": "a594383a8f38",
@@ -147,7 +151,7 @@
  },
  "minigolf": {
   "minigolf/server.js": "59489574802f",
-  "minigolf/public/app.js": "bb1d79ab56fb",
+  "minigolf/public/app.js": "447e409fdbcc",
   "minigolf/public/bay.js": "90c4e99f796f",
   "minigolf/public/course.js": "b9f6bb5ae49e",
   "minigolf/public/cove.js": "61914c4b2790",
@@ -155,10 +159,11 @@
   "minigolf/public/game.js": "0b23e7bac9e4",
   "minigolf/public/grove.js": "0dc3bc57c346",
   "minigolf/public/holes.js": "8fe589112409",
-  "minigolf/public/index.html": "d3d6bac45bd7",
+  "minigolf/public/index.html": "f9cac6558ae9",
   "minigolf/public/jungle.js": "28f64cd66834",
   "minigolf/public/physics.js": "5d08a8b61ff0",
   "minigolf/public/site.js": "503bf1e1e421",
+  "minigolf/public/sound.js": "655a7bcb4ed3",
   "minigolf/public/temple.js": "72bf763864ea",
   "minigolf/public/think.js": "3b6b3f4ca3b6",
   "minigolf/public/three.min.js": "00b57592f871",
@@ -204,7 +209,7 @@
   "start/public/sync-ui.js": "9749e185f490"
  },
  "room-server": {
-  "shared/room-server.js": "bef790c9d3f8"
+  "shared/room-server.js": "7b9fae2b8b23"
  },
  "room-ui": {
   "shared/room-ui.js": "3111a9443d65",

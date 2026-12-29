@@ -3,7 +3,7 @@
   "use strict";
   const G = window.MinigolfGame, P = window.MinigolfPhysics, C = window.MinigolfCourse;
   // An old cached game.js next to a new app.js: reload once without cache instead of breaking.
-  if (!G || !G.botMove || !G.AVATARS || !window.MinigolfWorld) {
+  if (!G || !G.botMove || !G.AVATARS || !window.MinigolfWorld || !window.GolfSound || !window.GameAudio) {
     let tried = false;
     try { tried = sessionStorage.getItem("minigolf.reloaded") === "1"; sessionStorage.setItem("minigolf.reloaded", "1"); } catch (e) {}
     if (!tried) { const u = new URL(location.href); u.searchParams.set("fresh", Date.now()); location.replace(u.toString()); }
@@ -13,7 +13,7 @@
   try { sessionStorage.removeItem("minigolf.reloaded"); } catch (e) {}
   const $ = (s) => document.querySelector(s);
   const K = { local: "minigolf.v1", online: "minigolf.online", me: "minigolf.me", course: "minigolf.course", holes: "minigolf.holes", limit: "minigolf.limit", level: "minigolf.level",
-    sound: "minigolf.sound", avatar: "minigolf.avatar", look: "minigolf.look" };
+    sound: "minigolf.sound", avatar: "minigolf.avatar", look: "minigolf.look", music: "minigolf.music" };
   const store = Spieleabend.store;
 
   // table design (shared, kit.js), applied before anything is drawn; the hole always fills the screen, so there is no size
@@ -50,31 +50,13 @@
   const hits = (n) => `${n} ${n === 1 ? "Schlag" : "Schläge"}`;
   const rel = (n) => (n === 0 ? "Par" : n > 0 ? `+${n}` : `−${-n}`);
 
-  const { sfx, buzz, wake } = Spieleabend.sound({
+  // what one hears: sound.js plays recordings and music; here only which one belongs to what
+  const HEAR = window.GolfSound({ on: () => SND.isOn(), vol: () => SND.loud(), music: () => store.get(K.music) !== false }), says = (n, v) => () => HEAR.play(n, { v, own: true });
+  const SND = Spieleabend.sound({
     key: K.sound,
-    effects: ({ tone, noise }) => ({
-      putt: (p) => { noise(0, 0.03, 0.1 + 0.3 * p, 2600); tone(620 + 200 * p, 0, 0.06, "triangle", 0.08 + 0.12 * p, 260); },
-      wall: (v) => { const a = Math.min(1, v / 6); noise(0, 0.04, 0.04 + 0.2 * a, 1700); tone(350 + 140 * a, 0, 0.05, "triangle", 0.03 + 0.12 * a, 200); },
-      floor: (v) => { const a = Math.min(1, v / 5); tone(430 + 140 * a, 0, 0.045, "triangle", 0.03 + 0.1 * a, 260); },
-      bump: () => { tone(420, 0, 0.16, "sine", 0.2, 980); tone(840, 0.03, 0.1, "triangle", 0.08, 1500); },
-      rim: () => tone(1300, 0, 0.05, "sine", 0.08, 900),
-      cup: () => { tone(900, 0, 0.05, "sine", 0.12, 500); [0.07, 0.13, 0.18, 0.22].forEach((t, i) => tone(520 - i * 50, t, 0.05, "triangle", 0.13 - i * 0.02, 300)); },
-      splash: () => { noise(0, 0.45, 0.3, 900); tone(330, 0, 0.3, "sine", 0.08, 90); },
-      boost: () => { noise(0, 0.3, 0.12, 3200); tone(300, 0, 0.3, "sawtooth", 0.05, 1100); },
-      pad: () => tone(190, 0, 0.3, "sine", 0.22, 760),
-      whoosh: () => { noise(0, 0.4, 0.14, 1500); tone(240, 0, 0.35, "sine", 0.06, 620); },
-      portal: () => { tone(900, 0, 0.3, "sine", 0.1, 220); tone(300, 0.12, 0.3, "sine", 0.1, 1200); },
-      fuse: () => noise(0, 0.8, 0.07, 5200),
-      fire: () => { noise(0, 0.4, 0.5, 500); tone(130, 0, 0.35, "sine", 0.3, 45); },
-      click: () => { noise(0, 0.03, 0.1, 1500); tone(480, 0, 0.07, "triangle", 0.09, 330); },
-      low: () => tone(700, 0, 0.05, "sine", 0.06),
-      pop: () => tone(740, 0, 0.06, "sine", 0.12),
-      turn: () => { tone(660, 0, 0.12); tone(880, 0.12, 0.18); },
-      bad: () => { tone(300, 0, 0.14, "sawtooth", 0.08); tone(200, 0.14, 0.24, "sawtooth", 0.08); },
-      cheer: () => [659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.2, "triangle", 0.14)),
-      win: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.25, "triangle", 0.16))
-    })
+    effects: () => ({ ball: (k, v) => HEAR.fx(k, v), click: () => HEAR.fx("open"), low: says("tick", 0.8), pop: says("pop", 0.8), turn: says("next", 0.8), chime: says("next", 0.8), bad: says("bad", 0.8), good: says("good", 0.8), ace: says("ace", 0.9), win: says("clap", 0.7) })
   });
+  const { sfx, buzz, wake } = SND;
 
   // ---------- the hole's clock ----------
   // Local: the engine's own times, which stand still while the menu or an explaining card is open. Online: the server's clock, taken from
@@ -105,7 +87,7 @@
     const key = `${V.rid}:${V.h}`;
     if (key === shown || !world) return;
     shown = key; level = C.compile(V.hole.c, V.hole.w); aim = null; watch = -1; overview = false; turned = false; swing = null; follow = -1; cheerT = 0;
-    world.load(level); world.guest = { cart: -1 }; world.fly = 1; world.above = false; world.rocks = !calm(); world.arrow(null);
+    HEAR.place(level.theme, level); world.load(level); world.guest = { cart: -1 }; world.fly = 1; world.above = false; world.rocks = !calm(); world.arrow(null);
     B = V.players.map((p) => ({ x: p.at[0], y: p.at[1], z: p.at[2], q: new world.T.Quaternion(), film: null, queue: [], hide: p.holed || p.out, gone: 0 }));
     const b = B[V.me >= 0 ? V.me : 0], cam = world.cam;
     Object.assign(cam, { x: b.x, y: b.y, z: b.z, yaw: wayYaw(b.x, b.z, b.y), pitch: homePitch(), dist: homeDist() });
@@ -123,7 +105,7 @@
     const b = B[i]; b.hide = false; b.gone = 0;
     b.film = { ev, sim: P.create(level, ev.from, ev.d, ev.k), k: ev.k, s: ev.s, wait: 0 };
     [b.x, b.y, b.z] = ev.from;
-    if (heard(i)) sfx("putt", ev.d.p);
+    if (heard(i)) sfx("ball", "putt", ev.d.p);
   }
   const heard = (i) => i === (watch >= 0 ? watch : V.me) || (V.me < 0 && i === Math.max(0, watch));
   function gotShot(ev) {
@@ -163,22 +145,10 @@
     if (e.k === "fire") world.burst(S.x, S.y, S.z, 26, ["#ffffff", "#d8d8e0", "#ffb02e"], 2, 1.6, 1.6);
     if (e.k === "portal") world.burst(S.x, S.y, S.z, 14, ["#3fa9ff", "#ffffff"], 1.5, 1);
     if (!mine) return last;
-    if (e.k === "wall" || e.k === "mover") { if (e.v > 0.5 && last !== "w") sfx("wall", e.v); if (e.v > 4) buzz(8); return "w"; }
-    if (e.k === "floor") { if (e.v > 1.2) sfx("floor", e.v); return last; }
-    if (e.k === "bump") { sfx("bump"); buzz(12); }
-    else if (e.k === "rim") sfx("rim");
-    else if (e.k === "loop" || e.k === "whirl") sfx("whoosh");
-    else if (e.k === "warp2") sfx("pop");
-    else if (e.k === "pit") { sfx("splash"); buzz([30, 40]); }
-    else if (e.k === "belt") sfx("low");
-    else if (e.k === "board") sfx("wall", 2);
-    else if (e.k === "scoop") { sfx("wall", 3); buzz(15); }
-    else if (e.k === "tip") sfx("pop");
-    else if (e.k === "hop") sfx("pad");
-    else if (e.k === "cannon") sfx("fuse");
-    else if (e.k === "geyser") { sfx("whoosh"); buzz(20); }
-    else if (e.k === "plate") { sfx("click"); buzz(15); }
-    else if (e.k === "pad" || e.k === "portal" || e.k === "fire") sfx(e.k);
+    if (e.k === "wall" || e.k === "mover") { if (e.v > 0.5 && last !== "w") sfx("ball", "wall", e.v); if (e.v > 4) buzz(8); return "w"; }
+    if (e.k === "floor") { if (e.v > 1.2) sfx("ball", S.mat === 2 ? "sand" : "floor", e.v); return last; }
+    if (e.k !== "splash" && e.k !== "in" && e.k !== "fall") sfx("ball", e.k, e.v); // off the course: finishFilm
+    const b = { bump: 12, pit: [30, 40], scoop: 15, geyser: 20, plate: 15, fire: 30 }[e.k]; if (b) buzz(b);
     return last;
   }
   function finishFilm(i, quick) {
@@ -187,12 +157,12 @@
     if (ev.res === "in") {
       b.hide = true; const q = level.cup;
       world.burst(q.x, q.y + 0.15, q.z, me || ev.s === 1 ? 70 : 24, [colorOf(i), "#ffffff", "#ffd23f", "#5ee06a", "#3fa9ff"], 4.2, 1.7);
-      if (!quick && heard(i)) sfx("cup");
-      if (me) { say(ev.name || hits(ev.s), ev.name && ev.s > 1 ? hits(ev.s) : ev.s === 1 ? "Mit dem ersten Schlag!" : "", 2400, true); if (ev.s <= V.hole.p) setTimeout(() => sfx("cheer"), 250); buzz([30, 50, 60]); }
+      if (!quick && heard(i)) sfx("ball", "cup");
+      if (me) { say(ev.name || hits(ev.s), ev.name && ev.s > 1 ? hits(ev.s) : ev.s === 1 ? "Mit dem ersten Schlag!" : "", 2400, true); if (ev.s <= V.hole.p) setTimeout(() => sfx(ev.s === 1 ? "ace" : "good"), 550); buzz([30, 50, 60]); }
       else if (ev.s === 1) toast(`${V.players[i].name}: Hole-in-one!`);
     } else if (ev.res === "out") {
-      const wet = level.theme === "pirat" || b.y > level.ground + 0.5; world.burst(b.x, Math.max(b.y, level.ground), b.z, 26, level.theme === "tempel" && !level.mats.some((m) => m.k === "geyser") && !level.free.floors.some((f) => f.flow || f.look === "snake") ? ["#ff8a1f", "#ffd23f", "#ff5a1a"] : wet ? ["#bfeaff", "#ffffff"] : ["#ffffff", "#e8e0d0"], 3, 1.4);
-      if (!quick && heard(i)) { sfx("splash"); buzz([20, 40, 20]); }
+      const wet = level.theme === "pirat" || b.y > level.ground + 0.5, hot = level.theme === "tempel" && !level.mats.some((m) => m.k === "geyser") && !level.free.floors.some((f) => f.flow || f.look === "snake"); world.burst(b.x, Math.max(b.y, level.ground), b.z, 26, hot ? ["#ff8a1f", "#ffd23f", "#ff5a1a"] : wet ? ["#bfeaff", "#ffffff"] : ["#ffffff", "#e8e0d0"], 3, 1.4);
+      if (!quick && heard(i)) { sfx("ball", "out", hot ? "lava" : wet || inPond(b.x, b.z) ? "wet" : "dry"); buzz([20, 40, 20]); }
       b.hide = true; b.gone = quick ? 1 : 550; [b.x, b.y, b.z] = ev.to;
       if (me && !ev.max) toast("Daneben! Der Ball liegt wieder am alten Platz.");
     } else [b.x, b.y, b.z] = ev.to;
@@ -201,6 +171,8 @@
     if (b.queue.length) startFilm(i, b.queue.shift());
     render();
   }
+
+  const inPond = (x, z) => (level.free.ponds || []).some((l) => { let c = false; for (let i = 0, j = l.length - 1; i < l.length; j = i++) if (l[i][1] > z !== l[j][1] > z && x < (l[j][0] - l[i][0]) * (z - l[i][1]) / (l[j][1] - l[i][1]) + l[i][0]) c = !c; return c; });
 
   function handleEvents(events) {
     for (const ev of events || []) {
@@ -212,8 +184,8 @@
       if (ev.t === "giveup") { if (B[ev.pi]) B[ev.pi].hide = true; toast(me ? "Du hast aufgegeben." : `${who} gibt auf.`); }
       if (ev.t === "hole") sfx("pop");
       if (ev.t === "ready" && !me) sfx("low");
-      if (ev.t === "open") { peek = false; sfx("turn"); }
-      if (ev.t === "end") setTimeout(() => sfx("win"), 300);
+      if (ev.t === "open") { peek = false; sfx(document.hidden ? "turn" : "chime"); }
+      if (ev.t === "end") setTimeout(() => { if (!document.hidden) HEAR.end(); if (V && V.last && V.last.winners.includes(V.me)) sfx("win"); }, 300);
     }
   }
   // the new state first (the hole may be a different one), then what led to it
@@ -499,6 +471,7 @@
       for (const b of B) if (b.film) { const s = b.film.sim; if (s.plate !== undefined && !(g.plate > s.plate)) g.plate = s.plate; if (s.rail && s.rail.k === "cart") { g.cart = s.rail.i; g.way = s.sv; } } else if (!b.gone && !b.hide) for (const m of level.mats) if (m.k === "plate" && Math.hypot(b.x - m.x, b.z - m.z) < m.hx && Math.abs(b.y - m.y) < 0.3) g.plate = now;
     }
     moveCamera(ms);
+    { const i = still() ? -2 : eye(), b = B[i]; if (i === -2 && mode === "local") HEAR.quiet(); else HEAR.frame({ x: world.cam.x, y: world.cam.y, z: world.cam.z, yaw: world.cam.yaw }, b && b.film ? b.film.sim : null, stepNow(), ms); }
     const mine = V.me >= 0 ? B[V.me] : null, ready = canShoot() && !overview && !intro;
     world.arrow(mine && ready ? { x: mine.x, y: mine.y, z: mine.z, dx: aim ? aim.dx : 0, dz: aim ? aim.dz : 0, p: aim ? aim.p : 0, ready: !aim, ahead: pc && (locked() || !!push) ? [Math.sin(world.cam.yaw), -Math.cos(world.cam.yaw)] : null } : null);
     world.frame(stepNow(), ms, B.map((b, i) => ({ x: b.x, y: b.y, z: b.z, q: b.q, hide: b.hide || (!!mine && !mine.hide && b !== mine && under(b, mine)), color: b.color || (b.color = colorOf(i)), me: i === V.me })));
@@ -560,7 +533,7 @@
 
   // ---------- rendering ----------
   function showScreen(id) { for (const s of ["home", "lobby", "game"]) $("#" + s).hidden = s !== id; }
-  function reset() { shown = ""; B = []; level = null; cancelAim(); intro = null; watch = -1; overview = false; $("#pause").hidden = true; $("#title").classList.remove("show"); }
+  function reset() { HEAR.off(); shown = ""; B = []; level = null; cancelAim(); intro = null; watch = -1; overview = false; $("#pause").hidden = true; $("#title").classList.remove("show"); }
 
   function render() {
     if (mode === "local" && L) {
@@ -782,6 +755,7 @@
     }
   });
   function wsSend(m) { return UI.send(m); }
+  $("#optMusic").checked = store.get(K.music) !== false; document.addEventListener("change", (e) => { if (e.target && e.target.id === "optMusic") store.set(K.music, e.target.checked); });
 
   // ---------- start screen ----------
   for (const k of Object.keys(SET)) {

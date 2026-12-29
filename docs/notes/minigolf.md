@@ -82,6 +82,13 @@
 - `world.js`: `LOOKS` (Farben je Welt), Ball, Loch, Schatten, Kamera; Bahnen und Landschaft zeichnet `valley.js` mit den Darstellern je Welt. `Pile` sammelt alles Stehende in wenige Netze. Zu langsam → weniger Pixel, dann kein Schatten (`watch`), siehe „Tempo auf dem Handy“.
 - `three.min.js` wird erst nach dem Start der Seite geladen.
 
+## Ton (`sound.js`, `tools/sounds.js`, `public/sound/`, seit 2026-12-29)
+- Artur: „Golf braucht Sounds und Musik. Aber nicht so aufregende Musik.“ Nur Aufnahmen und fertige Stücke, alles CC0 (`public/sound/CREDITS.txt`). Technik in der Notiz `audio`.
+- Je Welt vier ruhige Stücke (`mus-<welt>1` bis `4`) als Radio mit 16 bis 34 s Pause, in der man den Ort hört. Bei gemischten Welten spielt ein Stück zu Ende, nur die Umgebung wechselt sofort. Ausgesucht nach Messwerten (wenige Anschläge je Sekunde, kaum Schlagzeug).
+- `HEAR.fx` übersetzt die Ereignisse der Physik, `HEAR.frame` macht Rollen (Filz oder Bretter, nach Tempo), Mühlrad, Bach, Lava, Strudel in der Nähe und die Takte der Hindernisse (`MOVE`, nach `look`, Zeitpunkte 0..1 ihrer Runde). Ab und zu etwas in der Ferne (`FAR`).
+- **Neue Welt:** vier Stücke, eine Umgebung (`AMB`), `FAR`. **Neues Hindernis:** Zeile in `MOVE`. Ein Test schlägt auf allen Bahnen ab und meldet fehlende Namen und zu viele Töne.
+- Gemessen am Ausgang im Browser: Musik etwa −31, Umgebung −33 bis −39, zusammen etwa −21 dB (Kart lauter: −18).
+
 ## Tempo auf dem Handy
 - **Budget je Bild** (`W.tris()`, `W.calls()`, zählen bewegte Schatten mit, Blick vom Abschlag): um 50 000 Dreiecke und 40 Aufrufe, höchstens 90 000 und 90, in der Übersicht höchstens 135 000 und 115 (so viel braucht zurzeit die schwerste Bahn). Nur was im Bild ist, zählt, eine lange Bahn darf also insgesamt mehr haben. Messen mit fester Stufe: `W.quality(0)`.
 - **Stehendes** über `Pile.add`, dann passiert alles von selbst: kleine Kugeln, Zylinder und Ringe bekommen weniger Ecken (`LESS`, `form`, nach Größe und mit `far` nach Abstand zur Bahn), `Pile.tiles` zerlegt das Netz in Kacheln, die außerhalb des Bildes wegfallen. Fertige Formen über `put(geos.x, …)` umgehen die Auswahl.

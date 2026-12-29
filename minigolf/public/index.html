@@ -356,6 +356,9 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
           <li>Tasten: <b>← →</b> drehen, <b>↑ ↓</b> neigen, <b>Leertaste</b> halten und loslassen schlägt geradeaus, <b>Q</b> zeigt die ganze Bahn, <b>Esc</b> bricht ab.</li>
         </ul>
   </template>
+  <template data-slot="settings">
+    <label class="toggle" for="optMusic"><input type="checkbox" id="optMusic"><span>Musik</span></label>
+  </template>
 </div>
 
 <div id="reactBar" hidden>
@@ -376,6 +379,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 <script src="kit.js"></script>
 <script src="room-ui.js"></script>
 <script src="home-ui.js"></script>
+<script src="audio.js"></script>
 <script src="course.js"></script>
 <script src="site.js"></script>
 <script src="bay.js"></script>
@@ -392,6 +396,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 <script src="grove.js"></script>
 <script src="jungle.js"></script>
 <script src="world.js"></script>
+<script src="sound.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

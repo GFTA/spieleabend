@@ -1,0 +1,25 @@
+What one hears in Minigolf is recorded or composed by other people. All of it is CC0 (public domain): free for everything, no credit
+required. They are named here because they earned it. How the pieces are cut and layered: minigolf/tools/sounds.js
+
+MUSIC (mus-*.mp3), all from https://opengameart.org (search for the title), all CC0 1.0
+  Mill valley:   Medieval: Exploration (RandomMind) | Wooden Inn (Indieteur) | Town Theme RPG (cynicmusic) | Balance (Komiku / Loyalty Freak Music)
+  Pirate bay:    Merchants and Sea Salt (NBJDLukasAbsolute) | Seaside Village (KarateStudios) | Down the river (Komiku / Loyalty Freak Music) | Song of the Sea (Kistol)
+  Magic wood:    Magic Puzzle Title, In-Game 1, In-Game 2, In-Game 3 (MintoDog)
+  Lost temple:   Sunset Plains (Yoiyami) | Lush Mossy Grotto (Tarush Singhal) | Temple of Harmony (Tsorthan Grove) | Fantasy: Rising Moon (RandomMind)
+  End of a game: Cozy Puzzle Clear (MintoDog)
+
+RECORDINGS (fx.mp3, amb-*.mp3)
+Joseph SARDIN, https://bigsoundbank.com - CC0 1.0; by the number there (https://bigsoundbank.com/search?q=<number>)
+  golf club 0455 | wood block 0466 | table tennis ball 2236 2237 2238 2239 | water mill 2768 | small stream 0823 | cascade 0507
+  splashes 1520 1531 1533 1534 | boiling water 0149 | sea 0267 | whooshes 0572 1795 1796 1801 | match 1271 | stones 1022 | snow 0208
+  barn door 0539 | rope 3426 | rooster 0104 | cow 2383 | church bell 3446 | gulls 2573 | ship's horn 0261 | owl 1764 | frog 0819
+  screaming piha 1762 | gong 1482 | chimes 2087 2687 | applause 2482 3518
+  surroundings: forest and stream 2713, night in the country 1469, forest 2749, aviary 1164
+
+SOUND PACKS (parts of fx.mp3)
+rubberduck, https://opengameart.org/users/rubberduck - CC0: 100 CC0 SFX, 100 CC0 SFX #2, 100 CC0 metal and wood SFX,
+  75 CC0 breaking / falling / hit SFX, 25 CC0 bang / firework SFX, 40 CC0 water / splash / slime SFX
+qubodup, https://opengameart.org/content/bowling-ball-rolling - CC0: Bowling Ball Rolling
+bart, https://opengameart.org/content/steam-release-sounds - CC0: Steam Release Sounds
+Kenney, https://kenney.nl - CC0: RPG Audio
+Musheran, https://opengameart.org/content/low-rumbling - CC0: Low Rumbling

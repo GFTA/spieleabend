@@ -9,6 +9,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 - **Zauberwald** (lang): Nachtwald mit Riesenbäumen, Lampen und Leuchtpilzen. Portale, Mondbrücken, Bach mit Strömung, Looping, Besen, Baumhaus und Zauberturm.
 - **Vergessener Tempel** (lang, am schwersten): Dschungel und Lava. Halbröhre, rollende Kugeln, Lore, Dampfspalten, Geysire, Riesenschlange, Pendeläxte, Lavapegel, Drehbrücke, Druckplatte, Pfeilfalle, reißender Fluss, Knochenbrücke, ein Steingott mit offenem Mund und das Herz des Vulkans.
 - **Abkürzungen**: Rampen, Klippen, schmale Simse und mutige Schläge über die Bande. Wer trifft, spart Schläge, wer verfehlt, zahlt.
+- **Ton**: aufgenommene Golfgeräusche, ruhige Musik mit Pausen und die Umgebung jeder Welt (alles CC0, `public/sound/CREDITS.txt`). Musik lässt sich im Spielmenü ausschalten.
 - **Schlagen am Handy**: vom Ball nach hinten ziehen und loslassen, daneben ziehen dreht die Kamera, zwei Finger zoomen. **Mit der Maus**: ins Bild klicken, Kamera wie in einem Third-Person-Spiel um den Ball drehen, Taste halten, nach vorne schieben, loslassen; der Ball geht immer geradeaus. Tastatur: Pfeile und Leertaste.
 
 ## Regeln
