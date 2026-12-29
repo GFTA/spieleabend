@@ -242,3 +242,8 @@ test("what lives beside the road is there for every land, and it needs nothing t
     for (const k of l[1].match(/\w+/g)) assert.ok(new RegExp(`\\n    ${k}\\(n`).test(thing), k); assert.ok(new RegExp(`\\b${l[2]}: \\[`).test(bird), l[2]); for (const k of l[3].match(/\w+/g) || []) assert.ok(M.LOOK[k], k); }
   for (const f of ["app.js", "sw.js"]) assert.match(fs.readFileSync(path.join(__dirname, "../public", f), "utf8"), /"life\.js"/, f);
 });
+
+test("every file the browser loads can be read, and is in the offline list", () => {
+  const fs = require("fs"), path = require("path"), vm = require("vm"), dir = path.join(__dirname, "../public"), sw = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".js"))) { assert.doesNotThrow(() => new vm.Script(fs.readFileSync(path.join(dir, f), "utf8"), { filename: f }), f); if (f !== "sw.js" && f !== "tour.js") assert.ok(sw.includes(`"${f}"`), `${f} is missing in sw.js`); }
+});

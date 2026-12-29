@@ -32,11 +32,11 @@
       path: [S(34, { id: id("a") }), LOOP(13, 19, { id: id("l"), w: 6.5 }), S(30, { id: id("m") }), LOOP(16, -21, { id: id("k") }), S(46, { id: id("b"), w: 8 })],
       pads: [{ at: [id("a"), 16], w: 3 }, { at: [id("m"), 10], w: 3 }], coins: [{ at: [id("l"), 8], n: 5, gap: 10 }, { at: [id("k"), 10], n: 6, gap: 12 }] }) },
     schraube: { name: "Schraube", kind: "wild", make: (id) => ({
-      path: [S(44, { id: id("a"), y: 8 }), S(84, { id: id("s"), roll: 360, sh: 0, w: 7, deck: 1, y: 10 }), S(54, { id: id("b"), y: 0, w: 8 })],
+      path: [S(50, { id: id("a"), y: 11 }), S(84, { id: id("s"), roll: 360, sh: 0, w: 7, deck: 1, y: 13 }), S(54, { id: id("b"), y: 0, w: 8 })],
       pads: [{ at: [id("a"), 12], w: 3 }], coins: [{ at: [id("s"), 10], n: 6, gap: 11 }] }) },
     steilwand: { name: "Steilwand", kind: "wild", make: (id) => ({
-      path: [S(24, { id: id("a") }), S(30, { id: id("i"), roll: 66, sh: 0, deck: 1, y: 6 }), C(74, 50, { id: id("w") }), S(56, { id: id("m"), roll: -66 }), C(-74, 50, { id: id("v") }), S(36, { id: id("o"), roll: 0, y: 0 }), S(20)],
-      pads: [{ at: [id("a"), 10], w: 3 }], coins: [{ at: [id("w"), 10], n: 6, gap: 8, d: [-4, 4] }, { at: [id("v"), 10], n: 6, gap: 8, d: [4, -4] }] }) },
+      path: [S(46, { id: id("a"), y: 9 }), S(30, { id: id("i"), roll: 66, sh: 0, deck: 1, y: 13 }), C(74, 50, { id: id("w") }), S(56, { id: id("m"), roll: -66 }), C(-74, 50, { id: id("v") }), S(36, { id: id("o"), roll: 0, y: 10 }), S(48, { y: 0, deck: 0, sh: 4 })],
+      pads: [{ at: [id("a"), 26], w: 3 }], coins: [{ at: [id("w"), 10], n: 6, gap: 8, d: [-4, 4] }, { at: [id("v"), 10], n: 6, gap: 8, d: [4, -4] }] }) },
     spirale: { name: "Spirale", kind: "wild", make: (id) => ({
       path: [S(58, { id: id("a") }), C(180, 38, { id: id("u"), y: 9, w: 7.5, sh: 1 }), C(180, 38, { id: id("v"), y: 18, deck: 1, sh: 0 }), S(62, { id: id("o"), y: 18 }), S(62, { id: id("d"), y: 0, deck: 0 }), S(20)],
       coins: [{ at: [id("u"), 30], n: 7, d: 5 }, { at: [id("v"), 30], n: 7, d: 5 }], pads: [{ at: [id("o"), 40], w: 3 }] }) },
@@ -91,11 +91,11 @@
       path: [S(34, { id: id("a") }), LOOP(12, 19, { id: id("l"), w: 6.5 }), S(30, { id: id("m") }), LOOP(17, -21, { id: id("k") }), S(34, { id: id("n") }), LOOP(23, 23, { id: id("g") }), S(48, { id: id("b"), w: 8 })],
       pads: [{ at: [id("a"), 16], w: 3 }, { at: [id("m"), 10], w: 3 }, { at: [id("n"), 12], w: 3 }], coins: [{ at: [id("k"), 10], n: 6, gap: 12 }, { at: [id("g"), 10], n: 7, gap: 17 }] }) },
     wahnsinn: { name: "Turm des Wahnsinns", kind: "gott", make: (id) => ({
-      path: [S(58, { id: id("a") }), C(360, 38, { id: id("u"), y: 17, w: 7.5, sh: 1 }), C(360, 38, { id: id("v"), y: 34, deck: 1, sh: 0 }), S(74, { id: id("k"), y: 36, w: 9 }), GLIDE(210, { id: id("f"), dy: -37, y: 0, w: 11 }), S(50, { id: id("b"), w: 9, deck: 0 })],
+      path: [S(58, { id: id("a") }), C(170, 38, { id: id("u"), y: 8, w: 7.5, sh: 1 }), C(190, 38, { id: id("w"), y: 17, deck: 1, sh: 0 }), C(360, 38, { id: id("v"), y: 34, deck: 1, sh: 0 }), S(74, { id: id("k"), y: 36, w: 9 }), GLIDE(210, { id: id("f"), dy: -37, y: 0, w: 11 }), S(50, { id: id("b"), w: 9, deck: 0 })],
       pads: [{ at: [id("k"), -24], w: 3 }], coins: [{ at: [id("u"), 60], n: 7, d: 5 }, { at: [id("v"), 60], n: 7, d: 5 }],
       rings: [{ at: [id("f"), 44], n: 5, gap: 26, h: [5, 12, 5, 12, 4], d: [0, -6, 6, -6, 0], go: 3, bob: 2, every: 5, lag: 0.17 }] }) },
     korken: { name: "Korkenzieher", kind: "gott", make: (id) => ({
-      path: [S(48, { id: id("a"), y: 9 }), S(216, { id: id("s"), roll: 1080, sh: 0, w: 7, deck: 1, y: 11 }), S(56, { id: id("b"), y: 0, w: 8 })],
+      path: [S(52, { id: id("a"), y: 11 }), S(216, { id: id("s"), roll: 1080, sh: 0, w: 7, deck: 1, y: 13 }), S(56, { id: id("b"), y: 0, w: 8 })],
       pads: [{ at: [id("a"), 12], w: 3 }, { at: [id("s"), 100], w: 3 }], coins: [{ at: [id("s"), 12], n: 14, gap: 14 }] }) },
     salve: { name: "Doppelkanone", kind: "gott", make: (id) => ({
       path: [S(50, { id: id("a"), y: 13 }), S(40, { id: id("r"), y: 15, w: 7, sh: 2 }), CANNON(130, { id: id("f"), dy: 3, y: 20, w: 8 }), S(62, { id: id("q"), y: 22, w: 7 }), CANNON(170, { id: id("g"), dy: -21, y: 0, w: 8 }), S(50, { id: id("b"), w: 9, sh: 4 })],
@@ -203,11 +203,11 @@
   // ---------- from the plan to a track ----------
   function def(pl) {
     const src = Tr.DEFS[pl.land], base = { w: 8, sh: src.sh === undefined ? 4 : Math.min(4, src.sh), edge: "ww", surf: src.surf || "road", deck: 0 }, y0 = src.y || 3, haz = hazards(pl.land), D = { boxes: [], coins: [], pads: [], rings: [], ramps: [], jumps: [], belts: [], discs: [], hazards: [], ways: [] };
-    const path = [S(118, { id: "go", tag: "start" })], marks = [];
+    const path = [S(118, { id: "go", tag: "start" })], marks = []; let turns = 0;
     pl.bends.forEach(([deg, rad], i) => {
       if (i) {
         const [kind, by] = pl.parts[i - 1], p = PARTS[kind].make((n) => `p${i}${n}`, haz); marks.push({ at: p.path[0].id, kind, by });
-        let y = 0; for (const q of p.path) { if (q.k === "l") continue; if (q.y === undefined) q.y = y; else y = q.y; q.y += y0; } // every piece says how high it ends, or a climb would already begin parts earlier
+        let y = 0; for (const q of p.path) { if (q.roll !== undefined) q.roll += turns * 360; if (q.k === "l") continue; if (q.y === undefined) q.y = y; else y = q.y; q.y += y0; } for (const q of p.path) if (q.roll !== undefined) turns = Math.round(q.roll / 360); /* whole turns stay, or the next tilt would wind them all back */ // every piece says how high it ends, or a climb would already begin parts earlier
         path.push(...p.path); for (const k of LISTS) if (p[k]) D[k].push(...p[k]);
       }
       const s = `s${i}`, b = `b${i}`; path.push(S(pl.free.includes(i) ? "free" : GAP, Object.assign({ id: s, y: y0 }, base)), C(deg, rad, { id: b, y: y0 }));
