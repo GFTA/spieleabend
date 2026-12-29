@@ -10,7 +10,7 @@ window.GameAudio = function (o) { // o: { files: version of the files, cache: na
   // ---------- the desk: music, sounds and surroundings each have a slider, then a limiter, last the volume ----------
   const LEVEL = Object.assign({ mus: 0.4, fx: 0.85, amb: 0.7 }, o.level);
   function open() {
-    if (a) return a; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+    if (a) return a; const touched = window.navigator && window.navigator.userActivation; if (touched && !touched.hasBeenActive) return null; const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
     try { a = new AC({ latencyHint: "interactive" }); } catch (e) { try { a = new AC(); } catch (e2) { return null; } }
     const c = a.createDynamicsCompressor(); c.threshold.value = -12; c.knee.value = 10; c.ratio.value = 6; c.attack.value = 0.004; c.release.value = 0.2;
     const end = a.createGain(), top = a.createWaveShaper(), l = new Float32Array(2049); for (let i = 0; i < 2049; i++) { const x = (i / 1024 - 1) * 2, y = Math.abs(x); l[i] = y < 0.7 ? x : Math.sign(x) * (0.7 + 0.26 * Math.tanh((y - 0.7) / 0.26)); }
@@ -75,7 +75,7 @@ window.GameAudio = function (o) { // o: { files: version of the files, cache: na
     }, wait * 1000);
   }
   // names: what suits the place. A piece that plays is played to its end, even when the place changes; none: silence
-  function radio(names) { list = names || []; if (!list.length) { heard.length = 0; if (a) silence(); return; } if (o.on() && o.music()) { open(); spin(1.2); } }
+  function radio(names) { list = names || []; if (!list.length) { heard.length = 0; if (a) silence(); return; } if (o.on() && o.music()) { if (open()) spin(1.2); } }
   // a short piece of its own (the end of a game): the radio waits so long
   async function jingle(name) { if (!live() || !o.music()) return false; silence(0.8); const id = no; due = true; const b = await bytes(`mus-${name}.mp3`).then((x) => decode(x, 2)).catch(() => null); if (id !== no) return false; due = false; if (!b || !live()) { spin(4); return false; } const s = a.createBufferSource(), g = a.createGain(), me = cur = { s, g, name }; s.buffer = b; s.connect(g).connect(B.mus); s.start(); s.onended = () => { if (cur !== me) return; cur = null; spin(6); }; return true; }
 
