@@ -48,6 +48,15 @@
 - Tests und Hilfen, die alles in Aktion sehen wollen, setzen `R.actT = [0, 0, 0]`.
 - Neue Strecke: Eintrag in `LIST` (Land, Teile aus `Bd.EXTRA`/`PARTS`, Texte der Akte), dann `node test/find.js <id>` sucht den Grundriss und schreibt ihn hinein.
 
+## Zu zweit im Kart (`crew: 2`, `S.crews`, `R.duo`)
+- Die Engine zählt Personen (`S.players`, das braucht der Raum-Server), Rennen und Punkte zählen Karts: `units(S)` = `S.crews` oder die Spieler. `crews[c]` = `{ d, g }` (Nummer der Person oder −1 = Computer). Mehr als acht Leute fahren immer zu zweit.
+- Aktionen: `sit` (freier Platz oder einer mit Computer), `swap` (mit einem Menschen erst, wenn beide wollen, 8 s).
+- In `app.js` macht `karts(view)` daraus Karts: `V.players` = Karts, `V.me` = mein Kart, `V.seat`, `V.pi` = ich, `V.raw` = Antwort der Engine. `RoomUI` und `data-seat` wollen immer Personen (`V.raw`, `seatAttr`).
+- Wer rechnet: Der Fahrer fährt in seinem Browser. Werfen, Abwehr, Lehnen gehen als `x` (`use`, `swat`, `gun`, `turn`) an `auth`. Zustand des Hecks hängt an der Kart-Zeile (`packGun`, ab Stelle 12).
+- Dauerwirkungen auf andere immer über `R.fx(k, name, von, böse)`: wirkt dort, wo das Kart gefahren wird. `guard` = Abwehr und Schirm, sitzt in `hurt` und `fx`.
+- Neues Item: `ITEMS` (Gewichte 0), `DUO` (Gewichte), `fire`/`struck` in `race.js`, Modell in `models.js`, `thinkGun` für den Computer. `duo.test.js` verlangt, dass jedes benutzt wird.
+- Nach einem Tausch übernimmt `reseat` das Kart im Browser des neuen Fahrers.
+
 ## Marke der Streckendateien
 - Nach Änderungen an `track.js`, `tracks.js`, `tracks2.js`, `builder.js`, `race.js`: `node test/stamp.js`. Ändert `TRACKS` in `game.js` und damit die Version, sonst merkt ein offener Tab nichts und baut eine andere Strecke als der Server.
 

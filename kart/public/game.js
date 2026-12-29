@@ -48,14 +48,14 @@
   // What the race and the points count are karts: units(S) = the crews, or the players themselves when everybody has a kart of their own.
   const units = (S) => S.crews || S.players;
   const human = (S, i) => i >= 0 && !!S.players[i] && !S.players[i].bot && !S.players[i].out;
-  const seatOf = (S, pi) => { if (!S.crews) return S.players[pi] ? { c: pi, s: "d" } : null; for (let c = 0; c < S.crews.length; c++) for (const s of ["d", "g"]) if (S.crews[c][s] === pi) return { c, s }; return null; };
-  const seatName = (S, c, s) => { const q = S.crews[c], i = q[s]; return i >= 0 ? S.players[i].name : BOT_NAMES[(c * 2 + (s === "g" ? 1 : 0)) % BOT_NAMES.length]; };
+  const seatOf = (S, pi) => { if (!Number.isInteger(pi) || !S.players[pi]) return null; if (!S.crews) return S.players[pi] ? { c: pi, s: "d" } : null; for (let c = 0; c < S.crews.length; c++) for (const s of ["d", "g"]) if (S.crews[c][s] === pi) return { c, s }; return null; };
+  const seatName = (S, c, s) => { const q = S.crews[c], i = q[s]; return i >= 0 ? S.players[i].name : s === "g" ? q.ng : q.nd; };
   const unitName = (S, i) => (S.crews ? `${seatName(S, i, "d")} & ${seatName(S, i, "g")}` : S.players[i].name);
   function seats(S, pool, karts) { // friends sit as they like, that is what the garage is for; at first everybody has the wheel, whoever comes after the eighth sits in the back
-    const n = S.players.length, old = S.crews, K = Math.min(MAX_KARTS, Math.max(4, n)), all = new Set(S.players.map((_, i) => i)); let q = 0; const bot = () => pool[q++ % pool.length];
+    const n = S.players.length, old = S.crews, K = Math.min(MAX_KARTS, Math.max(4, n)), all = new Set(S.players.map((_, i) => i)), names = BOT_NAMES.filter((x) => !S.players.some((p) => p.name === x)); let q = n, w = 0; const name = () => names[w++ % names.length]; const bot = () => pool[q++ % pool.length];
     if (old && old.length === K && old.every((c) => ["d", "g"].every((s) => c[s] < 0 || all.delete(c[s]))) && !all.size) S.crews = old.map((c) => ({ d: c.d, g: c.g, kart: c.kart, wins: c.wins })); // the same crews once more
     else S.crews = Array.from({ length: K }, (_, c) => ({ d: c < n ? c : -1, g: c + K < n ? c + K : -1, kart: "", wins: 0 }));
-    for (const c of S.crews) { if (!c.kart || (!human(S, c.d) && !human(S, c.g))) c.kart = karts[rand(karts.length)]; Object.assign(c, { points: 0, fd: bot(), fg: bot(), lvl: 1 + rand(3), ask: -1, askAt: 0 }); }
+    for (const c of S.crews) { if (!c.kart || (!human(S, c.d) && !human(S, c.g))) c.kart = karts[rand(karts.length)]; Object.assign(c, { points: 0, fd: bot(), fg: bot(), nd: name(), ng: name(), lvl: 1 + rand(3), ask: -1, askAt: 0 }); }
   }
 
   // ---------- game flow ----------

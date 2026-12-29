@@ -156,6 +156,36 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .gt b{display:block;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #gaTracks.one{grid-template-columns:1fr}
 #gaTracks.one .gt img{height:84px}
+/* two in a kart */
+#seHead{font-size:16px;font-weight:800;margin-bottom:9px;min-height:22px}
+#seatGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.crew{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;border-radius:16px;background:color-mix(in srgb,var(--c) 30%,var(--surface));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 60%,transparent)}
+.crew.auto{background:var(--surface);box-shadow:none}
+.crew.mine{box-shadow:inset 0 0 0 3.5px var(--accent)}
+.st{position:relative;min-width:0;border:0;border-radius:12px;padding:5px 2px 4px;background:color-mix(in srgb,var(--bg2) 82%,transparent);color:var(--text);font:inherit;display:grid;justify-items:center;gap:1px;cursor:pointer}
+.st .av-i{width:38px;height:38px;display:grid;place-items:center;font-size:36px;line-height:1;font-style:normal;border-radius:50%}
+.st:not(.on) .av-i{box-shadow:inset 0 0 0 2px var(--line);opacity:.8}
+.st svg{position:absolute;right:3px;top:3px;width:17px;height:17px;padding:1px;border-radius:6px;background:var(--bg2);fill:none;stroke:var(--text);stroke-width:2.4;stroke-linecap:round}
+.st:not(.on) svg{right:auto;top:12px;width:24px;height:24px;background:none;opacity:.7}
+.st b{font-size:12px;font-weight:800;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-height:16px}
+.st.me b{color:var(--accent-text,var(--text))}
+.st:disabled{cursor:default}
+#garage.duo #gaTracks,#garage.duo .bars,#garage.duo .gbox h3{display:none}
+#garage.duo #karts img{width:min(100%,84px)}
+#garage.duo #karts b{font-size:13px}
+.rank .av .two{font-size:.62em;margin-left:-.35em;vertical-align:-.25em}
+.plates .two{margin-left:-9px}
+.slot2{position:absolute;left:calc(var(--l) + 112px);top:calc(var(--t) + 42px);width:60px;height:60px;border-radius:17px;background:rgba(16,12,36,.55);box-shadow:inset 0 0 0 3px rgba(255,255,255,.5);display:grid;place-items:center}
+.slot2[hidden]{display:none}.slot2 img{width:82%;height:82%;object-fit:contain}
+.swapb{position:absolute;left:50%;translate:-50% 0;bottom:calc(var(--b) + 4px);display:flex;align-items:center;gap:7px;border:0;border-radius:15px;padding:10px 15px;background:rgba(16,12,36,.6);color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer;pointer-events:auto;z-index:3}
+.swapb[hidden]{display:none}.swapb svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.finished .swapb,.finished .slot2{display:none}
+.gun .arena{cursor:crosshair}
+.gun #brakeBtn{display:none}
+.duo:not(.gun) .slot{opacity:.85;pointer-events:none}
+.touch .duo:not(.gun) .slot{width:64px;height:64px;right:calc(var(--r) + 30px)}
+.touch .slot2{left:auto;top:auto;right:calc(var(--r) + 112px);bottom:calc(var(--b) + 176px);width:50px;height:50px}
+.touch .swapb{bottom:auto;top:calc(var(--t) + 2px)}
 #paHead{display:flex;align-items:center;gap:10px;margin-bottom:10px;min-height:30px;font-size:17px}
 #paHead b{flex:1;font-weight:800}
 .who{display:flex;align-items:center;gap:4px;font-size:22px;line-height:1}
@@ -273,7 +303,10 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .pc small{font-size:12px}
   #paHead{margin-bottom:6px}
   #garage.build{max-height:80%}
-  #garage.build #karts b{display:none}
+  #garage.build #karts b,#garage.duo #karts b{display:none}
+  #garage.duo #karts{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #garage.duo{max-height:84%}
+  #seatGrid{gap:5px}.crew{padding:3px;gap:3px;border-radius:13px}.st .av-i{width:30px;height:30px;font-size:28px}.st b{font-size:10.5px;min-height:14px}
   .bars{gap:8px;margin-top:8px}
   .bars em{font-size:12px}
   .gt img{height:42px}
@@ -291,6 +324,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .rank li{min-height:42px;padding-block:2px;padding-right:12px;grid-template-columns:28px 36px minmax(0,1fr) auto;gap:8px}
   .rank .av{font-size:27px}
   .title{top:30%}
+  .touch .swapb{top:auto;bottom:calc(var(--b) + 4px);padding:9px 12px;font-size:13px}
 }
 @media (max-width:899px) and (orientation:portrait) and (max-height:770px){.rank li{min-height:35px;padding-block:1px}.rank .nm span{display:none}.rank .av{font-size:23px}.rank .sum b{font-size:21px}#roundEnd .sheet{max-height:80%}#garage{max-height:70%}#gaTracks,.bars{display:none}#karts img{width:min(100%,80px)}}
 @media (max-height:520px) and (orientation:landscape){
@@ -305,7 +339,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .pc b{font-size:12.5px}
   .pc small{font-size:11px}
   #paHead{margin-bottom:4px;font-size:15px}
-  #garage.build #karts b{display:none}#garage.build #karts img{width:52px}
+  #garage.build #karts b{display:none}#garage.build #karts img{width:52px}#garage.duo #karts b{display:none}#garage.duo #karts img{width:48px}
+  .st{padding:3px 2px}.st .av-i{width:28px;height:28px;font-size:26px}.st b{font-size:10.5px;min-height:14px}#seHead{margin-bottom:4px;font-size:14px}
   .bars{margin-top:6px}
   #gaTracks{display:none}
   #goBtn{padding:11px 18px;font-size:18px}
@@ -356,6 +391,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     <template data-slot="settings">
       <div class="label">Strecke</div>
       <div class="seg worlds" id="courseLocal" role="group" aria-label="Strecke"></div>
+      <div class="label">Besatzung</div>
+      <div class="seg" id="crewLocal" data-sum="-" role="group" aria-label="Besatzung"></div>
       <div class="label">Tempo</div>
       <div class="seg" id="clsLocal" role="group" aria-label="Tempo"></div>
       <div class="label">Runden</div>
@@ -373,6 +410,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
       <div class="panel">
       <div class="label">Strecke</div>
       <div class="seg worlds" id="courseOnline" role="group" aria-label="Strecke"></div>
+      <div class="label">Besatzung</div>
+      <div class="seg" id="crewOnline" data-sum="-" role="group" aria-label="Besatzung"></div>
       <div class="label">Tempo</div>
       <div class="seg" id="clsOnline" role="group" aria-label="Tempo"></div>
       <div class="label">Runden</div>
@@ -394,6 +433,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
       <div class="hud" id="hud">
         <div class="pads" id="pads"><div class="steer" id="steer"><div id="knob"><i></i></div></div><button class="round" id="brakeBtn" type="button">Bremse</button><button class="round" id="driftBtn" type="button">Drift</button></div>
         <button class="slot" id="slot" type="button" aria-label="Item benutzen"><img alt="" draggable="false"><b></b></button>
+        <span class="slot2" id="slot2" hidden><img alt="" draggable="false"></span>
+        <button class="swapb" id="swapBtn" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8H18M14 4L18 8L14 12M20 16H6M10 12L6 16L10 20"/></svg><span>Tauschen</span></button>
         <div class="plates" id="plates"></div>
         <canvas class="map" id="map" aria-label="Streckenkarte"></canvas>
         <div class="info" id="info"><div class="chip2" id="lap"></div><div class="chip2"><i class="coin"></i><span id="coins">0</span></div><div class="chip2" id="time"></div></div>
@@ -417,6 +458,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     </div>
     <div id="garage" hidden>
       <div class="gbox"><h3>Kart</h3><div id="karts" role="group" aria-label="Kart"></div><div class="bars" id="kartBars" aria-hidden="true"></div></div>
+      <div class="gbox" id="seats" hidden><div id="seHead"></div><div id="seatGrid" role="group" aria-label="Plätze"></div></div>
       <div class="gbox" id="parts" hidden><div id="paHead"></div><div id="partGrid" role="group" aria-label="Streckenteile"></div></div>
       <div class="gbox"><div id="gaTracks"></div><div class="gafoot"><span id="gaInfo"></span><button class="btn btn-primary" id="goBtn" type="button">Los geht’s!</button></div></div>
     </div>
@@ -459,6 +501,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
           <li><b>Drehbalken</b> umfährst du außen oder springst darüber. Wer hoch hüpft (Schafe, Pinguine, Pixelmonster), unter dem kannst du durchfahren.</li>
           <li><b>Kanone:</b> Einfach hineinfahren, sie schießt dich über die Lücke. <b>Drehscheiben</b> (Schallplatte, Keks, Zahnrad) drehen dich mit, also rechtzeitig gegenlenken.</li>
           <li><b>Katastrophen-</b> und <b>Chaos-Pokal:</b> Nach einem und nach zwei Dritteln des Rennens passiert etwas mit der Strecke. Brücken stürzen ein (über die gestreifte Platte springst du hinüber), Lava oder Wasser läuft über eine Seite, versperrte Abkürzungen gehen auf.</li>
+          <li><b>Zu zweit im Kart:</b> In der Garage setzt du dich zu jemandem dazu, leere Plätze übernimmt der Computer. Einer <b>fährt</b>, der andere <b>zielt</b>: Maus bewegen und klicken, am Handy links wischen und rechts auf das Item tippen. <b>Abwehr</b> (Leertaste, rechte Maustaste) wehrt im richtigen Moment alles Geworfene ab. Lehn dich mit ← → in die Kurve, dann lädt der Drift schneller. Zwei Items passen ins Heck, <b>Q</b> oder das Mausrad wechselt. <b>T</b> tauscht die Plätze, auch mitten im Rennen.</li>
+          <li><b>Items zu zweit:</b> Schneebälle (bremsen), Enterhaken (zieht euch heran), Fangnetz, Feuerwerk (explodiert), Farbbombe (nimmt die Sicht), Regenschirm (hält ab, was aus der Zielrichtung kommt), Magnet (Münzen, auch von anderen), Sprungfeder (hoch und mit Wucht herunter), Eisstrahl, Zwillingsbienen. Das <b>Doppelherz</b> geht nur gemeinsam: Einer hält es hoch, der Fahrer muss im selben Moment hüpfen.</li>
           <li><b>Selbst gebaut:</b> Jeder bekommt drei Karten und legt zwei davon verdeckt. Daraus wird die Strecke. Eine Karte ist immer gottlos.</li>
           <li><b>Spiegel:</b> so schnell wie Rasant, aber alle Strecken sind seitenverkehrt.</li>
           <li><b>Lawine:</b> Sie kommt von hinten auf einer Seite der Piste. Der Hinweis zeigt dir, wohin du ausweichst.</li>

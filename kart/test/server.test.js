@@ -18,15 +18,15 @@ function client(port) {
 // a browser without pictures: drives its own kart, tells the server, shows the others. lag: ms each way
 function driver(c, lag) {
   const D = { race: null, me: -1, base: null, errors: 0 };
-  const begin = (v, me) => { D.me = me; D.race = Rc.create(v.players.map((p, i) => ({ kart: p.kart, lv: 2, bot: i === me || p.bot, own: i === me })), { track: v.track, cls: v.cls, laps: v.laps, items: v.items, auth: false, seed: v.seed, grid: v.grid }); D.race.me = me; D.race.ask = (k, i) => later(() => c.send({ t: "x", k, i })); D.race.t = v.clock / 1000; };
+  const begin = (v, me) => { D.me = me; D.race = Rc.create((v.crews || v.players).map((p, i) => ({ kart: p.kart, lv: 2, bot: i === me || p.bot, own: i === me })), { duo: !!v.crews, track: v.track, cls: v.cls, laps: v.laps, items: v.items, auth: false, seed: v.seed, grid: v.grid }); D.race.me = me; D.race.ask = (k, i) => later(() => c.send({ t: "x", k, i })); D.race.t = v.clock / 1000; };
   const later = (f) => setTimeout(f, lag), hear = (m) => later(() => {
     const R = D.race; if (!R || m.k.length !== R.n) return; const b = m.c * 1000 - performance.now(); D.base = D.base === null ? b : Math.max(D.base, b);
-    m.k.forEach((a, i) => { const k = R.karts[i]; if (i !== D.me) R.read(k, a, Math.max(0, Math.min(0.4, R.t - m.c)), true); else { k.item = a[10] ? Rc.CODE[a[10] - 1] : ""; k.cnt = a[11]; } }); R.fly(m.z || [], 0); for (const e of m.n || []) R.hear(e);
+    m.k.forEach((a, i) => { const k = R.karts[i]; if (i !== D.me) R.read(k, a, Math.max(0, Math.min(0.4, R.t - m.c)), true); else { if (R.duo) R.readGun(k, a.slice(12), false); k.item = a[10] ? Rc.CODE[a[10] - 1] : ""; k.cnt = a[11]; } }); R.fly(m.z || [], 0); for (const e of m.n || []) R.hear(e);
   });
   c.on.s = hear; c.on.full = (m) => { if (D.race) D.race.lay(m.d); hear(m); };
   let sent = 0, used = 0; D.timer = setInterval(() => {
     const R = D.race; if (!R || D.base === null) return; const want = (performance.now() + D.base) / 1000; for (let n = 0; R.t + Rc.DT <= want && n < 60; n++) R.step({}); R.out.length = 0;
-    const k = R.karts[D.me]; if (k.item && k.roll <= 0 && R.t - used > 1 && !k.air && R.use(k)) { used = R.t; later(() => c.send({ t: "x", k: "use" })); D.used = (D.used || 0) + 1; }
+    const k = R.karts[D.me]; if (!R.duo && k.item && k.roll <= 0 && R.t - used > 1 && !k.air && R.use(k)) { used = R.t; later(() => c.send({ t: "x", k: "use" })); D.used = (D.used || 0) + 1; }
     if (R.t > 0 && performance.now() - sent > 48) { sent = performance.now(); const a = R.pack(k), t = R.t; later(() => c.send({ t: "k", a, c: t })); }
   }, 8);
   return Object.assign(D, { begin });
@@ -71,4 +71,17 @@ test("a disaster online: the server says when, both browsers know the same momen
   const S = rooms.get(joined.code).state; S.t0 -= 8200; const at = [[], []]; [a, b].forEach((c, i) => { c.on.s = (m) => { for (const e of m.n || []) if (e[0] === "act") at[i].push(e); }; });
   a.send({ t: "hi" }); const W = Game.live(S), k = W.karts[0]; await sleep(300); k.prog = W.len * 0.34; await sleep(300); assert.strictEqual(at[0].length, 1); assert.deepStrictEqual(at[0], at[1]); assert.strictEqual(at[0][0][1], 1);
   let full = null; a.on.full = (m) => { full = m; }; a.send({ t: "hi" }); await sleep(200); assert.ok(full && Math.abs(full.a[1] - at[0][0][2]) < 0.02 && full.a[2] > 1e8); for (const c of [a, b]) c.ws.close();
+});
+
+test("two in one kart online: one drives, the other one throws, both see it, and they change places while driving", { timeout: 60000 }, async () => {
+  const port = server.address().port, a = client(port), b = client(port); await a.open; await b.open;
+  a.send({ t: "create", name: "Anna", course: "sonne", laps: 2, cls: 2, crew: 2, level: 3 }); const joined = await a.next((m) => m.t === "joined"); b.send({ t: "join", code: joined.code, name: "Ben" }); await b.next((m) => m.t === "joined"); b.send({ t: "ready", on: true }); await a.next((m) => m.t === "room" && m.members.length === 2 && m.members[1].ready); a.send({ t: "start" });
+  const v0 = (await a.next((m) => m.t === "room" && m.view)).view; assert.strictEqual(v0.crews.length, 4); b.send({ t: "act", a: { t: "sit", c: 0, s: "g" } }); await a.next((m) => m.t === "room" && m.view && m.view.crews[0].g === 1);
+  a.send({ t: "act", a: { t: "ready" } }); b.send({ t: "act", a: { t: "ready" } }); const v = (await a.next((m) => m.t === "room" && m.view && m.view.stage === "race")).view, S = rooms.get(joined.code).state; S.t0 -= 8200;
+  const A = driver(a, 20); A.begin(v, 0); a.send({ t: "hi" }); const seen = [], fx = []; b.on.s = (m) => { seen.push(m); for (const e of m.n || []) fx.push(e); }; b.on.full = () => {};
+  const W = Game.live(S), k = W.karts[0]; await sleep(2500); assert.ok(k.prog > 10, `Anna drives (${k.prog.toFixed(0)})`); W.give(k, "salve"); k.roll = 0;
+  a.send({ t: "x", k: "use", a: 0 }); await sleep(200); assert.strictEqual(k.cnt, 5, "the driver cannot throw"); b.send({ t: "x", k: "gun", a: 1.2, l: -1 }); await sleep(200); assert.deepStrictEqual([k.aim, k.lean], [1.2, -1]); assert.strictEqual(A.race.karts[0].lean, -1, "Anna's browser knows how Ben leans"); assert.ok(seen.at(-1).k[0].length === 18 && seen.at(-1).k[0][14] === 1.2);
+  b.send({ t: "x", k: "use", a: 0.1 }); b.send({ t: "x", k: "swat" }); await sleep(300); assert.strictEqual(k.cnt, 4); assert.ok(fx.some((e) => e[0] === "use" && e[2] === "salve") && fx.some((e) => e[0] === "swing") && seen.some((m) => m.z && m.z[0].length === 12), "Ben sees his snowball");
+  a.send({ t: "act", a: { t: "swap" } }); await b.next((m) => m.t === "room" && m.events && m.events.some((e) => e.t === "ask")); b.send({ t: "act", a: { t: "swap" } }); await sleep(300); clearInterval(A.timer); assert.deepStrictEqual([S.crews[0].d, S.crews[0].g], [1, 0]); const was = k.prog; b.send({ t: "k", a: W.pack(k).map((x, i) => (i === 1 ? x + 5 : i === 9 ? x + 5 : x)), c: W.t }); await sleep(150); assert.ok(k.prog > was + 1, "now Ben's messages count"); a.send({ t: "x", k: "use", a: 0 }); await sleep(200); assert.strictEqual(k.cnt, 3, "and Anna throws");
+  for (const c of [a, b]) c.ws.close();
 });

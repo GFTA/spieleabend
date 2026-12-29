@@ -213,7 +213,12 @@ window.KartWorld = function (canvas, o) {
   // a driver in a kart: painted hull, everything else, body, head. Used for the race, the garage and the podium. p: { kart, av (avatar), color }
   function driverKart(p) {
     const k = (M.KARTS[p.kart] || M.KARTS.flitzer)(p.color), g = new T.Group(), hull = k.hull.mesh(M.paint), net = k.net.mesh(M.cloth), bd = M.body(p.color).mesh(M.cloth), hd = new T.Mesh(F(p.av), M.cloth); hd.userData.keep = true;
-    bd.position.set(...k.seat); hd.position.set(k.seat[0], k.seat[1] + 0.98, k.seat[2] + 0.03); hd.scale.setScalar(1.12); for (const m of [hull, net, bd, hd]) m.castShadow = m.receiveShadow = true; g.add(hull, net, bd, hd); return { g, k, hd, bd };
+    bd.position.set(...k.seat); hd.position.set(k.seat[0], k.seat[1] + 0.98, k.seat[2] + 0.03); hd.scale.setScalar(1.12); for (const m of [hull, net, bd, hd]) m.castShadow = m.receiveShadow = true; g.add(hull, net, bd, hd);
+    let gun = null; if (p.av2) { // the one in the back stands on a board behind the seat and turns to where he aims
+      const n = new M.Net().as("metal").add(M.box(1.05, 0.1, 0.8), "#3a3f52", [0, 0, 0]).as("gloss").add(M.box(1.09, 0.06, 0.1), "#ffd23f", [0, 0.03, -0.4]); for (const x of [0.46, -0.46]) n.as("metal").add(M.cyl(0.035, 0.035, 0.5, 8), "#c9d2e2", [x, 0.27, 0.32]); n.add(M.cyl(0.035, 0.035, 0.95, 8), "#c9d2e2", [0, 0.52, 0.32], [0, 0, Math.PI / 2]);
+      const at = [0, k.seat[1] + 0.2, k.seat[2] - 0.92], board = n.mesh(M.cloth), b2 = M.body(p.color2 || p.color).mesh(M.cloth), h2 = new T.Mesh(F(p.av2), M.cloth), top = new T.Group(), hold = new T.Group(); h2.userData.keep = true; board.position.set(...at); b2.position.set(0, 0.42, 0); h2.position.set(0, 1.4, 0.03); h2.scale.setScalar(1.12); hold.position.set(0.34, 1.0, 0.62); top.position.set(...at); top.add(b2, h2, hold); for (const m of [board, b2, h2]) m.castShadow = m.receiveShadow = true; g.add(board, top); gun = { top, hold, head: h2, item: "", yaw: 0, lean: 0 };
+    }
+    return { g, k, hd, bd, gun };
   }
   function build(L, players) {
     const n = players.length, wheels = new T.InstancedMesh(wheelGeo, M.cloth, n * 4); wheels.frustumCulled = false; wheels.castShadow = wheels.receiveShadow = true; L.root.add(wheels);
@@ -223,7 +228,7 @@ window.KartWorld = function (canvas, o) {
     L.K = players.map((p, i0) => {
       const g = new T.Group(), body = new T.Group(), D = driverKart(p), k = D.k, gd = M.glider(p.color), sh = new T.Mesh(M.ball(1.6, 26), bubbleMat);
       gd.position.set(0, 2.9, -0.1); gd.visible = false; sh.position.y = 0.9; sh.visible = false; sh.renderOrder = 5; body.add(...D.g.children.slice(), gd, sh); g.add(body); g.matrixAutoUpdate = false; L.root.add(g);
-      for (let j = 0; j < 4; j++) wheels.setColorAt(i0 * 4 + j, c1.set(k.rim)); return { g, body, head: D.hd, headY: D.hd.position.y, driver: D.bd, gd, sh, wheels: k.wheels, pipes: k.pipes, up: k.up, roll: 0, lean: 0, pitch: 0, gl: 0, y: 0, v0: 0, spin: 0, color: new T.Color(p.color), sc: 1, sq: 1, hop: 0, trick: 0, wh: 0 };
+      for (let j = 0; j < 4; j++) wheels.setColorAt(i0 * 4 + j, c1.set(k.rim)); return { g, body, gun: D.gun, head: D.hd, headY: D.hd.position.y, driver: D.bd, gd, sh, wheels: k.wheels, pipes: k.pipes, up: k.up, roll: 0, lean: 0, pitch: 0, gl: 0, y: 0, v0: 0, spin: 0, color: new T.Color(p.color), sc: 1, sq: 1, hop: 0, trick: 0, wh: 0 };
     });
   }
 
@@ -391,12 +396,27 @@ window.KartWorld = function (canvas, o) {
       { const near = cam.position.distanceToSquared(v1.set(q.x, q.y, q.z)) < 9000; M.pose(m, h, a, t, (c, n, dx, dy, dz) => { if (!near) return; if (c === "bolt") { bolt(q.x, q.y, q.z); return; } if (n > 1) { const o1 = v2.set(dx || 0, dy || 0.5, dz || 0); dust.add(q.x - q.rx * o1.x + q.ux * o1.y + q.tx * o1.z, q.y - q.ry * o1.x + q.uy * o1.y + q.ty * o1.z, q.z - q.rz * o1.x + q.uz * o1.y + q.tz * o1.z, R3() * 6, 2 + Math.random() * 3, R3() * 6, 0.8, 1.2, 3.4, c, 0.85, 4, 1); } else if (acc > 0 && Math.random() < 0.5) (n ? dust : fire).add(q.x + R3() * 1.6, q.y + 0.6 + Math.random() * 1.6, q.z + R3() * 1.6, R3() * 5, 2 + Math.random() * 4, R3() * 5, 0.5, 0.4, n ? 1.2 : 0.06, c, 0.9, 9, 1); }); }
     });
     for (const d of L.discs) d.m.rotation.y = -d.p.w * Math.max(0, race.t);
+    if (race.duo) drawDuo(L, race, t, dt);
     if (L.cannon) { const c = L.cannon; c.t += dt; c.m.userData.kick(c.t); }
     for (const [p, g, how] of L.slide) { const T1 = L.T, tt = Math.max(0, race.t), w = T1.sway(p, tt); if (how === "patch") { const q = T1.place(p.r, p.s + p.l / 2, p.d, 0, X1); g.matrix.makeTranslation(q.rx * w, q.ry * w, q.rz * w); } else { const q = T1.place(p.r, p.s + (how === "ramp" ? 0 : p.l / 2), p.d + w, 0, X1); g.matrix.copy(basis(q)); if (how === "ramp") g.matrix.multiply(m1.makeScale(1, T1.flap(p, tt), 1)); } g.matrixWorldNeedsUpdate = true; }
     if (L.springs) for (const s of L.springs) { s.t += dt; const f = s.t < 0.6 ? 1 + Math.sin(s.t * 26) * Math.exp(-s.t * 6) * 0.7 : 1 + Math.sin(t * 4) * 0.03; s.m.scale.y = f; if (s.p.act) { const w = race.t - race.actT[s.p.act]; s.m.visible = false; void w; } }
     if (L.rings) { L.T.rings.forEach((c, i) => { L.ringT[i] += dt; const w = L.ringT[i], f = w < 0.5 ? 1 + Math.sin(w / 0.5 * Math.PI) * 0.45 : 1; m1.lookAt(v1.set(0, 0, 0), v2.set(-c.tx, -c.ty, -c.tz), v3.set(0, 1, 0)); q1.setFromRotationMatrix(m1); const sw = L.T.sway(c, Math.max(0, race.t)); L.rings.setMatrixAt(i, m1.compose(v1.set(c.x + c.rx * sw, c.y + c.ry * sw + L.T.bob(c, Math.max(0, race.t)), c.z + c.rz * sw), q1, v2.set(f, f, f))); L.rings.setColorAt(i, c1.setHSL((i * 0.13 + t * 0.12) % 1, 0.95, w < 0.5 ? 0.8 : 0.56)); }); L.rings.instanceMatrix.needsUpdate = true; L.rings.instanceColor.needsUpdate = true; }
     // gusts one can see
     if (acc > 0) for (const z of L.T.winds) { const g = race.windAt(z, Math.max(0, race.t)); if (Math.abs(g) < 0.2) continue; const M0 = L.T.ribs[0]; for (let i = 0; i < (small ? 2 : 4); i++) { const s = z.s + Math.random() * z.len, q = L.T.place(0, s, (Math.random() - 0.5) * 30 - Math.sign(g) * 8, 0.6 + Math.random() * 5, X1); if (cam.position.distanceToSquared(v1.set(q.x, q.y, q.z)) > 5000) continue; const v = g * 38; dust.add(q.x, q.y, q.z, q.rx * v, q.ry * v, q.rz * v, 0.5, 0.25, 0.5, "#ffffff", 0.75, 0, 0); } void M0; }
+  }
+  // two in a kart: turning, the thing in the hand, rope, net, beam, and the line one aims along
+  const ropeMat = new T.MeshBasicMaterial({ color: 0xffe2a0 }), beamMat = new T.MeshBasicMaterial({ color: new T.Color(0.7, 1.6, 2.2), transparent: true, opacity: 0.2, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide });
+  function drawDuo(L, race, t, dt) {
+    if (!L.duo) { L.duo = { dots: new T.InstancedMesh(M.ball(0.16, 10), new T.MeshBasicMaterial({ color: new T.Color(2.2, 1.7, 0.4), transparent: true, opacity: 0.9 }), 12), rope: L.K.map(() => { const m = new T.Mesh(M.cyl(0.05, 0.05, 1, 6), ropeMat); m.visible = false; L.root.add(m); return m; }), net: L.K.map(() => { const m = M.item("netz"); m.visible = false; m.scale.setScalar(3.4); L.root.add(m); return m; }), beam: L.K.map(() => { const g = new T.ConeGeometry(2.3, 24, 20, 1, true); g.rotateX(-Math.PI / 2); g.translate(0, 0, 12); const m = new T.Mesh(g, beamMat); m.visible = false; m.renderOrder = 6; L.root.add(m); return m; }) }; L.duo.dots.frustumCulled = false; L.root.add(L.duo.dots); }
+    const D = L.duo, pos = (i, up) => v1.set(0, up, 0).applyMatrix4(L.K[i].g.matrix);
+    race.karts.forEach((k, i) => {
+      const g = L.K[i].gun; if (!g) return; let d = -k.aim - g.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); g.yaw += d * Math.min(1, dt * 14); g.lean += (k.lean - g.lean) * Math.min(1, dt * 8); const sw = k.parry > 0 ? Math.sin(Math.min(1, (0.5 - k.parry) / 0.5) * Math.PI) : 0; g.top.rotation.set(0, g.yaw + sw * 2.4, 0); g.top.rotation.z = 0; g.top.position.x = -g.lean * 0.42; g.top.children[0].rotation.z = g.lean * 0.5; g.head.rotation.z = g.lean * 0.3;
+      const c = k.umb > 0 ? "schirm" : k.item && k.roll <= 0 ? k.item : ""; if (g.item !== c) { g.item = c; g.hold.clear(); if (c) { const m = M.item(c); m.castShadow = true; g.hold.add(m); } } g.hold.scale.setScalar(c === "schirm" && k.umb > 0 ? 2.5 : 0.8 + (k.heart > 0 ? 0.6 + 0.3 * Math.sin(t * 14) : 0)); g.hold.rotation.set(c === "schirm" && k.umb > 0 ? 1.25 : 0, t * (c === "schirm" ? 0 : 1.2), 0);
+      const j = k.pull > 0 && race.karts[k.pullTo] ? k.pullTo : -1, rp = D.rope[i]; rp.visible = j >= 0; if (j >= 0) { const a = pos(i, 1.5).clone(), b = pos(j, 0.9), l = a.distanceTo(b); rp.position.copy(a).lerp(b, 0.5); rp.scale.set(1, l, 1); rp.quaternion.setFromUnitVectors(v2.set(0, 1, 0), b.clone().sub(a).normalize()); }
+      const nt = D.net[i]; nt.visible = k.net > 0; if (nt.visible) { nt.position.copy(pos(i, 1.0)); nt.rotation.y = t * 2; } const bm = D.beam[i]; bm.visible = k.beam > 0; if (bm.visible) { m1.makeRotationY(-k.aim); bm.matrixAutoUpdate = false; bm.matrix.copy(L.K[i].g.matrix).multiply(m1); bm.matrix.multiply(m2.makeTranslation(0, 1.1, 0.6)); if (acc > 0) { const p = v2.set(R3() * 2, 1 + R3(), 2 + Math.random() * 20).applyMatrix4(bm.matrix); fire.add(p.x, p.y, p.z, R3() * 2, R3() * 2, R3() * 2, 0.4, 0.35, 0.05, "#c8f4ff", 0.9, 0, 0); } }
+      if (acc > 0 && k.mag > 0) { const p = pos(i, 1), a = Math.random() * 6.3; fire.add(p.x + Math.sin(a) * 6, p.y, p.z + Math.cos(a) * 6, -Math.sin(a) * 12, 0, -Math.cos(a) * 12, 0.45, 0.3, 0.1, "#ff5a6a", 0.8, 0, 0); } if (acc > 0 && k.chill > 0 && Math.random() < 0.4) { const p = pos(i, 1); dust.add(p.x + R3() * 2, p.y + R3(), p.z + R3() * 2, R3() * 2, 1, R3() * 2, 0.6, 0.3, 0.6, "#ffffff", 0.9, 3, 0); }
+    });
+    const k = race.karts[L.aimer], on = k && k.item && k.roll <= 0 && !race.over && /^(salve|haken|netz|feuer|farbe|flummi|eis|banane|honig)$/.test(k.item); D.dots.visible = !!on; if (on) { const a = k.al + k.aim; for (let n = 0; n < 12; n++) { const l = 3.5 + n * 2.6, s = k.s + Math.cos(a) * l, R1 = L.T.ribs[k.r], q = L.T.place(k.r, R1.closed ? s : clamp(s, 0, R1.len - 0.1), k.d + Math.sin(a) * l, 0.35, X1); m1.makeScale(1 - n * 0.045, 1 - n * 0.045, 1 - n * 0.045); m1.setPosition(q.x, q.y, q.z); D.dots.setMatrixAt(n, m1); } D.dots.instanceMatrix.needsUpdate = true; }
   }
   const X1 = {}, HA = [];
   function drawPickups(dt) {
@@ -407,7 +427,7 @@ window.KartWorld = function (canvas, o) {
   }
 
   // ---------- camera ----------
-  const cs = { init: false, p: V(), l: V(), u: V(0, 1, 0), fov: 62, shake: 0, yaw: 0, h: V() }, CP = { p: V(), h: V(), u: V(), r: V() };
+  const cs = { dist: 6.4, init: false, p: V(), l: V(), u: V(0, 1, 0), fov: 62, shake: 0, yaw: 0, h: V() }, CP = { p: V(), h: V(), u: V(), r: V() };
   let vw = 1280, vh = 720;
   const wide = (f) => { const a = vw / vh; if (a >= 1.2) return f; const want = 2 * Math.atan(Math.tan(f * Math.PI / 360) * 1.2) * 0.86; return clamp(2 * Math.atan(Math.tan(want / 2) / a) * 180 / Math.PI, f, 98); }; // upright phone: keep the road in the picture
   // follow kart k; back: look behind; f: between two steps
@@ -418,12 +438,22 @@ window.KartWorld = function (canvas, o) {
     if (!cs.init || (cs.last && cs.last.distanceToSquared(P.p) > 400)) { cs.u.copy(P.u); cs.h.copy(P.h); cs.init = true; cs.dist = 6.4; }
     (cs.last = cs.last || V()).copy(P.p);
     cs.u.lerp(P.u, e(k.air ? 3 : 9)).normalize(); cs.h.lerp(P.h, e(k.drift ? 4.6 : 7.5)); cs.h.addScaledVector(cs.u, -cs.h.dot(cs.u)).normalize();
-    cs.dist += ((fast ? 7.3 : 6.1) * sm - cs.dist) * e(3.5); const up = (vw < vh ? 3.3 : 2.75) * sm + (k.glide ? 0.8 : 0), d = back ? -cs.dist : cs.dist;
+    cs.dist += ((fast ? 7.3 : 6.1) * sm - cs.dist) * e(3.5); const up = (vw < vh ? 3.3 : 2.75) * sm + (k.glide ? 0.8 : 0) + (W.K[k.i].gun ? 0.95 : 0), d = back ? -cs.dist : cs.dist;
     cam.position.copy(P.p).addScaledVector(cs.h, -d).addScaledVector(cs.u, up); cs.l.copy(P.p).addScaledVector(cs.h, back ? -5 : 5.2).addScaledVector(cs.u, 1.15);
     if (W.ground && k.air) { const g = W.ground.at(cam.position.x, cam.position.z) + 0.8; if (cs.u.y > 0.8 && cam.position.y < g) cam.position.y = g; }
     if (cs.shake > 0) { cs.shake = Math.max(0, cs.shake - dt * 2.2); const s = cs.shake * cs.shake * 0.5; cam.position.x += R3() * s; cam.position.y += R3() * s; cam.position.z += R3() * s; }
     cam.up.copy(cs.u); cam.lookAt(cs.l); cs.fov += ((fast ? 78 : 63 + clamp(k.v / 40, 0, 1) * 5) - cs.fov) * e(fast ? 6 : 2.5); cam.fov = wide(cs.fov);
     rush.material.uniforms.on.value += ((fast ? 1 : 0) - rush.material.uniforms.on.value) * e(6);
+  }
+  // from the back seat: over the shoulder of the one who aims; aim: to the right of where the kart points
+  function gunner(k, f, dt, aim) {
+    W.eye = k.i; const P = where(k, f, CP), e = (v) => 1 - Math.exp(-v * dt); if (!cs.init) { cs.u.copy(P.u); cs.h.copy(P.h); cs.init = true; cs.ga = aim; } cs.last = (cs.last || V()).copy(P.p);
+    cs.u.lerp(P.u, e(7)).normalize(); cs.h.lerp(P.h, e(9)); cs.h.addScaledVector(cs.u, -cs.h.dot(cs.u)).normalize(); let d = aim - (cs.ga || 0); d = Math.atan2(Math.sin(d), Math.cos(d)); cs.ga = (cs.ga || 0) + d * e(16);
+    v1.crossVectors(cs.h, cs.u); v2.copy(cs.h).multiplyScalar(Math.cos(cs.ga)).addScaledVector(v1, Math.sin(cs.ga)); v3.crossVectors(v2, cs.u); // v1: to the right, v2: where one looks
+    cam.position.copy(P.p).addScaledVector(v2, -4.4).addScaledVector(cs.u, vw < vh ? 4.1 : 3.8).addScaledVector(v3, vw < vh ? 0.9 : 1.5); cs.l.copy(P.p).addScaledVector(v2, 12).addScaledVector(v3, vw < vh ? 0.2 : 0.5).addScaledVector(cs.u, 0.9);
+    if (W.ground && cs.u.y > 0.8) { const g = W.ground.at(cam.position.x, cam.position.z) + 0.8; if (cam.position.y < g) cam.position.y = g; }
+    if (cs.shake > 0) { cs.shake = Math.max(0, cs.shake - dt * 2.2); const s = cs.shake * cs.shake * 0.5; cam.position.x += R3() * s; cam.position.y += R3() * s; cam.position.z += R3() * s; }
+    cam.up.copy(cs.u); cam.lookAt(cs.l); cam.fov = wide(66); rush.material.uniforms.on.value *= 0.9;
   }
   // around kart k, seen from the front (after the finish)
   function orbit(k, f, dt) { W.eye = k.i; const P = where(k, f, CP); cs.yaw += dt * 0.42; v1.copy(P.h).multiplyScalar(Math.cos(cs.yaw)).addScaledVector(P.r, Math.sin(cs.yaw)); v2.copy(P.p).addScaledVector(v1, 6.6).addScaledVector(P.u, 2.2); if (!cs.orb || cs.orb.distanceToSquared(v2) > 900) cs.orb = v2.clone(); cs.orb.lerp(v2, 1 - Math.exp(-dt * 7)); cam.position.copy(cs.orb); cs.u.lerp(P.u, Math.min(1, dt * 6)).normalize(); cam.up.copy(cs.u); cam.lookAt(v3.copy(P.p).addScaledVector(P.u, 1)); cam.fov = wide(56); rush.material.uniforms.on.value *= 0.9; cs.init = false; }
@@ -496,5 +526,5 @@ window.KartWorld = function (canvas, o) {
     };
   }
   const about = () => ({ level, px: gl.getPixelRatio(), calls: gl.info.render.calls, tris: gl.info.render.triangles, shadow: gl.shadowMap.enabled, nets: gl.info.memory.geometries, texs: gl.info.memory.textures });
-  return { T, M, get busy() { return !!W && !!W.busy; }, load, clear, floor: (x, z) => (W ? Math.max(W.ground.at(x, z), W.st.water === undefined ? -1e3 : W.st.water) : -1e3), wet: (x, z) => !!W && W.st.water !== undefined && W.ground.at(x, z) < W.st.water, frame, chase, orbit, tour, look, size, quality, studio, lamps, project, burst, bolt, wave, about, boom: (n) => { if (W && W.chaos) W.chaos.boom(n); flash = 0.5; }, cannon: () => { if (W && W.cannon) { W.cannon.t = 0; const q = W.cannon.q; for (let i = 0; i < 3; i++) burst(q.x + q.tx * 3, q.y + 2, q.z + q.tz * 3, "boom"); } }, spring: (x, z) => { if (W && W.springs) for (const s of W.springs) { const e = s.m.parent.matrix.elements; if ((e[12] - x) ** 2 + (e[14] - z) ** 2 < 30) s.t = 0; } }, ring: (i) => { if (W && W.ringT) W.ringT[i] = 0; }, shake: (v) => { cs.shake = Math.max(cs.shake, v); }, party: (s) => { if (W && W.life) W.life.party(s); }, sounds: (f) => { if (W) { W.onKnock = f.knock; W.onBang = f.bang; } }, reset: () => { cs.init = false; cs.yaw = Math.PI * 0.1; cs.orb = null; }, cam, get world() { return W; }, set auto(v) { auto = v; }, get level() { return level; } };
+  return { T, M, get busy() { return !!W && !!W.busy; }, load, clear, floor: (x, z) => (W ? Math.max(W.ground.at(x, z), W.st.water === undefined ? -1e3 : W.st.water) : -1e3), wet: (x, z) => !!W && W.st.water !== undefined && W.ground.at(x, z) < W.st.water, frame, chase, gunner, orbit, tour, look, size, quality, studio, lamps, project, burst, bolt, wave, about, aimer: (i) => { if (W) W.aimer = i; }, boom: (n) => { if (W && W.chaos) W.chaos.boom(n); flash = 0.5; }, cannon: () => { if (W && W.cannon) { W.cannon.t = 0; const q = W.cannon.q; for (let i = 0; i < 3; i++) burst(q.x + q.tx * 3, q.y + 2, q.z + q.tz * 3, "boom"); } }, spring: (x, z) => { if (W && W.springs) for (const s of W.springs) { const e = s.m.parent.matrix.elements; if ((e[12] - x) ** 2 + (e[14] - z) ** 2 < 30) s.t = 0; } }, ring: (i) => { if (W && W.ringT) W.ringT[i] = 0; }, shake: (v) => { cs.shake = Math.max(cs.shake, v); }, party: (s) => { if (W && W.life) W.life.party(s); }, sounds: (f) => { if (W) { W.onKnock = f.knock; W.onBang = f.bang; } }, reset: () => { cs.init = false; cs.yaw = Math.PI * 0.1; cs.orb = null; }, cam, get world() { return W; }, set auto(v) { auto = v; }, get level() { return level; } };
 };

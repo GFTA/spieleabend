@@ -14,7 +14,7 @@
   }
   try { sessionStorage.removeItem("kart.reloaded"); } catch (e) {}
   const $ = (s) => document.querySelector(s), { DT } = Rc, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const K = { local: "kart.v1", online: "kart.online", me: "kart.me", course: "kart.course", cls: "kart.cls", laps: "kart.laps", items: "kart.items", level: "kart.level",
+  const K = { local: "kart.v1", online: "kart.online", me: "kart.me", course: "kart.course", cls: "kart.cls", laps: "kart.laps", items: "kart.items", level: "kart.level", crew: "kart.crew",
     sound: "kart.sound", avatar: "kart.avatar", look: "kart.look", kart: "kart.kart", music: "kart.music", gas: "kart.gas", aid: "kart.aid", best: "kart.best", glided: "kart.glided", gfx: "kart.gfx2" };
   const store = Spieleabend.store;
 
@@ -27,7 +27,7 @@
   const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const SET = {
     course: [Object.entries(G.COURSES), G.normCourse], cls: [Object.entries(G.CLASSES), G.normCls], laps: [G.LAPS.map((n) => [n, String(n)]), G.normLaps],
-    items: [[[1, G.ITEMS[1]], [0, G.ITEMS[0]]], G.normItems], level: [LEVELS, G.normLevel]
+    items: [[[1, G.ITEMS[1]], [0, G.ITEMS[0]]], G.normItems], level: [LEVELS, G.normLevel], crew: [Object.entries(G.CREWS).map(([v, n]) => [+v, n]), G.normCrew]
   };
   const own = {}; // my settings for single player
   for (const k of Object.keys(SET)) { const v = store.get(K[k]); own[k] = SET[k][1](v == null ? undefined : v); }
@@ -41,7 +41,17 @@
   let server = null;      // server info once found ({} when only the WebSocket answered)
   let serverState = "checking"; // "checking" | "ok" | "none"
   const webHost = /^https?:$/.test(location.protocol), touch = matchMedia("(pointer:coarse)").matches;
-  const HOME = window.HomeUI({ key: "kart.opp", max: G.MAX_PLAYERS, botNames: G.BOT_NAMES, min: 0, start: 7, onChange: () => renderHome() });
+  const HOME = window.HomeUI({ key: "kart.opp", max: G.MAX_KARTS, botNames: G.BOT_NAMES, min: 0, start: 7, onChange: () => renderHome() });
+
+  // Two in a kart: the engine counts people, everything shown here counts karts. V.players then are karts, V.me is mine, V.seat what I do in it ("d" drives,
+  // "g" sits in the back), V.pi who I am and V.raw what the engine said. Alone in a kart both are the same.
+  function karts(v) {
+    if (!v || v.raw) return v; const q = { ...v, raw: v, pi: v.me, seat: "d" }; if (!v.crews) return q;
+    q.me = v.me < 0 ? -1 : v.crews.findIndex((c) => c.d === v.me || c.g === v.me); q.seat = q.me >= 0 && v.crews[q.me].g === v.me ? "g" : "d"; const on = (i) => i >= 0 && !v.players[i].bot && !v.players[i].out;
+    q.players = v.crews.map((c, i) => ({ ...c, name: `${c.nd} & ${c.ng}`, fig: c.fd, fig2: c.fg, avatar: c.fd, bot: !on(c.d) && !on(c.g), hd: on(c.d), hg: on(c.g), out: i === q.me && !!v.players[v.me].out, ready: [c.d, c.g].every((x) => !on(x) || v.players[x].ready) })); return q;
+  }
+  const I = () => (V && V.pi >= 0 ? V.raw.players[V.pi] : null), who = (i) => (V.raw.players[i] ? V.raw.players[i].name : ""), member = (i) => (V.raw.crews ? V.players[i].d : i), seatAttr = (i) => { const m = member(i); return m >= 0 ? m : ""; }; // a person's own place in the room
+  const back = () => !!V && V.seat === "g" && !!V.raw.crews;
 
   // ---------- helpers ----------
   const esc = Spieleabend.esc, { toast, confetti, showBubble } = Spieleabend;
@@ -63,13 +73,13 @@
   // ---------- colours and names ----------
   const PALETTE = ["#ff4d42", "#2f9dff", "#ffc928", "#4fd65c", "#b968ff", "#ff8f1f", "#2fd9c8", "#ff6fbd"];
   function colorOf(i) {
-    const m = mode === "online" && R ? R.members[i] : null, me = mode === "local" && i === 0 ? Spieleabend.profile.get().col : "", c = (m && m.color) || me || "";
-    const taken = new Set(V.players.map((_, j) => (mode === "online" && R && R.members[j] && R.members[j].color) || (mode === "local" && j === 0 ? me : "")).filter(Boolean)), mine = c && (!m || R.members.findIndex((x) => x.color === c) === i), free = PALETTE.filter((x) => !taken.has(x));
+    const m = mode === "online" && R ? R.members[member(i)] : null, me = mode === "local" && i === 0 ? Spieleabend.profile.get().col : "", c = (m && m.color) || me || "";
+    const taken = new Set(V.players.map((_, j) => (mode === "online" && R && R.members[member(j)] && R.members[member(j)].color) || (mode === "local" && j === 0 ? me : "")).filter(Boolean)), mine = c && (!m || R.members.findIndex((x) => x.color === c) === member(i)), free = PALETTE.filter((x) => !taken.has(x));
     return Spieleabend.cbColor(mine ? c : free[i % free.length] || PALETTE[i % 8]);
   }
   const know = (v) => { if (v && v.plan) Bd.use(v.tracks[0], v.plan); }; // a built track: its numbers came with the state
   const songOf = (id) => (Tr.DEFS[id] && Tr.DEFS[id].like) || id;         // music and surroundings belong to the land it lies in
-  const nameOf = (i) => (i === V.me ? "Du" : V.players[i].name);
+  const nameOf = (i) => (i !== V.me ? V.players[i].name : V.raw.crews ? `Du & ${V.seat === "g" ? V.players[i].nd : V.players[i].ng}` : "Du"), wins = (l) => (V.raw.crews ? "gewinnen" : "gewinnt") + l;
 
   // ---------- the clock of the race ----------
   // Alone: the engine's own time, it stands still while the menu or an explaining card is open. Online: the server's, taken from the message that
@@ -84,9 +94,15 @@
     const key = `${mode}:${V.rid}:${V.ri}`; if (key === raceKey || !world) return;
     know(V); raceKey = key; shownPart = null; if (mode === "local" && !pausedAt) pausedAt = Date.now(); follow = -1; lastItem = ""; finT = 0; shownLap = 0; count = 9; watchI = -1; closing = 0; sent = 0; { const id = songOf(V.track), key1 = key, left = () => (raceKey === key1 ? -3 - clock(performance.now()) : -99); HEAR.land(id); if (left() > 0) music.intro(id, left); else music.race(id); }
     if (mode === "local") { L.solo = true; race = G.live(L); }
-    else { race = Rc.create(V.players.map((p, i) => ({ kart: p.kart, lv: p.lv, bot: p.bot, own: i === V.me && !p.bot && !p.out })), { track: V.track, cls: V.cls, laps: V.laps, items: V.items, auth: false, seed: V.seed, grid: V.grid }); race.t = V.clock / 1000; race.ask = (k, i) => wsSend({ t: "x", k, i }); }
+    else { race = Rc.create(V.players.map((p, i) => ({ kart: p.kart, lv: p.lv, bot: V.raw.crews ? !p.hd : p.bot, own: i === V.me && V.seat === "d" && !(V.raw.crews ? !p.hd : p.bot || p.out) })), { duo: !!V.raw.crews, track: V.track, cls: V.cls, laps: V.laps, items: V.items, auth: false, seed: V.seed, grid: V.grid }); race.t = V.clock / 1000; race.ask = (k, i) => wsSend({ t: "x", k, i }); }
     race.me = V.me; race.trace = true; race.floor = world.floor; for (const k of ["go", "m", "turbo", "item", "used"]) delete $("#game").dataset[k];
-    world.load(race, V.players.map((p, i) => ({ kart: p.kart, av: p.fig, color: colorOf(i) }))); world.sounds({ knock: tipped, bang: (d) => { if (V.stage === "race") HEAR.play("blast", { v: clamp(0.4 - d / 200, 0.08, 0.3), rate: 1.25 }); } }); world.reset(); layout(); mapFor(race.T); tagEls.forEach((t) => t.remove()); tagEls.length = 0;
+    world.load(race, V.players.map((p, i) => ({ kart: p.kart, av: p.fig, av2: p.fig2, color: colorOf(i) }))); world.aimer(back() ? V.me : -1); aimAt = 0; world.sounds({ knock: tipped, bang: (d) => { if (V.stage === "race") HEAR.play("blast", { v: clamp(0.4 - d / 200, 0.08, 0.3), rate: 1.25 }); } }); world.reset(); layout(); mapFor(race.T); tagEls.forEach((t) => t.remove()); tagEls.length = 0;
+  }
+
+  // changed places in the middle of a race: whoever has the wheel now drives here from where the kart is
+  function reseat() {
+    if (!race || !race.duo || V.stage !== "race") return; world.aimer(back() ? V.me : -1);
+    race.karts.forEach((k, i) => { const p = V.players[i]; if (mode === "local") return; k.bot = !p.hd; const own = i === V.me && V.seat === "d" && p.hd && !I().out; if (own && !k.own) { const v = k.v, g = k.prog; race.put(k, k.r, k.s, k.d, 0); k.v = v; k.prog = g; k.es = k.ed = k.eh = k.ea = 0; } k.own = own; });
   }
 
   // ---------- online: what the server tells ----------
@@ -100,9 +116,9 @@
       if (i === me && k.own) { // my own kart: only what the server decides about
         if (full && a[9] > 1 && k.prog < 1) { race.put(k, a[0], a[1], a[2], 0); k.v = a[5]; k.prog = a[9]; k.coins = a[8]; k.lap = Math.floor(a[9] / race.len) + 1; }
         if (performance.now() - usedAt > 600 && k.roll <= 0 && k.item !== item) { k.item = item; k.cnt = a[11]; } else if (performance.now() - usedAt > 600) k.cnt = a[11];
-        return;
+        if (race.duo) race.readGun(k, a.slice(12), false); return;
       }
-      race.read(k, a, age, true); k.item = item; k.cnt = a[11];
+      const mine = i === me && back(); race.read(k, a, age, true); if (race.duo) race.readGun(k, a.slice(12), mine); if (!mine || performance.now() - usedAt > 450) { if (k.item !== item && race.duo && k.roll <= 0) k.roll = 0; k.item = item; k.cnt = a[11]; }
     });
     race.fly(m.z || [], age);
     for (const e of m.n || []) race.hear(e);
@@ -112,17 +128,35 @@
   const keys = new Set(), inp = { st: 0, gas: false, brake: false, dr: false, up: 0, go: false }, tc = { st: 0, up: 0, dr: false, brake: false }, pad = { on: false, was: [] };
   let backView = false, climb = false; // climb: in the air the gas key means up, but only when it was pressed anew (it is still held from driving)
   const KEY = { ArrowLeft: "l", KeyA: "l", ArrowRight: "r", KeyD: "r", ArrowUp: "g", KeyW: "g", ArrowDown: "b", KeyS: "b", Space: "d", ShiftLeft: "d", ShiftRight: "d", KeyC: "v" };
-  const canDrive = () => race && V && V.stage === "race" && V.me >= 0 && !V.players[V.me].out && !blocked();
+  const canDrive = () => race && V && V.stage === "race" && V.me >= 0 && !I().out && !blocked();
   const blocked = () => ["#menu", "#settings", "#chat", "#reactBar", "#pause", "#roundEnd"].some((s) => { const e = $(s); return e && !e.hidden; });
-  function useItem(back) {
+  // the back seat: aim with the mouse, a finger or the right stick, lean, swat
+  let aimAt = 0, leanTo = 0, gunSent = 0, gunWas = "";
+  const gunner = () => canDrive() && back() && race.t >= 0 && !race.karts[V.me].done && !race.karts[V.me].fin;
+  const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  function shoot() { if (!gunner()) return; const k = race.karts[V.me]; if (k.roll > 0) return; k.aim = aimAt; if (race.use(k, undefined, aimAt)) { usedAt = performance.now(); if (mode === "online") wsSend({ t: "x", k: "use", a: +aimAt.toFixed(2), l: +leanTo.toFixed(1) }); } }
+  function swat() { if (!gunner()) return; const k = race.karts[V.me]; if (mode === "local") race.swat(k); else { wsSend({ t: "x", k: "swat", a: +aimAt.toFixed(2) }); if (!(k.pc > race.t)) { k.pc = race.t + 2.2; k.parry = 0.5; sfx("throw"); } } knock(16); }
+  function other() { if (!gunner()) return; const k = race.karts[V.me]; if (race.turn(k)) { usedAt = performance.now(); sfx("tick"); if (mode === "online") wsSend({ t: "x", k: "turn" }); } }
+  function swapSeats() { if (V && V.raw.crews && V.me >= 0 && !I().out && (V.stage === "race" || V.stage === "garage")) doAct({ t: "swap" }); }
+  function aiming(now, dt) { // every picture
+    if (!gunner()) return; const k = race.karts[V.me], f = mirror ? -1 : 1; if (pad.on && pad.ax !== undefined && Math.hypot(pad.ax, pad.ay) > 0.45) aimAt = f * Math.atan2(pad.ax, -pad.ay);
+    const want = clamp((keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0) + (pad.on ? pad.st || 0 : 0), -1, 1) * f; leanTo += clamp((want || (touch ? k.drift * 0.7 : 0)) - leanTo, -6 * dt, 6 * dt); k.aim = aimAt; k.lean = leanTo; void now;
+    if (mode === "online" && now - gunSent > 80) { const s = `${aimAt.toFixed(2)}:${leanTo.toFixed(1)}`; if (s !== gunWas) { gunWas = s; gunSent = now; wsSend({ t: "x", k: "gun", a: +aimAt.toFixed(2), l: +leanTo.toFixed(1) }); } }
+  }
+  $("#arena").addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse" || !gunner()) return; const r = $("#arena").getBoundingClientRect(); aimAt = wrapA((mirror ? -1 : 1) * clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * 3.14); });
+  $("#arena").addEventListener("pointerdown", (e) => { if (e.pointerType !== "mouse" || !gunner() || e.target.closest("button")) return; e.preventDefault(); if (e.button === 2) swat(); else if (e.button === 0) shoot(); });
+  $("#arena").addEventListener("contextmenu", (e) => { if (back()) e.preventDefault(); });
+  $("#arena").addEventListener("wheel", () => { if (gunner() && performance.now() - usedAt > 250) other(); }, { passive: true });
+  function useItem(behind) {
+    if (back()) return shoot(); if (V && V.raw.crews) return;
     if (!canDrive() || race.t < 0) return; const k = race.karts[V.me]; if (!k.own || k.done) return;
     if (k.roll > 0) { k.roll = Math.min(k.roll, 0.12); return; } // a tap stops the drum
-    if (race.use(k, back)) { usedAt = performance.now(); if (mode === "online") wsSend({ t: "x", k: "use", ...(back === undefined ? {} : { b: back }) }); }
+    if (race.use(k, behind)) { usedAt = performance.now(); if (mode === "online") wsSend({ t: "x", k: "use", ...(behind === undefined ? {} : { b: behind }) }); }
   }
   document.addEventListener("keydown", (e) => {
     if (e.target.closest("input, textarea") || e.ctrlKey || e.metaKey || e.altKey || $("#game").hidden || !V) return;
     if (e.key === "Escape") { const o = ["#menu", "#reactBar"].find((s) => !$(s).hidden); if (o) $(o).hidden = true; else if (V.stage === "race") $("#menuBtn").click(); return; }
-    if (V.stage !== "race" || blocked()) return; const k = KEY[e.code];
+    if (V.stage !== "race" || blocked()) return; if (e.code === "KeyT" && !e.repeat) { swapSeats(); return; } const k = KEY[e.code]; if (back() && !e.repeat && (k === "d" || e.code === "KeyQ" || e.code === "KeyR")) { e.preventDefault(); if (k === "d") swat(); else other(); return; }
     if (k) { e.preventDefault(); if (k === "g" && !e.repeat) climb = true; keys.add(k); if (k === "v") backView = true; if (document.activeElement && document.activeElement !== document.body && document.activeElement.tagName === "BUTTON") document.activeElement.blur(); }
     else if (!e.repeat && (e.code === "KeyE" || e.code === "Enter" || e.code === "ControlLeft" || e.code === "KeyX")) { e.preventDefault(); useItem(keys.has("b") ? true : undefined); }
     else if (!e.repeat && (e.code === "KeyQ" || e.code === "KeyR")) { e.preventDefault(); const it = race && V.me >= 0 ? race.karts[V.me].item : ""; useItem(it === "banane" ? false : true); }
@@ -131,22 +165,23 @@
   addEventListener("blur", () => { keys.clear(); backView = false; });
 
   // fingers: left half steers (the thumb may land anywhere), on the right drift, item and brake
-  const steer = $("#steer"), knob = $("#knob"); let sid = null, sx = 0, sy = 0;
-  steer.addEventListener("pointerdown", (e) => { if (sid !== null) return; sid = e.pointerId; try { steer.setPointerCapture(sid); } catch (x) {} const r = steer.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; knob.style.left = `${e.clientX - r.left}px`; knob.style.top = `${e.clientY - r.top}px`; knob.classList.add("on"); e.preventDefault(); });
-  steer.addEventListener("pointermove", (e) => { if (e.pointerId !== sid) return; const w = 52, dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) > w * 1.25) sx = e.clientX - Math.sign(dx) * w * 1.25; const v = clamp((e.clientX - sx) / w, -1, 1); tc.st = Math.sign(v) * Math.pow(Math.abs(v), 1.25); tc.up = Math.abs(dy) < 9 ? 0 : clamp(-dy / 46, -1, 1); knob.firstElementChild.style.transform = `translate(${v * 34}px,${clamp(dy / 60, -1, 1) * 18}px)`; });
+  const steer = $("#steer"), knob = $("#knob"); let sid = null, sx = 0, sy = 0, aim0 = 0;
+  steer.addEventListener("pointerdown", (e) => { if (sid !== null) return; sid = e.pointerId; try { steer.setPointerCapture(sid); } catch (x) {} const r = steer.getBoundingClientRect(); sx = e.clientX; sy = e.clientY; if (back()) aim0 = aimAt; knob.style.left = `${e.clientX - r.left}px`; knob.style.top = `${e.clientY - r.top}px`; knob.classList.add("on"); e.preventDefault(); });
+  steer.addEventListener("pointermove", (e) => { if (e.pointerId !== sid) return; if (back()) { aimAt = wrapA(aim0 + (mirror ? -1 : 1) * (e.clientX - sx) * 0.0105); knob.firstElementChild.style.transform = `translate(${clamp((e.clientX - sx) / 4, -34, 34)}px,0)`; return; } const w = 52, dx = e.clientX - sx, dy = e.clientY - sy; if (Math.abs(dx) > w * 1.25) sx = e.clientX - Math.sign(dx) * w * 1.25; const v = clamp((e.clientX - sx) / w, -1, 1); tc.st = Math.sign(v) * Math.pow(Math.abs(v), 1.25); tc.up = Math.abs(dy) < 9 ? 0 : clamp(-dy / 46, -1, 1); knob.firstElementChild.style.transform = `translate(${v * 34}px,${clamp(dy / 60, -1, 1) * 18}px)`; });
   const lift = (e) => { if (e.pointerId !== sid) return; sid = null; tc.st = 0; tc.up = 0; knob.classList.remove("on"); knob.firstElementChild.style.transform = ""; };
   for (const t of ["pointerup", "pointercancel", "lostpointercapture"]) steer.addEventListener(t, lift);
   const hold = (el, on, off) => { let id = null; el.addEventListener("pointerdown", (e) => { id = e.pointerId; try { el.setPointerCapture(id); } catch (x) {} el.classList.add("down"); on(e); e.preventDefault(); }); const up = (e) => { if (e.pointerId !== id) return; id = null; el.classList.remove("down"); off(e); }; for (const t of ["pointerup", "pointercancel"]) el.addEventListener(t, up); };
-  hold($("#driftBtn"), () => { tc.dr = true; buzz(12); }, () => { tc.dr = false; });
+  $("#swapBtn").addEventListener("click", swapSeats);
+  hold($("#driftBtn"), () => { if (back()) { swat(); return; } tc.dr = true; buzz(12); }, () => { tc.dr = false; });
   hold($("#brakeBtn"), () => { tc.brake = true; }, () => { tc.brake = false; });
-  { let y0 = 0; hold($("#slot"), (e) => { y0 = e.clientY; }, (e) => { if (e.type === "pointercancel") return; const d = e.clientY - y0; useItem(d < -28 ? false : d > 28 ? true : undefined); }); } // swipe up: forwards, down: backwards
+  { let y0 = 0; hold($("#slot"), (e) => { y0 = e.clientY; }, (e) => { if (e.type === "pointercancel") return; if (back() && e.clientY - y0 > 28) { other(); return; } const d = e.clientY - y0; useItem(d < -28 ? false : d > 28 ? true : undefined); }); } // swipe up: forwards, down: backwards
   for (const el of [steer, $("#slot"), $("#driftBtn"), $("#brakeBtn")]) el.addEventListener("contextmenu", (e) => e.preventDefault());
 
   function gamepad() {
     const l = navigator.getGamepads ? navigator.getGamepads() : [], p = [...l].find((x) => x && x.connected && x.buttons.length > 7); pad.on = !!p; if (!p) return;
-    const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed), x = Math.abs(p.axes[0]) > 0.14 ? p.axes[0] : 0; pad.st = clamp((b(15) ? 1 : 0) - (b(14) ? 1 : 0) + Math.sign(x) * Math.pow(Math.abs(x), 1.3), -1, 1); pad.up = b(12) ? 1 : b(13) ? -1 : Math.abs(p.axes[1]) > 0.25 ? -p.axes[1] : 0; pad.dev = p;
+    const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed), x = Math.abs(p.axes[0]) > 0.14 ? p.axes[0] : 0; pad.ax = p.axes[2]; pad.ay = p.axes[3]; pad.st = clamp((b(15) ? 1 : 0) - (b(14) ? 1 : 0) + Math.sign(x) * Math.pow(Math.abs(x), 1.3), -1, 1); pad.up = b(12) ? 1 : b(13) ? -1 : Math.abs(p.axes[1]) > 0.25 ? -p.axes[1] : 0; pad.dev = p;
     pad.gas = b(0) || b(7) && false; pad.brake = b(1); pad.dr = b(5) || b(7); pad.back = b(2) || b(3);
-    const edge = (i) => b(i) && !pad.was[i]; if (edge(4) || edge(6)) useItem(p.axes[1] > 0.5 ? true : p.axes[1] < -0.5 ? false : undefined); if (edge(9)) { if ($("#menu").hidden) $("#menuBtn").click(); else $("#menu").hidden = true; }
+    const edge = (i) => b(i) && !pad.was[i]; if (back() && gunner()) { if (edge(7) || edge(0)) shoot(); if (edge(6) || edge(4)) swat(); if (edge(3)) other(); } else if (edge(4) || edge(6)) useItem(p.axes[1] > 0.5 ? true : p.axes[1] < -0.5 ? false : undefined); if (edge(8)) swapSeats(); if (edge(9)) { if ($("#menu").hidden) $("#menuBtn").click(); else $("#menu").hidden = true; }
     if (edge(0)) for (const id of ["#goBtn", "#paBtn"]) { const e = $(id); if (e.offsetParent && !e.disabled) { e.click(); break; } }
     pad.was = p.buttons.map((q) => q.pressed);
   }
@@ -198,7 +233,7 @@
     else if (t === "coin") { if (me) sfx("coin"); if (v) { const q = race.T.coins[b]; world.burst(q.x, q.y, q.z, "coin"); } }
     else if (t === "box") { const q = race.T.boxes[a], w = loud(b), e = race.T.sway(q, race.t); if (w) { world.burst(q.x + q.rx * e, q.y, q.z + q.rz * e, "box"); sfx("box", w); } }
     else if (t === "use") { if (v) { if (b === "disco") sfx("star", v); else if (b === "blase") sfx("bubble", v); else if (b === "rakete") sfx("rocket", v); else if (b === "hupe") { sfx("horn", v); const k = race.karts[a]; world.wave(k.x, k.y, k.z); if (me) { world.shake(0.4); knock([70, 20, 40]); } } else if (b === "geist") { sfx("ghost", v); at(a, "puff", "#dfe6ff"); } else if (!/^chili/.test(b)) sfx("throw", v); } if (me) { buzz(15); done("used"); } }
-    else if (t === "hit") { if (v) { sfx("hit", v); at(a, b === "zap" ? "boom" : "hit"); } if (me) { world.shake(0.9); knock([90, 40, 60, 40, 40]); if (c >= 0 && c !== a) toast(`${V.players[c].name} hat dich erwischt!`); } else if (c === V.me && a !== V.me) { toast(`Treffer: ${V.players[a].name}!`); sfx("got"); } }
+    else if (t === "hit") { if (v) { sfx("hit", v); at(a, b === "zap" ? "boom" : "hit"); } if (me) { world.shake(0.9); knock([90, 40, 60, 40, 40]); if (c >= 0 && c !== a) toast(`${V.players[c].name} ${V.raw.crews ? "haben euch" : "hat dich"} erwischt!`); } else if (c === V.me && a !== V.me) { toast(`Treffer: ${V.players[a].name}!`); sfx("got"); } }
     else if (t === "block") { if (v) { sfx("block", v); at(a, "puff", "#bfeeff"); } }
     else if (t === "bounce") { if (v) { sfx("bump", v); at(a, "wall"); } if (me) world.shake(0.5); }
     else if (t === "shrink") at(a, "puff", "#b48bff");
@@ -210,7 +245,7 @@
     else if (t === "cannon") { if (v) { sfx("cannon", v); world.cannon(); } if (me) { world.shake(1); knock([120, 30, 90, 30, 60]); } }
     else if (t === "steal") { if (me) toast(`Stibitzt: ${Rc.ITEMS[c][0]} von ${V.players[b].name}!`); else if (b === V.me) { toast(`${V.players[a].name} klaut dein Item!`); sfx("bad"); } }
     else if (t === "sticky") { if (v) sfx("sticky", v); if (me) knock([50, 30, 30]); }
-    else if (t === "glide") { if (me) { sfx("glide"); climb = false; knock(18); const n = opt("glided", 0); if (n < 3) { store.set(K.glided, n + 1); say("Gleiten", touch ? "Daumen hoch: steigen. Runter: Sturzflug" : pad.on ? "Stick hoch: steigen. Runter: Sturzflug" : "↑ steigen, ↓ Sturzflug", 2400); } } }
+    else if (t === "glide") { if (me && V.seat === "d") { sfx("glide"); climb = false; knock(18); const n = opt("glided", 0); if (n < 3) { store.set(K.glided, n + 1); say("Gleiten", touch ? "Daumen hoch: steigen. Runter: Sturzflug" : pad.on ? "Stick hoch: steigen. Runter: Sturzflug" : "↑ steigen, ↓ Sturzflug", 2400); } } }
     else if (t === "spring") { if (v) { sfx("spring", v); const k = race.karts[a]; world.spring(k.x, k.z); at(a, "land", 1); } if (me) knock([28, 30, 12]); }
     else if (t === "ring") { if (cam) { world.ring(b); sfx("ring"); const q = race.T.rings[b], e = race.T.sway(q, race.t); world.burst(q.x + q.rx * e, q.y + race.T.bob(q, race.t), q.z + q.rz * e, "box"); } if (me) knock([14, 24, 14]); }
     else if (t === "fall") { if (me) { sfx("fall"); knock([60, 50, 30]); } }
@@ -218,11 +253,21 @@
     else if (t === "back") { if (me) sfx("back"); at(a, "puff"); }
     else if (t === "lap") { if (me) { if (b === race.laps) { say("Letzte Runde!", "", 1700); if (!calm()) world.party(4); music.last(songOf(V.track)); } else { say(`Runde ${b}`, "", 1200); sfx("lap"); if (b === race.laps - 1) music.soon(songOf(V.track)); } } }
     else if (t === "goal" || (t === "fin" && me)) { if (!finT && (t === "fin" || a === V.me)) { finT = performance.now(); const p = race.karts[V.me].place; say(race.n > 1 ? `${ord(p)} Platz!` : "Ziel!", G.timeText(race.karts[V.me].fin || race.t), 3400, p <= 3); music.finish(p, race.n); knock([60, 60, 60, 60, 160]); if (!calm()) world.party(p <= 3 ? 12 : 5); if (p === 1 && race.n > 1 && !calm()) confetti(); world.reset(); } }
-    else if (t === "zap") { sfx("zap"); if (a !== V.me && V.me >= 0) toast(`${V.players[a].name} schrumpft alle!`); }
+    else if (t === "zap") { sfx("zap"); if (a !== V.me && V.me >= 0) toast(`${V.players[a].name} ${V.raw.crews ? "schrumpfen" : "schrumpft"} alle!`); }
     else if (t === "pie") { if (b.includes(V.me)) splat(a); else if (loud(a)) sfx("throw", loud(a)); }
     else if (t === "strike") { world.bolt(a, b, c); const k = race.karts[camKart()]; if (k) { HEAR.side = HEAR.pan(k, a, b, c); sfx("strike", clamp(1.25 - Math.hypot(a - k.x, b - k.y, c - k.z) / 170, 0.25, 1)); } }
     else if (t === "gone") { if (b === "hit" && c !== undefined) world.burst(c, e[4], e[5], "puff", e[6] === "flummi" ? "#ff7fc4" : "#ffe14a"); }
     else if (t === "close") closing = race.t + a;
+    else if (t === "swing") { if (v) sfx("throw", v); }
+    else if (t === "parry") { if (v) { sfx("block", v); const k = race.karts[a]; world.wave(k.x, k.y, k.z, "#7fe0ff"); at(a, "puff", "#bfeeff"); } if (me) { say("Abgewehrt!", "", 900, false, true); knock([20, 20, 40]); } }
+    else if (t === "blast") { const k = race.karts[camKart()], w = clamp(1.2 - Math.hypot(a - k.x, b - k.y, c - k.z) / 120, 0, 1); world.burst(a, b, c, e[5] ? "land" : "boom", 1); world.wave(a, b, c, e[5] ? "#ffffff" : "#ffb03a"); if (w) HEAR.play(e[5] ? "stampf" : "blast", { v: w }); }
+    else if (t === "fx") {
+      if (b === "beat") { if (me) { say(V.seat === "d" ? "Jetzt hüpfen!" : "Doppelherz!", V.seat === "d" ? (touch ? "Drift drücken" : "Leertaste") : `${V.players[a].nd} muss hüpfen`, 1300); sfx("got"); } }
+      else if (b === "beat0") { if (me) sfx("bad"); } else if (b === "heart") { if (v) sfx("star", v); if (me) say("Doppelherz!", "", 900, false, true); }
+      else if (b === "chill") { if (v) { sfx("bump", v); at(a, "puff", "#ffffff"); } if (me) { world.shake(0.4); knock(30); } } else if (b === "net") { if (v) sfx("sticky", v); if (me) { say("Im Netz!", "", 900, false, true); knock([40, 30, 40]); } }
+      else if (b === "drag") { if (v) sfx("turn", v); if (me) toast(`${V.players[c].name} hängen an euch!`); } else if (b === "pull") { if (v) sfx("boost", v); if (me) knock(60); } else if (b === "slip") { if (me) knock(14); } else if (b === "coin") { if (me) sfx("coin"); }
+      if (me && V.seat === "g" && c >= 0 && c !== a) void 0; else if (c === V.me && a !== V.me && /chill|net|drag/.test(b)) sfx("got");
+    }
     else if (t === "act") { const [big, small] = race.T.def.acts[a - 1]; say(big, small, 3200); sfx("warn"); setTimeout(() => sfx("warn"), 420); HEAR.play("thunder", { v: 0.8 }); knock([40, 60, 40, 60, 90]); }
     else if (t === "boom") { world.boom(a); HEAR.play("blast", { v: 0.9, rate: 0.7 }); world.shake(1.3); knock([160, 40, 120, 40, 200]); }
     void d1;
@@ -234,7 +279,7 @@
 
   // ---------- one picture ----------
   let raf = 0, lastT = 0; const cv = $("#table");
-  function camKart() { if (!race) return -1; if (watchI >= 0 && race.karts[watchI]) return watchI; if (V.me >= 0 && !V.players[V.me].out) return V.me; return race.order[0]; }
+  function camKart() { if (!race) return -1; if (watchI >= 0 && race.karts[watchI]) return watchI; if (V.me >= 0 && !I().out) return V.me; return race.order[0]; }
   function wakeUp() { if (!raf && !document.hidden && world && !$("#game").hidden) { lastT = 0; raf = requestAnimationFrame(frame); } }
   // single player: does everything stand still?
   const still = () => document.hidden || !world || world.busy || !$("#menu").hidden || !$("#settings").hidden || !!(window.Tutorial && Tutorial.held());
@@ -245,26 +290,26 @@
     if (lastT && now - lastT < gap) { raf = requestAnimationFrame(frame); return; }
     const dt = lastT ? clamp((now - lastT) / 1000, 0.0005, 0.1) : 1 / 60; lastT = now; gamepad();
     $("#loading").hidden = !(world.busy && V.stage === "race"); const quiet = hush(), w = cv.clientWidth, h = cv.clientHeight;
-    if (V.stage === "garage") { const p = V.players[Math.max(0, V.me)]; studio.garage({ kart: V.me >= 0 ? pick.kart : p.kart, av: p.fig, color: colorOf(Math.max(0, V.me)) }, dt, w, h, w > h * 1.15 ? -0.27 : 0, w > h * 1.15 ? 0.02 : -0.2); HEAR.quiet(); }
-    else if (V.stage === "end") { const l = V.last.order.filter((i) => !V.players[i].out).slice(0, 3).map((i) => ({ kart: V.players[i].kart, av: V.players[i].fig, color: colorOf(i) })); studio.podium(l, quiet ? 0 : dt, w, h, w > h * 1.15 && !peek ? (h < 520 ? -0.31 : -0.23) : 0, w > h * 1.15 ? (peek ? 0.05 : 0.02) : peek ? 0 : -0.37); HEAR.quiet(); }
+    if (V.stage === "garage") { const p = V.players[Math.max(0, V.me)]; studio.garage({ kart: V.me >= 0 ? pick.kart : p.kart, av: p.fig, av2: p.fig2, color: colorOf(Math.max(0, V.me)) }, dt, w, h, w > h * 1.15 ? -0.27 : 0, w > h * 1.15 ? 0.02 : -0.2); HEAR.quiet(); }
+    else if (V.stage === "end") { const l = V.last.order.filter((i) => !V.players[i].out).slice(0, 3).map((i) => ({ kart: V.players[i].kart, av: V.players[i].fig, av2: V.players[i].fig2, color: colorOf(i) })); studio.podium(l, quiet ? 0 : dt, w, h, w > h * 1.15 && !peek ? (h < 520 ? -0.31 : -0.23) : 0, w > h * 1.15 ? (peek ? 0.05 : 0.02) : peek ? 0 : -0.37); HEAR.quiet(); }
     else if (race) drive(now, dt, quiet);
     if (mode === "local" && !quiet) { const ev = G.tick(L); if (ev.length) { saveLocal(); receive(ev, G.view(L, 0)); render(); } }
     raf = requestAnimationFrame(frame);
   }
   function drive(now, dt, quiet) {
     if (base < baseTo) base = Math.min(baseTo, base + dt * 60); else if (base > baseTo + 0.5) base -= dt * 30;
-    const T1 = clock(now), me = V.me >= 0 ? race.karts[V.me] : null, running = V.stage === "race";
+    aiming(now, dt); const T1 = clock(now), me = V.me >= 0 ? race.karts[V.me] : null, running = V.stage === "race";
     if (!quiet) {
       if (running) {
         race.hand = Date.now(); if (T1 - race.t > 1.2) { if (mode === "online") race.t = T1 - DT; } // the page was asleep
-        const input = me && me.own && !me.bot ? { [V.me]: canDrive() ? gather(me) : { st: 0, gas: false } } : {}; let n = 0;
+        const input = me && me.own && !me.bot ? { [V.me]: canDrive() && V.seat === "d" ? gather(me) : { st: 0, gas: false } } : {}; let n = 0;
         while (race.t + DT <= T1 && n++ < 90) { race.step(input); if (race.out.length) { const l = race.out.splice(0); for (const e of l) try { onRace(e); } catch (x) { console.error(x); } HEAR.side = 0; } }
         if (mode === "online" && !race.told && now - (race.asked || 0) > 1500) { race.asked = now; wsSend({ t: "hi" }); } // where is everybody? Until that is known my kart says nothing (after a reload it would report from the start)
         if (mode === "online" && race.told && me && me.own && now - sent > 48 && race.t > -1) { sent = now; wsSend({ t: "k", a: race.pack(me), c: Math.round(race.t * 1000) / 1000 }); }
       } else { for (const k of race.karts) { k.own = true; k.done = true; } race.auth = false; race.step({}); race.out.length = 0; } // between two races they roll on
     }
     const f = running && !quiet ? clamp((T1 - race.t) / DT, 0, 1) : 1, c = camKart(), t = race.t;
-    if (c >= 0) { const k = race.karts[c]; if (t < -3.4 && running && !calm()) world.tour(clamp((t + G.INTRO / 1000) / (G.INTRO / 1000 - 3.4), 0, 0.999)); else if (!running || (finT && now - finT > 900) || (k.fin && c !== V.me)) world.orbit(k, f, dt); else world.chase(k, f, dt, backView || (pad.on && pad.back)); }
+    if (c >= 0) { const k = race.karts[c]; if (t < -3.4 && running && !calm()) world.tour(clamp((t + G.INTRO / 1000) / (G.INTRO / 1000 - 3.4), 0, 0.999)); else if (!running || (finT && now - finT > 900) || (k.fin && c !== V.me)) world.orbit(k, f, dt); else if (back() && c === V.me) world.gunner(k, f, dt, aimAt); else world.chase(k, f, dt, backView || (pad.on && pad.back)); }
     world.lamps(t >= 0 ? 9 : t > -1 ? 3 : t > -2 ? 2 : t > -3 ? 1 : 0); world.frame(quiet ? 0.0001 : dt, f);
     const k = c >= 0 ? race.karts[c] : null; HEAR.frame(race, k, { on: running && !quiet && !!k && t > -3.4 && !k.fin, track: songOf(V.track), gas: t < 0 ? inp.go : k && k.i === V.me && !k.bot ? inp.gas : k && k.v > 4, brake: !!k && k.i === V.me && inp.brake, danger: danger.near, dt });
     hud(now, t, k, running); hum(now, running && !quiet && k && k.i === V.me ? k : null);
@@ -287,11 +332,11 @@
     if (k) { // the drum with the items
       const id = k.roll > 0 && k.item ? "?" : k.item; if (id === "?" && now - drum > 75) { drum = now; drumI = (drumI + 1) % Rc.CODE.length; if (icons) el.slotI.src = icons.item[Rc.CODE[drumI]]; if (k.i === V.me) sfx("tick"); }
       if (id !== lastItem) { if (id && id !== "?" && k.i === V.me) done("item"); if (id && id !== "?" && icons) { el.slotI.src = icons.item[id]; el.slot.setAttribute("aria-label", `Item benutzen: ${Rc.ITEMS[id][0]}`); if (k.i === V.me && lastItem === "?") { sfx("got"); el.slot.classList.remove("got"); void el.slot.offsetWidth; el.slot.classList.add("got"); buzz(15); } } el.slot.classList.toggle("full", !!id); el.slot.classList.toggle("ready", !!id && id !== "?"); lastItem = id; }
-      put(el.slotN, k.item && k.cnt > 1 && k.roll <= 0 ? `×${k.cnt}` : "");
+      { const two = race.duo && k.item2; show($("#slot2"), !!two); if (two && icons && $("#slot2")._i !== k.item2) { $("#slot2")._i = k.item2; $("#slot2 img").src = icons.item[k.item2]; } } put(el.slotN, k.item && k.cnt > 1 && k.roll <= 0 ? `×${k.cnt}` : "");
     }
     tags();
   }
-  function ranking() { const html = race.order.map((i, p) => { const q = V.players[i], k = race.karts[i], off = mode === "online" && R && R.members[i] && !R.members[i].online; return `<button type="button" class="plate${i === V.me ? " me" : ""}${i === watchI ? " watch" : ""}${off || q.out ? " away" : ""}" data-seat="${i}"><b class="no">${p + 1}</b><span class="pav" style="--c:${colorOf(i)}" aria-hidden="true">${q.fig}</span><span class="pname">${esc(nameOf(i))}</span>${k.fin ? '<i class="ok">✓</i>' : k.item && k.roll <= 0 && icons ? `<img src="${icons.item[k.item]}" alt="">` : ""}</button>`; }).join(""); set($("#plates"), html); }
+  function ranking() { const html = race.order.map((i, p) => { const q = V.players[i], k = race.karts[i], mb = member(i), off = mode === "online" && R && R.members[mb] && !R.members[mb].online; return `<button type="button" class="plate${i === V.me ? " me" : ""}${i === watchI ? " watch" : ""}${off || q.out ? " away" : ""}" data-seat="${seatAttr(i)}" data-k="${i}"><b class="no">${p + 1}</b><span class="pav" style="--c:${colorOf(i)}" aria-hidden="true">${q.fig}</span>${q.fig2 ? `<span class="pav two" style="--c:${colorOf(i)}" aria-hidden="true">${q.fig2}</span>` : ""}<span class="pname">${esc(nameOf(i))}</span>${k.fin ? '<i class="ok">✓</i>' : k.item && k.roll <= 0 && icons ? `<img src="${icons.item[k.item]}" alt="">` : ""}</button>`; }).join(""); set($("#plates"), html); }
   // the map: the track once, the karts on it every time
   let mapBase = null, mapFit = null;
   function mapFor(T) {
@@ -312,9 +357,12 @@
   // ---------- events and state from the engine ----------
   function handleEvents(events) {
     for (const ev of events || []) {
-      if (ev.t === "giveup") toast(ev.pi === V.me ? "Du hast aufgegeben, der Computer fährt weiter." : `${V.players[ev.pi].name} gibt auf.`);
-      if (ev.t === "ready" && ev.pi !== V.me) sfx("low");
-      if ((ev.t === "pick" || ev.t === "parts") && ev.pi !== V.me) sfx("low");
+      if (ev.t === "giveup") toast(ev.pi === V.pi ? "Du hast aufgegeben, der Computer fährt weiter." : `${who(ev.pi)} gibt auf.`);
+      if (ev.t === "sit") sfx("low");
+      if (ev.t === "ask" && ev.c === V.me) toast(ev.pi === V.pi ? `${who(ev.to)} muss auch tauschen wollen.` : `${who(ev.pi)} will tauschen. ${touch ? "Tipp auf „Tauschen“" : "Drück T"}.`);
+      if (ev.t === "swap") { if (ev.c === V.me) { sfx("got"); say(V.seat === "g" ? "Du zielst!" : "Du fährst!", "", 1300, false, true); buzz(30); } reseat(); }
+      if (ev.t === "ready" && ev.pi !== V.pi) sfx("low");
+      if ((ev.t === "pick" || ev.t === "parts") && ev.pi !== V.pi) sfx("low");
       if (ev.t === "garage") { peek = false; ring(); }
       if (ev.t === "open") ring();
       if (ev.t === "race") sfx("pop");
@@ -322,7 +370,7 @@
     }
   }
   function receive(events, view) {
-    V = view; if (mode === "online" && V.stage === "race") { if (`${V.rid}:${V.ri}` !== baseKey) heardClock(V.clock); }
+    V = karts(view); if (mode === "online" && V.stage === "race") { if (`${V.rid}:${V.ri}` !== baseKey) heardClock(V.clock); }
     if (world && V.stage === "race") openRace();
     handleEvents(events);
   }
@@ -365,7 +413,7 @@
 
   function render() {
     if (mode === "local" && L) {
-      if (!V || V.rid !== L.uid || V.phase !== L.phase || V.stage !== L.stage || V.ri !== L.ri) { V = G.view(L, 0); if (V.stage === "race") openRace(); }
+      if (!V || V.rid !== L.uid || V.phase !== L.phase || V.stage !== L.stage || V.ri !== L.ri) { V = karts(G.view(L, 0)); if (V.stage === "race") openRace(); }
       showScreen("game"); renderGame();
     } else if (mode === "online" && R) {
       const meM = R.members[R.you], waiting = !!(R.view && meM && meM.lobby);
@@ -384,22 +432,30 @@
   const pick = { kart: "" };
   const BARS = { top: "Tempo", acc: "Antrieb", turn: "Lenkung", kg: "Gewicht", off: "Gelände" }, level5 = (k, v) => ({ top: (v - 0.96) / 0.018 + 0.9, acc: (v - 0.6) / 0.14, turn: (v - 0.88) / 0.045, kg: v * 2.6, off: ((v || 0.56) - 0.56) / 0.18 * 3 + 2 }[k]);
   function garage() {
-    const on = V.stage === "garage", me = V.me >= 0 ? V.players[V.me] : null; show($("#garage"), on); if (!on) return;
-    if (!pick.kart) { const k = store.get(K.kart); pick.kart = Object.prototype.hasOwnProperty.call(G.KARTS, String(k)) ? k : (me || V.players[0]).kart; }
-    if (me && !me.ready && me.kart !== pick.kart && garage.sent !== pick.kart + V.rid) { garage.sent = pick.kart + V.rid; doAct({ t: "pick", kart: pick.kart }); return; }
+    const on = V.stage === "garage", me = I(), crew = V.raw.crews, mk = V.me >= 0 ? V.players[V.me] : null; show($("#garage"), on); { const g = $("#game"), d = !!crew && V.me >= 0 && V.stage === "race"; g.classList.toggle("gun", d && V.seat === "g"); g.classList.toggle("duo", !!crew); show($("#swapBtn"), d && !me.out); put($("#driftBtn"), d && V.seat === "g" ? "Abwehr" : "Drift"); } if (!on) return;
+    if (!pick.kart) { const k = store.get(K.kart); pick.kart = Object.prototype.hasOwnProperty.call(G.KARTS, String(k)) ? k : (mk || V.players[0]).kart; } if (crew && mk) pick.kart = mk.kart;
+    if (!crew && me && !me.ready && mk.kart !== pick.kart && garage.sent !== pick.kart + V.rid) { garage.sent = pick.kart + V.rid; doAct({ t: "pick", kart: pick.kart }); return; }
     const dis = !me || me.ready ? " disabled" : "";
     set($("#karts"), Object.entries(G.KARTS).map(([id, k]) => `<button type="button" data-kart="${id}" aria-pressed="${id === pick.kart}"${dis}>${icons ? `<img src="${icons.kart[id]}" alt="">` : ""}<b>${k.name}</b></button>`).join(""));
     { const k = G.KARTS[pick.kart]; set($("#kartBars"), Object.entries(BARS).map(([q, n]) => `<i><em>${n}</em><u style="--v:${clamp(level5(q, k[q]), 0.6, 5) / 5}"></u></i>`).join("")); }
     const bau = V.course === "bau"; $("#garage").classList.toggle("build", bau); show($("#parts"), bau); show($("#gaTracks"), !bau); if (bau) partsBox(me); else set($("#gaTracks"), V.tracks.map((id, i) => `<div class="gt"><img src="${mapPic(id)}" alt=""><b>${V.n > 1 ? `<span>${i + 1}. </span>` : ""}${esc(G.nameOf(id))}</b></div>`).join("")); $("#gaTracks").classList.toggle("one", V.n === 1); $("#gaTracks").classList.toggle("flip", V.cls === 4);
     put($("#gaInfo"), `${G.CLASSES[V.cls]} · ${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}${V.items ? "" : " · ohne Items"}`);
-    const wait = V.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.me).map((p) => p.name); $("#goBtn").hidden = !me; $("#goBtn").disabled = !!(me && me.ready) || (bau && !!me && mineParts.length < Bd.TAKE); put($("#goBtn"), me && me.ready ? (wait.length ? `Warte auf ${wait.length > 2 ? `${wait.length} andere` : wait.join(" und ")} …` : "Gleich geht es los …") : "Los geht’s!");
+    show($("#seats"), !!crew); $("#garage").classList.toggle("duo", !!crew); if (crew) seatBox(me); const wait = V.raw.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.pi).map((p) => p.name); $("#goBtn").hidden = !me; $("#goBtn").disabled = !!(me && me.ready) || (bau && !!me && mineParts.length < Bd.TAKE); put($("#goBtn"), me && me.ready ? (wait.length ? `Warte auf ${wait.length > 2 ? `${wait.length} andere` : wait.join(" und ")} …` : "Gleich geht es los …") : "Los geht’s!");
   }
+  // who sits where: a tap on a free seat takes it, whoever sits there next to it is one's partner
+  function seatBox(me) {
+    const seat = (c, i, s) => { const p = c[s], on = s === "d" ? c.hd : c.hg, mine = p === V.pi, dis = !me || me.ready || on; return `<button type="button" class="st${mine ? " me" : ""}${on ? " on" : ""}" data-c="${i}" data-s="${s}"${dis && !mine ? " disabled" : ""} aria-label="${s === "d" ? "Fahrer" : "Beifahrer"}: ${esc(on ? who(p) : "frei")}"><i class="av-i" aria-hidden="true">${on ? (s === "d" ? c.fig : c.fig2) : ""}</i><svg viewBox="0 0 24 24" aria-hidden="true">${s === "d" ? '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 14.5V21M9.6 11.2L3.4 9.6M14.4 11.2L20.6 9.6"/>' : '<circle cx="12" cy="12" r="7"/><path d="M12 2V8M12 16V22M2 12H8M16 12H22"/>'}</svg><b>${on ? (mine ? "Du" : esc(who(p))) : ""}</b></button>`; };
+    set($("#seatGrid"), V.players.map((c, i) => `<div class="crew${i === V.me ? " mine" : ""}${!c.hd && !c.hg ? " auto" : ""}" style="--c:${colorOf(i)}">${seat(c, i, "d")}${seat(c, i, "g")}</div>`).join(""));
+    put($("#seHead"), !me ? "Wer sitzt wo?" : V.seat === "g" ? (V.players[V.me].hd ? `Du zielst, ${who(V.players[V.me].d)} fährt` : "Du zielst, der Computer fährt") : V.players[V.me].hg ? `Du fährst, ${who(V.players[V.me].g)} zielt` : "Du fährst, der Computer zielt");
+  }
+  $("#seatGrid").addEventListener("click", (e) => { const b = e.target.closest("[data-c]"); if (!b || b.disabled) return; if (b.classList.contains("me")) return; doAct({ t: "sit", c: +b.dataset.c, s: b.dataset.s }); });
+
   // building: which parts I want. What the others take stays secret, only how many they have
   let mineParts = null, mineKey = "";
   function partsBox(me) {
     const k = `${mode}:${V.rid}`, fresh = mineKey !== k; if (fresh) { mineKey = k; mineParts = V.parts.slice(); }
-    const left = Bd.TAKE - mineParts.length, dis = !me || me.ready, people = V.players.map((p, i) => ({ p, i })).filter((x) => !x.p.bot && x.i !== V.me);
-    set($("#paHead"), `<b>${!me ? "Die Strecke entsteht" : me.ready ? "Verdeckt gelegt" : left > 0 ? `Leg ${left === 1 ? "noch eine Karte" : "zwei Karten"}` : "Daraus wird gebaut"}</b>${people.map(({ p, i }) => `<span class="who" title="${esc(p.name)}">${avi(p.fig)}<i style="--c:${colorOf(i)}">${p.ready ? "✓" : `${p.np || 0}/${Bd.TAKE}`}</i></span>`).join("")}`);
+    const left = Bd.TAKE - mineParts.length, dis = !me || me.ready, people = V.raw.players.map((p, i) => ({ p, i })).filter((x) => !x.p.bot && x.i !== V.pi);
+    set($("#paHead"), `<b>${!me ? "Die Strecke entsteht" : me.ready ? "Verdeckt gelegt" : left > 0 ? `Leg ${left === 1 ? "noch eine Karte" : "zwei Karten"}` : "Daraus wird gebaut"}</b>${people.map(({ p, i }) => `<span class="who" title="${esc(p.name)}">${avi(p.fig)}<i style="--c:${colorOf(V.raw.crews ? Math.max(0, V.raw.crews.findIndex((c) => c.d === i || c.g === i)) : i)}">${p.ready ? "✓" : `${p.np || 0}/${Bd.TAKE}`}</i></span>`).join("")}`);
     set($("#partGrid"), V.hand.map((id, i) => { const on = mineParts.includes(id), q = Bd.PARTS[id]; return `<button type="button" class="pc k-${q.kind}" data-part="${id}" aria-pressed="${on}" style="--i:${i}"${dis ? " disabled" : ""}><small>${Bd.KINDS[q.kind]}</small><svg viewBox="0 0 48 30" aria-hidden="true">${ICON[id]}</svg><b>${q.name}</b></button>`; }).join(""));
     if (fresh && V.hand.length) { $("#partGrid").classList.remove("deal"); void $("#partGrid").offsetWidth; $("#partGrid").classList.add("deal"); V.hand.forEach((_, i) => setTimeout(() => sfx("low"), 160 + i * 130)); }
   }
@@ -423,7 +479,7 @@
   let shownPart = null;
   function tellPart(k) {
     const l = race.T.marks; if (!l || k.lap > 1 || race.t < 1 || k.r || k.fin) return; const m = l.find((x) => k.s >= x.s - 6 && k.s < x.s + 26); if (!m || m === shownPart) return;
-    shownPart = m; const p = m.by >= 0 ? V.players[m.by] : null; say(Bd.PARTS[m.kind].name, p ? (m.by === V.me ? "von dir" : `von ${p.name}`) : "", 1500, false, true);
+    shownPart = m; const p = m.by >= 0 ? V.raw.players[m.by] : null; say(Bd.PARTS[m.kind].name, p ? (m.by === V.pi ? "von dir" : `von ${p.name}`) : "", 1500, false, true);
   }
   const pics = {}; function mapPic(id) { if (!pics[id]) { const was = [mapBase, mapFit, el.map.width, el.map.height, el.map.style.aspectRatio]; pics[id] = mapFor(Tr.get(id)).toDataURL(); if (was[0]) { [mapBase, mapFit] = was; el.map.width = was[2]; el.map.height = was[3]; el.map.style.aspectRatio = was[4]; } } return pics[id]; }
   $("#garage").addEventListener("click", (e) => { const b = e.target.closest("[data-kart]"); if (!b || b.disabled) return; pick.kart = b.dataset.kart; store.set(K.kart, pick.kart); sfx("rev", { flitzer: 1, brummer: 0.8, floh: 1.25, pfeil: 1.15, kugel: 1.05, stampfer: 0.66 }[pick.kart]); garage.sent = ""; if (V.me >= 0) doAct({ t: "pick", kart: pick.kart }); render(); });
@@ -434,13 +490,13 @@
     const last = V.results[V.results.length - 1]; if (!last) return "";
     const by = Object.fromEntries(last.list.map((r, p) => [r.i, { ...r, p }])), was = V.players.map((p, i) => i).sort((a, b) => (V.players[b].points - by[b].pts) - (V.players[a].points - by[a].pts)), cup = V.n > 1, order = cup ? G.standing({ players: V.players, results: V.results }) : last.list.map((r) => r.i), first = last.list[0].t;
     return `<ol class="rank"${over ? ' id="reScores"' : ""}>${order.map((i, p) => { const q = V.players[i], r = by[i], up = cup && V.results.length > 1 ? was.indexOf(i) - p : 0, gap = r.p === 0 ? G.timeText(r.t) : `+${(r.t - first).toFixed(2).replace(".", ",")} s`;
-      return `<li data-seat="${i}" class="${[i === V.me ? "me" : "", p === 0 ? "first" : "", over && V.last.winners.includes(i) ? "win" : "", q.out ? "outp" : ""].join(" ").trim()}" style="--i:${p}"><span class="no">${p + 1}${up ? `<i class="mv ${up > 0 ? "up" : "dn"}">${up > 0 ? "▲" : "▼"}</i>` : ""}</span><span class="av" aria-hidden="true">${q.fig}<i class="dot" style="--c:${colorOf(i)}"></i></span><span class="nm"><b>${esc(nameOf(i))}</b><span>${q.out ? "aufgegeben" : cup ? `${ord(r.p + 1)} Platz · ${r.fin ? gap : "nicht im Ziel"}` : r.fin ? gap : "nicht im Ziel"}</span></span><span class="sum">${cup ? `<small>+${r.pts}</small><b>${q.points}</b>` : `<b>${r.pts}</b>`}</span></li>`; }).join("")}</ol>`;
+      return `<li data-seat="${seatAttr(i)}" class="${[i === V.me ? "me" : "", p === 0 ? "first" : "", over && V.last.winners.includes(i) ? "win" : "", q.out ? "outp" : ""].join(" ").trim()}" style="--i:${p}"><span class="no">${p + 1}${up ? `<i class="mv ${up > 0 ? "up" : "dn"}">${up > 0 ? "▲" : "▼"}</i>` : ""}</span><span class="av" aria-hidden="true">${q.fig}${q.fig2 ? `<span class="two">${q.fig2}</span>` : ""}<i class="dot" style="--c:${colorOf(i)}"></i></span><span class="nm"><b>${esc(nameOf(i))}</b><span>${q.out ? "aufgegeben" : cup ? `${ord(r.p + 1)} Platz · ${r.fin ? gap : "nicht im Ziel"}` : r.fin ? gap : "nicht im Ziel"}</span></span><span class="sum">${cup ? `<small>+${r.pts}</small><b>${q.points}</b>` : `<b>${r.pts}</b>`}</span></li>`; }).join("")}</ol>`;
   }
   function renderPause() {
-    const on = V.phase === "play" && V.stage === "pause", me = V.me >= 0 ? V.players[V.me] : null; if (!on) { $("#pause").hidden = true; return; }
+    const on = V.phase === "play" && V.stage === "pause", me = I(); if (!on) { $("#pause").hidden = true; return; }
     const r = V.results[V.results.length - 1], mine = me ? r.list.findIndex((q) => q.i === V.me) + 1 : 0;
-    put($("#paLabel"), `Rennen ${V.ri + 1} von ${V.n} · ${G.nameOf(r.track)}`); put($("#paTitle"), mine ? (mine === 1 ? "Gewonnen!" : `${ord(mine)} Platz`) : `${V.players[r.list[0].i].name} gewinnt!`); put($("#paNext"), `Als Nächstes: ${G.nameOf(V.tracks[V.ri + 1])}`); set($("#paBoard"), board(false));
-    const wait = V.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.me).length; $("#paBtn").hidden = !me || me.out; $("#paBtn").disabled = !!(me && me.ready); put($("#paBtn"), me && me.ready ? (wait ? "Warte auf die anderen …" : "Gleich geht es weiter …") : "Nächstes Rennen"); $("#pause").hidden = false;
+    put($("#paLabel"), `Rennen ${V.ri + 1} von ${V.n} · ${G.nameOf(r.track)}`); put($("#paTitle"), mine ? (mine === 1 ? "Gewonnen!" : `${ord(mine)} Platz`) : `${V.players[r.list[0].i].name} ${wins("!")}`); put($("#paNext"), `Als Nächstes: ${G.nameOf(V.tracks[V.ri + 1])}`); set($("#paBoard"), board(false));
+    const wait = V.raw.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.pi).length; $("#paBtn").hidden = !me || me.out; $("#paBtn").disabled = !!(me && me.ready); put($("#paBtn"), me && me.ready ? (wait ? "Warte auf die anderen …" : "Gleich geht es weiter …") : "Nächstes Rennen"); $("#pause").hidden = false;
   }
 
   function renderGame() {
@@ -458,7 +514,7 @@
   let confettiFor = null;
   $("#paBtn").addEventListener("click", () => { if (mode === "online") $("#paBtn").disabled = true; doAct({ t: "ready" }); });
   $("#resultBtn").addEventListener("click", () => { peek = false; render(); });
-  $("#plates").addEventListener("click", (e) => { const b = e.target.closest("[data-seat]"), i = b ? +b.dataset.seat : -1; if (!race || i < 0 || !(V.me < 0 || V.players[V.me].out || race.karts[V.me].fin)) return; watchI = watchI === i ? -1 : i; finT = watchI >= 0 && V.me >= 0 ? 0 : finT; world.reset(); });
+  $("#plates").addEventListener("click", (e) => { const b = e.target.closest("[data-k]"), i = b ? +b.dataset.k : -1; if (!race || i < 0 || !(V.me < 0 || I().out || race.karts[V.me].fin)) return; watchI = watchI === i ? -1 : i; finT = watchI >= 0 && V.me >= 0 ? 0 : finT; world.reset(); });
 
   // ---------- reactions (online) ----------
   function bubble(pi, e, who) {
@@ -470,20 +526,20 @@
 
   function scoreList(box, winners) {
     const order = G.standing({ players: V.players, results: V.results });
-    box.innerHTML = order.map((i) => { const p = V.players[i]; return `<li data-seat="${i}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.fig)}${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}<small>${p.out ? "aufgegeben" : G.KARTS[p.kart] ? G.KARTS[p.kart].name : ""}</small></span><b>${p.points}</b></li>`; }).join("");
+    box.innerHTML = order.map((i) => { const p = V.players[i]; return `<li data-seat="${seatAttr(i)}" class="${winners.includes(i) ? "win" : ""}"><span>${avi(p.fig)}${esc(p.name)}${mode === "online" && i === V.me ? " (du)" : ""}<small>${p.out ? "aufgegeben" : G.KARTS[p.kart] ? G.KARTS[p.kart].name : ""}</small></span><b>${p.points}</b></li>`; }).join("");
   }
   function renderRoundEnd() {
     const last = V.last, w = last.winners, mine = w.includes(V.me), cup = V.n > 1, me = V.me >= 0 ? last.order.indexOf(V.me) + 1 : 0, key = `${V.tracks.join()}:${V.cls}:${V.laps}`;
     put($("#reLabel"), last.alone ? "Zeitfahren" : cup ? "Siegerehrung" : G.nameOf(V.tracks[0]));
     if (last.alone) { const best = store.get(K.best) || {}, old = best[key]; if (last.total && confettiFor !== `${V.rid}:${w.join(",")}` && (!old || last.total < old)) { best[key] = last.total; store.set(K.best, best); renderRoundEnd.rec = V.rid; } put($("#reTitle"), renderRoundEnd.rec === V.rid && old !== undefined ? "Neue Bestzeit!" : w.length ? "Unter der Vorgabe!" : "Im Ziel"); put($("#reText"), `Deine Zeit ${G.timeText(last.total)}, Vorgabe ${G.timeText(last.par)}${best[key] && best[key] < last.total ? `, Bestzeit ${G.timeText(best[key])}` : ""}.`); }
-    else { put($("#reTitle"), mine ? "Du gewinnst!" : w.length ? `${V.players[w[0]].name} gewinnt!` : "Niemand gewinnt"); put($("#reText"), me && !mine ? `Du wirst ${ord(me)} von ${V.players.length}.` : cup ? `${V.n} Rennen, ${G.CLASSES[V.cls]}.` : ""); }
+    else { put($("#reTitle"), mine ? (V.raw.crews ? "Ihr gewinnt!" : "Du gewinnst!") : w.length ? `${V.players[w[0]].name} ${wins("!")}` : "Niemand gewinnt"); put($("#reText"), me && !mine ? `${V.raw.crews ? "Ihr werdet" : "Du wirst"} ${ord(me)} von ${V.players.length}.` : cup ? `${V.n} Rennen, ${G.CLASSES[V.cls]}.` : ""); }
     set($("#reBoard"), last.alone ? "" : board(true)); UI.roundEndFooter({ over: true, next: "Nochmal" });
   }
 
   // Statistik lebt im Profil (shared/profile.js, gilt für alle Spiele)
   const profile = Spieleabend.profile;
   function record(key) {
-    const i = mode === "online" ? V.me : V.players.findIndex((p) => !p.bot);
+    const i = mode === "online" || V.raw.crews ? V.me : V.players.findIndex((p) => !p.bot);
     if (i < 0 || !V.results.length) return;
     profile.result("kart", key, { won: V.last.winners.includes(i), online: mode === "online" });
   }
@@ -503,7 +559,7 @@
 
   // ---------- waiting room and menu: shared (room-ui.js), plus this game's own parts ----------
   const UI = window.RoomUI({
-    room: () => R, view: () => V, mode: () => mode, server: () => server,
+    room: () => R, view: () => (V ? V.raw : V), mode: () => mode, server: () => server,
     watching: (v) => (v === undefined ? watching : (watching = v)),
     onlineKey: K.online,
     on: {
@@ -539,14 +595,14 @@
         $("#menuRules").textContent = V ? `${G.COURSES[V.course]}, ${G.CLASSES[V.cls]}, ${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}.` : "";
       },
       local(box) {
-        if (V && V.stage === "race") box.append(UI.armed("Rennen neu starten", () => { L.t0 = Date.now() + G.INTRO; pausedAt = 0; raceKey = ""; L.seed++; G.restart(L); V = G.view(L, 0); openRace(); $("#game").dataset.stage = ""; render(); }));
+        if (V && V.stage === "race") box.append(UI.armed("Rennen neu starten", () => { L.t0 = Date.now() + G.INTRO; pausedAt = 0; raceKey = ""; L.seed++; G.restart(L); V = karts(G.view(L, 0)); openRace(); $("#game").dataset.stage = ""; render(); }));
         box.append(
           UI.armed("Neu starten", () => { L.round--; G.startRound(L); pausedAt = 0; peek = false; raceKey = ""; saveLocal(); receive([], G.view(L, 0)); render(); }),
           UI.endGame(() => { store.del(K.local); L = null; mode = null; render(); })
         );
       },
       player(box) {
-        if (!V || V.phase !== "play" || V.me < 0 || V.players[V.me].out) return;
+        if (!V || V.phase !== "play" || V.me < 0 || I().out) return;
         box.append(UI.armed("Aufgeben", () => wsSend({ t: "act", a: { t: "giveup" } })));
       },
       skip: () => false
@@ -565,12 +621,12 @@
     L = state; mode = "local"; peek = false; watching = false; reset(); V = null; L.solo = true;
     if (L.savedAt) G.shift(L, Date.now() - L.savedAt); // the clock stood still while the game was closed
     pausedAt = 0; if (L.stage === "race") { L.t0 = Date.now() + 4500; G.restart(L); } // a race that was left starts again
-    saveLocal(); V = G.view(L, 0); render(); wake();
+    saveLocal(); V = karts(G.view(L, 0)); render(); wake();
   }
   $("#startLocal").addEventListener("click", () => {
     const { names, bots } = HOME.roster();
     const list = names.map((name, i) => ({ name, bot: bots[i], avatar: bots[i] ? G.BOT_AVATAR : myAvatar }));
-    startLocal(G.newGame(list, own.course, own.cls, own.laps, own.items, own.level));
+    startLocal(G.newGame(list, own.course, own.cls, own.laps, own.items, own.level, own.crew));
   });
   $("#resumeBtn").addEventListener("click", () => { const s = store.get(K.local); if (!s || !Array.isArray(s.tracks) || !(s.course === "bau" ? s.stage === "garage" || s.plan : s.tracks.every((t) => Tr.LIST.includes(t)))) { store.del(K.local); return render(); } startLocal(s); });
 

@@ -1,6 +1,6 @@
 # Kart
 
-3D-Kartrennen für den Spieleabend: bis zu 8 Leute online, allein gegen Computer oder gegen die Uhr.
+3D-Kartrennen für den Spieleabend: bis zu 8 Karts online, zu zweit im Kart bis zu 16 Leute, allein gegen Computer oder gegen die Uhr.
 Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, siehe [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 
 - **32 Strecken in acht Pokalen**, einzeln, als Pokal oder bunt gemischt. Für jede Avatar-Gruppe gibt es eine:
@@ -15,6 +15,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
   - **Rummelplatz**: Abenddämmerung, zwei Loopings, eine Schraube, die Abfahrt der Achterbahn, schwingende Hämmer, Autoscooter.
   - **Frostgipfel**: Serpentinen, rollende Schneebälle, Sprungschanze, zugefrorener See, Eishöhle.
   - **Sternenstraße**: leuchtendes Band zwischen Planeten, Looping, Steilwand, Spirale, Schraube, ganz ohne Bande.
+- **Zu zweit im Kart**: Einer fährt, der andere sitzt hinten, zielt frei rundum, wirft, wehrt ab und lehnt sich in die Kurve. Plätze wählt man in der Garage, tauschen geht auch im Rennen, leere Plätze übernimmt der Computer. Dazu elf eigene Items: Schneebälle, Enterhaken, Fangnetz, Feuerwerk, Farbbombe, Regenschirm, Magnet, Sprungfeder, Eisstrahl, Zwillingsbienen und das Doppelherz, das nur gemeinsam geht.
 - **Selbst gebaute Strecken**: Jeder bekommt drei Karten und legt zwei davon verdeckt, vom Looping bis zum Turm des Wahnsinns. Daraus entsteht sofort eine Strecke in einem von 16 Ländern. Unterwegs steht dabei, wer welches Teil wollte.
 - **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen. Drei Abkürzungen je Strecke: eine über eine Lücke, eine im Sprung über die eigene Straße, eine durch schweres Gelände oder ohne Bande. Im Gleitflug steigen oder in den Sturzflug gehen, durch Ringe fliegen.
 - **Gefahren**: Lawinen, Geysire, Laser, Pressen, Wellen, Wirbelstürme, Blitze, Gegenverkehr; Drehbalken und hüpfende Gegner, unter denen man durchfährt; dazu gleitende und klappende Schanzen, wandernde Kisten und Ringe, Kanonen, Drehscheiben, Sprungfelder, Förderbänder und Windböen.
