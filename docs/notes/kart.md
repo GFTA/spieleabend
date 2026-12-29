@@ -1,6 +1,6 @@
 # Kart (3D)
 
-1 bis 8 Karts, alle fahren gleichzeitig (`cur` ist immer −1). Einstellungen `course` (`cup`, `cup2` bis `cup8` = je vier Strecken aus `Tr.CUPS`, `mix` = vier zufällige, sonst eine Strecke), `cls` 1–3 und 4 = Spiegel, `laps`, `items` 0/1, `level` Computer (0 = zufällig).
+1 bis 8 Karts, alle fahren gleichzeitig (`cur` ist immer −1), bis zu 16 Leute (zu zweit im Kart). Einstellungen `crew` (1 allein, 2 zu zweit), `course` (`bau` = selbst gebaut, `cup`, `cup2` bis `cup8` = je vier Strecken aus `Tr.CUPS`, `mix` = vier zufällige, sonst eine Strecke), `cls` 1–3 und 4 = Spiegel, `laps`, `items` 0/1, `level` Computer (0 = zufällig).
 
 ## Wer rechnet was
 - Jedes Kart mit `own` wird hier gefahren (`drive`), alle anderen nur gezeigt (`read`, `coast`). Allein: alles im Browser (`S.solo`). Online: mein Kart in meinem Browser, Computer auf dem Server.

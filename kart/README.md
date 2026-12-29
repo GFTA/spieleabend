@@ -21,7 +21,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 - **Gefahren**: Lawinen, Geysire, Laser, Pressen, Wellen, Wirbelstürme, Blitze, Gegenverkehr; Drehbalken und hüpfende Gegner, unter denen man durchfährt; dazu gleitende und klappende Schanzen, wandernde Kisten und Ringe, Kanonen, Drehscheiben, Sprungfelder, Förderbänder und Windböen.
 - **Lebendige Welten**: Bälle, Kegel und Kürbisse am Rand fliegen weg, Vögel und Fische stieben auf, Tiere spazieren neben der Strecke, Zuschauer springen, wenn jemand vorbeikommt, Feuerwerk in der letzten Runde.
 - **Vibration** am Handy und am Gamepad, passend zu Drift, Untergrund, Turbo und Treffern.
-- **15 Items**: Chili, Drei Chilis, Banane, Flummi, Hummel, Seifenblase, Sahnetorte, Discokugel, Rakete, Schrumpfstrahl, Gewitterwolke, Honigtopf, Bumerang, Hupe, Gespenst. Wer hinten liegt, bekommt die stärkeren.
+- **15 Items**, zu zweit im Kart elf weitere: Chili, Drei Chilis, Banane, Flummi, Hummel, Seifenblase, Sahnetorte, Discokugel, Rakete, Schrumpfstrahl, Gewitterwolke, Honigtopf, Bumerang, Hupe, Gespenst. Wer hinten liegt, bekommt die stärkeren.
 - **Dein Avatar fährt selbst**: alle 69 Avatare gibt es als 3D-Figur. Dazu sechs Karts (Flitzer, Brummer, Floh, Pfeil, Kugel, Stampfer), drei Geschwindigkeiten und die Spiegelklasse, Computer in drei Stufen.
 - **Steuerung**: Tastatur, Gamepad oder Handy (Daumen links lenkt, rechts Drift und Item, Gas geht von selbst). Lenkhilfe und Musik im Menü.
 
@@ -31,6 +31,9 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 - Ist die Hälfte im Ziel, haben die anderen noch 45 Sekunden. Sind alle Menschen da, ist das Rennen nach 4 Sekunden vorbei, die Zeiten der Computer werden hochgerechnet.
 - Allein zählt eine Fahrt als gewonnen, wenn sie unter der Vorgabezeit bleibt.
 - Wer aufgibt oder geht, dessen Kart fährt der Computer weiter.
+- Zu zweit im Kart zählen die Punkte für beide. Plätze tauschen zwei Menschen nur, wenn beide es wollen. Ab neun Leuten fahren immer zwei zusammen.
+- Selbst gebaut: drei Karten auf die Hand, eine davon immer gottlos, zwei werden verdeckt gelegt. Ergibt das eine sehr lange Runde, werden es weniger Runden.
+- Katastrophen beginnen, wenn der Führende ein und zwei Drittel des Rennens gefahren ist, mit drei Sekunden Vorwarnung.
 
 ## Aufbau
 
@@ -63,6 +66,8 @@ Eine Strecke ansehen (Grundriss und Höhen): `node test/plan.js frost plan.html`
     cd kart
     npm ci && npm start          # http://localhost:8080 (PORT ändert das)
     npm test
+
+Nach Änderungen an den Strecken- oder Fahrdateien `node test/stamp.js` ausführen, sonst schlägt ein Test an (offene Browser merken sonst nicht, dass es eine neue Version gibt).
 
 Auf dem Server, vom Repo-Ordner aus (der Build braucht `../shared`):
 
