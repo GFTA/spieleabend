@@ -212,7 +212,8 @@
     },
     bubble: (pi, text, name) => bubble(pi, text, name), toast, render: () => render(), maxPlayers: G.MAX_PLAYERS,
     id: "wuermer",
-    early: (V) => ({ part: Math.max(0.02, Math.min(0.95, 1 - V.players.reduce((n, p) => n + p.hp, 0) / (V.W.worms.length * 100) + V.W.turns * 0.01)), score: V.players.map((p) => (p.out ? -1 : p.hp)), show: (i) => V.players[i].hp + " Leben" }), // only from V: scripts/sim-games.js runs it on its own
+    // only from V: scripts/sim-games.js runs this line on its own
+    early: (V) => ({ part: Math.max(0.02, Math.min(0.95, 1 - V.players.reduce((n, p) => n + p.hp, 0) / (V.W.worms.length * 100) + V.W.turns * 0.01)), score: V.players.map((p) => (p.out ? -1 : p.hp)), show: (i) => V.players[i].hp + " Leben" }),
     renderSettings(host) { for (const id of Object.keys(SET)) { const e = $(`#${id}Online`), k = R[id] + ":" + host; if (e.dataset.k !== k) { e.dataset.k = k; e.innerHTML = segHTML(SET[id][0], R[id]); for (const b of e.children) b.disabled = !host; } } },
     menu: {
       open() { LOOK.render(); $("#optMusic").checked = store.get(K.music) !== false; if (V) { const l = V.players.map((_, i) => i).sort((a, b) => (T ? health(b) - health(a) : 0)); $("#menuScores").innerHTML = l.map((i) => `<li data-seat="${i}"><span>${avi(V.players[i].avatar)}${esc(V.players[i].name)}<small>${V.players[i].dmg} Schaden</small></span><b>${T ? Math.round(health(i) * 100) : 100} %</b></li>`).join(""); } $("#menuRules").textContent = V ? `${Land.WORLDS[V.world].n}, ${V.secs} Sekunden pro Zug, Runde ${V.W.round + 1}.` : ""; },
