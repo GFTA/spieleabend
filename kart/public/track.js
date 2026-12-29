@@ -91,7 +91,7 @@
       return [x, z, a];
     };
     const [ex, ez, ea] = walk();
-    if (Math.abs(Math.abs(ea) - 2 * Math.PI) > 1e-6) throw new Error(`${def.name}: the bends add up to ${Math.round(-ea / RAD)} degrees, not to 360`);
+    if (def.built ? Math.abs(Math.sin(ea / 2)) > 1e-6 : Math.abs(Math.abs(ea) - 2 * Math.PI) > 1e-6) throw new Error(`${def.name}: the bends add up to ${Math.round(-ea / RAD)} degrees, not to 360`);
     const [p, q] = free, ax = Math.sin(p.a0), az = Math.cos(p.a0), bx = Math.sin(q.a0), bz = Math.cos(q.a0), det = ax * bz - bx * az;
     if (Math.abs(det) < 0.2) throw new Error(`${def.name}: the two free straights are nearly parallel`);
     p.len = (-ex * bz + bx * ez) / det; q.len = (-ax * ez + ex * az) / det;
@@ -171,7 +171,8 @@
     const T = { def, ribs: [main(def)], len: 0 }, M = T.ribs[0];
     if (def.bare) for (let i = 0; i < M.n; i++) if (!M.ground[i]) M.el[i] = M.er[i] = 1; // a road without any walls: only in the air something keeps one over the landing
     T.len = M.len;
-    const sOf = (at) => { if (typeof at === "number") return ((at % M.len) + M.len) % M.len; const p = M.ids[at[0]]; if (!p) throw new Error(`${def.name}: no piece "${at[0]}"`); const o = at[1] || 0; return (p.s + (o < 0 ? p.len + o : o) + M.len) % M.len; };
+    // (a built track has none of the places the scenery of its land asks for: then it is somewhere on a quiet straight, s0, s1 ...)
+    const sOf = (at) => { if (typeof at === "number") return ((at % M.len) + M.len) % M.len; const p = M.ids[at[0]]; if (!p && def.built) { let h = 7; for (const c of String(at[0])) h = (h * 31 + c.charCodeAt(0)) % 997; const q = M.ids["s" + h % def.quiet]; return (q.s + clamp(q.len / 2 + ((at[1] || 0) % 13 - 6), 4, q.len - 4)) % M.len; } if (!p) throw new Error(`${def.name}: no piece "${at[0]}"`); const o = at[1] || 0; return (p.s + (o < 0 ? p.len + o : o) + M.len) % M.len; };
     T.sOf = sOf;
     // place on a ribbon: s, across, above
     T.idx = (R, s) => { if (R.closed) s = ((s % R.len) + R.len) % R.len; else s = clamp(s, 0, R.len - 1e-3); let a = 0, b = R.n - 1; while (a < b) { const c = (a + b + 1) >> 1; if (R.s[c] <= s) a = c; else b = c - 1; } return Math.min(a, R.segs - 1); };
@@ -305,5 +306,6 @@
 
   const cache = new Map();
   const get = (id, defs) => { if (!cache.has(id)) cache.set(id, build(defs[id])); return cache.get(id); };
-  return { S, C, LOOP, JUMP, GLIDE, CANNON, SURF, main, build, get, clamp, mix, ease, curve, cross, norm };
+  const drop = (id) => cache.delete(id);
+  return { drop, S, C, LOOP, JUMP, GLIDE, CANNON, SURF, main, build, get, clamp, mix, ease, curve, cross, norm };
 });

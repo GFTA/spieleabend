@@ -156,6 +156,28 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .gt b{display:block;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #gaTracks.one{grid-template-columns:1fr}
 #gaTracks.one .gt img{height:84px}
+#paHead{display:flex;align-items:center;gap:10px;margin-bottom:10px;min-height:30px;font-size:17px}
+#paHead b{flex:1;font-weight:800}
+.who{display:flex;align-items:center;gap:4px;font-size:22px;line-height:1}
+.who i:last-child{font-style:normal;font-size:13px;font-weight:800;padding:3px 7px;border-radius:9px;background:var(--surface);box-shadow:inset 0 0 0 2px var(--c)}
+#partGrid{display:flex;justify-content:center;gap:14px;padding:12px 0 4px;perspective:900px}
+.pc{--k:#9a6bff;flex:0 1 168px;min-width:0;aspect-ratio:.72;border:0;border-radius:18px;padding:12px 8px 14px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:6px;font:inherit;color:#fff;cursor:pointer;background:linear-gradient(165deg,color-mix(in srgb,var(--k) 82%,#fff),var(--k) 45%,color-mix(in srgb,var(--k) 72%,#120826));box-shadow:inset 0 0 0 4px rgba(255,255,255,.92),0 8px 18px rgba(40,10,50,.3);transition:transform .22s cubic-bezier(.2,1.5,.4,1),box-shadow .2s,filter .2s,opacity .2s;transform:rotate(calc((var(--i) - 1)*3deg)) translateY(calc((var(--i) - 1)*(var(--i) - 1)*5px))}
+.k-flug{--k:#2388ec}.k-tempo{--k:#1fa35a}.k-fies{--k:#e2622a}
+.k-gott{--k:#c3122f;background:radial-gradient(95% 70% at 50% 42%,#ff4a1f,#a30b2c 52%,#1d0714 100%);box-shadow:inset 0 0 0 4px #ffc62e,0 8px 22px rgba(190,20,30,.5)}
+.pc small{font-size:13px;font-weight:800;opacity:.92}
+.k-gott small{color:#ffd23f}
+.pc svg{width:82%;min-height:0;flex:1 1 auto;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px rgba(20,5,30,.35))}
+.pc svg .f{fill:#fff;stroke:none}.pc svg .dash{stroke-dasharray:3 5}
+.pc b{font-size:16px;line-height:1.12;font-weight:800;min-height:2.24em;display:grid;place-items:center;text-align:center;hyphens:auto;overflow-wrap:anywhere}
+.pc[aria-pressed="true"]{transform:translateY(-10px) scale(1.04);box-shadow:inset 0 0 0 4px #fff,0 0 0 5px var(--accent),0 16px 26px rgba(40,10,50,.4)}
+.pc[aria-pressed="false"]:disabled{opacity:.35}
+#partGrid.deal .pc{animation:dealt .5s cubic-bezier(.2,1.2,.4,1) backwards;animation-delay:calc(.12s + var(--i)*.13s)}
+@keyframes dealt{from{opacity:0;transform:translate(-46vw,-30vh) rotateY(170deg) rotate(-40deg)}}
+#garage.build #karts{grid-template-columns:repeat(6,minmax(0,1fr))}
+#garage.build #karts img{width:min(100%,84px)}
+#garage.build #karts b{font-size:13px}
+#garage.build .bars,#garage.build .gbox h3{display:none}
+.title.slim{top:20%}.title.slim>:first-child{font-size:clamp(24px,4vw,40px)}
 .gbox:last-child{position:sticky;bottom:0;z-index:1}
 .gafoot{display:flex;align-items:center;gap:14px}
 .gafoot span{flex:1;font-weight:700;font-size:15px;color:var(--muted)}
@@ -193,11 +215,10 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 #roundEnd .rank .no{display:none}
 #roundEnd .rank li::before{content:attr(data-medal);font-size:24px;line-height:1;text-align:center;font-weight:800;color:var(--muted)}
 .seg.worlds{grid-template-columns:repeat(2,minmax(0,1fr))}
-.seg.worlds .cup:nth-of-type(7){grid-column:1/-1}
 .seg.worlds .cup.open:not([aria-pressed="true"]){box-shadow:inset 0 0 0 1.5px var(--line);background:color-mix(in srgb,var(--surface) 60%,transparent)}
 .seg.worlds .trk{color:#fff;background:linear-gradient(120deg,var(--a),var(--b));text-shadow:0 1px 3px rgba(20,10,50,.65),0 0 1px rgba(20,10,50,.8);font-weight:800}
 .seg.worlds .trk[aria-pressed="true"]{box-shadow:0 0 0 3px var(--accent)}
-.seg.worlds .trk:nth-of-type(8),.seg.worlds .trk:nth-of-type(9){margin-top:6px}
+.seg.worlds .cup+.trk,.seg.worlds .cup+.trk+.trk{margin-top:6px}
 .seg.worlds .note{grid-column:1/-1;margin:6px 0 0;min-height:80px;display:grid;place-items:center;color:var(--muted);font-weight:700;font-size:15px}
 /* ---------- overlays ---------- */
 .sheet{width:100%;max-width:440px;display:flex;flex-direction:column;gap:14px;background:var(--bg2);border-radius:24px;padding:22px 18px;box-shadow:inset 0 0 0 1.5px var(--line),0 20px 60px rgba(0,0,0,.5);max-height:100%;overflow-y:auto}
@@ -246,6 +267,13 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   #karts img{width:min(100%,92px)}
   #karts{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
   #karts button{padding:0 4px 5px}
+  #partGrid{gap:9px;padding-top:10px}
+  .pc{border-radius:15px;padding:9px 5px 9px}
+  .pc b{font-size:13.5px}
+  .pc small{font-size:12px}
+  #paHead{margin-bottom:6px}
+  #garage.build{max-height:80%}
+  #garage.build #karts b{display:none}
   .bars{gap:8px;margin-top:8px}
   .bars em{font-size:12px}
   .gt img{height:42px}
@@ -272,6 +300,12 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .gbox h3{display:none}
   #karts button{padding:2px 8px 6px}
   #karts img{width:72px}
+  #partGrid{gap:12px;padding-top:9px}
+  .pc{flex-basis:112px;border-radius:13px;padding:8px 5px 7px;gap:2px}
+  .pc b{font-size:12.5px}
+  .pc small{font-size:11px}
+  #paHead{margin-bottom:4px;font-size:15px}
+  #garage.build #karts b{display:none}#garage.build #karts img{width:52px}
   .bars{margin-top:6px}
   #gaTracks{display:none}
   #goBtn{padding:11px 18px;font-size:18px}
@@ -383,6 +417,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
     </div>
     <div id="garage" hidden>
       <div class="gbox"><h3>Kart</h3><div id="karts" role="group" aria-label="Kart"></div><div class="bars" id="kartBars" aria-hidden="true"></div></div>
+      <div class="gbox" id="parts" hidden><div id="paHead"></div><div id="partGrid" role="group" aria-label="Streckenteile"></div></div>
       <div class="gbox"><div id="gaTracks"></div><div class="gafoot"><span id="gaInfo"></span><button class="btn btn-primary" id="goBtn" type="button">Los geht’s!</button></div></div>
     </div>
     <button class="btn btn-primary" id="resultBtn" type="button" hidden>Ergebnis zeigen</button>
@@ -459,6 +494,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 <script src="home-ui.js"></script>
 <script src="track.js"></script>
 <script src="tracks.js"></script>
+<script src="builder.js"></script>
 <script src="race.js"></script>
 <script src="game.js"></script>
 <script src="sound.js"></script>

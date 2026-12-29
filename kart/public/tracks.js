@@ -1004,5 +1004,9 @@
     cup5: { name: "Abenteuer-Pokal", list: ["wueste", "tiefsee", "kanone", "dino"] },
     cup6: { name: "Traum-Pokal", list: ["zimmer", "zucker", "uhr", "nordlicht"] }
   };
-  return { DEFS, CUPS, LIST: Object.keys(DEFS), get: (id) => K.get(id, DEFS) };
+  const LIST = Object.keys(DEFS);
+  // tracks that people built themselves (builder.js) are added while the game runs; only the newest few stay
+  const added = [];
+  function add(id, def) { if (LIST.includes(id)) return; if (!DEFS[id]) { DEFS[id] = def; added.push(id); while (added.length > 12) { const old = added.shift(); delete DEFS[old]; K.drop(old); } } }
+  return { DEFS, CUPS, LIST, add, get: (id) => K.get(id, DEFS) };
 });

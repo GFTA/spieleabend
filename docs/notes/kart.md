@@ -15,7 +15,7 @@
 ## Strecke (`track.js`, `tracks.js`)
 - Ein Band aus Stützpunkten im Abstand von etwa 1: Ort, `t`, `r`, `u`, `hw` (halbe Straße), `sh` (Rand), Bande links/rechts, Belag. Koordinaten s (entlang), d (quer, + = rechts), h (darüber). Dadurch gehen Looping, Steilwand und Schraube ohne Sonderfälle; `sticky` = Schwerkraft zur Straße.
 - Bauteile: `S, C, LOOP, JUMP, GLIDE`. Winkel zusammen ±360, genau zwei Geraden `"free"`: Ihre Länge schließt die Strecke. `y` am Ende eines Stücks, `roll` kippt (360 = Schraube).
-- **Grundriss finden:** Entwurf mit gewünschten Kurven, dann zufällig Winkel, Radien und Längen variieren lassen (Kosten: freie Längen 28–75, Gesamtlänge, Abstand zwischen Bahnteilen, kleiner Rahmen). So entstanden alle vier. Ansehen mit `test/plan.js`. Freie Längen fallen je Entwurf anders aus: Alles, was an einem Stück hängt (`at: ["id", 40]`), muss danach noch auf dem Stück liegen.
+- **Grundriss finden:** Entwurf mit gewünschten Kurven, dann zufällig Winkel, Radien und Längen variieren lassen (Kosten: freie Längen 28–75, Gesamtlänge, Abstand zwischen Bahnteilen, kleiner Rahmen). So entstanden alle Strecken. Ansehen mit `test/plan.js`. Freie Längen fallen je Entwurf anders aus: Alles, was an einem Stück hängt (`at: ["id", 40]`), muss danach noch auf dem Stück liegen.
 - Kreuzungen brauchen gut 9 Einheiten Höhe Abstand. Kurven nicht enger als Radius 28 (Drift schafft 17, ohne Drift gut 24).
 - Jede Strecke hat drei Abkürzungen (`ways`), ein Test verlangt sie. `tag: "cut"` mit `jump` (gerade weiter, wo die Straße einen Bogen macht, über eine Lücke von so vielen Einheiten) und mit `over` (an einem S, per Rampe über die eigene Straße; wer zu langsam ist, landet auf ihr). Dazu `arc` = parallel zur Hauptstraße, weiter innen; über Matsch (`dirt`, 60 % Tempo) nur mit Turbo gut. `side`/`hump` für die Schiene.
 - Ein `cut` übernimmt am Anfang und Ende Höhe und Neigung der Straße und hat eine breite Mündung (6,5), sonst findet `T.other` die Abzweigung nicht. Turbofeld, Münzen, Pfeile und Tor kommen von selbst. Ziel: 1 bis 3 s Gewinn. Fällt man in die Lücke, geht es an der Abzweigung weiter (`rescue`).
@@ -31,6 +31,14 @@
 - Sprung: `rise` 0,34, 24–28 breit, davor ein Turbofeld. In der Luft skaliert alles mit dem Tempo der Klasse, die Weite ist in jeder gleich.
 
 - Ohne Bande: `edge: "oo"`, dazu `bare: true` für auch offene Loopings (Sternenstraße; die Regenbogenbrücke im Wolkenschloss ist ein offenes Stück). Über Lücken hält auch dort eine unsichtbare Grenze über der Landung. `walls` wechselt am offenen Rand auf eine Abzweigung, sonst fiele man neben ihr herunter.
+
+## Selbst gebaute Strecken (`builder.js`, Einstellung `course: "bau"`)
+- Ablauf: In der Garage bekommt jeder Mensch drei Karten (`Bd.deal`, eine davon immer `gott`), legt zwei verdeckt (`act` `parts`, nur aus `p.hand`). `openRace` ruft `build`, daraus wird `S.plan`. Unter `Bd.MIN` Teilen wird aufgefüllt. Viele Teile machen eine lange Runde, dann sinkt `S.laps` (`S.wish` = eingestellt).
+- `plan` sucht nur auf dem Server (oder im Einzelspieler): Start mit lauter gleichen Kurven zu einer Seite (immer geschlossen, nie gekreuzt), dann Kurven und Reihenfolge verändern, Kosten für zu enge Stellen. Etwa 40 ms. Heraus kommen wenige ganze Zahlen; `def` macht daraus in jedem Browser dieselbe Strecke. Den Plan schickt `view().plan`, `Bd.use(id, plan)` macht ihn bekannt (`Tr.add`, nur die letzten 12 bleiben).
+- Die Kennung ist `bau-…`: Namen immer über `G.nameOf(id)`, Musik und Klang über `songOf(id)` (`def.like` = Strecke, deren Land es ist).
+- Neues Teil: Eintrag in `PARTS` (gerade hinein, gerade hinaus, Kurven zusammen 0 oder 360, Höhe ab 0 und am Ende wieder 0), Symbol in `ICON` (`app.js`). `haz(art, …)` nimmt das Aussehen aus dem Land. Test: `test/builder.test.js` lässt jedes Teil von Computern fahren.
+- `def` gibt jedem Stück seine Endhöhe. Fehlt sie, beginnt ein Anstieg schon Teile vorher und die Spirale stößt an sich selbst.
+- Landschaften fragen nach Orten, die es auf gebauten Strecken nicht gibt (`sOf(["flug", 60])`): dann liefert `sOf` die Mitte eines ruhigen Verbindungsstücks. Geprüft wurde, ob Punkte von Deko im Fahrraum liegen (`T.other` für jeden Punkt der Modelle).
 
 ## Fahren (`race.js`)
 - Gleiten: `up` 1 steigt (langsamer), −1 Sturzflug (schneller), zwischen 0,7 und einer Decke, die zur Landung hin sinkt (`R.rest`). Tasten: ↑ zählt in der Luft erst, wenn sie neu gedrückt wird (`climb`), sonst stiege jeder, der Gas hält.

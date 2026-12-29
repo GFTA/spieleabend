@@ -14,6 +14,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
   - **Rummelplatz**: Abenddämmerung, zwei Loopings, eine Schraube, die Abfahrt der Achterbahn, schwingende Hämmer, Autoscooter.
   - **Frostgipfel**: Serpentinen, rollende Schneebälle, Sprungschanze, zugefrorener See, Eishöhle.
   - **Sternenstraße**: leuchtendes Band zwischen Planeten, Looping, Steilwand, Spirale, Schraube, ganz ohne Bande.
+- **Selbst gebaute Strecken**: Jeder bekommt drei Karten und legt zwei davon verdeckt, vom Looping bis zum Turm des Wahnsinns. Daraus entsteht sofort eine Strecke in einem von 16 Ländern. Unterwegs steht dabei, wer welches Teil wollte.
 - **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen. Drei Abkürzungen je Strecke: eine über eine Lücke, eine im Sprung über die eigene Straße, eine durch schweres Gelände oder ohne Bande. Im Gleitflug steigen oder in den Sturzflug gehen, durch Ringe fliegen.
 - **Gefahren**: Lawinen, Geysire, Laser, Pressen, Wellen, Wirbelstürme, Blitze, Gegenverkehr; Drehbalken und hüpfende Gegner, unter denen man durchfährt; dazu gleitende und klappende Schanzen, wandernde Kisten und Ringe, Kanonen, Drehscheiben, Sprungfelder, Förderbänder und Windböen.
 - **Lebendige Welten**: Bälle, Kegel und Kürbisse am Rand fliegen weg, Vögel und Fische stieben auf, Tiere spazieren neben der Strecke, Zuschauer springen, wenn jemand vorbeikommt, Feuerwerk in der letzten Runde.
@@ -35,6 +36,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 | --- | --- |
 | `public/track.js` | Eine Strecke ist ein Band im Raum: gelaufene Stücke (Gerade, Kurve, Looping, Sprung, Gleiter), daraus Stützpunkte mit Richtung, rechts und oben |
 | `public/tracks.js` | die Strecken und Pokale als Daten |
+| `public/builder.js` | selbst gebaute Strecken: Karten, Teile, Suche nach dem Grundriss |
 | `public/race.js` | ein Rennen: Fahrphysik (60 Schritte je Sekunde), Items, Hindernisse, Computerfahrer |
 | `public/game.js` | der Pokal darum: Garage, Rennen, Punkte |
 | `server.js` | dünner Adapter um `../shared/room-server.js` mit dem Live-Kanal des Rennens |

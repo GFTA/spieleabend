@@ -3,9 +3,9 @@
 // come from it about 20 times a second.
 (() => {
   "use strict";
-  const G = window.KartGame, Rc = window.KartRace, Tr = window.KartTracks;
+  const G = window.KartGame, Rc = window.KartRace, Tr = window.KartTracks, Bd = window.KartBuilder;
   // An old cached game.js next to a new app.js: reload once without cache instead of breaking.
-  if (!G || !G.botMove || !G.AVATARS || !Rc || !Tr || !window.KartSound) {
+  if (!G || !G.botMove || !G.AVATARS || !G.nameOf || !Rc || !Tr || !Bd || !window.KartSound) {
     let tried = false;
     try { tried = sessionStorage.getItem("kart.reloaded") === "1"; sessionStorage.setItem("kart.reloaded", "1"); } catch (e) {}
     if (!tried) { const u = new URL(location.href); u.searchParams.set("fresh", Date.now()); location.replace(u.toString()); }
@@ -67,6 +67,8 @@
     const taken = new Set(V.players.map((_, j) => (mode === "online" && R && R.members[j] && R.members[j].color) || (mode === "local" && j === 0 ? me : "")).filter(Boolean)), mine = c && (!m || R.members.findIndex((x) => x.color === c) === i), free = PALETTE.filter((x) => !taken.has(x));
     return Spieleabend.cbColor(mine ? c : free[i % free.length] || PALETTE[i % 8]);
   }
+  const know = (v) => { if (v && v.plan) Bd.use(v.tracks[0], v.plan); }; // a built track: its numbers came with the state
+  const songOf = (id) => (Tr.DEFS[id] && Tr.DEFS[id].like) || id;         // music and surroundings belong to the land it lies in
   const nameOf = (i) => (i === V.me ? "Du" : V.players[i].name);
 
   // ---------- the clock of the race ----------
@@ -80,7 +82,7 @@
   // a new race is on: build the track and put everybody on the grid
   function openRace() {
     const key = `${mode}:${V.rid}:${V.ri}`; if (key === raceKey || !world) return;
-    raceKey = key; if (mode === "local" && !pausedAt) pausedAt = Date.now(); follow = -1; lastItem = ""; finT = 0; shownLap = 0; count = 9; watchI = -1; closing = 0; sent = 0; { const id = V.track, key1 = key, left = () => (raceKey === key1 ? -3 - clock(performance.now()) : -99); HEAR.land(id); if (left() > 0) music.intro(id, left); else music.race(id); }
+    know(V); raceKey = key; shownPart = null; if (mode === "local" && !pausedAt) pausedAt = Date.now(); follow = -1; lastItem = ""; finT = 0; shownLap = 0; count = 9; watchI = -1; closing = 0; sent = 0; { const id = songOf(V.track), key1 = key, left = () => (raceKey === key1 ? -3 - clock(performance.now()) : -99); HEAR.land(id); if (left() > 0) music.intro(id, left); else music.race(id); }
     if (mode === "local") { L.solo = true; race = G.live(L); }
     else { race = Rc.create(V.players.map((p, i) => ({ kart: p.kart, lv: p.lv, bot: p.bot, own: i === V.me && !p.bot && !p.out })), { track: V.track, cls: V.cls, laps: V.laps, items: V.items, auth: false, seed: V.seed, grid: V.grid }); race.t = V.clock / 1000; race.ask = (k, i) => wsSend({ t: "x", k, i }); }
     race.me = V.me; race.trace = true; race.floor = world.floor; for (const k of ["go", "m", "turbo", "item", "used"]) delete $("#game").dataset[k];
@@ -187,7 +189,7 @@
   const NOKART = new Set(["go", "box", "strike", "gone", "drop", "shot", "close"]); // events whose first value is not a kart
   function onRace(e) {
     const [t, a, b, c, d1] = e, me = a === V.me, cam = a === camKart(), v = Number.isInteger(a) && a >= 0 && a < race.n && !NOKART.has(t) ? loud(a) : 0; HEAR.side = v && !cam ? HEAR.pan(race.karts[camKart()], race.karts[a].x, race.karts[a].y, race.karts[a].z) : 0;
-    if (t === "go") { done("go"); sfx("go"); knock(110); music.race(V.track); if (race.laps < 3) music.soon(V.track); }
+    if (t === "go") { done("go"); sfx("go"); knock(110); music.race(songOf(V.track)); if (race.laps < 3) music.soon(songOf(V.track)); }
     else if (t === "hop") { if (me) sfx("hop"); }
     else if (t === "spark") { if (cam) { sfx("spark", b); knock([10 + b * 7]); } }
     else if (t === "turbo") { if (me) { done("turbo"); knock([26 + b * 16]); } if (v) sfx("turbo", b, v); }
@@ -214,7 +216,7 @@
     else if (t === "fall") { if (me) { sfx("fall"); knock([60, 50, 30]); } }
     else if (t === "splash") { const k = race.karts[a], wet = world.wet(k.x, k.z); if (v) sfx(wet ? "splash" : "land", v); world.burst(k.x, k.y, k.z, wet ? "splash" : "land", 1); }
     else if (t === "back") { if (me) sfx("back"); at(a, "puff"); }
-    else if (t === "lap") { if (me) { if (b === race.laps) { say("Letzte Runde!", "", 1700); if (!calm()) world.party(4); music.last(V.track); } else { say(`Runde ${b}`, "", 1200); sfx("lap"); if (b === race.laps - 1) music.soon(V.track); } } }
+    else if (t === "lap") { if (me) { if (b === race.laps) { say("Letzte Runde!", "", 1700); if (!calm()) world.party(4); music.last(songOf(V.track)); } else { say(`Runde ${b}`, "", 1200); sfx("lap"); if (b === race.laps - 1) music.soon(songOf(V.track)); } } }
     else if (t === "goal" || (t === "fin" && me)) { if (!finT && (t === "fin" || a === V.me)) { finT = performance.now(); const p = race.karts[V.me].place; say(race.n > 1 ? `${ord(p)} Platz!` : "Ziel!", G.timeText(race.karts[V.me].fin || race.t), 3400, p <= 3); music.finish(p, race.n); knock([60, 60, 60, 60, 160]); if (!calm()) world.party(p <= 3 ? 12 : 5); if (p === 1 && race.n > 1 && !calm()) confetti(); world.reset(); } }
     else if (t === "zap") { sfx("zap"); if (a !== V.me && V.me >= 0) toast(`${V.players[a].name} schrumpft alle!`); }
     else if (t === "pie") { if (b.includes(V.me)) splat(a); else if (loud(a)) sfx("throw", loud(a)); }
@@ -226,7 +228,7 @@
   function splat(by) { const b = $("#splat"); sfx("splat"); toast(`Sahnetorte von ${V.players[by].name}!`); b.innerHTML = Array.from({ length: 9 }, (_, i) => `<i style="left:${8 + (i * 37) % 84}%;top:${6 + (i * 53) % 74}%;--s:${(0.7 + (i * 29 % 10) / 10).toFixed(2)};--d:${(i % 4) * 0.05}s"></i>`).join(""); b.classList.remove("on"); void b.offsetWidth; b.classList.add("on"); clearTimeout(splat.t); splat.t = setTimeout(() => { b.classList.remove("on"); b.innerHTML = ""; }, 5200); }
 
   let sayT = 0;
-  function say(big, small, ms, cheer) { const el = $("#title"); clearTimeout(sayT); el.classList.remove("show", "cheer"); void el.offsetWidth; el.firstElementChild.textContent = big; el.lastElementChild.textContent = small || ""; el.classList.toggle("cheer", !!cheer); el.classList.add("show"); sayT = setTimeout(() => el.classList.remove("show"), ms); }
+  function say(big, small, ms, cheer, slim) { const el = $("#title"); clearTimeout(sayT); el.classList.remove("show", "cheer"); void el.offsetWidth; el.firstElementChild.textContent = big; el.lastElementChild.textContent = small || ""; el.classList.toggle("cheer", !!cheer); el.classList.toggle("slim", !!slim); el.classList.add("show"); sayT = setTimeout(() => el.classList.remove("show"), ms); }
 
   // ---------- one picture ----------
   let raf = 0, lastT = 0; const cv = $("#table");
@@ -262,7 +264,7 @@
     const f = running && !quiet ? clamp((T1 - race.t) / DT, 0, 1) : 1, c = camKart(), t = race.t;
     if (c >= 0) { const k = race.karts[c]; if (t < -3.4 && running && !calm()) world.tour(clamp((t + G.INTRO / 1000) / (G.INTRO / 1000 - 3.4), 0, 0.999)); else if (!running || (finT && now - finT > 900) || (k.fin && c !== V.me)) world.orbit(k, f, dt); else world.chase(k, f, dt, backView || (pad.on && pad.back)); }
     world.lamps(t >= 0 ? 9 : t > -1 ? 3 : t > -2 ? 2 : t > -3 ? 1 : 0); world.frame(quiet ? 0.0001 : dt, f);
-    const k = c >= 0 ? race.karts[c] : null; HEAR.frame(race, k, { on: running && !quiet && !!k && t > -3.4 && !k.fin, track: V.track, gas: t < 0 ? inp.go : k && k.i === V.me && !k.bot ? inp.gas : k && k.v > 4, brake: !!k && k.i === V.me && inp.brake, danger: danger.near, dt });
+    const k = c >= 0 ? race.karts[c] : null; HEAR.frame(race, k, { on: running && !quiet && !!k && t > -3.4 && !k.fin, track: songOf(V.track), gas: t < 0 ? inp.go : k && k.i === V.me && !k.bot ? inp.gas : k && k.v > 4, brake: !!k && k.i === V.me && inp.brake, danger: danger.near, dt });
     hud(now, t, k, running); hum(now, running && !quiet && k && k.i === V.me ? k : null);
   }
 
@@ -276,7 +278,7 @@
       hudT = now; const over = !!k.fin || k.done, lap = clamp(k.lap, 1, race.laps);
       document.body.classList.toggle("racing", running && t > -3.4); document.body.classList.toggle("finished", k.i === V.me && over); if (el.place._p !== k.place) { el.place._p = k.place; el.place.innerHTML = `${k.place}<small>/${race.n}</small>`; el.place.dataset.p = k.place; el.place.classList.remove("pop"); void el.place.offsetWidth; el.place.classList.add("pop"); }
       set(el.lap, `<small>Runde</small> ${lap}<small>/${race.laps}</small>`); put(el.coins, String(k.coins)); put(el.time, closing && !over && t < closing ? `Noch ${Math.ceil(closing - t)} s` : G.timeText(Math.max(0, k.fin || t))); el.time.classList.toggle("low", !!closing && !over);
-      if (k.i === V.me) done("m", Math.max(0, Math.floor(k.prog / 40)));
+      tellPart(k); if (k.i === V.me) done("m", Math.max(0, Math.floor(k.prog / 40)));
       show(el.wrong, k.wrong > 1.1 && !over && k.i === V.me); lookBack(k.i === V.me && !over ? k : null, now); ranking(); drawMap(); // something is coming for me
       const s = running && race.shots.find((x) => { if (x.to !== k.i && !(x.c === "flummi" && x.by !== k.i)) return false; const g = Rc.wrap(race.T.ms(k.r, k.s) - race.T.ms(x.r, x.s), race.len) * Math.sign(x.v); return g > 0 && g < (x.to === k.i ? 75 : 28) && (x.to === k.i || Math.abs(x.d - k.d) < 4); }); show(el.warn, !!s && !over); if (s && icons) { const u = icons.item[s.c]; if (el.warn._u !== u) { el.warn._u = u; el.warn.firstElementChild.src = u; } if (now - (hud.w || 0) > 330) { hud.w = now; sfx("warn"); } }
     }
@@ -310,7 +312,7 @@
     for (const ev of events || []) {
       if (ev.t === "giveup") toast(ev.pi === V.me ? "Du hast aufgegeben, der Computer fährt weiter." : `${V.players[ev.pi].name} gibt auf.`);
       if (ev.t === "ready" && ev.pi !== V.me) sfx("low");
-      if (ev.t === "pick" && ev.pi !== V.me) sfx("low");
+      if ((ev.t === "pick" || ev.t === "parts") && ev.pi !== V.me) sfx("low");
       if (ev.t === "garage") { peek = false; ring(); }
       if (ev.t === "open") ring();
       if (ev.t === "race") sfx("pop");
@@ -386,9 +388,40 @@
     const dis = !me || me.ready ? " disabled" : "";
     set($("#karts"), Object.entries(G.KARTS).map(([id, k]) => `<button type="button" data-kart="${id}" aria-pressed="${id === pick.kart}"${dis}>${icons ? `<img src="${icons.kart[id]}" alt="">` : ""}<b>${k.name}</b></button>`).join(""));
     { const k = G.KARTS[pick.kart]; set($("#kartBars"), Object.entries(BARS).map(([q, n]) => `<i><em>${n}</em><u style="--v:${clamp(level5(q, k[q]), 0.6, 5) / 5}"></u></i>`).join("")); }
-    set($("#gaTracks"), V.tracks.map((id, i) => `<div class="gt"><img src="${mapPic(id)}" alt=""><b>${V.n > 1 ? `<span>${i + 1}. </span>` : ""}${esc(G.COURSES[id])}</b></div>`).join("")); $("#gaTracks").classList.toggle("one", V.n === 1); $("#gaTracks").classList.toggle("flip", V.cls === 4);
+    const bau = V.course === "bau"; $("#garage").classList.toggle("build", bau); show($("#parts"), bau); show($("#gaTracks"), !bau); if (bau) partsBox(me); else set($("#gaTracks"), V.tracks.map((id, i) => `<div class="gt"><img src="${mapPic(id)}" alt=""><b>${V.n > 1 ? `<span>${i + 1}. </span>` : ""}${esc(G.nameOf(id))}</b></div>`).join("")); $("#gaTracks").classList.toggle("one", V.n === 1); $("#gaTracks").classList.toggle("flip", V.cls === 4);
     put($("#gaInfo"), `${G.CLASSES[V.cls]} · ${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}${V.items ? "" : " · ohne Items"}`);
-    const wait = V.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.me).map((p) => p.name); $("#goBtn").hidden = !me; $("#goBtn").disabled = !!(me && me.ready); put($("#goBtn"), me && me.ready ? (wait.length ? `Warte auf ${wait.length > 2 ? `${wait.length} andere` : wait.join(" und ")} …` : "Gleich geht es los …") : "Los geht’s!");
+    const wait = V.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.me).map((p) => p.name); $("#goBtn").hidden = !me; $("#goBtn").disabled = !!(me && me.ready) || (bau && !!me && mineParts.length < Bd.TAKE); put($("#goBtn"), me && me.ready ? (wait.length ? `Warte auf ${wait.length > 2 ? `${wait.length} andere` : wait.join(" und ")} …` : "Gleich geht es los …") : "Los geht’s!");
+  }
+  // building: which parts I want. What the others take stays secret, only how many they have
+  let mineParts = null, mineKey = "";
+  function partsBox(me) {
+    const k = `${mode}:${V.rid}`, fresh = mineKey !== k; if (fresh) { mineKey = k; mineParts = V.parts.slice(); }
+    const left = Bd.TAKE - mineParts.length, dis = !me || me.ready, people = V.players.map((p, i) => ({ p, i })).filter((x) => !x.p.bot && x.i !== V.me);
+    set($("#paHead"), `<b>${!me ? "Die Strecke entsteht" : me.ready ? "Verdeckt gelegt" : left > 0 ? `Leg ${left === 1 ? "noch eine Karte" : "zwei Karten"}` : "Daraus wird gebaut"}</b>${people.map(({ p, i }) => `<span class="who" title="${esc(p.name)}">${avi(p.fig)}<i style="--c:${colorOf(i)}">${p.ready ? "✓" : `${p.np || 0}/${Bd.TAKE}`}</i></span>`).join("")}`);
+    set($("#partGrid"), V.hand.map((id, i) => { const on = mineParts.includes(id), q = Bd.PARTS[id]; return `<button type="button" class="pc k-${q.kind}" data-part="${id}" aria-pressed="${on}" style="--i:${i}"${dis ? " disabled" : ""}><small>${Bd.KINDS[q.kind]}</small><svg viewBox="0 0 48 30" aria-hidden="true">${ICON[id]}</svg><b>${q.name}</b></button>`; }).join(""));
+    if (fresh && V.hand.length) { $("#partGrid").classList.remove("deal"); void $("#partGrid").offsetWidth; $("#partGrid").classList.add("deal"); V.hand.forEach((_, i) => setTimeout(() => sfx("low"), 160 + i * 130)); }
+  }
+  const ICON = (() => {
+    const l = (d) => `<path d="${d}"/>`, dot = (x, y, r = 2.6) => `<circle class="f" cx="${x}" cy="${y}" r="${r}"/>`;
+    return {
+      looping: l("M3 26H20C34 26 36 5 24 5S14 26 28 26H45"), doppel: l("M2 26H12C22 26 23 7 15.5 7S9 26 19 26H29C39 26 40 5 32 5S25 26 36 26H46"), schraube: l("M3 9C15 9 15 22 25 22S35 9 45 9M3 22C15 22 15 9 25 9S35 22 45 22"),
+      steilwand: l("M4 26C10 26 12 6 24 6S38 26 44 26M12 26L17 14M22 26V11M31 26L30 12"), spirale: l("M3 27H24C41 27 41 15 24 15S9 4 24 4C33 4 36 6 45 6"), schlucht: l("M2 22H13L19 18M31 20H46") + l("M21 13C24 9 28 10 30 14M30 14L30.5 9.5M30 14L26 13.5"),
+      gleiter: l("M2 26L12 14H17M36 27H46") + `<path class="f" d="M18 9C24 2 33 2 38 8L28 12Z"/>` + l("M28 12L30 19"), kanone: `<path class="f" d="M7 24L24 11L29 18L13 28Z"/>` + dot(38, 7, 3.4) + dot(11, 26, 3.6), trampolin: l("M8 26H20M28 26H40M10 26V21H18V26M30 26V21H38V26M14 16V6M10.5 9.500L14 6L17.5 9.500M34 16V6M30.5 9.500L34 6L37.5 9.5"),
+      schanzen: `<path class="f" d="M4 26L20 14V26Z"/><path class="f" d="M27 26L43 14V26Z"/>` + l("M8 7H19M16 4L19 7L16 10M40 7H29M32 4L29 7L32 10"), abkuerzung: l("M3 24C12 24 10 6 24 6S36 24 45 24") + `<path class="dash" d="M10 24H38"/>`, turbo: l("M8 6L17 15L8 24M20 6L29 15L20 24M32 6L41 15L32 24"),
+      rutsche: l("M3 10C14 10 14 21 24 21S34 10 45 10") + l("M10 3L12 5M36 26L38 28M23 9V13"), baender: `<rect x="4" y="11" width="40" height="13" rx="6.5"/>` + dot(11, 17.5) + dot(24, 17.5) + dot(37, 17.5) + l("M14 5H34M30 2L34 5L30 8"), hammer: l("M24 2L34 19M24 2L12 18") + dot(35, 22, 5) + `<path class="dash" d="M12 24C17 28 25 28 29 26"/>`,
+      stampfer: `<rect class="f" x="12" y="3" width="24" height="11" rx="2"/>` + l("M6 27H42M17 18V22M24 18V22M31 18V22"), dreher: dot(24, 15, 3.6) + l("M5 20L43 10") + l("M37 3C41 4 43 6 44 9M11 27C7 26 5 24 4 21"), lawine: l("M3 6L45 26") + dot(14, 5, 3.4) + dot(27, 10, 4.6) + dot(39, 16, 3.2), herde: l("M4 9H40M35 5L40 9L35 13M44 21H8M13 17L8 21L13 25"), dreifach: l("M2 27C9 27 10 13 6.5 13S4 27 11 27H14C22 27 23 8 18.5 8S14 27 21 27H27C38 27 40 3 33 3S26 27 37 27H46"), wahnsinn: l("M5 27C18 27 18 21 11 21S5 15 12 15S19 9 12 9S8 3 17 3") + `<path class="f" d="M27 7C32 1 40 2 44 8L35 11Z"/>` + l("M35 11L37 18"), korken: l("M2 9C7 9 7 21 12 21S17 9 22 9S27 21 32 21S37 9 46 9M2 21C7 21 7 9 12 9S17 21 22 21S27 9 32 9S37 21 46 21"),
+      salve: `<path class="f" d="M3 27L13 17L18 22L8 30Z"/><path class="f" d="M22 21L32 11L37 16L27 25Z"/>` + dot(21, 10, 2.6) + dot(42, 5, 3), eisgrat: l("M3 24C12 24 12 9 24 9S36 24 45 24") + l("M24 2V5M18 3L19.5 5.500M30 3L28.5 5.500M8 12L10 14M40 12L38 14"), nadel: l("M2 5L19 14H29L46 5M2 25L19 16H29L46 25"),
+      himmel: l("M24 27V6M14 14L24 4L34 14M12 27H36"), hoelle: `<rect class="f" x="3" y="2" width="11" height="13" rx="2"/><rect class="f" x="18.5" y="7" width="11" height="13" rx="2"/><rect class="f" x="34" y="2" width="11" height="13" rx="2"/>` + l("M3 28H45"), geister: l("M44 8H10M16 3L10 8L16 13M44 22H10M16 17L10 22L16 27") + dot(41, 15, 3),
+      drehwahn: `<circle cx="16" cy="15" r="10"/><circle cx="35" cy="15" r="9"/>` + l("M8 19L24 11M28 11L42 19"), laufband: `<rect x="4" y="12" width="40" height="13" rx="6.5"/>` + dot(12, 18.5) + dot(24, 18.5) + dot(36, 18.5) + l("M36 5H13M18 1.500L13 5L18 8.5"), zorn: `<path class="f" d="M2 28L17 4L25 16L30 10L46 28Z"/>` + l("M30 3L34 6M38 7L42 11"),
+      kreisel: `<circle cx="24" cy="15" r="11.5"/>` + dot(24, 15, 2.6) + l("M24 9C28 9 30 12 30 15M24 21C20 21 18 18 18 15")
+    };
+  })();
+  $("#partGrid").addEventListener("click", (e) => { const b = e.target.closest("[data-part]"); if (!b || b.disabled || !mineParts) return; const id = b.dataset.part, i = mineParts.indexOf(id); if (i >= 0) mineParts.splice(i, 1); else { if (mineParts.length >= Bd.TAKE) mineParts.shift(); mineParts.push(id); } sfx(i < 0 ? "got" : "low"); buzz(10); doAct({ t: "parts", parts: mineParts.slice() }); render(); });
+  // on the first lap: which part begins here, and who wanted it
+  let shownPart = null;
+  function tellPart(k) {
+    const l = race.T.marks; if (!l || k.lap > 1 || race.t < 1 || k.r || k.fin) return; const m = l.find((x) => k.s >= x.s - 6 && k.s < x.s + 26); if (!m || m === shownPart) return;
+    shownPart = m; const p = m.by >= 0 ? V.players[m.by] : null; say(Bd.PARTS[m.kind].name, p ? (m.by === V.me ? "von dir" : `von ${p.name}`) : "", 1500, false, true);
   }
   const pics = {}; function mapPic(id) { if (!pics[id]) { const was = [mapBase, mapFit, el.map.width, el.map.height, el.map.style.aspectRatio]; pics[id] = mapFor(Tr.get(id)).toDataURL(); if (was[0]) { [mapBase, mapFit] = was; el.map.width = was[2]; el.map.height = was[3]; el.map.style.aspectRatio = was[4]; } } return pics[id]; }
   $("#garage").addEventListener("click", (e) => { const b = e.target.closest("[data-kart]"); if (!b || b.disabled) return; pick.kart = b.dataset.kart; store.set(K.kart, pick.kart); sfx("rev", { flitzer: 1, brummer: 0.8, floh: 1.25, pfeil: 1.15, kugel: 1.05, stampfer: 0.66 }[pick.kart]); garage.sent = ""; if (V.me >= 0) doAct({ t: "pick", kart: pick.kart }); render(); });
@@ -404,14 +437,14 @@
   function renderPause() {
     const on = V.phase === "play" && V.stage === "pause", me = V.me >= 0 ? V.players[V.me] : null; if (!on) { $("#pause").hidden = true; return; }
     const r = V.results[V.results.length - 1], mine = me ? r.list.findIndex((q) => q.i === V.me) + 1 : 0;
-    put($("#paLabel"), `Rennen ${V.ri + 1} von ${V.n} · ${G.COURSES[r.track]}`); put($("#paTitle"), mine ? (mine === 1 ? "Gewonnen!" : `${ord(mine)} Platz`) : `${V.players[r.list[0].i].name} gewinnt!`); put($("#paNext"), `Als Nächstes: ${G.COURSES[V.tracks[V.ri + 1]]}`); set($("#paBoard"), board(false));
+    put($("#paLabel"), `Rennen ${V.ri + 1} von ${V.n} · ${G.nameOf(r.track)}`); put($("#paTitle"), mine ? (mine === 1 ? "Gewonnen!" : `${ord(mine)} Platz`) : `${V.players[r.list[0].i].name} gewinnt!`); put($("#paNext"), `Als Nächstes: ${G.nameOf(V.tracks[V.ri + 1])}`); set($("#paBoard"), board(false));
     const wait = V.players.filter((p, i) => !p.ready && !p.bot && !p.out && i !== V.me).length; $("#paBtn").hidden = !me || me.out; $("#paBtn").disabled = !!(me && me.ready); put($("#paBtn"), me && me.ready ? (wait ? "Warte auf die anderen …" : "Gleich geht es weiter …") : "Nächstes Rennen"); $("#pause").hidden = false;
   }
 
   function renderGame() {
     if (!world) { openWorld(); if (!failed) $("#loading").hidden = false; }
     if (V.phase !== "roundEnd") peek = false;
-    const g = $("#game"); mirror = V.cls === 4 && (V.stage === "race" || V.stage === "pause"); g.classList.toggle("mirrored", mirror); HEAR.flip = mirror ? -1 : 1; if (g.dataset.stage !== V.stage) { g.dataset.stage = V.stage; if (V.stage !== "race") { document.body.classList.remove("racing"); $("#title").classList.remove("show"); show(el.warn, false); show(el.wrong, false); HEAR.land(null); if (V.stage === "garage") music.garage(); else music.result(); $("#splat").classList.remove("on"); tagEls.forEach((t) => { t.hidden = true; t._on = false; }); } else { say(G.COURSES[V.track], `${V.n > 1 ? `Rennen ${V.ri + 1} von ${V.n} · ` : ""}${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}`, 3600); } if (V.stage === "garage" || V.stage === "end") { raceKey = ""; race = null; if (world) world.clear(); } }
+    const g = $("#game"); mirror = V.cls === 4 && (V.stage === "race" || V.stage === "pause"); g.classList.toggle("mirrored", mirror); HEAR.flip = mirror ? -1 : 1; if (g.dataset.stage !== V.stage) { g.dataset.stage = V.stage; if (V.stage !== "race") { document.body.classList.remove("racing"); $("#title").classList.remove("show"); show(el.warn, false); show(el.wrong, false); HEAR.land(null); if (V.stage === "garage") music.garage(); else music.result(); $("#splat").classList.remove("on"); tagEls.forEach((t) => { t.hidden = true; t._on = false; }); } else { say(G.nameOf(V.track), `${V.n > 1 ? `Rennen ${V.ri + 1} von ${V.n} · ` : ""}${V.laps} ${V.laps === 1 ? "Runde" : "Runden"}`, 3600); } if (V.stage === "garage" || V.stage === "end") { raceKey = ""; race = null; if (world) world.clear(); } }
     garage(); renderPause(); wakeUp(); $("#reactBtn").hidden = mode !== "online"; $("#resultBtn").hidden = !(V.phase === "roundEnd" && peek);
     const over = V.phase === "roundEnd"; $("#roundEnd").hidden = !over || peek;
     if (over) {
@@ -439,7 +472,7 @@
   }
   function renderRoundEnd() {
     const last = V.last, w = last.winners, mine = w.includes(V.me), cup = V.n > 1, me = V.me >= 0 ? last.order.indexOf(V.me) + 1 : 0, key = `${V.tracks.join()}:${V.cls}:${V.laps}`;
-    put($("#reLabel"), last.alone ? "Zeitfahren" : cup ? "Siegerehrung" : G.COURSES[V.tracks[0]]);
+    put($("#reLabel"), last.alone ? "Zeitfahren" : cup ? "Siegerehrung" : G.nameOf(V.tracks[0]));
     if (last.alone) { const best = store.get(K.best) || {}, old = best[key]; if (last.total && confettiFor !== `${V.rid}:${w.join(",")}` && (!old || last.total < old)) { best[key] = last.total; store.set(K.best, best); renderRoundEnd.rec = V.rid; } put($("#reTitle"), renderRoundEnd.rec === V.rid && old !== undefined ? "Neue Bestzeit!" : w.length ? "Unter der Vorgabe!" : "Im Ziel"); put($("#reText"), `Deine Zeit ${G.timeText(last.total)}, Vorgabe ${G.timeText(last.par)}${best[key] && best[key] < last.total ? `, Bestzeit ${G.timeText(best[key])}` : ""}.`); }
     else { put($("#reTitle"), mine ? "Du gewinnst!" : w.length ? `${V.players[w[0]].name} gewinnt!` : "Niemand gewinnt"); put($("#reText"), me && !mine ? `Du wirst ${ord(me)} von ${V.players.length}.` : cup ? `${V.n} Rennen, ${G.CLASSES[V.cls]}.` : ""); }
     set($("#reBoard"), last.alone ? "" : board(true)); UI.roundEndFooter({ over: true, next: "Nochmal" });
@@ -455,14 +488,14 @@
 
   const segHTML = (list, cur) => list.map(([v, a]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${a}</button>`).join("");
   // the tracks: first the cups, below them the four of the cup one is in; a cup drives all four
-  const cupOf = (c) => (c === "mix" || G.CUPS[c] ? c : Object.keys(G.CUPS).find((k) => G.CUPS[k].list.includes(c)));
-  const courseHTML = (cur) => { const cup = cupOf(cur), b = (v, cls, style) => `<button type="button" class="${cls}"${style || ""} data-v="${v}" aria-pressed="${v === cur}">${esc(G.COURSES[v])}</button>`; return Object.keys(G.CUPS).concat("mix").map((c) => b(c, `cup${c === cup ? " open" : ""}`)).join("") + (cup === "mix" ? `<p class="note">Vier Strecken, jedes Mal andere.</p>` : G.CUPS[cup].list.map((id) => b(id, "trk", ` style="--a:${Tr.DEFS[id].c[0]};--b:${Tr.DEFS[id].c[1]}"`)).join("")); };
+  const cupOf = (c) => (c === "mix" || c === "bau" || G.CUPS[c] ? c : Object.keys(G.CUPS).find((k) => G.CUPS[k].list.includes(c)));
+  const courseHTML = (cur) => { const cup = cupOf(cur), b = (v, cls, style) => `<button type="button" class="${cls}"${style || ""} data-v="${v}" aria-pressed="${v === cur}">${esc(G.COURSES[v])}</button>`; return Object.keys(G.CUPS).concat("mix", "bau").map((c) => b(c, `cup${c === cup ? " open" : ""}${c === "bau" ? " bau" : ""}`)).join("") + (cup === "mix" ? `<p class="note">Vier Strecken, jedes Mal andere.</p>` : cup === "bau" ? `<p class="note">Jeder bekommt drei Karten und legt zwei davon. Daraus wird die Strecke.</p>` : G.CUPS[cup].list.map((id) => b(id, "trk", ` style="--a:${Tr.DEFS[id].c[0]};--b:${Tr.DEFS[id].c[1]}"`)).join("")); };
   const choices = (k, v) => (k === "course" ? courseHTML(v) : segHTML(SET[k][0], v));
   function renderHome() {
     LOOK.render();
     for (const k of Object.keys(SET)) $(`#${k}Local`).innerHTML = choices(k, own[k]);
     const s = store.get(K.local);
-    HOME.resume(s && s.players && s.phase === "play" && Array.isArray(s.tracks) ? (s.stage === "garage" ? "In der Garage" : `${G.COURSES[s.tracks[s.ri]] || ""} · Rennen ${s.ri + 1} von ${s.n}`) : "");
+    HOME.resume(s && s.players && s.phase === "play" && Array.isArray(s.tracks) ? (s.stage === "garage" ? "In der Garage" : `${G.nameOf(s.tracks[s.ri])} · Rennen ${s.ri + 1} von ${s.n}`) : "");
     HOME.render();
   }
 
@@ -537,7 +570,7 @@
     const list = names.map((name, i) => ({ name, bot: bots[i], avatar: bots[i] ? G.BOT_AVATAR : myAvatar }));
     startLocal(G.newGame(list, own.course, own.cls, own.laps, own.items, own.level));
   });
-  $("#resumeBtn").addEventListener("click", () => { const s = store.get(K.local); if (!s || !Array.isArray(s.tracks) || !s.tracks.every((t) => Tr.LIST.includes(t))) { store.del(K.local); return render(); } startLocal(s); });
+  $("#resumeBtn").addEventListener("click", () => { const s = store.get(K.local); if (!s || !Array.isArray(s.tracks) || !(s.course === "bau" ? s.stage === "garage" || s.plan : s.tracks.every((t) => Tr.LIST.includes(t)))) { store.del(K.local); return render(); } startLocal(s); });
 
   // ---------- round end ----------
   $("#reBtn").addEventListener("click", () => { peek = false; doAct({ t: "next" }); });

@@ -6,9 +6,9 @@
 //
 // S.stage: "garage" (everybody picks a kart; the driver is always the own avatar), "race" (S.t0 = when the lights go green), "pause" (points between two races, until S.nextAt), "end".
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./tracks.js"), require("./race.js"), require("../../shared/avatars.js"));
-  else root.KartGame = factory(root.KartTracks, root.KartRace, root.SAAvatars);
-})(typeof self !== "undefined" ? self : this, function (Tr, Rc, AV) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./tracks.js"), require("./race.js"), require("../../shared/avatars.js"), require("./builder.js"));
+  else root.KartGame = factory(root.KartTracks, root.KartRace, root.SAAvatars, root.KartBuilder);
+})(typeof self !== "undefined" ? self : this, function (Tr, Rc, AV, Bd) {
   "use strict";
 
   const MAX_PLAYERS = 8;
@@ -16,7 +16,8 @@
   const AVATARS = AV.AVATARS, BOT_AVATAR = AV.BOT;
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const CUPS = Tr.CUPS, MIX = 4; // a cup: its four tracks; "mix": four drawn at random
-  const COURSES = Object.assign(Object.fromEntries(Object.entries(CUPS).map(([id, c]) => [id, c.name])), { mix: "Bunt gemischt" }, Object.fromEntries(Tr.LIST.map((id) => [id, Tr.DEFS[id].name])));
+  const COURSES = Object.assign(Object.fromEntries(Object.entries(CUPS).map(([id, c]) => [id, c.name])), { mix: "Bunt gemischt", bau: "Selbst gebaut" }, Object.fromEntries(Tr.LIST.map((id) => [id, Tr.DEFS[id].name])));
+  const nameOf = (id) => (has(COURSES, id) ? COURSES[id] : "Eure Strecke"); // a built track has a name of its own only for the program
   const CLASSES = { 1: "Gemütlich", 2: "Flott", 3: "Rasant", 4: "Spiegel" }; // 4: as fast as 3, and left is right (the browser turns the picture and the steering round)
   const ITEMS = { 1: "Mit Items", 0: "Ohne Items" };
   const LAPS = [1, 2, 3, 4, 5];
@@ -25,6 +26,7 @@
   const INTRO = 8000;        // the look at the track and the lights
   const PAUSE = 16000;       // how long the points stay between two races
   const GARAGE = 45000;      // time to pick, when somebody else is waiting
+  const BUILD = 75000;       // the same, when there are parts to choose too
 
   const has = (o, k) => (typeof k === "number" || typeof k === "string") && k !== "" && Object.prototype.hasOwnProperty.call(o, k);
   const normCourse = (n) => (typeof n === "string" && has(COURSES, n) ? n : "cup");
@@ -42,8 +44,8 @@
   // players: [{ name, bot, avatar }]; course: a cup, "mix" or one track
   function newGame(players, course, cls, laps, items, level) {
     const S = {
-      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, lvl: 1 + rand(3), fig: "", kart: "" })),
-      course: normCourse(course), cls: normCls(cls), laps: normLaps(laps), items: normItems(items), level: normLevel(level), round: 0, log: [], last: null
+      players: players.slice(0, MAX_PLAYERS).map((p, i) => ({ name: p.name, bot: !!p.bot, avatar: avatarOf(p, i), wins: 0, lvl: 1 + rand(3), fig: "", kart: "", parts: [] })),
+      course: normCourse(course), cls: normCls(cls), laps: normLaps(laps), wish: normLaps(laps), items: normItems(items), level: normLevel(level), round: 0, log: [], last: null
     };
     startRound(S);
     return S;
@@ -51,23 +53,35 @@
   function startRound(S) {
     const now = Date.now(), people = S.players.map((p, i) => (p.bot ? "" : avatarOf(p, i))), pool = AVATARS.filter((a) => a !== BOT_AVATAR && !people.includes(a)), karts = Object.keys(KARTS);
     S.round++; S.phase = "play"; S.last = null; S.cur = -1; S.log = [];
-    S.tracks = CUPS[S.course] ? CUPS[S.course].list.slice() : S.course === "mix" ? draw() : [S.course]; S.n = S.tracks.length; S.ri = 0; S.results = []; S.t0 = 0; S.grid = []; S.seed = 1 + rand(1e6);
+    S.tracks = CUPS[S.course] ? CUPS[S.course].list.slice() : S.course === "mix" ? draw() : [S.course]; S.plan = null; S.laps = S.wish || S.laps; S.n = S.tracks.length; S.ri = 0; S.results = []; S.t0 = 0; S.grid = []; S.seed = 1 + rand(1e6);
     for (let i = pool.length - 1; i > 0; i--) { const j = rand(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-    S.players.forEach((p, i) => { p.fig = p.bot ? pool[i % pool.length] : people[i]; if (!p.kart || p.bot) p.kart = karts[rand(karts.length)]; Object.assign(p, { points: 0, ready: p.bot, out: false }); });
-    S.stage = "garage"; S.nextAt = S.players.filter((p) => !p.bot).length > 1 ? now + GARAGE : 0;
-    log(S, S.n > 1 ? `${COURSES[S.course]} über ${S.n} Strecken.` : `${COURSES[S.course]}, ein Rennen.`);
+    S.players.forEach((p, i) => { p.fig = p.bot ? pool[i % pool.length] : people[i]; if (!p.kart || p.bot) p.kart = karts[rand(karts.length)]; Object.assign(p, { points: 0, ready: p.bot, out: false, parts: [] }); });
+    if (S.course === "bau") { const l = S.players.filter((p) => !p.bot), h = Bd.deal(l.length, Math.random); l.forEach((p, i) => { p.hand = h[i]; }); }
+    S.stage = "garage"; S.nextAt = S.players.filter((p) => !p.bot).length > 1 ? now + (S.course === "bau" ? BUILD : GARAGE) : 0;
+    log(S, S.course === "bau" ? "Jeder bekommt drei Karten und legt zwei davon. Daraus wird die Strecke." : S.n > 1 ? `${COURSES[S.course]} über ${S.n} Strecken.` : `${COURSES[S.course]}, ein Rennen.`);
     S.uid = S.uid == null ? rand(1e6) : S.uid + 1; // last: the tutorial counts on the random numbers before it
   }
   function draw() { const l = Tr.LIST.slice(); for (let i = l.length - 1; i > 0; i--) { const j = rand(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l.slice(0, MIX); }
   const lvOf = (S, i) => S.level || S.players[i].lvl || 2; // 0 = random: every computer got its own strength
 
+  // ---------- building ----------
+  // the track from the cards everybody laid; whoever ran out of time lays what lies on the left of the hand
+  function build(S) {
+    const parts = []; S.players.forEach((p, i) => { if (!p.bot) for (const id of (p.parts || []).concat((p.hand || []).filter((x) => !(p.parts || []).includes(x))).slice(0, Bd.TAKE)) parts.push([id, i]); });
+    S.plan = Bd.make(parts, 1 + rand(1e6), Bd.LANDS[rand(Bd.LANDS.length)]); S.tracks = [`bau-${rand(1e9).toString(36)}`];
+    know(S); S.laps = Math.max(1, Math.min(S.laps, Math.round(S.laps * 78 / (Tr.get(S.tracks[0]).len / 29)))); // many cards make a long lap: then fewer of them
+    for (const [id, i] of S.plan.parts) if (i >= 0) log(S, `${Bd.PARTS[id].name} von ${S.players[i].name}.`);
+  }
+  const know = (S) => { if (S.plan) Bd.use(S.tracks[0], S.plan); }; // after a restart, or when many others were built since
+
   function openRace(S, ri) {
+    if (S.course === "bau" && !S.plan) build(S);
     const now = Date.now(), n = S.players.length, l = S.players.map((_, i) => i);
     S.ri = ri; S.stage = "race"; S.t0 = now + INTRO; S.nextAt = 0; S.seed = 1 + rand(1e6);
     if (!ri) { for (let i = n - 1; i > 0; i--) { const j = rand(i + 1); [l[i], l[j]] = [l[j], l[i]]; } if (n > 3) l.sort((a, b) => S.players[b].bot - S.players[a].bot); } // the computers in front, there is something to overtake
     else l.sort((a, b) => S.players[a].points - S.players[b].points); // whoever leads starts at the back
     S.grid = l; for (const p of S.players) p.ready = p.bot || p.out;
-    lives.delete(S); log(S, `Rennen ${ri + 1}: ${COURSES[S.tracks[ri]]}, ${S.laps} ${S.laps === 1 ? "Runde" : "Runden"}.`);
+    lives.delete(S); log(S, `Rennen ${ri + 1}: ${nameOf(S.tracks[ri])}, ${S.laps} ${S.laps === 1 ? "Runde" : "Runden"}.`);
   }
 
   // the race beside the state. solo: everything is driven here; otherwise the karts of people are driven in their browsers
@@ -75,6 +89,7 @@
   const driven = (S, p) => !!(S.solo || p.bot || p.out);
   function live(S) {
     if (S.stage !== "race") return null;
+    know(S);
     let W = lives.get(S);
     if (!W) {
       if (Date.now() > S.t0 + 1500) S.t0 = Date.now() + 4000; // the page or the server was gone in the middle of the race: once more from the lights
@@ -102,7 +117,7 @@
     const res = { track: S.tracks[S.ri], list: inn.map((r, p) => ({ i: r.i, t: Math.round(r.time * 1000) / 1000, fin: r.fin, pts: S.players[r.i].out ? 0 : POINTS[p] || 0 })) };
     for (const r of res.list) S.players[r.i].points += r.pts;
     S.results.push(res); lives.delete(S);
-    const a = res.list[0]; log(S, `${COURSES[res.track]}: ${S.players[a.i].name} gewinnt in ${timeText(a.t)}.`);
+    const a = res.list[0]; log(S, `${nameOf(res.track)}: ${S.players[a.i].name} gewinnt in ${timeText(a.t)}.`);
     events.push({ t: "race", ri: S.ri, first: a.i });
     if (S.ri + 1 >= S.n || inPlay(S).length < Math.min(2, S.players.length)) return endRound(S, events);
     S.stage = "pause"; S.nextAt = Date.now() + PAUSE; for (const p of S.players) p.ready = p.bot || p.out;
@@ -113,7 +128,7 @@
   const standing = (S) => S.players.map((_, i) => i).sort((a, b) => S.players[a].out - S.players[b].out || S.players[b].points - S.players[a].points || lastPlace(S, a) - lastPlace(S, b));
   const lastPlace = (S, i) => { const r = S.results[S.results.length - 1]; return r ? r.list.findIndex((q) => q.i === i) : 0; };
   function endRound(S, events) {
-    const alone = S.players.length === 1, total = S.results.reduce((t, r) => t + r.list[0].t, 0), par = alone ? Math.round(parOf(S) * 1000) / 1000 : 0, l = standing(S);
+    know(S); const alone = S.players.length === 1, total = S.results.reduce((t, r) => t + r.list[0].t, 0), par = alone ? Math.round(parOf(S) * 1000) / 1000 : 0, l = standing(S);
     const winners = !S.results.length ? [] : alone ? (total <= par ? [0] : []) : S.players[l[0]].out ? [] : [l[0]];
     S.phase = "roundEnd"; S.stage = "end"; S.nextAt = 0;
     for (const i of winners) S.players[i].wins++;
@@ -164,6 +179,13 @@
       p.kart = a.kart; events.push({ t: "pick", pi });
       return ok();
     }
+    if (a.t === "parts") { // which parts I want in the track, all of them at once
+      if (S.stage !== "garage" || S.course !== "bau") return fail("Gerade wird nicht gebaut.");
+      if (p.ready) return fail("Du bist schon bereit.");
+      if (!Array.isArray(a.parts) || a.parts.length > Bd.TAKE || !a.parts.every((x) => typeof x === "string" && (p.hand || []).includes(x)) || new Set(a.parts).size !== a.parts.length) return fail("Diese Auswahl gibt es nicht.");
+      p.parts = a.parts.slice(); events.push({ t: "parts", pi });
+      return ok();
+    }
     if (a.t === "ready") {
       if (S.stage !== "garage" && S.stage !== "pause") return fail("Gerade läuft ein Rennen.");
       if (p.ready) return fail("Du bist schon bereit.");
@@ -204,20 +226,20 @@
     return false;
   }
 
-  // Nothing is hidden; pi only marks who "me" is. The race itself is not in here, it has its own messages (server.js)
+  // Only the parts somebody picks stay hidden until the track is built (np: how many); pi only marks who "me" is. The race itself is not in here, it has its own messages (server.js)
   function view(S, pi) {
     const now = Date.now();
     return {
       me: S.players[pi] ? pi : -1, phase: S.phase, cur: -1, round: S.round, rid: S.uid, stage: S.stage, ri: S.ri, n: S.n, tracks: S.tracks, track: S.tracks[S.ri],
-      course: S.course, cls: S.cls, laps: S.laps, items: S.items, level: S.level, grid: S.grid, seed: S.seed,
+      course: S.course, ...(S.course === "bau" ? { plan: S.plan, hand: S.players[pi] && !S.players[pi].bot ? (S.players[pi].hand || []).slice() : [], parts: S.players[pi] ? (S.players[pi].parts || []).slice() : [] } : {}), cls: S.cls, laps: S.laps, items: S.items, level: S.level, grid: S.grid, seed: S.seed,
       clock: S.t0 ? now - S.t0 : 0, wait: S.nextAt ? Math.max(0, S.nextAt - now) : null,
-      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, fig: figOf(p, i), kart: p.kart, points: p.points, ready: !!p.ready, out: !!p.out, lv: lvOf(S, i) })),
+      players: S.players.map((p, i) => ({ name: p.name, bot: p.bot, avatar: avatarOf(p, i), wins: p.wins, fig: figOf(p, i), kart: p.kart, points: p.points, ready: !!p.ready, out: !!p.out, lv: lvOf(S, i), ...(S.course === "bau" && !S.plan ? { np: (p.parts || []).length } : {}) })),
       results: S.results, log: S.log.slice(), last: S.last
     };
   }
 
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, CUPS, CLASSES, ITEMS, LAPS, KARTS, POINTS, INTRO, PAUSE, GARAGE,
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, CUPS, CLASSES, ITEMS, LAPS, KARTS, POINTS, INTRO, PAUSE, GARAGE, nameOf,
     normCourse, normCls, normLaps, normItems, normLevel, timeText, standing,
     newGame, startRound, restart, act, tick, nextDeadline, shift, botMove, botPlan, live, heard, asked, view
   };
