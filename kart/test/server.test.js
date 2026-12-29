@@ -6,8 +6,10 @@ process.env.BOT_MS = "20";
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "kart-"));
 const { server, wss, rooms } = require("../server.js");
 const Game = require("../public/game.js"), Rc = require("../public/race.js");
-test.after(() => { for (const ws of wss.clients) ws.terminate(); server.close(); });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const timers = []; // a test that fails leaves its timers running: without this the process never ended and the job at GitHub hung for hours
+const every = (f, ms) => { const t = setInterval(f, ms); timers.push(t); return t; };
+test.after(() => { for (const t of timers) clearInterval(t); for (const ws of wss.clients) ws.terminate(); server.close(); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), until = async (f, ms = 5000) => { for (const t0 = Date.now(); !f() && Date.now() - t0 < ms;) await sleep(25); return f(); }; // slow machines need longer
 
 function client(port) {
   const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`), inbox = [], on = {}; let waiter = null;
@@ -24,7 +26,7 @@ function driver(c, lag) {
     m.k.forEach((a, i) => { const k = R.karts[i]; if (i !== D.me) R.read(k, a, Math.max(0, Math.min(0.4, R.t - m.c)), true); else { if (R.duo) R.readGun(k, a.slice(12), false); k.item = a[10] ? Rc.CODE[a[10] - 1] : ""; k.cnt = a[11]; } }); R.fly(m.z || [], 0); for (const e of m.n || []) R.hear(e);
   });
   c.on.s = hear; c.on.full = (m) => { if (D.race) D.race.lay(m.d); hear(m); };
-  let sent = 0, used = 0; D.timer = setInterval(() => {
+  let sent = 0, used = 0; D.timer = every(() => {
     const R = D.race; if (!R || D.base === null) return; const want = (performance.now() + D.base) / 1000; for (let n = 0; R.t + Rc.DT <= want && n < 60; n++) R.step({}); R.out.length = 0;
     const k = R.karts[D.me]; if (!R.duo && k.item && k.roll <= 0 && R.t - used > 1 && !k.air && R.use(k)) { used = R.t; later(() => c.send({ t: "x", k: "use" })); D.used = (D.used || 0) + 1; }
     if (R.t > 0 && performance.now() - sent > 48) { sent = performance.now(); const a = R.pack(k), t = R.t; later(() => c.send({ t: "k", a, c: t })); }
@@ -47,7 +49,7 @@ test("a room, the garage, a race of two people and two computers with a slow net
   const S = rooms.get(joined.code).state; S.t0 -= 7200; a.send({ t: "hi" }); b.send({ t: "hi" }); // nobody waits for the look at the track
   let seen = 0, got = 0; w.on.s = (m) => { seen++; for (const e of m.n || []) if (e[0] === "item" || e[0] === "use") got++; };
   // what one sees of the other must be where the other thinks he is
-  const off = [], bots = []; const probe = setInterval(() => { const x = A.race, y = B.race; if (!x || x.t < 4 || S.stage !== "race" || x.karts[0].done || y.karts[1].done || x.karts[1].resc || y.karts[1].resc) return; off.push(Math.abs(Rc.wrap(x.karts[1].prog - y.karts[1].prog - (x.t - y.t) * y.karts[1].v, x.len))); bots.push(Math.abs(x.karts[2].prog - y.karts[2].prog - (x.t - y.t) * y.karts[2].v)); }, 50);
+  const off = [], bots = []; const probe = every(() => { const x = A.race, y = B.race; if (!x || x.t < 4 || S.stage !== "race" || x.karts[0].done || y.karts[1].done || x.karts[1].resc || y.karts[1].resc) return; off.push(Math.abs(Rc.wrap(x.karts[1].prog - y.karts[1].prog - (x.t - y.t) * y.karts[1].v, x.len))); bots.push(Math.abs(x.karts[2].prog - y.karts[2].prog - (x.t - y.t) * y.karts[2].v)); }, 50);
   const end = await a.next((m) => m.t === "room" && m.view && m.view.phase === "roundEnd", 90000); clearInterval(probe); clearInterval(A.timer); clearInterval(B.timer);
   const mid = (l) => l.sort((p, q) => p - q)[l.length >> 1]; assert.ok(off.length > 100 && mid(off) < 1.5, `the other one is ${mid(off).toFixed(2)} off (half a kart length)`); assert.ok(mid(bots) < 1.5, `computers ${mid(bots).toFixed(2)}`); assert.ok(seen > 200, "the watcher sees the race");
   const res = end.view.results[0].list; assert.strictEqual(res.length, 4); assert.ok(res.filter((r) => r.i < 2).every((r) => r.fin && r.t > 20 && r.t < 80), JSON.stringify(res)); assert.ok(got > 3, `items were picked up and used: ${got}`); assert.ok(end.view.last.over);
@@ -81,7 +83,10 @@ test("two in one kart online: one drives, the other one throws, both see it, and
   const A = driver(a, 20); A.begin(v, 0); a.send({ t: "hi" }); const seen = [], fx = []; b.on.s = (m) => { seen.push(m); for (const e of m.n || []) fx.push(e); }; b.on.full = () => {};
   const W = Game.live(S), k = W.karts[0]; await sleep(2500); assert.ok(k.prog > 10, `Anna drives (${k.prog.toFixed(0)})`); W.give(k, "salve"); k.roll = 0;
   a.send({ t: "x", k: "use", a: 0 }); await sleep(200); assert.strictEqual(k.cnt, 5, "the driver cannot throw"); b.send({ t: "x", k: "gun", a: 1.2, l: -1 }); await sleep(200); assert.deepStrictEqual([k.aim, k.lean], [1.2, -1]); assert.strictEqual(A.race.karts[0].lean, -1, "Anna's browser knows how Ben leans"); assert.ok(seen.at(-1).k[0].length === 18 && seen.at(-1).k[0][14] === 1.2);
-  b.send({ t: "x", k: "use", a: 0.1 }); b.send({ t: "x", k: "swat" }); await sleep(300); assert.strictEqual(k.cnt, 4); assert.ok(fx.some((e) => e[0] === "use" && e[2] === "salve") && fx.some((e) => e[0] === "swing") && seen.some((m) => m.z && m.z[0].length === 12), "Ben sees his snowball");
-  a.send({ t: "act", a: { t: "swap" } }); await b.next((m) => m.t === "room" && m.events && m.events.some((e) => e.t === "ask")); b.send({ t: "act", a: { t: "swap" } }); await sleep(300); clearInterval(A.timer); assert.deepStrictEqual([S.crews[0].d, S.crews[0].g], [1, 0]); const was = k.prog; b.send({ t: "k", a: W.pack(k).map((x, i) => (i === 1 ? x + 5 : i === 9 ? x + 5 : x)), c: W.t }); await sleep(150); assert.ok(k.prog > was + 1, "now Ben's messages count"); a.send({ t: "x", k: "use", a: 0 }); await sleep(200); assert.strictEqual(k.cnt, 3, "and Anna throws");
+  // A snowball can hit something before the next message shows it in the air (a slow machine has more time between two of them): then Ben throws another one.
+  b.send({ t: "x", k: "swat" }); let left = 5; const flies = () => seen.some((m) => m.z && m.z.some((x) => x.length === 12)); // not only the first one: a computer may throw something, too
+  while (left > 2 && !flies()) { b.send({ t: "x", k: "gun", a: [0.1, 2.9, -1.5][5 - left], l: 0 }); await sleep(60); b.send({ t: "x", k: "use" }); left--; assert.ok(await until(() => k.cnt === left), `Ben throws: ${k.cnt}, not ${left}`); await until(flies, 700); }
+  assert.ok(flies(), "Ben sees his snowball"); assert.ok(await until(() => fx.some((e) => e[0] === "use" && e[2] === "salve") && fx.some((e) => e[0] === "swing")), "and what he did");
+  a.send({ t: "act", a: { t: "swap" } }); await b.next((m) => m.t === "room" && m.events && m.events.some((e) => e.t === "ask")); b.send({ t: "act", a: { t: "swap" } }); await sleep(300); clearInterval(A.timer); assert.deepStrictEqual([S.crews[0].d, S.crews[0].g], [1, 0]); const was = k.prog; b.send({ t: "k", a: W.pack(k).map((x, i) => (i === 1 ? x + 5 : i === 9 ? x + 5 : x)), c: W.t }); await sleep(150); assert.ok(k.prog > was + 1, "now Ben's messages count"); a.send({ t: "x", k: "use", a: 0 }); assert.ok(await until(() => k.cnt === left - 1), "and Anna throws");
   for (const c of [a, b]) c.ws.close();
 });
