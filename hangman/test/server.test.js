@@ -279,16 +279,16 @@ test("in production nobody can open a room by hand over the socket (only the par
 });
 
 test("one address cannot hold hundreds of connections", async () => {
-  const port = server.address().port, open = [];
-  const connect = () => new Promise((resolve) => {
+  const port = server.address().port, codes = [];
+  const open = Array.from({ length: 35 }, () => {
     const ws = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { "cf-connecting-ip": "203.0.113.9" } });
-    open.push(ws);
-    ws.on("close", (code) => resolve(code));
-    ws.on("open", () => setTimeout(() => resolve(0), 50));
-    ws.on("error", () => resolve(-1));
+    ws.on("close", (code) => codes.push(code)); ws.on("error", () => {});
+    return ws;
   });
-  const codes = await Promise.all(Array.from({ length: 35 }, connect));
-  assert.strictEqual(codes.filter((c) => c === 1013).length, 5);
+  const until = async (ok) => { for (let i = 0; i < 400 && !ok(); i++) await new Promise((r) => setTimeout(r, 20)); }; // a busy machine needs its time
+  await until(() => open.every((ws) => ws.readyState !== WebSocket.CONNECTING) && codes.length >= 5);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.deepStrictEqual(codes, [1013, 1013, 1013, 1013, 1013]);
   for (const ws of open) ws.terminate();
 });
 

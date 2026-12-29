@@ -199,7 +199,7 @@
       for (const x of [0.25, 0.75]) for (const y of [0.2, 0.8]) { g.beginPath(); g.ellipse(s * x, s * y, s * 0.05, s * 0.06, 0, 0, 7); g.fill(); }
       dimples(g, s, (q) => disc(q, [[0, "rgba(80,95,120,.26)"], [0.62, "rgba(80,95,120,.17)"], [0.86, "rgba(80,95,120,.03)"], [1, "rgba(255,255,255,0)"]]));
     }, false);
-    const ballBump = () => { const t = paint("ballBump", 512, (g, s) => { g.fillStyle = "#fff"; g.fillRect(0, 0, s, s); dimples(g, s, (q) => disc(q, [[0, "#000"], [0.6, "#444"], [1, "rgba(255,255,255,0)"]])); }, false); t.colorSpace = T.NoColorSpace || ""; return t; };
+    const ballBump = () => { const t = paint("ballBump", 512, (g, s) => { g.fillStyle = "#fff"; g.fillRect(0, 0, s, s); dimples(g, s, (q) => disc(q, [[0, "#000"], [0.6, "#444"], [1, "rgba(255,255,255,0)"]])); }, false); t.colorSpace = ""; return t; };
     const swirl = (a) => paint("swirl" + a, 128, (g, s) => { g.translate(s / 2, s / 2); g.fillStyle = a; g.beginPath(); g.arc(0, 0, s / 2, 0, 7); g.fill(); g.lineCap = "round"; for (let k = 0; k < 4; k++) { g.rotate(TAU / 4); g.strokeStyle = "rgba(255,255,255,.75)"; g.lineWidth = 7; g.beginPath(); for (let i = 0; i < 30; i++) { const r = i * 2.1, w = i * 0.12; g.lineTo(Math.cos(w) * r, Math.sin(w) * r); } g.stroke(); } }, false);
 
     // ---------- water, lava and sky ----------
@@ -331,7 +331,7 @@
         const c = L.cellAt(q.x, q.z, q.y), fl = C.hasFloor(c, q.x, q.z) ? C.floorAt(c, q.x, q.z) : L.ground, h = q.y - R - fl;
         b.s.position.set(q.x, fl + 0.014, q.z); flat(b.s, q.x, q.z, q.y); 
         if (!!look.lit !== !!b.lit) { // in the dark the ball glows and throws light instead of a shadow
-          b.lit = look.lit; const m = b.s.material; m.map = look.lit ? halo() : null; m.color.set(look.lit || "#000"); m.blending = look.lit ? T.AdditiveBlending : T.NormalBlending; m.needsUpdate = true; b.m.material.emissive.set(look.lit ? "#8296bc" : "#2c2e33"); b.s.scale.setScalar(1);
+          b.lit = look.lit; const m = b.s.material; m.map = look.lit ? halo() : null; m.color.set(look.lit || "#000"); m.blending = look.lit ? T.AdditiveBlending : 1; /* 1 = normal, three.min.js only has the names we ask for */ m.needsUpdate = true; b.m.material.emissive.set(look.lit ? "#8296bc" : "#2c2e33"); b.s.scale.setScalar(1);
         }
         if (look.lit) { b.s.scale.setScalar(12); b.s.material.opacity = h > -0.05 && h < 4 ? 0.6 * (1 - h / 4) : 0; }
         else b.s.material.opacity = h > -0.05 && h < 4 ? 0.42 * (1 - h / 5) * (h > 0.04 || !c ? 1 : 0.5) : 0;

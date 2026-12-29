@@ -295,3 +295,7 @@ test("the view is small, survives JSON, and a round can be shifted in time", () 
   const t0 = S.t0, lim = S.limitAt; G.shift(S, 5000); assert.strictEqual(S.t0, t0 + 5000); assert.strictEqual(S.limitAt, lim + 5000); G.shift(S, -5000);
   const T = JSON.parse(JSON.stringify(S)); assert.ok(G.act(T, 0, { t: "shot", dx: 0, dz: -1, p: 0.3 }).ok);
 });
+
+test("every name of three.js that the pictures use is in three.min.js", () => {
+  assert.deepStrictEqual(require("../../scripts/three-names.js")(require("path").join(__dirname, "..")), []);
+});

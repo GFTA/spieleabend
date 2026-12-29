@@ -174,3 +174,7 @@ test("the monster truck loses less beside the road, the mirror class is as fast 
   const v = (kart) => { const R = alone("sonne", { kart }), k = R.karts[0], M = R.T.ribs[0]; let top = 0; R.put(k, 0, R.T.start + 5, M.hw[0] + 1.6, 0); k.prog = 5; for (let i = 0; i < 90; i++) { R.step({ 0: { st: 0, gas: true } }); R.out.length = 0; if (k.rough) top = Math.max(top, k.v); } return top; }; assert.ok(v("stampfer") > v("flitzer") * 1.2, `${v("stampfer")} ${v("flitzer")}`);
   assert.equal(Rc.speedOf("sonne", 4), Rc.speedOf("sonne", 3)); assert.equal(Game.normCls(4), 4); assert.equal(Game.normCls(5), 2); assert.equal(Object.keys(Game.KARTS).length, 6);
 });
+
+test("every name of three.js that the pictures use is in three.min.js", () => {
+  assert.deepStrictEqual(require("../../scripts/three-names.js")(require("path").join(__dirname, "..")), []);
+});
