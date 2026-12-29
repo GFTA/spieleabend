@@ -1,6 +1,6 @@
 // Draws a track from above with its heights: node test/plan.js <track|all> out.html (for designing, not a test)
 "use strict";
-const fs = require("fs"), Tr = require("../public/tracks.js");
+const fs = require("fs"), Tr = require("../public/tracks2.js");
 const list = process.argv[2] === "all" ? Tr.LIST : [process.argv[2]];
 const COL = ["#667", "#8cf", "#a75", "#c93", "#99a", "#ec8", "#eef"];
 let html = "<body style='margin:0;background:#fff;font:12px sans-serif'>";

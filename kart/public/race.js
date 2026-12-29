@@ -29,7 +29,7 @@
   };
   const CODE = Object.keys(ITEMS), RARE = { schrumpf: 1, wolke: 1, rakete: 1 };
   const STAGE = [0, 0.85, 1.9, 3.1], TURBO = [0, 0.7, 1.2, 1.9];          // drifting: seconds to blue, orange, pink, and how long the turbo then pushes
-  const NET = new Set(["box", "item", "use", "drop", "shot", "gone", "hit", "block", "fin", "zap", "pie", "strike", "close", "steal"]); // what the server tells everybody
+  const NET = new Set(["box", "item", "use", "drop", "shot", "gone", "hit", "block", "fin", "zap", "pie", "strike", "close", "steal", "act"]); // what the server tells everybody
   const SKILL = { 1: { v: 0.875, band: 0.08, drift: 0.35, stage: 1, wob: 2.6, wait: 4 }, 2: { v: 0.945, band: 0.06, drift: 0.8, stage: 2, wob: 1.5, wait: 2.4 }, 3: { v: 0.995, band: 0.035, drift: 1, stage: 3, wob: 0.6, wait: 1.2 } };
   // What hits: half length along the road, half width across, height, 1 = a box (else round). A little less than one sees (test/shapes.js measures the models)
   const HULL = {
@@ -39,7 +39,7 @@
     hover: [2.15, 1.1, 1.9, 1], "cross hover": [1.1, 2.1, 1.9, 1], sheep: [1.15, 1.35, 2.75], candy: [1.45, 2.35, 2.7, 1], daruma: [1.6, 1.6, 3], bell: [1.55, 1.25, 12], drum: [0.95, 1.4, 2.65],
     lavabomb: [1.4, 1.4, 2.85], flame: [1.65, 1.65, 4.25], lavaball: [1.65, 1.6, 3.1], retrocar: [2.15, 1.1, 1.3, 1], skier: [0.8, 0.5, 2.2], drone: [1.4, 1.3, 1.8], wave: [3.85, 1.65, 2.9, 1],
     tornado: [1.2, 1.2, 5.1], train: [1.45, 10.7, 4.85, 1], tumble: [1.05, 1, 2.9], scorpion: [1.45, 1.6, 2.5], sandjet: [1.7, 1.7, 3.1], jelly: [0.85, 0.85, 3.25], puffer: [1.6, 1.65, 3.1],
-    anchor: [0.35, 1.25, 12], bubbles: [1.8, 1.8, 3.1], barrel: [1.3, 1.45, 2.35, 1], cannonball: [1.2, 1.2, 2.7], foot: [2.25, 2.05, 5.1], raptor: [0.6, 1.05, 3.1], egg: [1.3, 1.45, 2.3],
+    anchor: [0.35, 1.25, 12], bubbles: [1.8, 1.8, 3.1], barrel: [1.3, 1.45, 2.35, 1], cannonball: [1.2, 1.2, 2.7], foot: [2.25, 2.05, 5.1], paw: [2.15, 1.65, 5.1], raptor: [0.6, 1.05, 3.1], egg: [1.3, 1.45, 2.3],
     geyser: [2.25, 2, 3.1], top: [1.3, 1.15, 2.95], windup: [1.35, 0.65, 3.45], marble: [1.5, 1.5, 2.75], brick: [1.85, 1.75, 2.4, 1], gummy: [0.8, 0.65, 3.6], doughnut: [1.65, 0.55, 3],
     choco: [1.4, 1.3, 3.1], lolly: [0.4, 1.55, 5.1], pendulum: [0.35, 1.15, 12], gear: [1.7, 0.55, 3.15], striker: [1.9, 1.9, 5.1], comet: [1.6, 1.6, 3.25], spirit: [1.6, 1.45, 2.4],
     bolt: [1.6, 1.6, 6], firebar: [4.6, 0.45, 1.1], canebar: [4.6, 0.35, 1], lightbar: [4.6, 0.3, 1], clockbar: [4.6, 0.4, 1], logbar: [4.6, 0.45, 1.1], bonebar: [4.6, 0.35, 1], icebar: [4.6, 0.4, 1.1], steelbar: [4.6, 0.4, 1.1]
@@ -54,9 +54,14 @@
     const T = typeof o.track === "string" ? Tr.get(o.track) : o.track, M = T.ribs[0], n = players.length;
     let seed = o.seed || 1; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const vc = speedOf(o.track, o.cls), q2 = (vc / 29) * (vc / 29);            // everything in the air scales with it, so a jump is as wide in every class
-    const R = { T, n, t: -1e9, vc, laps: o.laps, len: T.len, auth: o.auth !== false, items: o.items === undefined ? 1 : o.items, out: [], drops: [], shots: [], nid: 1, rank: [], order: [], boxT: T.boxes.map(() => -1), coinT: T.coins.map(() => -1), closeAt: 0, over: false, ask: null, floor: null, me: -1, lastRare: {} };
+    const R = { T, n, t: -1e9, vc, laps: o.laps, len: T.len, auth: o.auth !== false, items: o.items === undefined ? 1 : o.items, out: [], drops: [], shots: [], nid: 1, rank: [], order: [], boxT: T.boxes.map(() => -1), coinT: T.coins.map(() => -1), closeAt: 0, over: false, ask: null, floor: null, me: -1, lastRare: {}, actT: [0, 1e9, 1e9] };
     const ev = (...a) => { R.out.push(a); };
     const Q = {}, A = {}, B = {};
+    // disasters: two acts, each begins when the leader has done a third and two thirds of the race (auth says when). What belongs to an act has act: 1 or 2
+    const on = (act) => !act || R.t >= R.actT[act], solid = (i) => M.ground[i] && !(M.brk[i] && on(M.brk[i])), shut = (r) => r > 0 && !on(T.ribs[r].way.act);
+    const frame = (r, i, x, y, z, o) => { const q = T.frame(r, i, x, y, z, o); if (r === 0 && M.brk[q.c] && on(M.brk[q.c])) q.ground = 0; return q; };
+    R.on = on; R.shut = shut;
+    const zoneAt = (k) => { if (T.zones.length && k.r === 0) for (const z of T.zones) if (on(z.act)) { const a = wrap(k.s - z.s, T.len); if (a > 0 && a < z.l && Math.abs(k.d - z.d) < z.w) return z; } return null; };
 
     R.karts = players.map((p, i) => ({
       i, own: p.own !== false, bot: !!p.bot, lv: p.lv || 2, st: KARTS[p.kart] || KARTS.flitzer,
@@ -89,8 +94,9 @@
       k.wasDr = !!inp.dr;
       if (press) k.tw = 0.32;                                              // a hop shortly before or after take-off is a trick
       k.steer += clamp(st - k.steer, -7 * dt, 7 * dt);
-      let q = T.frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
-      const R0 = T.ribs[k.r], surf = R0.surf[q.c], ice = surf === 1;
+      let q = frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
+      const R0 = T.ribs[k.r], zone = k.air ? null : zoneAt(k), surf = zone ? { ice: 1, goo: 2, milk: 6, water: 6 }[zone.k] || 0 : R0.surf[q.c], ice = surf === 1;
+      if (zone && zone.k === "lava" && k.hh <= 0 && k.imm <= 0 && free(k) && k.star <= 0 && k.ghost <= 0) hurt(k, "spin", -1);
       let max = vc * k.st.top * (1 + k.coins * 0.006) * (slow ? 0.76 : 1) * (k.star > 0 ? 1.14 : 1) * (inp.f || 1);
       k.rough = !k.air && Math.abs(q.d) > q.hw + 0.2 && k.star <= 0;
       if (k.honey > 0) max *= k.bt > 0 ? 0.75 : 0.48; if (k.rough && k.bt <= 0) max *= k.st.off || 0.56; else if ((surf === 2 || surf === 6) && k.bt <= 0 && k.star <= 0) max *= surf === 2 ? 0.6 : 0.8;
@@ -126,7 +132,7 @@
         const want = k.drift ? -k.drift * k.v * (ice ? 0.16 : 0.07) : ice ? -k.steer * k.v * 0.14 : 0; k.sl += (want - k.sl) * Math.min(1, dt * (ice ? 2.2 : 7));
         let r1 = k.hy * k.uz - k.hz * k.uy, r2 = k.hz * k.ux - k.hx * k.uz, r3 = k.hx * k.uy - k.hy * k.ux; // to the right of the kart
         k.x += (k.hx * k.v + r1 * k.sl + k.px) * dt; k.y += (k.hy * k.v + r2 * k.sl + k.py) * dt; k.z += (k.hz * k.v + r3 * k.sl + k.pz) * dt;
-        q = T.frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
+        q = frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
         if (q.out) q = change(k, q, true) || q;
         q = walls(k, q, dt);
         const lim = q.hw + q.sh, g0 = k.g, g1 = q.ground && Math.abs(q.d) <= lim + 0.4 ? T.bump(k.r, q.s, q.d, R.t) : 0;
@@ -152,7 +158,7 @@
           const l = sq(k.hx * k.hx + k.hz * k.hz) || 1; if (!sticky) { const w = Math.min(1, dt * 2.5); k.vx += (k.hx / l * sp - k.vx) * w; k.vz += (k.hz / l * sp - k.vz) * w; }
         }
         k.x += (k.vx + k.px) * dt; k.y += (k.vy + k.py) * dt; k.z += (k.vz + k.pz) * dt;
-        q = T.frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
+        q = frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
         if (q.out) q = change(k, q, true) || q;
         const lim = q.hw + q.sh, gl = R1.glide[q.c];
         // nobody flies past the landing: held inside a funnel, never turned around, never below the line of the flight
@@ -203,9 +209,9 @@
     // over the edge of a ribbon: is there another one? (side ways start and end inside the main road) Then q describes the place on that one
     // (it is the same object, Q) and the answer is q, else null
     function change(k, q, end) {
-      const o1 = T.other(k.x, k.y, k.z, k.r, 3.5);
-      if (o1) { k.r = o1[0]; k.seg = o1[1]; const w = T.frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = w.i; return w; }
-      if (end && k.r) { const R1 = T.ribs[k.r], s = q.out < 0 ? R1.m0 : R1.m1; k.r = 0; k.seg = T.idx(M, s); const w = T.frame(0, k.seg, k.x, k.y, k.z, Q); k.seg = w.i; return w; }
+      const o1 = T.other(k.x, k.y, k.z, k.r, 3.5, shut);
+      if (o1) { k.r = o1[0]; k.seg = o1[1]; const w = frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = w.i; return w; }
+      if (end && k.r) { const R1 = T.ribs[k.r], s = q.out < 0 ? R1.m0 : R1.m1; k.r = 0; k.seg = T.idx(M, s); const w = frame(0, k.seg, k.x, k.y, k.z, Q); k.seg = w.i; return w; }
       return null;
     }
     function walls(k, q, dt) {
@@ -240,10 +246,10 @@
         const near = T.ribs[k.r].near[Math.floor(q.s / 8)];
         if (near) for (const p of near.pad) { let a = q.s - p.s; if (a < -T.ribs[k.r].len / 2) a += T.ribs[k.r].len; if (a >= -0.5 && a <= p.l && Math.abs(q.d - p.d - T.sway(p, R.t)) <= p.w + 0.5 && free(k)) { if (k.bt < 0.6) ev("boost", k.i, "pad"); boost(k, 0.95, 1.36); } }
         if (near && k.hh <= 0.3) {
-          const on = (p) => { let a = q.s - p.s; if (a < -T.ribs[k.r].len / 2) a += T.ribs[k.r].len; return a >= -0.3 && a <= p.l && Math.abs(q.d - p.d - (p.go ? T.sway(p, R.t) : 0)) <= p.w + 0.4; };
-          for (const p of near.belt) if (on(p)) { const a = p.v * 6 * dt, b = p.side * 6 * dt; k.px += q.tx * a + q.rx * b; k.py += q.ty * a + q.ry * b; k.pz += q.tz * a + q.rz * b; k.belt = R.t; }
+          const over = (p) => { let a = q.s - p.s; if (a < -T.ribs[k.r].len / 2) a += T.ribs[k.r].len; return a >= -0.3 && a <= p.l && Math.abs(q.d - p.d - (p.go ? T.sway(p, R.t) : 0)) <= p.w + 0.4; };
+          for (const p of near.belt) if (over(p)) { const a = p.v * 6 * dt, b = p.side * 6 * dt; k.px += q.tx * a + q.rx * b; k.py += q.ty * a + q.ry * b; k.pz += q.tz * a + q.rz * b; k.belt = R.t; }
           for (const p of near.disc) { const a = wrap(q.s - p.c, T.len), b = q.d - p.d; if (a * a + b * b < p.rad * p.rad) { const vt = -p.w * b * 6 * dt, vr = p.w * a * 6 * dt; k.px += q.tx * vt + q.rx * vr; k.py += q.ty * vt + q.ry * vr; k.pz += q.tz * vt + q.rz * vr; turn(k, p.w * dt * 0.45); k.belt = R.t; } }
-          for (const p of near.jump) if (on(p) && k.v > 6 && R.t > k.padT && free(k)) { k.padT = R.t + 0.6; k.v = Math.max(k.v, vc * 0.8); leave(k, q, p.v * vc / 29, false); ev("spring", k.i, p.v); break; }
+          for (const p of near.jump) if (over(p) && on(p.act) && k.v > 6 && R.t > k.padT && free(k)) { k.padT = R.t + 0.6; k.v = Math.max(k.v, vc * 0.8); leave(k, q, p.v * vc / 29, false); ev("spring", k.i, p.v); break; }
         }
       }
       if (T.winds.length && k.r === 0 && k.resc <= 0) for (const z of T.winds) { const a = wrap(q.s - z.s, T.len), g = R.windAt(z, R.t); if (a > 0 && a < z.len && g) { const b = g * z.v * 6 * dt * Math.min(1, a / 8, (z.len - a) / 8) * (k.star > 0 ? 0.3 : 1); k.px += q.rx * b; k.py += q.ry * b; k.pz += q.rz * b; } }
@@ -263,7 +269,7 @@
     // ---------- moving things on the road: where are they now? Only the clock of the race decides ----------
     // Returns [s, d, h, on, how far through its round, side]: on = dangerous right now. la, lb: half length along and across (else rad)
     R.hazardAt = (z, t, o) => {
-      o = o || []; const w = t / (z.every || 4) + (z.off || 0), f = w - Math.floor(w); o[0] = z.s; o[1] = z.d || 0; o[2] = 0; o[3] = 1; o[4] = f;
+      o = o || []; const w = t / (z.every || 4) + (z.off || 0), f = w - Math.floor(w); o[0] = z.s; o[1] = z.d || 0; o[2] = 0; o[3] = 1; o[4] = f; if (z.act && t < R.actT[z.act] + 0.6) { o[3] = 0; return o; } // not yet
       if (z.k === "cross") { const g = f < 0.5 ? f * 2 : 2 - f * 2; o[1] = (z.d || 0) + (g * 2 - 1) * z.w; o[5] = f < 0.5 ? 1 : -1; if (z.hop) { const u = g * z.hop; o[2] = 3.6 * Math.sin((u - Math.floor(u)) * Math.PI); } }                              // walks to and fro
       else if (z.k === "roll") { const l = z.len || 60; o[0] = z.s + (z.dir || -1) * f * l; o[1] = (z.d || 0) + Math.sin(f * 6.28 * (z.weave || 0)) * (z.w || 0); o[3] = f > 0.03 && f < 0.97 ? 1 : 0; } // rolls along the road
       else if (z.k === "stomp") { o[2] = f < 0.55 ? 6 : f < 0.62 ? 6 * (1 - ((f - 0.55) / 0.07) ** 2) : f < 0.78 ? 0 : 6 * (f - 0.78) / 0.22; o[3] = o[2] < 1.6 ? 1 : 0; }       // comes down
@@ -285,7 +291,7 @@
         else if (z.k === "spin") { const c = Math.cos(o1[5]), e = Math.sin(o1[5]), x = k.d - o1[1], u = Math.abs(a1 * c + x * e), w = Math.abs(x * c - a1 * e), H = hullOf(z); hit = Math.max(0, u - 0.7) < (z.arm || 4.6) && w < H[1] + 0.65 && k.h - k.g < H[2]; }
         else { const H = hullOf(z), u = Math.max(0, Math.abs(a1) - HALF[0]) / H[0], w = Math.max(0, b - HALF[1]) / H[1]; hit = (H[3] ? u < 1 && w < 1 : u * u + w * w < 1) && k.h - k.g < o1[2] + H[2] && k.h + 1.3 > o1[2]; }
         if (hit) {
-          if (z.lift) { if (!k.air && R.t > k.padT) { k.padT = R.t + 0.8; leave(k, T.frame(k.r, k.seg, k.x, k.y, k.z, Q), z.lift * vc / 29, false); ev("spring", k.i, z.lift); } return; }
+          if (z.lift) { if (!k.air && R.t > k.padT) { k.padT = R.t + 0.8; leave(k, frame(k.r, k.seg, k.x, k.y, k.z, Q), z.lift * vc / 29, false); ev("spring", k.i, z.lift); } return; }
           if (z.k === "stomp") hurt(k, "crush", -1); else if (z.k === "slide") { if (hurt(k, "spin", -1)) { const q = T.place(k.r, k.s, k.d, 0, B); k.px += q.tx * 26; k.py += q.ty * 26; k.pz += q.tz * 26; } } else if (z.soft) { const s = Math.sign(k.d - o1[1]) || 1, q = T.place(k.r, k.s, k.d, 0, B); k.px += q.rx * 16 * s; k.py += q.ry * 16 * s; k.pz += q.rz * 16 * s; k.v *= 0.72; k.imm = 0.5; ev("bounce", k.i, z.id); } else hurt(k, "spin", -1);
           return;
         }
@@ -310,7 +316,7 @@
       if (was > 1.75) { k.wet = false; // set down: before a jump one could not make from standing, on its other side; in the glide back into the air
         const p = k.safe, R1 = T.ribs[p.r]; let r = p.r, s = p.s;
         if (r && R1.way.jump && R1.ground.indexOf(0, T.idx(R1, s)) >= 0) { s = R1.m0 + 6; r = 0; } // from standing one does not get over the gap of a short cut: back to the fork
-        if (!p.gl && r === 0) for (let a = 0; a < 62; a += 2) { const i = T.idx(M, s + a); if (!M.ground[i]) { if (M.glide[i] || M.gun[i]) break; let b = a; while (!M.ground[T.idx(M, s + b)]) b += 2; s += b + 5; break; } }
+        if (!p.gl && r === 0) for (let a = 0; a < 62; a += 2) { const i = T.idx(M, s + a); if (!solid(i)) { if (M.glide[i] || M.gun[i]) break; let b = a; while (!solid(T.idx(M, s + b))) b += 2; s += b + 5; break; } }
         const gl = p.gl; put(k, r, r ? clamp(s, 0, R1.len - 1) : s, 0, gl ? 3 : 4.5); k.v = 0; k.off = false; k.airT = 0;
         const d = wrap(T.ms(r, k.s) - T.start - wrap(k.prog, T.len), T.len); if (Math.abs(d) < 160 || r !== p.r) k.prog += d; if (gl) { k.glide = true; k.v = vc * 0.7; }
         ev("back", k.i);
@@ -324,15 +330,15 @@
       k.auto = Math.max(0, k.auto - dt); const v = vc * 1.62; k.v += clamp(v - k.v, -40 * dt, 110 * dt); k.airT += dt;
       const s = k.s + k.v * dt, i = T.idx(M, s), d = k.d + clamp(-k.d, -5 * dt, 5 * dt);
       if (M.gun[i]) { put(k, 0, s, d, 0.3 + T.arc(i, ((s % T.len) + T.len) % T.len)); k.air = true; } else { put(k, 0, s, d, 0); k.gun = 0; k.air = false; k.airT = 0; k.imm = Math.max(k.imm, 0.6); boost(k, 0.9, 1.3); ev("land", k.i, 9, 0); }
-      T.frame(0, k.seg, k.x, k.y, k.z, Q); prog(k, Q); after(k, Q, {}, dt);
+      frame(0, k.seg, k.x, k.y, k.z, Q); prog(k, Q); after(k, Q, {}, dt);
     }
     // the rocket takes over: down the middle, very fast
     function rocket(k, dt) {
       k.auto = Math.max(0, k.auto - dt); const v = vc * 1.62; k.v += clamp(v - k.v, -40 * dt, 60 * dt); if (k.r) { const m = T.ms(k.r, k.s); k.r = 0; k.s = m % T.len; }
-      const s = k.s + k.v * dt, d = k.d + clamp(M.line[k.seg] * 0.4 - k.d, -6 * dt, 6 * dt), i = T.idx(M, s), gap = !M.ground[i]; k.flyH = (k.flyH || 0) + clamp((gap ? 1.6 : 0.5) - (k.flyH || 0), -3 * dt, 3 * dt);
+      const s = k.s + k.v * dt, d = k.d + clamp(M.line[k.seg] * 0.4 - k.d, -6 * dt, 6 * dt), i = T.idx(M, s), gap = !solid(i); k.flyH = (k.flyH || 0) + clamp((gap ? 1.6 : 0.5) - (k.flyH || 0), -3 * dt, 3 * dt);
       put(k, 0, s, d, k.flyH); k.drift = 0; k.glide = false; k.off = false; k.spin = 0;
-      const last = k.auto <= 0; if (last && (gap || !M.ground[T.idx(M, s + 14)])) k.auto = 0.05; else if (last) { k.flyH = 0; k.air = false; k.h = 0; k.g = 0; k.imm = 1.2; boost(k, 0.8, 1.25); ev("rocketend", k.i); }
-      T.frame(0, k.seg, k.x, k.y, k.z, Q); prog(k, Q); after(k, Q, {}, dt);
+      const last = k.auto <= 0; if (last && (gap || !solid(T.idx(M, s + 14)))) k.auto = 0.05; else if (last) { k.flyH = 0; k.air = false; k.h = 0; k.g = 0; k.imm = 1.2; boost(k, 0.8, 1.25); ev("rocketend", k.i); }
+      frame(0, k.seg, k.x, k.y, k.z, Q); prog(k, Q); after(k, Q, {}, dt);
     }
 
     // ---------- items ----------
@@ -457,7 +463,7 @@
       // not all equally fast, and nobody runs away from the players or loses touch for good
       const ref = R.pace; I.f = k.done ? 0.86 : S.v * k.tun * (1 - clamp((k.prog - ref) / 260, -1, 1) * S.band);
       k.wob += dt * (0.5 + 0.2 * (k.i % 3)); const look = 7 + Math.max(4, k.v) * 0.44;
-      if (!k.way && k.r === 0 && !k.done) for (let w = 1; w < T.ribs.length; w++) { const W = T.ribs[w], a = wrap(W.m0 - k.s, T.len); if (a > 0 && a < 34 && k.asked !== w * 1000 + k.lap) { k.asked = w * 1000 + k.lap; const fast = W.surf[Math.floor(W.n / 2)] !== 2 || (k.item && /chili|disco/.test(k.item)); if (fast && rnd() < 0.25 + 0.2 * k.lv) k.way = w; } }
+      if (!k.way && k.r === 0 && !k.done) for (let w = 1; w < T.ribs.length; w++) { if (shut(w)) continue; const W = T.ribs[w], a = wrap(W.m0 - k.s, T.len); if (a > 0 && a < 34 && k.asked !== w * 1000 + k.lap) { k.asked = w * 1000 + k.lap; const fast = W.surf[Math.floor(W.n / 2)] !== 2 || (k.item && /chili|disco/.test(k.item)); if (fast && rnd() < 0.25 + 0.2 * k.lv) k.way = w; } }
       let aim, slow = false; if (k.glide) { let b = 60, up = 0.12; for (const c of T.rings) { const a = wrap(c.s - k.s, T.len); if (a > 2 && a < b) { b = a; up = clamp((c.h - 0.9 - k.h) * 0.35, -1, 1); } } I.up = k.lv > 1 || k.i % 2 ? up : 0; }
       if (k.way && k.r === 0) { const W = T.ribs[k.way], a = wrap(k.s - W.m0, T.len); if (a > W.fork + 20) { k.way = 0; } else aim = T.place(k.way, Math.max(0, a + look), 0, 0, A); }
       if (k.way && k.r === k.way) { k.wayIn = true; } else if (k.wayIn) { k.way = 0; k.wayIn = false; }
@@ -470,7 +476,8 @@
         const dodge = (a, dd, rad) => { if (a > 1 && a < look + 9 && Math.abs(dd - d) < rad) d = clamp(dd + (d >= dd ? rad : -rad), -room - 1, room + 1); };
         if (k.lv > 1 || (k.i + k.lap) % 2) { for (const x of R.drops) if (x.r === k.r) dodge(wrap(x.s - k.s, T.len), x.d, 2.4); for (const z of T.hazards) if (z.r === k.r && Math.abs(wrap(z.s - k.s, T.len)) < 90) { const h = R.hazardAt(z, R.t + (look / Math.max(8, k.v)), HZ); if (z.lift) continue;
             const a = wrap(h[0] - k.s, T.len); if (z.k === "slide") { if (h[3] && a > -46 && a < 14) d = -h[5] * room * 0.72; } else if (z.k === "gate") { if (a > 0 && a < 60) d = -h[5] * room * 0.6; } else if (z.k === "spin") { if (a > -3 && a < 30 + 14 * k.lv) d = (k.d + d >= 0 ? 1 : -1) * Math.min(room + 0.4, (z.arm || 4.6) + 1.8); } else if (z.k === "pass") { if (h[3] && a > 2 && a < 24 && !k.air && Math.abs(h[1] - k.d) < hullOf(z)[1] + 5) slow = true; } else if (h[3] || z.k === "stomp") dodge(a, h[1], hullOf(z)[1] + 1.9); }
-          for (const p of T.jumps) if (p.r === k.r) { const a = wrap(p.s - k.s, T.len); if (a > 2 && a < 44 && (k.i + k.lap + p.s) % 3 > 1) d = p.d; } }
+          for (const z of T.zones) if (k.r === 0 && z.k !== "ice" && on(z.act)) { const a = wrap(k.s - z.s, T.len); if (a > -look - 10 && a < z.l && Math.abs(d - z.d) < z.w + 1) d = z.d >= 0 ? Math.max(-room, z.d - z.w - 1.6) : Math.min(room, z.d + z.w + 1.6); }
+          for (const p of T.jumps) if (p.r === k.r && !p.act) { const a = wrap(p.s - k.s, T.len); if (a > 2 && a < 44 && (k.i + k.lap + p.s) % 3 > 1) d = p.d; } }
         aim = T.place(r, s, d, 0, A);
       }
       const x = aim.x - k.x, y = aim.y - k.y, z = aim.z - k.z, r1 = k.hy * k.uz - k.hz * k.uy, r2 = k.hz * k.ux - k.hx * k.uz, r3 = k.hx * k.uy - k.hy * k.ux;
@@ -548,6 +555,7 @@
       else if (t === "steal") { R.karts[b].item = ""; R.karts[b].cnt = 0; }
       else if (t === "pie") { for (const i of b) R.karts[i].pie = 5; }
       else if (t === "close") R.closeAt = R.t + a;
+      else if (t === "act") R.actT[a] = b;
       R.out.push(e);
     };
     const place = (id, c, r, s, d, by1, wait) => { const q = T.place(r, s, d, 0, B); return { id, c, r, s, d, x: q.x, y: q.y, z: q.z, by: by1, on: R.t + (wait || 0), t: R.t }; };
@@ -594,6 +602,8 @@
       }
       push(); touchDrops(); flyShots(DT);
       if ((R.tick = (R.tick || 0) + 1) % 6 === 0 || !R.order.length) places();
+      if (R.auth && T.def.acts) for (const a of [1, 2]) if (R.actT[a] > 1e8 && R.karts.some((k) => k.prog > goal() * a / 3)) { R.actT[a] = R.t + 3; ev("act", a, +R.actT[a].toFixed(2)); } // three seconds of warning
+      if (R.trace && T.def.acts) for (const a of [1, 2]) if (R.t >= R.actT[a] && R.told2 !== a && (R.told2 || 0) < a) { R.told2 = a; ev("boom", a); }
       finish();
     };
     places();

@@ -55,7 +55,7 @@
   function ribbon(list, closed) {
     const n = list.length, R = { n, closed, segs: closed ? n : n - 1 };
     for (const k of ["x", "y", "z", "tx", "ty", "tz", "rx", "ry", "rz", "ux", "uy", "uz", "s", "ds", "hw", "sh", "k", "roll", "line"]) R[k] = new Float64Array(n);
-    for (const k of ["el", "er", "surf", "ground", "sticky", "glide", "gun", "deck", "loop"]) R[k] = new Uint8Array(n);
+    for (const k of ["el", "er", "surf", "ground", "sticky", "glide", "gun", "deck", "loop", "brk"]) R[k] = new Uint8Array(n);
     R.tag = list.map((p) => p.tag || "");
     list.forEach((p, i) => { R.x[i] = p.x; R.y[i] = p.y; R.z[i] = p.z; });
     for (let i = 0; i < n; i++) {
@@ -66,7 +66,7 @@
       let r = cross(t, u);
       const c = Math.cos(p.roll || 0), w = Math.sin(p.roll || 0), r2 = [0, 1, 2].map((j) => r[j] * c - u[j] * w), u2 = [0, 1, 2].map((j) => u[j] * c + r[j] * w);
       [R.tx[i], R.ty[i], R.tz[i]] = t; [R.rx[i], R.ry[i], R.rz[i]] = r2; [R.ux[i], R.uy[i], R.uz[i]] = u2;
-      R.hw[i] = p.hw; R.sh[i] = p.sh; R.el[i] = p.el ? 1 : 0; R.er[i] = p.er ? 1 : 0; R.surf[i] = SURF[p.surf] || 0; R.ground[i] = p.gap ? 0 : 1; R.glide[i] = p.glide ? 1 : 0; R.gun[i] = p.gun ? 1 : 0;
+      R.hw[i] = p.hw; R.sh[i] = p.sh; R.el[i] = p.el ? 1 : 0; R.er[i] = p.er ? 1 : 0; R.surf[i] = SURF[p.surf] || 0; R.ground[i] = p.gap ? 0 : 1; R.glide[i] = p.glide ? 1 : 0; R.gun[i] = p.gun ? 1 : 0; R.brk[i] = p.brk || 0;
       R.sticky[i] = p.sticky || u2[1] < 0.8 ? 1 : 0; R.deck[i] = p.deck ? 1 : 0; R.loop[i] = p.loop ? 1 : 0; R.roll[i] = p.roll || 0; R.k[i] = p.k || 0;
     }
     let s = 0;
@@ -106,7 +106,7 @@
       if (p.w !== undefined) st.hw = p.w; if (p.sh !== undefined) st.sh = p.sh; if (p.edge) st.edge = p.edge; if (p.surf) st.surf = p.surf; if (p.deck !== undefined) st.deck = p.deck;
       p.s0 = s; p.i0 = flat.length;
       if (p.id) ids[p.id] = p;
-      const more = { surf: st.surf, deck: st.deck || p.k === "j" ? 1 : 0, el: st.edge[0] === "w", er: st.edge[1] === "w", tag: p.tag || "", sticky: p.sticky };
+      const more = { surf: st.surf, deck: st.deck || p.k === "j" ? 1 : 0, el: st.edge[0] === "w", er: st.edge[1] === "w", tag: p.tag || "", sticky: p.sticky, brk: p.brk }; // brk: 1 or 2, in this act of the disaster the piece breaks away
       if (p.k === "l") { loops.push({ p, at: flat.length, a, hw: st.hw, more: Object.assign({}, more, { loop: true, sticky: true, deck: 1 }) }); p.s1 = s; continue; }
       const n = Math.max(2, Math.round(p.len)), step = p.len / n, da = p.k === "c" ? -p.deg * RAD / n : 0;
       if (p.k === "j") { // take-off: up the ramp; landing: a little downhill
@@ -243,7 +243,7 @@
     }
     for (const R of T.ribs) raceLine(R);
     // in the air: how far across a kart may be, so that it meets the road at the other end (wide in the middle of the flight, narrow before the landing)
-    for (const R of T.ribs) { R.air = new Float64Array(R.n).fill(99); for (let i = 0; i < R.n; i++) if (!R.ground[i]) { let j = i, s = 0; while (!R.ground[j % R.n] && j - i < R.n) s += R.ds[j++ % R.n]; const q = j % R.n; R.air[i] = Math.min(R.hw[i] + (R.glide[i] ? 5 : R.sh[i]), R.hw[q] + R.sh[q] - 1.6 + Math.max(0, s - 6) * 0.3); } }
+    for (const R of T.ribs) { R.air = new Float64Array(R.n).fill(99); const gap = (i) => !R.ground[i] || R.brk[i]; for (let i = 0; i < R.n; i++) if (gap(i)) { let j = i, s = 0; while (gap(j % R.n) && j - i < R.n) s += R.ds[j++ % R.n]; const q = j % R.n; R.air[i] = Math.min(R.hw[i] + (R.glide[i] ? 5 : R.sh[i]), R.hw[q] + R.sh[q] - 1.6 + Math.max(0, s - 6) * 0.3); } }
     // in the air: how far it still is to the landing (0 on the ground); a glider may only be as high as it can come down from
     for (const R of T.ribs) { R.rest = new Float64Array(R.n); for (let i = 0; i < R.n; i++) if (!R.ground[i]) { let j = i, s = 0; while (!R.ground[j % R.n] && j - i < R.n) s += R.ds[j++ % R.n]; R.rest[i] = s; } }
     // out of a barrel: how long the flight over this gap is, and how high one is at a place of it
@@ -257,10 +257,10 @@
     T.ribs.forEach((R, r) => { for (let i = 0; i < R.n; i += 3) for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const k = key(R.x[i] + a * 16, R.z[i] + b * 16); if (!grid.has(k)) grid.set(k, []); const l = grid.get(k), q = l[l.length - 1]; if (!q || q[0] !== r || i - q[1] > 3) l.push([r, i, i]); else { q[1] = i; } } });
     const Q = {};
     // is there ground of another ribbon under this point? Returns [ribbon, segment] or null
-    T.other = (x, y, z, not, reach) => {
+    T.other = (x, y, z, not, reach, shut) => {
       const l = grid.get(key(x, z)); if (!l) return null;
       for (const [r, i1, i0] of l) {
-        if (r === not) continue; // (one road can come by twice)
+        if (r === not || (shut && shut(r))) continue; // (one road can come by twice)
         const R = T.ribs[r]; let best = -1, bd = 1e9;
         for (let i = i0; i <= i1; i += 3) { const d = (R.x[i] - x) ** 2 + (R.y[i] - y) ** 2 + (R.z[i] - z) ** 2; if (d < bd) { bd = d; best = i; } }
         if (best < 0) continue;
@@ -280,7 +280,7 @@
     const live = (p) => ({ go: p.go || 0, bob: p.bob || 0, flap: !!p.flap, every: p.every || 5, off: p.off || 0 });
     T.sway = (p, t) => (p.go ? p.go * Math.sin((t / p.every + p.off) * 6.2832) : 0); T.bob = (p, t) => (p.bob ? p.bob * Math.sin((t / p.every + p.off + 0.25) * 6.2832) : 0);
     T.flap = (p, t) => { if (!p.flap) return 1; let f = t / p.every + p.off; f -= Math.floor(f); return f < 0.3 ? 0.04 : f < 0.42 ? mix(0.04, 1, ease((f - 0.3) / 0.12)) : f < 0.88 ? 1 : mix(1, 0.04, ease((f - 0.88) / 0.12)); };
-    T.boxes = []; T.coins = []; T.pads = []; T.ramps = []; T.hazards = []; T.jumps = []; T.belts = []; T.winds = []; T.rings = []; T.discs = [];
+    T.boxes = []; T.coins = []; T.pads = []; T.ramps = []; T.hazards = []; T.jumps = []; T.belts = []; T.winds = []; T.rings = []; T.discs = []; T.zones = [];
     for (const b of def.boxes || []) { const s = sOf(b.at), R = T.ribs[b.rib || 0], hw = R.hw[T.idx(R, s)]; for (const d of b.d || spread(b.n || 5, hw * 0.72)) { const p = T.place(b.rib || 0, s, d, b.h || 0, {}); T.boxes.push({ ...live(b), rx: p.rx, ry: p.ry, rz: p.rz, r: b.rib || 0, s, d, h: b.h || 0, x: p.x + p.ux * 1.1, y: p.y + p.uy * 1.1, z: p.z + p.uz * 1.1 }); } }
     for (const c of def.coins || []) { const n = c.n || 5, s0 = sOf(c.at); for (let i = 0; i < n; i++) { const s = s0 + i * (c.gap || 4), d = Array.isArray(c.d) ? mix(c.d[0], c.d[1], n < 2 ? 0 : i / (n - 1)) : c.d || 0, h = c.gun ? 0.3 + T.arc(T.idx(M, s), s % M.len) : c.h ? (c.arc ? c.h * Math.sin(Math.PI * i / (n - 1)) : c.h) : 0, p = T.place(c.rib || 0, s, d, h, {}); T.coins.push({ r: c.rib || 0, s, d, h, x: p.x + p.ux * 0.9, y: p.y + p.uy * 0.9, z: p.z + p.uz * 0.9 }); } }
     for (const p of def.pads || []) T.pads.push({ ...live(p), r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 1.8, l: p.l || 5 });
@@ -291,7 +291,8 @@
     for (const p of def.ramps || []) T.ramps.push({ ...live(p), r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 2.6, l: p.l || 6, up: p.up || 1.5 });
     for (const h of def.hazards || []) for (let i = 0; i < (h.n || 1); i++) T.hazards.push(Object.assign({}, h, { r: h.rib || 0, s: (h.rib ? h.at : sOf(h.at)) + i * (h.gap || 0), off: (h.off || 0) - i * (h.lag || 0), id: T.hazards.length })); // n of them in a row: gap units apart, each a little later (lag)
     // jumps throw a kart up (v), belts carry it along (v) or sideways (side), winds blow across a stretch (len, v, every), rings hang in the air (h) and push
-    for (const p of def.jumps || []) T.jumps.push({ ...live(p), r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 1.9, l: p.l || 3.4, v: p.v || 12 });
+    for (const p of def.jumps || []) T.jumps.push({ ...live(p), r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 1.9, l: p.l || 3.4, v: p.v || 12, act: p.act || 0 });
+    for (const p of def.zones || []) T.zones.push({ k: p.k, s: sOf(p.at), l: p.l, d: p.d || 0, w: p.w, act: p.act || 0 }); // something runs over the road: "lava" hurts, "goo" and "water" slow down, "ice" is slippery
     for (const p of def.belts || []) T.belts.push({ r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 3, l: p.l || 20, v: p.v || 0, side: p.side || 0 });
     for (const p of def.discs || []) { const s = sOf(p.at), q = T.place(0, s, p.d || 0, 0, {}); T.discs.push({ r: 0, s: s - p.rad, l: p.rad * 2, c: s, d: p.d || 0, rad: p.rad, w: p.w || 1.4, x: q.x, y: q.y, z: q.z }); } // turntables: w = turns to the right, in radians a second
     for (const p of def.winds || []) T.winds.push({ s: sOf(p.at), len: p.len || 60, v: p.v || 7, every: p.every || 6, off: p.off || 0 });

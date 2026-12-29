@@ -94,7 +94,7 @@
   function hear(m) {
     if (!race || !V || V.stage !== "race" || mode !== "online" || m.k.length !== race.n) return;
     heardClock(m.c * 1000); const age = clamp(race.t - m.c, 0, 0.4), full = m.t === "full", me = V.me;
-    if (full) { race.told = true; race.lay(m.d); m.b.forEach((t, i) => { race.boxT[i] = t ? race.t + t : -1; }); m.f.forEach((t, i) => { if (t) { race.karts[i].fin = t; race.karts[i].done = true; } }); if (m.e) race.closeAt = race.t + m.e; }
+    if (full) { race.told = true; race.lay(m.d); m.b.forEach((t, i) => { race.boxT[i] = t ? race.t + t : -1; }); m.f.forEach((t, i) => { if (t) { race.karts[i].fin = t; race.karts[i].done = true; } }); if (m.e) race.closeAt = race.t + m.e; if (m.a) race.actT = m.a; }
     m.k.forEach((a, i) => {
       const k = race.karts[i], item = a[10] ? Rc.CODE[a[10] - 1] : "";
       if (i === me && k.own) { // my own kart: only what the server decides about
@@ -186,7 +186,7 @@
   const loud = (i) => { const c = camKart(); if (!race || c < 0 || i < 0) return 0.5; if (i === c) return 1; const a = race.karts[i], b = race.karts[c], d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); return d > 55 ? 0 : 0.6 * (1 - d / 55); };
   const at = (i, kind, col) => { const k = race.karts[i]; if (loud(i) > 0) world.burst(k.x, k.y, k.z, kind, col); };
   const done = (k, v = 1) => { const d = $("#game").dataset; if (d[k] !== String(v)) d[k] = v; }; // what has happened, for the tutorial
-  const NOKART = new Set(["go", "box", "strike", "gone", "drop", "shot", "close"]); // events whose first value is not a kart
+  const NOKART = new Set(["go", "box", "strike", "gone", "drop", "shot", "close", "act", "boom"]); // events whose first value is not a kart
   function onRace(e) {
     const [t, a, b, c, d1] = e, me = a === V.me, cam = a === camKart(), v = Number.isInteger(a) && a >= 0 && a < race.n && !NOKART.has(t) ? loud(a) : 0; HEAR.side = v && !cam ? HEAR.pan(race.karts[camKart()], race.karts[a].x, race.karts[a].y, race.karts[a].z) : 0;
     if (t === "go") { done("go"); sfx("go"); knock(110); music.race(songOf(V.track)); if (race.laps < 3) music.soon(songOf(V.track)); }
@@ -223,6 +223,8 @@
     else if (t === "strike") { world.bolt(a, b, c); const k = race.karts[camKart()]; if (k) { HEAR.side = HEAR.pan(k, a, b, c); sfx("strike", clamp(1.25 - Math.hypot(a - k.x, b - k.y, c - k.z) / 170, 0.25, 1)); } }
     else if (t === "gone") { if (b === "hit" && c !== undefined) world.burst(c, e[4], e[5], "puff", e[6] === "flummi" ? "#ff7fc4" : "#ffe14a"); }
     else if (t === "close") closing = race.t + a;
+    else if (t === "act") { const [big, small] = race.T.def.acts[a - 1]; say(big, small, 3200); sfx("warn"); setTimeout(() => sfx("warn"), 420); HEAR.play("thunder", { v: 0.8 }); knock([40, 60, 40, 60, 90]); }
+    else if (t === "boom") { world.boom(a); HEAR.play("blast", { v: 0.9, rate: 0.7 }); world.shake(1.3); knock([160, 40, 120, 40, 200]); }
     void d1;
   }
   function splat(by) { const b = $("#splat"); sfx("splat"); toast(`Sahnetorte von ${V.players[by].name}!`); b.innerHTML = Array.from({ length: 9 }, (_, i) => `<i style="left:${8 + (i * 37) % 84}%;top:${6 + (i * 53) % 74}%;--s:${(0.7 + (i * 29 % 10) / 10).toFixed(2)};--d:${(i % 4) * 0.05}s"></i>`).join(""); b.classList.remove("on"); void b.offsetWidth; b.classList.add("on"); clearTimeout(splat.t); splat.t = setTimeout(() => { b.classList.remove("on"); b.innerHTML = ""; }, 5200); }
@@ -344,7 +346,7 @@
   // three.js and the 3D parts are only fetched when a game starts (and quietly in advance while somebody looks at the start screen)
   let loading = null, failed = "";
   const script = (src) => new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = () => { s.remove(); no(new Error(src)); }; document.head.append(s); });
-  function need3D() { HEAR.load(); return loading = loading || script("three.min.js").then(() => Promise.all(["models.js", "dangers.js", "dangers2.js", "figures.js", "surface.js", "post.js", "scenery.js", "lands.js", "lands2.js", "lands3.js", "lands4.js", "life.js", "world.js"].map(script))).catch((e) => { loading = null; throw e; }); }
+  function need3D() { HEAR.load(); return loading = loading || script("three.min.js").then(() => Promise.all(["models.js", "dangers.js", "dangers2.js", "figures.js", "surface.js", "post.js", "scenery.js", "lands.js", "lands2.js", "lands3.js", "lands4.js", "life.js", "chaos.js", "world.js"].map(script))).catch((e) => { loading = null; throw e; }); }
   setTimeout(() => need3D().catch(() => {}), 1200);
   async function openWorld() {
     if (world || failed) return;

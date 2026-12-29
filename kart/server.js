@@ -62,7 +62,7 @@ module.exports = require("../shared/room-server.js")({
     hi(room, msg, c) { // somebody has just opened the race: everything that lies and flies
       const S = room.state, W = S && S.stage === "race" ? Base.live(S) : null; if (!W) return false;
       ctx = c; own(room, S);
-      c.send(c.ws, { t: "full", c: +W.t.toFixed(3), k: W.karts.map((k) => kartOf(W, k)), z: W.shots.map(shotOf), d: W.drops.map((x) => [x.id, x.c, x.r, x.s, x.d, x.by]), b: W.boxT.map((t) => (t > W.t ? +(t - W.t).toFixed(1) : 0)), f: W.karts.map((k) => k.fin), p: W.karts.map((k) => k.place), e: W.closeAt ? +(W.closeAt - W.t).toFixed(1) : 0 });
+      c.send(c.ws, { t: "full", c: +W.t.toFixed(3), k: W.karts.map((k) => kartOf(W, k)), z: W.shots.map(shotOf), d: W.drops.map((x) => [x.id, x.c, x.r, x.s, x.d, x.by]), b: W.boxT.map((t) => (t > W.t ? +(t - W.t).toFixed(1) : 0)), f: W.karts.map((k) => k.fin), ...(W.T.def.acts ? { a: W.actT } : {}), p: W.karts.map((k) => k.place), e: W.closeAt ? +(W.closeAt - W.t).toFixed(1) : 0 });
       return false;
     }
   }

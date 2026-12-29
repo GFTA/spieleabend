@@ -65,15 +65,16 @@ window.KartWorld = function (canvas, o) {
   function runs(R, ok, max) { const out = [], n = R.closed ? R.n : R.n - 1; let a = -1; for (let i = 0; i <= n; i++) { const y = i < n && ok(i); if (y && a < 0) a = i; if (a >= 0 && (!y || i - a >= max)) { if (i > a) out.push([a, i]); a = y ? i : -1; } } return out; }
 
   const dummy = new T.MeshBasicMaterial();
+  let chaosOf = null;
   function road(L, st) {
     const Tk = L.T, root = L.root, solid = L.solid.of("plastic"), mats = {}, KIND = { road: "asphalt", snow: "asphalt" };
     const matOf = (s) => mats[s] = mats[s] || (st.space ? spaceRoad(s) : st.mats && st.mats[NAMES[s]] ? st.mats[NAMES[s]]() : S.road(KIND[NAMES[s]] || (NAMES[s] === "dirt" ? "sand" : NAMES[s]), st));
     Tk.ribs.forEach((R, r) => {
-      const low = r ? -0.035 : 0, lim = (i) => R.hw[i] + R.sh[i];
+      const whole = (i) => isGround(R, i) && !R.brk[i % R.n], low = r ? -0.035 : 0, lim = (i) => R.hw[i] + R.sh[i];
       // where another road joins there is no wall
       R.open = [new Uint8Array(R.n), new Uint8Array(R.n)];
       if (Tk.ribs.length > 1) for (let i = 0; i < R.n; i++) for (const s of [0, 1]) { const p = P3(R, i, (s ? 1 : -1) * lim(i), 0.4); if (Tk.other(p[0], p[1], p[2], r, 3)) R.open[s][i] = 1; }
-      for (const [a, b] of runs(R, (i) => isGround(R, i), 44)) {
+      for (const [a, b] of runs(R, whole, 44)) {
         for (let i = a; i < b; ) { // one net per kind of surface
           let j = i; while (j < b && R.surf[j] === R.surf[i]) j++;
           const w = R.surf[i], c = [-1, -0.5, 0, 0.5, 1].map((f) => [(q) => f * R.hw[q], () => low, [0, 1], (f + 1) / 2]);
@@ -87,13 +88,13 @@ window.KartWorld = function (canvas, o) {
         if (R.deck[a] || R.deck[b % R.n]) { const l = R.loop[a] ? 0.35 : 0.8, dk = st.deck || "#7b6a5a", dk2 = M.shade(dk, -0.35), e = 0.25; solid.net(R.x[a], R.z[a], strip(R, a, b, [[(q) => -lim(q) - e, () => 0.02, [-1, 0]], [(q) => -lim(q) - e, () => -l, [-1, 0]], [(q) => -lim(q) - e, () => -l, [0, -1]], [(q) => lim(q) + e, () => -l, [0, -1]], [(q) => lim(q) + e, () => -l, [1, 0]], [(q) => lim(q) + e, () => 0.02, [1, 0]]].reverse(), (q, j, i) => (j === 2 || j === 3 ? (R.loop[a] ? (Math.floor(i / 5) % 2 ? dk : M.shade(dk, 0.28)) : dk2) : Math.floor(i / 6) % 2 ? dk : M.shade(dk, 0.12))), st.space ? L.solid.of([0, 0.4, 0.3]) : null); }
       }
       // red and white along the bends
-      if (!r) for (const [a, b] of runs(R, (i) => isGround(R, i) && R.surf[i] === 0 && Math.abs(R.k[i]) > 1 / 75 && !R.loop[i], 40)) for (const s of [-1, 1]) {
+      if (!r) for (const [a, b] of runs(R, (i) => whole(i) && R.surf[i] === 0 && Math.abs(R.k[i]) > 1 / 75 && !R.loop[i], 40)) for (const s of [-1, 1]) {
         const c = [[-0.12, 0.0, -0.5, 0.85], [0.02, 0.09, -0.35, 0.93], [0.3, 0.14, -0.05, 1], [0.7, 0.14, 0.05, 1], [0.98, 0.09, 0.35, 0.93], [1.1, 0.0, 0.5, 0.85]].map(([o1, h, no, nu]) => [(q) => s * (R.hw[q] + o1), () => h, [s * no, nu]]); if (s < 0) c.reverse();
         const m = new T.Mesh(strip(R, a, b, c, (q, j, i) => st.curb[Math.floor(i / 2) % 2]).toNonIndexed(), dummy); const A = m.geometry.attributes.color.array; for (let i = 0; i < A.length; i += 18) { for (let k = 3; k < 18; k++) A[i + k] = A[i + k % 3]; } solid.net(R.x[a], R.z[a], m.geometry);
       }
       // walls
-      for (const s of [0, 1]) for (const [a, b] of runs(R, (i) => isGround(R, i) && (s ? R.er[i] : R.el[i]) && !R.open[s][i], 44)) L.wall(R, r, s ? 1 : -1, a, b, lim);
-      for (const s of [0, 1]) if (R.deck[0] || !r) for (const [a, b] of runs(R, (i) => isGround(R, i) && !(s ? R.er[i] : R.el[i]) && !R.open[s][i], 44)) { // an open edge: a line one can see
+      for (const s of [0, 1]) for (const [a, b] of runs(R, (i) => whole(i) && (s ? R.er[i] : R.el[i]) && !R.open[s][i], 44)) L.wall(R, r, s ? 1 : -1, a, b, lim);
+      for (const s of [0, 1]) if (R.deck[0] || !r) for (const [a, b] of runs(R, (i) => whole(i) && !(s ? R.er[i] : R.el[i]) && !R.open[s][i], 44)) { // an open edge: a line one can see
         const d = s ? 1 : -1, c = [[(q) => d * (lim(q) - 0.45), () => 0.03], [(q) => d * (lim(q) + 0.1), () => 0.05]]; if (d < 0) c.reverse(); L.solid.of([0, 0.4, 1.2]).net(R.x[a], R.z[a], strip(R, a, b, c, (q, j, i) => (st.edge || ["#ffd23f", "#ff5a3c"])[Math.floor(i / 2) % 2 ? 0 : 1]));
       }
     });
@@ -149,6 +150,7 @@ window.KartWorld = function (canvas, o) {
     const R0 = Tk.ribs[0], put = { 1: [], 0: [] }; let lastS = -99;
     for (let i = 0; i < R0.n; i++) if (Math.abs(R0.k[i]) > 1 / 48 && R0.ground[i] && !R0.loop[i] && R0.uy[i] > 0.75 && R0.s[i] - lastS > 9) { const d = -Math.sign(R0.k[i]); if (d < 0 ? R0.open[0][i] || !R0.el[i] : R0.open[1][i] || !R0.er[i]) continue; lastS = R0.s[i]; const p = P3(R0, i, d * (R0.hw[i] + R0.sh[i] + 0.35), 1.75); if (Tk.ribs.some((Q, r) => { if (!r) return false; for (let k = 0; k < Q.n; k += 2) if ((Q.x[k] - p[0]) ** 2 + (Q.z[k] - p[2]) ** 2 < (Q.hw[k] + 2) ** 2) return true; return false; })) continue; /* not on a side way */ v1.set(-R0.rx[i] * d, 0, -R0.rz[i] * d).addScaledVector(v2.set(R0.tx[i], 0, R0.tz[i]), -0.55).normalize(); m2.makeBasis(v2.set(v1.z, 0, -v1.x), v3.set(0, 1, 0), v1); m2.setPosition(p[0], p[1], p[2]); put[R0.k[i] > 0 ? 1 : 0].push(m2.clone()); solid.put(M.box(0.14, 2.2, 0.14), "#e8ecf5", m1.makeTranslation(p[0] - v1.x * 0.12, p[1] - 1.1, p[2] - v1.z * 0.12)); }
     for (const k of [0, 1]) if (put[k].length) { const m = new T.InstancedMesh(new T.PlaneGeometry(1.9, 1.5), new T.MeshStandardMaterial({ map: sign(!!k), side: T.DoubleSide, roughness: 0.4, emissive: 0xffffff, emissiveIntensity: st.night ? 1.1 : 0.12, emissiveMap: sign(!!k) }), put[k].length); put[k].forEach((q, i) => m.setMatrixAt(i, q)); m.frustumCulled = false; root.add(m); }
+    L.chaos = Tk.def.acts && window.KartChaos ? (chaosOf = chaosOf || window.KartChaos(T, M, { P3, strip, runs, basis, dust, fire, small, clamp, mix, time, burst, FOG, LIN, OUT, fogU, cam, sun, hemi, scene }))(L, (w) => matOf(w), st) : null;
   }
   // the ribbon of light: dark glass that mirrors the sky, with a glowing net and sparks in it
   function spaceRoad() { return new T.ShaderMaterial({ uniforms: { time, sky: { value: S.pano }, ...fogU }, side: T.DoubleSide,
@@ -261,7 +263,8 @@ window.KartWorld = function (canvas, o) {
   }
   // players: [{ kart, av, color }]
   function load(race, players) {
-    clear(); sd = 7; const Tk = race.T, st = window.KartScenery(T, M, Tk.def.theme, { S, paint, speckle, rnd, clamp, mix, time, fogU, FOG, LIN, OUT, small });
+    clear(); sd = 7; { const d = race.T.def, I = race.T.ribs[0].ids; if (!d.shots && d.marks) d.shots = d.marks.filter((m) => /^(bruch|strom|steig|regen)/.test(m.kind)).slice(0, 3).map((m) => I[m.at].s / race.T.len); } // the look before the start: where it will happen
+    const Tk = race.T, st = window.KartScenery(T, M, Tk.def.theme, { S, paint, speckle, rnd, clamp, mix, time, fogU, FOG, LIN, OUT, small });
     const L = W = { T: Tk, race, root: new T.Group(), solid: new Pile(90), leaf: new Leaves(90), anims: [], st }; L.light = L.solid.of("glow");
     scene.add(L.root); const far = st.fog[2] * (small ? 0.75 : 1); scene.fog = new T.Fog(st.fog[0], st.fog[1] * (small ? 0.75 : 1), far); fogU.fogC.value.set(st.fog[0]); fogU.fogN.value = scene.fog.near; fogU.fogF.value = far; cam.far = far + 60;
     hemi.color.set(st.hemi[0]); hemi.groundColor.set(st.hemi[1]); hemi.intensity = st.hemi[2]; sun.color.set(st.sun[0]); sun.intensity = st.sun[1]; L.sunDir = V(...st.sun[2]).normalize();
@@ -383,14 +386,14 @@ window.KartWorld = function (canvas, o) {
     }
     for (const [id, m] of L.things) if (!seen.has(id)) { L.root.remove(m); L.things.delete(id); }
     L.haz.forEach((z) => {
-      const h = z.h, a = race.hazardAt(h, Math.max(0, race.t), HA); const q = L.T.place(h.r, a[0], h.k === "swing" ? h.d || 0 : a[1], 0, X1); z.g.matrix.copy(basis(q)); const m = z.m; z.g.visible = h.k !== "roll" || !!a[3];
+      const h = z.h, a = race.hazardAt(h, Math.max(0, race.t), HA); const q = L.T.place(h.r, a[0], h.k === "swing" ? h.d || 0 : a[1], 0, X1); z.g.matrix.copy(basis(q)); const m = z.m; z.g.visible = (h.k !== "roll" || !!a[3]) && race.on(h.act);
       if (h.k === "stomp") { if (a[4] > 0.6 && a[4] < 0.64 && !z.boom) { z.boom = true; if (cam.position.distanceToSquared(v1.set(q.x, q.y, q.z)) < 6400) burst(q.x, q.y, q.z, "land", 1); } if (a[4] > 0.7) z.boom = false; }
       { const near = cam.position.distanceToSquared(v1.set(q.x, q.y, q.z)) < 9000; M.pose(m, h, a, t, (c, n, dx, dy, dz) => { if (!near) return; if (c === "bolt") { bolt(q.x, q.y, q.z); return; } if (n > 1) { const o1 = v2.set(dx || 0, dy || 0.5, dz || 0); dust.add(q.x - q.rx * o1.x + q.ux * o1.y + q.tx * o1.z, q.y - q.ry * o1.x + q.uy * o1.y + q.ty * o1.z, q.z - q.rz * o1.x + q.uz * o1.y + q.tz * o1.z, R3() * 6, 2 + Math.random() * 3, R3() * 6, 0.8, 1.2, 3.4, c, 0.85, 4, 1); } else if (acc > 0 && Math.random() < 0.5) (n ? dust : fire).add(q.x + R3() * 1.6, q.y + 0.6 + Math.random() * 1.6, q.z + R3() * 1.6, R3() * 5, 2 + Math.random() * 4, R3() * 5, 0.5, 0.4, n ? 1.2 : 0.06, c, 0.9, 9, 1); }); }
     });
     for (const d of L.discs) d.m.rotation.y = -d.p.w * Math.max(0, race.t);
     if (L.cannon) { const c = L.cannon; c.t += dt; c.m.userData.kick(c.t); }
     for (const [p, g, how] of L.slide) { const T1 = L.T, tt = Math.max(0, race.t), w = T1.sway(p, tt); if (how === "patch") { const q = T1.place(p.r, p.s + p.l / 2, p.d, 0, X1); g.matrix.makeTranslation(q.rx * w, q.ry * w, q.rz * w); } else { const q = T1.place(p.r, p.s + (how === "ramp" ? 0 : p.l / 2), p.d + w, 0, X1); g.matrix.copy(basis(q)); if (how === "ramp") g.matrix.multiply(m1.makeScale(1, T1.flap(p, tt), 1)); } g.matrixWorldNeedsUpdate = true; }
-    if (L.springs) for (const s of L.springs) { s.t += dt; const f = s.t < 0.6 ? 1 + Math.sin(s.t * 26) * Math.exp(-s.t * 6) * 0.7 : 1 + Math.sin(t * 4) * 0.03; s.m.scale.y = f; }
+    if (L.springs) for (const s of L.springs) { s.t += dt; const f = s.t < 0.6 ? 1 + Math.sin(s.t * 26) * Math.exp(-s.t * 6) * 0.7 : 1 + Math.sin(t * 4) * 0.03; s.m.scale.y = f; if (s.p.act) { const w = race.t - race.actT[s.p.act]; s.m.visible = false; void w; } }
     if (L.rings) { L.T.rings.forEach((c, i) => { L.ringT[i] += dt; const w = L.ringT[i], f = w < 0.5 ? 1 + Math.sin(w / 0.5 * Math.PI) * 0.45 : 1; m1.lookAt(v1.set(0, 0, 0), v2.set(-c.tx, -c.ty, -c.tz), v3.set(0, 1, 0)); q1.setFromRotationMatrix(m1); const sw = L.T.sway(c, Math.max(0, race.t)); L.rings.setMatrixAt(i, m1.compose(v1.set(c.x + c.rx * sw, c.y + c.ry * sw + L.T.bob(c, Math.max(0, race.t)), c.z + c.rz * sw), q1, v2.set(f, f, f))); L.rings.setColorAt(i, c1.setHSL((i * 0.13 + t * 0.12) % 1, 0.95, w < 0.5 ? 0.8 : 0.56)); }); L.rings.instanceMatrix.needsUpdate = true; L.rings.instanceColor.needsUpdate = true; }
     // gusts one can see
     if (acc > 0) for (const z of L.T.winds) { const g = race.windAt(z, Math.max(0, race.t)); if (Math.abs(g) < 0.2) continue; const M0 = L.T.ribs[0]; for (let i = 0; i < (small ? 2 : 4); i++) { const s = z.s + Math.random() * z.len, q = L.T.place(0, s, (Math.random() - 0.5) * 30 - Math.sign(g) * 8, 0.6 + Math.random() * 5, X1); if (cam.position.distanceToSquared(v1.set(q.x, q.y, q.z)) > 5000) continue; const v = g * 38; dust.add(q.x, q.y, q.z, q.rx * v, q.ry * v, q.rz * v, 0.5, 0.25, 0.5, "#ffffff", 0.75, 0, 0); } void M0; }
@@ -452,10 +455,10 @@ window.KartWorld = function (canvas, o) {
   // dt: seconds since the last picture; f: how far between two steps of the race
   function frame(dt, f) {
     if (!W || W.busy) return; time.value += dt; acc = 0; frame.a = (frame.a || 0) + dt; if (frame.a > 1 / 60) { acc = 1; frame.a = Math.min(frame.a - 1 / 60, 1 / 60); }
-    drawKarts(f, dt); drawThings(dt); drawPickups(dt); if (W.life) W.life.step(Math.min(dt, 0.05), time.value, W.race, cam.position); fire.step(dt); dust.step(dt); for (const a of W.anims) a(time.value, dt, cam);
+    drawKarts(f, dt); drawThings(dt); drawPickups(dt); if (W.chaos) W.chaos.step(dt); if (W.life) W.life.step(Math.min(dt, 0.05), time.value, W.race, cam.position); fire.step(dt); dust.step(dt); for (const a of W.anims) a(time.value, dt, cam);
     for (let i = bolts.length - 1; i >= 0; i--) { const b = bolts[i]; b.userData.t -= dt; b.material.opacity = clamp(b.userData.t * 3, 0, 1); if (b.userData.t <= 0) { scene.remove(b); b.geometry.dispose(); b.material.dispose(); bolts.splice(i, 1); } } for (let i = waves.length - 1; i >= 0; i--) { const w = waves[i], f = (w.userData.t += dt) / 0.5; w.visible = f > 0; w.scale.setScalar(0.6 + Math.max(0, f) * 10); w.material.opacity = clamp(1 - f, 0, 1); if (f >= 1) { scene.remove(w); w.material.dispose(); waves.splice(i, 1); } }
     if (flash > 0) flash = Math.max(0, flash - dt * 3);
-    const q = Q[level], ex = (W.st.exposure || 1) * (1 + flash * 1.2), fast = rush.material.uniforms.on.value; W.dome.position.copy(cam.position); rush.visible = fast > 0.03; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cam.getWorldDirection(v1);
+    const q = Q[level], ex = (W.st.exposure || 1) * (W.chaos ? W.chaos.dim : 1) * (1 + flash * 1.2), fast = rush.material.uniforms.on.value; W.dome.position.copy(cam.position); rush.visible = fast > 0.03; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); cam.getWorldDirection(v1);
     if (gl.shadowMap.enabled) { const r = reach(); v2.copy(cam.position).addScaledVector(v1, r * 0.72); const g = 2 * r / sun.shadow.mapSize.x * 8; v2.set(Math.round(v2.x / g) * g, Math.round(v2.y / g) * g, Math.round(v2.z / g) * g); sun.target.position.copy(v2); sun.position.copy(v2).addScaledVector(W.sunDir, 115); } else sun.position.copy(cam.position).addScaledVector(W.sunDir, 95), sun.target.position.copy(cam.position);
     if (W.tiles && (frame.t = (frame.t || 0) + 1) % 4 === 1) { const r = W.far * W.far * 1.15; for (const m of W.tiles) { const t = m.userData.tile; m.visible = (t.x - cam.position.x) ** 2 + (t.z - cam.position.z) ** 2 < r; } }
     gl.info.reset(); if (q.post) { const d = v1.dot(W.sunDir); v2.copy(cam.position).addScaledVector(W.sunDir, 500).project(cam); post.render(scene, cam, { sun: [(v2.x + 1) / 2, (v2.y + 1) / 2, clamp((d - 0.15) * 1.6, 0, 1) * clamp(1.6 - Math.max(Math.abs(v2.x), Math.abs(v2.y)), 0, 1)], rush: calmOn() ? 0 : fast, exposure: ex, look: W.st.look }); } else { gl.toneMappingExposure = ex; gl.setRenderTarget(null); gl.render(scene, cam); }
@@ -493,5 +496,5 @@ window.KartWorld = function (canvas, o) {
     };
   }
   const about = () => ({ level, px: gl.getPixelRatio(), calls: gl.info.render.calls, tris: gl.info.render.triangles, shadow: gl.shadowMap.enabled, nets: gl.info.memory.geometries, texs: gl.info.memory.textures });
-  return { T, M, get busy() { return !!W && !!W.busy; }, load, clear, floor: (x, z) => (W ? Math.max(W.ground.at(x, z), W.st.water === undefined ? -1e3 : W.st.water) : -1e3), wet: (x, z) => !!W && W.st.water !== undefined && W.ground.at(x, z) < W.st.water, frame, chase, orbit, tour, look, size, quality, studio, lamps, project, burst, bolt, wave, about, cannon: () => { if (W && W.cannon) { W.cannon.t = 0; const q = W.cannon.q; for (let i = 0; i < 3; i++) burst(q.x + q.tx * 3, q.y + 2, q.z + q.tz * 3, "boom"); } }, spring: (x, z) => { if (W && W.springs) for (const s of W.springs) { const e = s.m.parent.matrix.elements; if ((e[12] - x) ** 2 + (e[14] - z) ** 2 < 30) s.t = 0; } }, ring: (i) => { if (W && W.ringT) W.ringT[i] = 0; }, shake: (v) => { cs.shake = Math.max(cs.shake, v); }, party: (s) => { if (W && W.life) W.life.party(s); }, sounds: (f) => { if (W) { W.onKnock = f.knock; W.onBang = f.bang; } }, reset: () => { cs.init = false; cs.yaw = Math.PI * 0.1; cs.orb = null; }, cam, get world() { return W; }, set auto(v) { auto = v; }, get level() { return level; } };
+  return { T, M, get busy() { return !!W && !!W.busy; }, load, clear, floor: (x, z) => (W ? Math.max(W.ground.at(x, z), W.st.water === undefined ? -1e3 : W.st.water) : -1e3), wet: (x, z) => !!W && W.st.water !== undefined && W.ground.at(x, z) < W.st.water, frame, chase, orbit, tour, look, size, quality, studio, lamps, project, burst, bolt, wave, about, boom: (n) => { if (W && W.chaos) W.chaos.boom(n); flash = 0.5; }, cannon: () => { if (W && W.cannon) { W.cannon.t = 0; const q = W.cannon.q; for (let i = 0; i < 3; i++) burst(q.x + q.tx * 3, q.y + 2, q.z + q.tz * 3, "boom"); } }, spring: (x, z) => { if (W && W.springs) for (const s of W.springs) { const e = s.m.parent.matrix.elements; if ((e[12] - x) ** 2 + (e[14] - z) ** 2 < 30) s.t = 0; } }, ring: (i) => { if (W && W.ringT) W.ringT[i] = 0; }, shake: (v) => { cs.shake = Math.max(cs.shake, v); }, party: (s) => { if (W && W.life) W.life.party(s); }, sounds: (f) => { if (W) { W.onKnock = f.knock; W.onBang = f.bang; } }, reset: () => { cs.init = false; cs.yaw = Math.PI * 0.1; cs.orb = null; }, cam, get world() { return W; }, set auto(v) { auto = v; }, get level() { return level; } };
 };

@@ -63,3 +63,12 @@ test("a person leaves in the middle: the computer drives on; rubbish does no har
   const before = got.k[1][9]; b.send({ t: "leave" }); await a.next((m) => m.t === "room" && m.leaveVote); a.send({ t: "leaveVote", choice: "bot" }); await a.next((m) => m.t === "room" && m.members[1].standIn); await sleep(2500); assert.ok(got.k[1][9] > before + 15, `the computer drives: ${before} -> ${got.k[1][9]}`);
   a.send({ t: "ping" }); await a.next((m) => m.t === "pong"); a.ws.close(); b.ws.close();
 });
+
+test("a disaster online: the server says when, both browsers know the same moment, also somebody who comes back", { timeout: 60000 }, async () => {
+  const port = server.address().port, a = client(port), b = client(port); await a.open; await b.open;
+  a.send({ t: "create", name: "Anna", course: "ausbruch", laps: 1, cls: 3 }); const joined = await a.next((m) => m.t === "joined"); b.send({ t: "join", code: joined.code, name: "Ben" }); await b.next((m) => m.t === "joined"); b.send({ t: "ready", on: true }); await a.next((m) => m.t === "room" && m.members.length === 2 && m.members[1].ready); a.send({ t: "start" });
+  await a.next((m) => m.t === "room" && m.view); a.send({ t: "act", a: { t: "ready" } }); b.send({ t: "act", a: { t: "ready" } }); await a.next((m) => m.t === "room" && m.view && m.view.stage === "race");
+  const S = rooms.get(joined.code).state; S.t0 -= 8200; const at = [[], []]; [a, b].forEach((c, i) => { c.on.s = (m) => { for (const e of m.n || []) if (e[0] === "act") at[i].push(e); }; });
+  a.send({ t: "hi" }); const W = Game.live(S), k = W.karts[0]; await sleep(300); k.prog = W.len * 0.34; await sleep(300); assert.strictEqual(at[0].length, 1); assert.deepStrictEqual(at[0], at[1]); assert.strictEqual(at[0][0][1], 1);
+  let full = null; a.on.full = (m) => { full = m; }; a.send({ t: "hi" }); await sleep(200); assert.ok(full && Math.abs(full.a[1] - at[0][0][2]) < 0.02 && full.a[2] > 1e8); for (const c of [a, b]) c.ws.close();
+});

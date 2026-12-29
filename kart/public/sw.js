@@ -1,6 +1,6 @@
 // Offline cache for the app shell (only active when served over HTTPS).
 const CACHE = "kart-v1";
-const FILES = ["./", "index.html", "fonts.css", "kit.css", "skins.css", "room-ui.css", "avatars.js", "progress.js", "profile.js", "skins.js", "kit.js", "room-ui.js", "home-ui.js", "three.min.js", "track.js", "tracks.js", "builder.js", "race.js", "game.js", "sound.js", "models.js", "dangers.js", "dangers2.js", "figures.js", "surface.js", "post.js", "scenery.js", "lands.js", "lands2.js", "lands3.js", "lands4.js", "life.js", "world.js", "app.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
+const FILES = ["./", "index.html", "fonts.css", "kit.css", "skins.css", "room-ui.css", "avatars.js", "progress.js", "profile.js", "skins.js", "kit.js", "room-ui.js", "home-ui.js", "three.min.js", "track.js", "tracks.js", "builder.js", "tracks2.js", "race.js", "game.js", "sound.js", "models.js", "dangers.js", "dangers2.js", "figures.js", "surface.js", "post.js", "scenery.js", "lands.js", "lands2.js", "lands3.js", "lands4.js", "life.js", "chaos.js", "world.js", "app.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));

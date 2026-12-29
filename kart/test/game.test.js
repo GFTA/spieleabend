@@ -1,6 +1,6 @@
 "use strict";
 const test = require("node:test"), assert = require("node:assert");
-const K = require("../public/track.js"), Tr = require("../public/tracks.js"), Rc = require("../public/race.js"), Game = require("../public/game.js");
+const K = require("../public/track.js"), Tr = require("../public/tracks2.js"), Rc = require("../public/race.js"), Game = require("../public/game.js");
 
 // a clock the tests can push forward
 const real = Date.now.bind(Date); let skew = 0; Date.now = () => real() + skew;
@@ -11,7 +11,7 @@ function drive(o, players, watch, secs = 420) { const R = Rc.create(players, { c
 function finish(S) { for (let i = 0; i < 200000 && S.phase !== "roundEnd"; i++) { skew += Math.max(0, Game.nextDeadline(S)) + 30; Game.tick(S); if (S.stage === "pause" || S.stage === "garage") S.players.forEach((p, k) => { if (!p.ready) Game.act(S, k, { t: "ready" }); }); } }
 
 test("tracks: closed, smooth, nothing on the same height crosses, pads and boxes lie on the road", () => {
-  assert.strictEqual(Tr.LIST.length, 24); assert.deepStrictEqual(Object.values(Tr.CUPS).flatMap((c) => c.list).sort(), Tr.LIST.slice().sort(), "every track is in one cup");
+  assert.strictEqual(Tr.LIST.length, 32); assert.deepStrictEqual(Object.values(Tr.CUPS).flatMap((c) => c.list).sort(), Tr.LIST.slice().sort(), "every track is in one cup");
   for (const id of Tr.LIST) {
     const T = Tr.get(id), M = T.ribs[0]; const lap = T.len / Rc.speedOf(id, 2); assert.ok(lap > 46 && lap < 68, `${id}: a lap of ${lap.toFixed(0)} s`);
     for (let i = 0; i < M.n; i++) {
@@ -87,7 +87,7 @@ test("the rainbow road has no wall anywhere, and one can fall off it", () => {
   const R = Rc.create([{ own: true }], { track: "stern", cls: 2, laps: 3, items: 0 }); R.t = 5; let fell = false; for (let i = 0; i < 600 && !fell; i++) { R.step({ 0: { st: 1, gas: true } }); fell = R.out.some((e) => e[0] === "fall"); R.out.length = 0; } assert.ok(fell);
 });
 test("side ways are open at both ends and count as progress", () => {
-  for (const id of Tr.LIST) { const T = Tr.get(id); for (let r = 1; r < T.ribs.length; r++) { const W = T.ribs[r], R = Rc.create([{ own: true, bot: true, lv: 3 }], { track: id, items: 0 }), k = R.karts[0]; R.t = 5; R.put(k, 0, W.m0 - 25, 0, 0); k.prog = Rc.wrap(W.m0 - 25 - T.start, T.len); k.v = 26; k.way = r; let used = 0, fell = 0; for (let i = 0; i < 900 && T.ms(k.r, k.s) !== -1; i++) { R.pace = k.prog; k.asked = -1; if (!used) k.way = r; R.step({}); if (k.r === r) used++; for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; if (used && k.r === 0) break; } assert.ok(used > 60 && k.r === 0 && !fell, `${id} way ${r}: used ${used}, fell ${fell}`); assert.ok(Math.abs(Rc.wrap(k.prog - (W.m1 - T.start), T.len)) < 25, `${id}: progress ${k.prog} at ${W.m1 - T.start}`); } }
+  for (const id of Tr.LIST) { const T = Tr.get(id); for (let r = 1; r < T.ribs.length; r++) { const W = T.ribs[r], R = Rc.create([{ own: true, bot: true, lv: 3 }], { track: id, items: 0 }), k = R.karts[0]; R.actT = [0, 0, 0]; R.t = 5; R.put(k, 0, W.m0 - 25, 0, 0); k.prog = Rc.wrap(W.m0 - 25 - T.start, T.len); k.v = 26; k.way = r; let used = 0, fell = 0; for (let i = 0; i < 900 && T.ms(k.r, k.s) !== -1; i++) { R.pace = k.prog; k.asked = -1; if (!used) k.way = r; R.step({}); if (k.r === r) used++; for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; if (used && k.r === 0) break; } assert.ok(used > 60 && k.r === 0 && !fell, `${id} way ${r}: used ${used}, fell ${fell}`); assert.ok(Math.abs(Rc.wrap(k.prog - (W.m1 - T.start), T.len)) < 25, `${id}: progress ${k.prog} at ${W.m1 - T.start}`); } }
 });
 
 test("a cup: garage, four races, points add up, one winner, a new number every time", () => {
@@ -116,7 +116,7 @@ test("the glider goes up and down, diving is faster; rings, springs, belts and w
 });
 
 test("no hazard leaves a track without a way through", () => {
-  const h = []; for (const id of Tr.LIST) { const T = Tr.get(id), R = Rc.create([{ own: true }], { track: id }); for (const z of T.hazards) { const M = T.ribs[z.r], room = M.hw[T.idx(M, z.s)]; if (z.k === "pass" || z.lift) continue; if (z.k === "spin") { assert.ok((z.arm || 4.6) + 0.7 + Rc.HALF[1] < room - 0.4, `${id}: no way past the ${z.look}`); continue; } let shut = 0, n = 0; for (let t = 0; t < (z.every || 4) * 2; t += 0.05) { R.hazardAt(z, t, h); if (!h[3] || h[2] > 1.3) { n++; continue; } n++; const half = z.k === "slide" ? z.lb + 0.7 : Rc.hullOf(z)[1] + Rc.HALF[1]; if (room - (h[1] + half) < 1 && (h[1] - half) + room < 1) shut++; } assert.ok(shut / n < 0.25, `${id} ${z.look}: closed ${Math.round(shut / n * 100)} % of the time`); } }
+  const h = []; for (const id of Tr.LIST) { const T = Tr.get(id), R = Rc.create([{ own: true }], { track: id }); R.actT = [0, -9, -9]; for (const z of T.hazards) { const M = T.ribs[z.r], room = M.hw[T.idx(M, z.s)]; if (z.k === "pass" || z.lift) continue; if (z.k === "spin") { assert.ok((z.arm || 4.6) + 0.7 + Rc.HALF[1] < room - 0.4, `${id}: no way past the ${z.look}`); continue; } let shut = 0, n = 0; for (let t = 0; t < (z.every || 4) * 2; t += 0.05) { R.hazardAt(z, t, h); if (!h[3] || h[2] > 1.3) { n++; continue; } n++; const half = z.k === "slide" ? z.lb + 0.7 : Rc.hullOf(z)[1] + Rc.HALF[1]; if (room - (h[1] + half) < 1 && (h[1] - half) + room < 1) shut++; } assert.ok(shut / n < 0.25, `${id} ${z.look}: closed ${Math.round(shut / n * 100)} % of the time`); } }
 });
 
 test("alone it is against the clock; giving up ends a game for two", () => {
@@ -199,7 +199,7 @@ test("driving past an obstacle is free, driving into it is not", () => {
 
 // one good computer from before the fork to behind the place where both meet again: over the side way r, or not
 function fork(id, r, on, cls, seed) {
-  const T = Tr.get(id), W = T.ribs[r], R = Rc.create([{ kart: "flitzer", lv: 3, own: true, bot: true }], { track: id, cls, laps: 3, items: 0, seed }), k = R.karts[0], s = W.m0 - 40; R.t = 5 + seed * 0.7; R.put(k, 0, s, 0, 0); k.prog = s - T.start; k.v = R.vc; let falls = 0, used = false; const t0 = R.t;
+  const T = Tr.get(id), W = T.ribs[r], R = Rc.create([{ kart: "flitzer", lv: 3, own: true, bot: true }], { track: id, cls, laps: 3, items: 0, seed }), k = R.karts[0], s = W.m0 - 40; R.actT = [0, 0, 0]; R.t = 5 + seed * 0.7; R.put(k, 0, s, 0, 0); k.prog = s - T.start; k.v = R.vc; let falls = 0, used = false; const t0 = R.t;
   for (let i = 0; i < 3600 && k.prog < W.m1 - T.start + 30; i++) { for (let w = 1; w < T.ribs.length; w++) { const a = Rc.wrap(T.ribs[w].m0 - k.s, T.len); if (a > -2 && a < 36) k.asked = w * 1000 + k.lap; } const a = Rc.wrap(W.m0 - k.s, T.len); if (on && a > 0 && a < 34 && !used) k.way = r; if (k.r === r) used = true; R.step({}); for (const e of R.out) if (e[0] === "fall") falls++; R.out.length = 0; }
   return { t: R.t - t0, falls, used };
 }
@@ -213,7 +213,7 @@ test("three side ways on every track: one jumps a gap, one jumps over the road i
   }
 });
 test("too slow for a side way: over the road one lands on it, in a gap one falls and starts again at the fork", () => {
-  for (const id of Tr.LIST) { const T = Tr.get(id); for (let r = 1; r < T.ribs.length; r++) { const W = T.ribs[r]; if (!W.gapAt) continue; const R = Rc.create([{ own: true }], { track: id, cls: 2, laps: 3, items: 0 }), k = R.karts[0]; R.t = 5; R.put(k, r, W.gapAt - 2, 0, 0); k.prog = T.ms(r, W.gapAt - 2) - T.start; k.v = R.vc * 0.42; let fell = 0; for (let i = 0; i < 460; i++) { R.step({ 0: { st: 0, gas: k.air } }); for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; }
+  for (const id of Tr.LIST) { const T = Tr.get(id); for (let r = 1; r < T.ribs.length; r++) { const W = T.ribs[r]; if (!W.gapAt) continue; const R = Rc.create([{ own: true }], { track: id, cls: 2, laps: 3, items: 0 }), k = R.karts[0]; R.actT = [0, 0, 0]; R.t = 5; R.put(k, r, W.gapAt - 2, 0, 0); k.prog = T.ms(r, W.gapAt - 2) - T.start; k.v = R.vc * 0.42; let fell = 0; for (let i = 0; i < 460; i++) { R.step({ 0: { st: 0, gas: k.air } }); for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; }
     if (Tr.DEFS[id].bare || Tr.DEFS[id].edge === "oo") continue; assert.ok(k.r === 0 && !k.resc, `${id} way ${r}: on ribbon ${k.r}`); if (W.way.over) assert.ok(!fell, `${id} way ${r}: fell`); else assert.ok(fell === 1 && Math.abs(Rc.wrap(k.s - W.m0, T.len)) < 40, `${id} way ${r}: ${fell} falls, at ${k.s - W.m0}`); } }
 });
 
@@ -241,4 +241,41 @@ test("what lives beside the road is there for every land, and it needs nothing t
   for (const id of Tr.LIST) { const l = world.match(new RegExp(`\\b${Tr.DEFS[id].theme}: \\{ put: \\[([^\\]]*)\\], fly: "(\\w+)", walk: \\[([^\\]]*)\\]`)); assert.ok(l, `${Tr.DEFS[id].theme} is missing in life.js`);
     for (const k of l[1].match(/\w+/g)) assert.ok(new RegExp(`\\n    ${k}\\(n`).test(thing), k); assert.ok(new RegExp(`\\b${l[2]}: \\[`).test(bird), l[2]); for (const k of l[3].match(/\w+/g) || []) assert.ok(M.LOOK[k], k); }
   for (const f of ["app.js", "sw.js"]) assert.match(fs.readFileSync(path.join(__dirname, "../public", f), "utf8"), /"life\.js"/, f);
+});
+
+// ---------- the disasters ----------
+const CHAOS = Tr.LIST.filter((id) => Tr.DEFS[id].acts);
+test("disasters: two acts, warned three seconds before, the same moment for everybody", () => {
+  assert.strictEqual(CHAOS.length, 8);
+  for (const id of CHAOS) {
+    const seen = [], R = drive({ track: id, laps: 1, items: 0 }, bots(4), (e, R1) => { if (e[0] === "act") seen.push([e[1], R1.t, e[2], Math.max(...R1.karts.map((k) => k.prog)) / R1.len]); });
+    assert.deepStrictEqual(seen.map((x) => x[0]), [1, 2], id); for (const [a, t, at, far] of seen) { assert.ok(Math.abs(at - t - 3) < 0.05); assert.ok(Math.abs(far - a / 3) < 0.03, `${id}: act ${a} at ${far}`); } assert.ok(R.karts.every((k) => k.fin), id);
+    const X = Rc.create([{ own: true }], { track: id, auth: false }); X.hear(["act", 1, 33.5]); assert.strictEqual(X.actT[1], 33.5); X.t = 33; assert.ok(!X.on(1)); X.t = 34; assert.ok(X.on(1) && !X.on(2)); // a browser only listens
+    const T = Tr.get(id), M = T.ribs[0], used = new Set([...T.hazards, ...T.zones, ...T.jumps].map((z) => z.act).concat([...M.brk], T.ribs.slice(1).map((r) => r.way.act)).filter(Boolean)); assert.ok(used.has(1) && used.has(2), `${id}: both acts change something`);
+  }
+});
+test("a bridge that has fallen: whoever comes jumps over the hole, in every class, straight or not; before that it is a road", () => {
+  for (const id of CHAOS) { const T = Tr.get(id), M = T.ribs[0]; for (let i = 0; i < M.n; i++) if (M.brk[i] && !M.brk[i - 1]) for (const cls of [1, 2, 3]) for (const down of [false, true]) for (const d of [-4, 0, 4]) for (const st of [-0.25, 0, 0.25]) {
+    const R = Rc.create([{ kart: "flitzer", own: true }], { track: id, cls, laps: 3, items: 0 }), k = R.karts[0]; R.auth = false; R.actT = down ? [0, 0, 0] : [0, 1e9, 1e9]; R.t = 6; R.put(k, 0, M.s[i] - 30, d, 0); k.prog = M.s[i] - 30 - T.start; k.v = R.vc; let fell = 0, flew = 0; for (let j = 0; j < 200 && k.prog < M.s[i] + 44 - T.start; j++) { R.step({ 0: { st: j < 30 ? st : 0, gas: true } }); if (k.air) flew++; for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; }
+    assert.ok(!fell, `${id} class ${cls} d ${d} st ${st}: falls`); if (down) assert.ok(flew > 25, `${id}: flies`); else assert.ok(flew < 12, `${id}: a road before (${flew})`);
+  } }
+  const R = Rc.create([{ kart: "flitzer", own: true }], { track: "ausbruch", cls: 2, laps: 3, items: 0 }), M = R.T.ribs[0], k = R.karts[0], i = M.brk.indexOf(1); R.auth = false; R.actT = [0, 6.5, 1e9]; R.t = 6; R.put(k, 0, M.s[i] + 10, 0, 0); k.prog = M.s[i] + 10 - R.T.start; let fell = 0; for (let j = 0; j < 400; j++) { R.step({ 0: { st: 0, gas: false } }); for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; }
+  assert.strictEqual(fell, 1, "who stands on it falls"); assert.ok(k.resc === 0 && !k.air && M.ground[k.seg] && !M.brk[k.seg], "and is set down on what is left");
+});
+test("what runs over the road: only where one sees it, only from its act on, and one side stays free", () => {
+  for (const id of CHAOS) for (const z of Tr.get(id).zones) {
+    const go = (d, on) => { const R = Rc.create([{ kart: "flitzer", own: true }], { track: id, cls: 2, laps: 3, items: 0 }), k = R.karts[0]; R.auth = false; R.actT = on ? [0, 0, 0] : [0, 1e9, 1e9]; R.t = 6; R.put(k, 0, z.s + 4, d, 0); k.prog = z.s - R.T.start; k.v = R.vc; let hit = 0; for (let j = 0; j < 60; j++) { R.step({ 0: { st: 0, gas: true } }); for (const e of R.out) if (e[0] === "hit") hit++; R.out.length = 0; } return [k.v / R.vc, hit]; };
+    const inside = go(z.d, true), beside = go(-z.d, true), before = go(z.d, false); assert.ok(beside[0] > 0.93 && !beside[1], `${id}: the other side is free`); assert.ok(before[0] > 0.93 && !before[1], `${id}: nothing there before`);
+    if (z.k === "lava") assert.ok(inside[1] === 1); else if (z.k !== "ice") assert.ok(inside[0] < 0.87, `${id}: ${z.k} slows down (${inside[0].toFixed(2)})`);
+  }
+});
+test("a way behind rocks is shut until they burst", () => {
+  for (const id of CHAOS) { const T = Tr.get(id), r = T.ribs.findIndex((R, i) => i && R.way.act), W = T.ribs[r]; assert.ok(r > 0, id);
+    for (const open of [false, true]) { const R = Rc.create([{ kart: "flitzer", lv: 3, own: true, bot: true }], { track: id, cls: 2, laps: 3, items: 0 }), k = R.karts[0]; R.auth = false; R.actT = open ? [0, 0, 0] : [0, 1e9, 1e9]; R.t = 6; R.put(k, 0, W.m0 - 30, 0, 0); k.prog = W.m0 - 30 - T.start; k.v = R.vc; k.way = open ? r : 0; let used = false; for (let i = 0; i < 700; i++) { R.step({}); if (k.r === r) used = true; R.out.length = 0; } assert.strictEqual(used, open, `${id}: ${open ? "open" : "shut"}`); }
+  }
+});
+
+test("every file the browser loads can be read, and is in the offline list", () => {
+  const fs = require("fs"), path = require("path"), vm = require("vm"), dir = path.join(__dirname, "../public"), sw = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".js"))) { assert.doesNotThrow(() => new vm.Script(fs.readFileSync(path.join(dir, f), "utf8"), { filename: f }), f); if (f !== "sw.js" && f !== "tour.js") assert.ok(sw.includes(`"${f}"`), `${f} is missing in sw.js`); }
 });

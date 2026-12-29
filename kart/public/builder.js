@@ -32,11 +32,11 @@
       path: [S(34, { id: id("a") }), LOOP(13, 19, { id: id("l"), w: 6.5 }), S(30, { id: id("m") }), LOOP(16, -21, { id: id("k") }), S(46, { id: id("b"), w: 8 })],
       pads: [{ at: [id("a"), 16], w: 3 }, { at: [id("m"), 10], w: 3 }], coins: [{ at: [id("l"), 8], n: 5, gap: 10 }, { at: [id("k"), 10], n: 6, gap: 12 }] }) },
     schraube: { name: "Schraube", kind: "wild", make: (id) => ({
-      path: [S(44, { id: id("a"), y: 8 }), S(84, { id: id("s"), roll: 360, sh: 0, w: 7, deck: 1, y: 10 }), S(54, { id: id("b"), y: 0, w: 8 })],
+      path: [S(50, { id: id("a"), y: 11 }), S(84, { id: id("s"), roll: 360, sh: 0, w: 7, deck: 1, y: 13 }), S(54, { id: id("b"), y: 0, w: 8 })],
       pads: [{ at: [id("a"), 12], w: 3 }], coins: [{ at: [id("s"), 10], n: 6, gap: 11 }] }) },
     steilwand: { name: "Steilwand", kind: "wild", make: (id) => ({
-      path: [S(24, { id: id("a") }), S(30, { id: id("i"), roll: 66, sh: 0, deck: 1, y: 6 }), C(74, 50, { id: id("w") }), S(56, { id: id("m"), roll: -66 }), C(-74, 50, { id: id("v") }), S(36, { id: id("o"), roll: 0, y: 0 }), S(20)],
-      pads: [{ at: [id("a"), 10], w: 3 }], coins: [{ at: [id("w"), 10], n: 6, gap: 8, d: [-4, 4] }, { at: [id("v"), 10], n: 6, gap: 8, d: [4, -4] }] }) },
+      path: [S(46, { id: id("a"), y: 9 }), S(30, { id: id("i"), roll: 66, sh: 0, deck: 1, y: 13 }), C(74, 50, { id: id("w") }), S(56, { id: id("m"), roll: -66 }), C(-74, 50, { id: id("v") }), S(36, { id: id("o"), roll: 0, y: 10 }), S(48, { y: 0, deck: 0, sh: 4 })],
+      pads: [{ at: [id("a"), 26], w: 3 }], coins: [{ at: [id("w"), 10], n: 6, gap: 8, d: [-4, 4] }, { at: [id("v"), 10], n: 6, gap: 8, d: [4, -4] }] }) },
     spirale: { name: "Spirale", kind: "wild", make: (id) => ({
       path: [S(58, { id: id("a") }), C(180, 38, { id: id("u"), y: 9, w: 7.5, sh: 1 }), C(180, 38, { id: id("v"), y: 18, deck: 1, sh: 0 }), S(62, { id: id("o"), y: 18 }), S(62, { id: id("d"), y: 0, deck: 0 }), S(20)],
       coins: [{ at: [id("u"), 30], n: 7, d: 5 }, { at: [id("v"), 30], n: 7, d: 5 }], pads: [{ at: [id("o"), 40], w: 3 }] }) },
@@ -91,11 +91,11 @@
       path: [S(34, { id: id("a") }), LOOP(12, 19, { id: id("l"), w: 6.5 }), S(30, { id: id("m") }), LOOP(17, -21, { id: id("k") }), S(34, { id: id("n") }), LOOP(23, 23, { id: id("g") }), S(48, { id: id("b"), w: 8 })],
       pads: [{ at: [id("a"), 16], w: 3 }, { at: [id("m"), 10], w: 3 }, { at: [id("n"), 12], w: 3 }], coins: [{ at: [id("k"), 10], n: 6, gap: 12 }, { at: [id("g"), 10], n: 7, gap: 17 }] }) },
     wahnsinn: { name: "Turm des Wahnsinns", kind: "gott", make: (id) => ({
-      path: [S(58, { id: id("a") }), C(360, 38, { id: id("u"), y: 17, w: 7.5, sh: 1 }), C(360, 38, { id: id("v"), y: 34, deck: 1, sh: 0 }), S(74, { id: id("k"), y: 36, w: 9 }), GLIDE(210, { id: id("f"), dy: -37, y: 0, w: 11 }), S(50, { id: id("b"), w: 9, deck: 0 })],
+      path: [S(58, { id: id("a") }), C(170, 38, { id: id("u"), y: 8, w: 7.5, sh: 1 }), C(190, 38, { id: id("w"), y: 17, deck: 1, sh: 0 }), C(360, 38, { id: id("v"), y: 34, deck: 1, sh: 0 }), S(74, { id: id("k"), y: 36, w: 9 }), GLIDE(210, { id: id("f"), dy: -37, y: 0, w: 11 }), S(50, { id: id("b"), w: 9, deck: 0 })],
       pads: [{ at: [id("k"), -24], w: 3 }], coins: [{ at: [id("u"), 60], n: 7, d: 5 }, { at: [id("v"), 60], n: 7, d: 5 }],
       rings: [{ at: [id("f"), 44], n: 5, gap: 26, h: [5, 12, 5, 12, 4], d: [0, -6, 6, -6, 0], go: 3, bob: 2, every: 5, lag: 0.17 }] }) },
     korken: { name: "Korkenzieher", kind: "gott", make: (id) => ({
-      path: [S(48, { id: id("a"), y: 9 }), S(216, { id: id("s"), roll: 1080, sh: 0, w: 7, deck: 1, y: 11 }), S(56, { id: id("b"), y: 0, w: 8 })],
+      path: [S(52, { id: id("a"), y: 11 }), S(216, { id: id("s"), roll: 1080, sh: 0, w: 7, deck: 1, y: 13 }), S(56, { id: id("b"), y: 0, w: 8 })],
       pads: [{ at: [id("a"), 12], w: 3 }, { at: [id("s"), 100], w: 3 }], coins: [{ at: [id("s"), 12], n: 14, gap: 14 }] }) },
     salve: { name: "Doppelkanone", kind: "gott", make: (id) => ({
       path: [S(50, { id: id("a"), y: 13 }), S(40, { id: id("r"), y: 15, w: 7, sh: 2 }), CANNON(130, { id: id("f"), dy: 3, y: 20, w: 8 }), S(62, { id: id("q"), y: 22, w: 7 }), CANNON(170, { id: id("g"), dy: -21, y: 0, w: 8 }), S(50, { id: id("b"), w: 9, sh: 4 })],
@@ -125,9 +125,24 @@
       path: [S(74, { id: id("a"), y: 22 }), S(40, { id: id("k") }), S(170, { id: id("d"), y: 0 }), S(24)],
       hazards: [Object.assign({}, Tr.DEFS.lawine.hazards.find((h) => h.k === "slide"), { at: [id("k"), 6], len: 190, every: 9 }), haz("roll", { at: [id("d"), 160], len: 130, dir: -1, d: 0, w: 5, weave: 1.5, every: 7 })] }) }
   };
+  // parts of the disasters (tracks2.js), never dealt as cards. The number at the end is the act in which it happens
+  const EXTRA = {}, partOf = (k) => (has(PARTS, k) ? PARTS[k] : has(EXTRA, k) ? EXTRA[k] : null);
+  for (const act of [1, 2]) Object.assign(EXTRA, {
+    ["bruch" + act]: { make: (id) => ({ // a bridge; its middle falls, and what is left of it throws one over
+      path: [S(50, { id: id("a"), y: 13 }), S(34, { id: id("m"), y: 14, sh: 0.5, deck: 1 }), S(24, { id: id("x"), y: 14, brk: act }), S(40, { id: id("n"), y: 13 }), S(50, { id: id("b"), y: 0, sh: 4, deck: 0 })],
+      jumps: [{ at: [id("m"), -7], d: 0, w: 8, v: 13, act }], coins: [{ at: [id("x"), 2], n: 5, d: 0 }], ramps: [{ at: [id("n"), 22], d: 0, w: 2.8, flap: true, every: 5.5 }] }) },
+    ["strom" + act]: { make: (id, haz, D) => ({ path: [S(136, { id: id("a") })], zones: [{ k: D.flow, at: [id("a"), 18], l: 46, d: -4.2, w: 3.8, act }, { k: D.flow, at: [id("a"), 78], l: 46, d: 4.2, w: 3.8, act }], coins: [{ at: [id("a"), 24], n: 6, d: 4 }, { at: [id("a"), 84], n: 6, d: -4 }] }) },
+    ["regen" + act]: { make: (id, haz, D) => ({ path: [S(132, { id: id("a") })], hazards: [[24, -4.4, 0], [40, 3.6, 0.4], [58, 0, 0.7], [76, -4, 0.2], [92, 4.4, 0.55], [110, -1, 0.85]].map(([s, d, off]) => haz("stomp", { at: [id("a"), s], d, off, every: 3.6, act, ...(D.rain ? { look: D.rain } : {}) })) }) },
+    ["steig" + act]: { make: (id, haz) => ({ // rocks lie before this way until they burst
+      path: [S(44, { id: id("a") }), C(-100, 46, { id: id("p") }), S(41, { id: id("q") }), C(100, 38, { id: id("r") }), S(42, { id: id("b") })], line: [[id("a"), 1], [id("b"), 6]], coins: [{ at: [id("q"), 8], n: 5, d: -4 }], hazards: [haz("spin", { at: [id("q"), 24], arm: 4.2, every: 5 })],
+      ways: [{ from: [id("a"), -5], to: [id("b"), 6], w: 3.4, edge: "oo", surf: "wood", deck: 1, over: 5, tag: "cut", act }] }) },
+    ["rollt" + act]: { make: (id, haz) => ({ path: [S(56, { id: id("a"), y: 12 }), S(84, { id: id("d"), y: 0 }), S(22)], hazards: [[4, 0], [-4, 0.36], [0, 0.7]].map(([d, off]) => haz("roll", { at: [id("d"), 80], len: 120, dir: -1, d, w: 2.4, weave: 1, every: 5.4, off, act })) }) },
+    ["quer" + act]: { make: (id, haz, D) => ({ path: [S(128, { id: id("a") })], hazards: [haz("cross", { at: [id("a"), 26], w: 6, every: 4.6, n: 3, gap: 5, lag: 0.08, act }), haz("cross", { at: [id("a"), 62], w: 6, every: 5.2, n: 3, gap: 5, lag: 0.08, off: 0.5, act }), haz("cross", { at: [id("a"), 100], w: 6, every: 4.6, off: 0.3, act })].map((h) => (D.herd ? { ...h, look: D.herd } : h)) }) },
+    ["welle" + act]: { make: (id) => ({ path: [S(136, { id: id("a") })], hazards: [[34, 1, 0], [68, -1, 0.5], [102, 1, 0.25]].map(([s, dir, off]) => ({ k: "pass", look: "wave", at: [id("a"), s], w: 17, dir, every: 5, on: 0.5, off, act })) }) }
+  });
   const KINDS = { wild: "Wild", flug: "Flug", tempo: "Tempo", fies: "Fies", gott: "Gottlos" }, IDS = Object.keys(PARTS), MIN = 6, MAX = 16, GAP = 24, HAND = 3, TAKE = 2;
   const has = (o, k) => typeof k === "string" && Object.prototype.hasOwnProperty.call(o, k);
-  const LISTS = ["boxes", "coins", "pads", "rings", "ramps", "jumps", "belts", "discs", "hazards", "ways"];
+  const LISTS = ["boxes", "coins", "pads", "rings", "ramps", "jumps", "belts", "discs", "hazards", "zones", "ways"];
 
   // the cards: every hand gets different ones, and one of them is always ungodly
   function deal(n, rnd) {
@@ -140,7 +155,7 @@
   const shapes = new Map();
   function shape(kind) {
     if (shapes.has(kind)) return shapes.get(kind);
-    const p = PARTS[kind].make((n) => n, () => ({})), pts = [], at = {}; let x = 0, z = 0, a = 0, len = 0, long = 0;
+    const p = partOf(kind).make((n) => n, () => ({}), {}), pts = [], at = {}; let x = 0, z = 0, a = 0, len = 0, long = 0;
     for (const q of p.path) {
       if (q.id) at[q.id] = { x, z, a, len: q.len, s: len };
       if (q.k === "l") { pts.push([x, z, len]); x += Math.sin(a) * q.adv - Math.cos(a) * q.shift; z += Math.cos(a) * q.adv + Math.sin(a) * q.shift; len += Math.hypot(q.adv, q.shift); long += 2 * Math.PI * q.up; continue; } // seen from above a loop is short
@@ -153,10 +168,10 @@
 
   // ---------- the search ----------
   // parts: ids in the order they were picked. Returns { v, land, parts: [[id, who picked it]], bends: [[straight before it, degrees, radius]], free: [i, j] }
-  function plan(parts, seed, land) {
+  function plan(parts, seed, land, min = MIN) {
     let sd = (seed >>> 0) || 1; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; }, pick = (n) => Math.floor(rnd() * n);
-    const list = parts.filter((p) => has(PARTS, p[0])).slice(0, MAX).map((p) => [p[0], p[1]]);
-    while (list.length < MIN) { const free = IDS.filter((k) => !list.some((p) => p[0] === k)); list.push([free[pick(free.length)], -1]); } // the rest is drawn
+    const list = parts.filter((p) => partOf(p[0])).slice(0, MAX).map((p) => [p[0], p[1]]);
+    while (list.length < min) { const free = IDS.filter((k) => !list.some((p) => p[0] === k)); list.push([free[pick(free.length)], -1]); } // the rest is drawn
     for (let i = list.length - 1; i > 0; i--) { const j = pick(i + 1); [list[i], list[j]] = [list[j], list[i]]; }
     const n = list.length, side = rnd() < 0.5 ? -1 : 1, GO = 118, go = { pts: Array.from({ length: 13 }, (_, i) => [0, i * 9, i * 9]), x: 0, z: GO, len: GO };
     // bend i comes after piece i (0 = the start straight, i = part i); before the bend a straight of len GAP or more (none before the first bend)
@@ -201,20 +216,21 @@
   }
 
   // ---------- from the plan to a track ----------
-  function def(pl) {
-    const src = Tr.DEFS[pl.land], base = { w: 8, sh: src.sh === undefined ? 4 : Math.min(4, src.sh), edge: "ww", surf: src.surf || "road", deck: 0 }, y0 = src.y || 3, haz = hazards(pl.land), D = { boxes: [], coins: [], pads: [], rings: [], ramps: [], jumps: [], belts: [], discs: [], hazards: [], ways: [] };
-    const path = [S(118, { id: "go", tag: "start" })], marks = [];
+  function def(pl, more = {}) {
+    const src = Tr.DEFS[pl.land], base = { w: 8, sh: src.sh === undefined ? 4 : Math.min(4, src.sh), edge: "ww", surf: src.surf || "road", deck: 0 }, y0 = src.y || 3, haz = hazards(pl.land), D = { boxes: [], coins: [], pads: [], rings: [], ramps: [], jumps: [], belts: [], discs: [], hazards: [], zones: [], ways: [] };
+    const path = [S(118, { id: "go", tag: "start" })], marks = []; let turns = 0;
     pl.bends.forEach(([deg, rad], i) => {
       if (i) {
-        const [kind, by] = pl.parts[i - 1], p = PARTS[kind].make((n) => `p${i}${n}`, haz); marks.push({ at: p.path[0].id, kind, by });
-        let y = 0; for (const q of p.path) { if (q.k === "l") continue; if (q.y === undefined) q.y = y; else y = q.y; q.y += y0; } // every piece says how high it ends, or a climb would already begin parts earlier
+        const [kind, by] = pl.parts[i - 1], p = partOf(kind).make((n) => `p${i}${n}`, haz, more); marks.push({ at: p.path[0].id, kind, by });
+        let y = 0; for (const q of p.path) { if (q.roll !== undefined) q.roll += turns * 360; if (q.k === "l") continue; if (q.y === undefined) q.y = y; else y = q.y; q.y += y0; } for (const q of p.path) if (q.roll !== undefined) turns = Math.round(q.roll / 360); /* whole turns stay, or the next tilt would wind them all back */ // every piece says how high it ends, or a climb would already begin parts earlier
         path.push(...p.path); for (const k of LISTS) if (p[k]) D[k].push(...p[k]);
       }
       const s = `s${i}`, b = `b${i}`; path.push(S(pl.free.includes(i) ? "free" : GAP, Object.assign({ id: s, y: y0 }, base)), C(deg, rad, { id: b, y: y0 }));
-      if (i % 2 === 0) D.boxes.push({ at: [s, 12] }); else D.coins.push({ at: [b, 6], n: Math.max(3, Math.min(7, Math.floor(Math.abs(deg) * RAD * rad / 6))), d: Math.sign(deg) * 5 });
+      if (i % 2 === 0) D.boxes.push(more.acts && i === 2 ? { at: [s, 12], n: 3, go: 3, every: 4 } : { at: [s, 12] }); else D.coins.push({ at: [b, 6], n: Math.max(3, Math.min(7, Math.floor(Math.abs(deg) * RAD * rad / 6))), d: Math.sign(deg) * 5 });
       if (Math.abs(deg) >= 88 && rad >= 40) D.ways.push({ from: [b, 0, Math.sign(deg) * 6], to: [b, -1, Math.sign(deg) * 6], arc: Math.sign(deg) * 16, w: 3.8, sh: 0.5, surf: "dirt", tag: "dune" });
     });
-    return Object.assign({ name: "Eure Strecke", c: src.c, theme: src.theme, like: pl.land, built: true, quiet: pl.bends.length, start: ["go", 50], y: y0, marks, path }, base, D);
+    if (more.acts) D.ramps.push({ at: ["go", 64], d: 0, w: 2.6, go: 4, every: 5 });
+    return Object.assign({ name: "Eure Strecke", c: src.c, theme: src.theme, like: pl.land, built: true, quiet: pl.bends.length, start: ["go", 50], y: y0, marks, path }, base, D, more);
   }
 
   // makes the track of a plan known to the rest of the game under this name

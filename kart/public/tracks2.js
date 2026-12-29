@@ -1,0 +1,26 @@
+// The disaster cups: the road is not the same on the last lap. After one and after two thirds of the race something happens to it (acts, see race.js): bridges
+// break, lava or water runs over one side, new dangers come, and rocks that shut a way burst. How it looks: chaos.js.
+// The layouts were searched once with the kit of builder.js (`node test/find.js`), here they are only numbers.
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./tracks.js"), require("./builder.js"));
+  else root.KartTracks = factory(root.KartTracks, root.KartBuilder);
+})(typeof self !== "undefined" ? self : this, function (Tr, Bd) {
+  "use strict";
+  // land: whose scenery, looks and music; flow: what runs over the road; falls: what comes down from the sky; dusk: the colour the air takes
+  const LIST = {
+    ausbruch: { name: "Vulkanausbruch", land: "vulkan", c: ["#c2201a", "#ff9a1f"], parts: ["bruch1", "strom1", "steig1", "regen2", "abkuerzung"], flow: "lava", falls: "ember", dusk: "#5a1410", acts: [["Der Vulkan bricht aus!", "Lava auf der Straße, die Brücke wackelt"], ["Lavabomben!", "Augen nach oben"]] },
+    flut: { name: "Sturmflut", land: "sturm", c: ["#1f5f9a", "#7fd8e8"], parts: ["strom1", "steig1", "bruch2", "welle2", "abkuerzung"], flow: "water", falls: "rain", dusk: "#2a3a52", acts: [["Das Wasser kommt!", "Die Straße läuft voll"], ["Dammbruch!", "Die Brücke hält nicht mehr"]] },
+    beben: { name: "Erdbeben", land: "neon", c: ["#3a2a7a", "#ffb02e"], parts: ["bruch1", "steig1", "quer1", "bruch2", "abkuerzung"], falls: "spark", dusk: "#6a3a5a", acts: [["Die Erde bebt!", "Eine Brücke stürzt ein"], ["Nachbeben!", "Noch eine Brücke weniger"]] },
+    meteor: { name: "Meteorregen", land: "dino", c: ["#5a2a6a", "#ff7a2f"], parts: ["regen1", "steig1", "quer2", "bruch2", "abkuerzung"], rain: "lavabomb", falls: "ember", dusk: "#7a3a2a", acts: [["Meteore!", "Sie schlagen auf der Straße ein"], ["Alles flieht!", "Die Herde rennt, die Brücke fällt"]] },
+    katze: { name: "Katzenalarm", land: "zimmer", c: ["#ff8a3a", "#5fb8ff"], parts: ["regen1", "strom1", "steig1", "bruch2", "abkuerzung"], flow: "milk", rain: "paw", falls: "feather", rock: ["#ff5a4d", "#ffc928"], acts: [["Die Katze ist wach!", "Pfoten von oben, Milch auf der Straße"], ["Sie springt!", "Da geht die Brücke hin"]] },
+    raeder: { name: "Rädersturz", land: "uhr", c: ["#8a5a1f", "#e8c86a"], parts: ["bruch1", "steig1", "kreisel", "rollt2", "abkuerzung"], falls: "spark", rock: ["#b8863a", "#d9a441"], dusk: "#4a2a1a", acts: [["Das Uhrwerk bricht!", "Ein Stück Straße fällt heraus"], ["Zahnräder los!", "Sie rollen dir entgegen"]] },
+    schmelze: { name: "Zuckerschmelze", land: "zucker", c: ["#d8468f", "#ffd98a"], parts: ["strom1", "steig1", "regen2", "bruch2", "abkuerzung"], flow: "goo", falls: "crumb", rock: ["#8a5a34", "#ff9cc4"], acts: [["Alles schmilzt!", "Klebriger Sirup auf der Straße"], ["Die Waffel bricht!", "Und Lutscher fallen vom Himmel"]] },
+    eisbruch: { name: "Eisbruch", land: "frost", c: ["#2f7fd0", "#e6fbff"], parts: ["strom1", "steig1", "bruch1", "rollt2", "abkuerzung"], flow: "ice", falls: "snow", rock: ["#cfeaf8", "#9fd0ea"], dusk: "#8fa8c8", acts: [["Das Eis bricht!", "Spiegelglatt, und die Brücke fällt"], ["Schneebälle!", "Der Berg kommt herunter"]] }
+  };
+  const PLANS = {"ausbruch":{"parts":[["abkuerzung",-1],["strom1",-1],["bruch1",-1],["steig1",-1],["regen2",-1]],"bends":[[-124,40],[126,46],[77,32],[80,46],[55,38],[146,37]],"free":[3,4]},"flut":{"parts":[["strom1",-1],["steig1",-1],["abkuerzung",-1],["bruch2",-1],["welle2",-1]],"bends":[[144,37],[-138,40],[-102,34],[-76,38],[-99,41],[-89,35]],"free":[2,5]},"beben":{"parts":[["bruch1",-1],["steig1",-1],["abkuerzung",-1],["quer1",-1],["bruch2",-1]],"bends":[[133,46],[-139,45],[-90,47],[-44,32],[-111,49],[-109,32]],"free":[2,3]},"meteor":{"parts":[["abkuerzung",-1],["quer2",-1],["steig1",-1],["bruch2",-1],["regen1",-1]],"bends":[[135,34],[-146,47],[-33,49],[-73,34],[-114,46],[-129,47]],"free":[1,4]},"katze":{"parts":[["bruch2",-1],["strom1",-1],["abkuerzung",-1],["regen1",-1],["steig1",-1]],"bends":[[-145,36],[149,35],[45,32],[83,36],[97,44],[131,47]],"free":[2,3]},"raeder":{"parts":[["rollt2",-1],["steig1",-1],["bruch1",-1],["abkuerzung",-1],["kreisel",-1]],"bends":[[-143,48],[147,37],[88,43],[26,36],[96,42],[146,36]],"free":[2,3]},"schmelze":{"parts":[["bruch2",-1],["steig1",-1],["strom1",-1],["abkuerzung",-1],["regen2",-1]],"bends":[[140,36],[-128,32],[-104,37],[-49,45],[-123,51],[-96,46]],"free":[0,3]},"eisbruch":{"parts":[["bruch1",-1],["steig1",-1],["abkuerzung",-1],["strom1",-1],["rollt2",-1]],"bends":[[141,48],[-125,34],[-105,41],[-58,32],[-80,34],[-133,41]],"free":[0,5]}};
+  const ADD = { cup7: { name: "Katastrophen-Pokal", list: ["ausbruch", "flut", "beben", "meteor"] }, cup8: { name: "Chaos-Pokal", list: ["katze", "raeder", "schmelze", "eisbruch"] } };
+  for (const [id, q] of Object.entries(LIST)) if (PLANS[id]) { Tr.DEFS[id] = Bd.def({ v: 1, land: q.land, ...PLANS[id] }, { ...q, built: true }); if (!Tr.LIST.includes(id)) Tr.LIST.push(id); }
+  if (Object.keys(PLANS).length) Object.assign(Tr.CUPS, ADD);
+  Tr.CHAOS = LIST;
+  return Tr;
+});

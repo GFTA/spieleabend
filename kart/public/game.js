@@ -6,7 +6,7 @@
 //
 // S.stage: "garage" (everybody picks a kart; the driver is always the own avatar), "race" (S.t0 = when the lights go green), "pause" (points between two races, until S.nextAt), "end".
 (function (root, factory) {
-  if (typeof module === "object" && module.exports) module.exports = factory(require("./tracks.js"), require("./race.js"), require("../../shared/avatars.js"), require("./builder.js"));
+  if (typeof module === "object" && module.exports) module.exports = factory(require("./tracks2.js"), require("./race.js"), require("../../shared/avatars.js"), require("./builder.js"));
   else root.KartGame = factory(root.KartTracks, root.KartRace, root.SAAvatars, root.KartBuilder);
 })(typeof self !== "undefined" ? self : this, function (Tr, Rc, AV, Bd) {
   "use strict";
