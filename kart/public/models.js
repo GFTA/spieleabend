@@ -283,7 +283,9 @@ window.KartModels = function (T, detail) { // detail < 1: fewer corners (phones)
     else if (h.k === "roll") { m.position.y = 1.7; m.rotation.x = (h.dir || -1) * a[4] * (h.len || 60) / 1.75; }
     else if (h.k === "stomp") { m.position.y = a[2] + (L === "icicle" ? 0.1 : 0); if (L === "star") m.rotation.y = 0; }
     else if (h.k === "swing") { m.position.y = hang(m); m.rotation.z = -Math.asin(Math.max(-0.95, Math.min(0.95, a[5] * h.w / (hang(m) - 1.6)))); }
+    else if (h.k === "spin") { m.rotation.y = -a[5]; m.scale.z = (h.arm || 4.6) / 4.6; }
     if (m.userData.act) m.userData.act(m, a, t, h, at || (() => {}));
+    if (h.hop) { const y = a[2], q = y < 0.7 ? 1 - (0.7 - y) * 0.32 : 1 + Math.min(0.1, (y - 0.7) * 0.05); m.position.y = (h.look === "ufo" || h.look === "jelly" ? 0.3 : 0) + y; m.rotation.z = 0; m.scale.set(2 - q, q, 2 - q); } // squeezed where it lands, long in the air
   }
 
   return { Net, SURF, LOOK, surfed, loft, tube, body, blob, ball, cyl, cone, ring, box, turned, geo, shade, paint, cloth, gold, glow, KARTS, wheel, glider, item, itemGeo, hazard, pose, hang };

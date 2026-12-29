@@ -15,7 +15,8 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
   - **Frostgipfel**: Serpentinen, rollende Schneebälle, Sprungschanze, zugefrorener See, Eishöhle.
   - **Sternenstraße**: leuchtendes Band zwischen Planeten, Looping, Steilwand, Spirale, Schraube, ganz ohne Bande.
 - **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen. Drei Abkürzungen je Strecke: eine über eine Lücke, eine im Sprung über die eigene Straße, eine durch schweres Gelände oder ohne Bande. Im Gleitflug steigen oder in den Sturzflug gehen, durch Ringe fliegen.
-- **Gefahren**: Lawinen, Geysire, Laser, Pressen, Wellen, Wirbelstürme, Blitze, Gegenverkehr; dazu Kanonen, Drehscheiben, Sprungfelder, Förderbänder und Windböen.
+- **Gefahren**: Lawinen, Geysire, Laser, Pressen, Wellen, Wirbelstürme, Blitze, Gegenverkehr; Drehbalken und hüpfende Gegner, unter denen man durchfährt; dazu gleitende und klappende Schanzen, wandernde Kisten und Ringe, Kanonen, Drehscheiben, Sprungfelder, Förderbänder und Windböen.
+- **Lebendige Welten**: Bälle, Kegel und Kürbisse am Rand fliegen weg, Vögel und Fische stieben auf, Tiere spazieren neben der Strecke, Zuschauer springen, wenn jemand vorbeikommt, Feuerwerk in der letzten Runde.
 - **Vibration** am Handy und am Gamepad, passend zu Drift, Untergrund, Turbo und Treffern.
 - **15 Items**: Chili, Drei Chilis, Banane, Flummi, Hummel, Seifenblase, Sahnetorte, Discokugel, Rakete, Schrumpfstrahl, Gewitterwolke, Honigtopf, Bumerang, Hupe, Gespenst. Wer hinten liegt, bekommt die stärkeren.
 - **Dein Avatar fährt selbst**: alle 69 Avatare gibt es als 3D-Figur. Dazu sechs Karts (Flitzer, Brummer, Floh, Pfeil, Kugel, Stampfer), drei Geschwindigkeiten und die Spiegelklasse, Computer in drei Stufen.
@@ -37,6 +38,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 | `public/race.js` | ein Rennen: Fahrphysik (60 Schritte je Sekunde), Items, Hindernisse, Computerfahrer |
 | `public/game.js` | der Pokal darum: Garage, Rennen, Punkte |
 | `server.js` | dünner Adapter um `../shared/room-server.js` mit dem Live-Kanal des Rennens |
+| `public/life.js` | was neben der Straße lebt: Zeug zum Umfahren, Schwärme, Tiere, Zuschauer, Feuerwerk (nur Bild) |
 | `public/world.js`, `models.js`, `scenery.js` | das Bild: Straße, Karts, Landschaften, Funken, Kamera |
 | `public/lands.js` bis `lands4.js` | die Landschaften der übrigen Pokale |
 | `public/dangers.js`, `dangers2.js` | ihre Hindernisse und Sprungfelder |

@@ -23,8 +23,8 @@ function reach(root, lo, hi) {
 // every kind of obstacle once: { key, n: moments it is dangerous, along, across (half sizes, mean), off (how far its middle is from where it hits), top }
 function all() {
   const out = [], seen = new Set();
-  for (const id of Tr.LIST) { const R = Rc.create([{ own: true }], { track: id }); for (const h of R.T.hazards) {
-    const key = h.k + " " + h.look; if (seen.has(key)) continue; seen.add(key);
+  for (const id of Tr.LIST) { const R = Rc.create([{ own: true }], { track: id }); for (const h0 of R.T.hazards) {
+    const h = { ...h0, hop: 0 }, key = h.k + " " + h.look; if (seen.has(key)) continue; seen.add(key);
     const m = M.hazard(h.look), g = new T.Group(), A = []; g.add(m); const N = 48, two = h.k === "gate" || h.k === "slide" ? 2 : 1; let n = 0, along = 0, across = 0, off = 0, top = 0;
     for (let i = 0; i < N; i++) { const t = (3 + (i + 0.5) / N * two) * (h.every || 4); R.hazardAt(h, t, A); if (!A[3] || A[2] > 1) continue; M.pose(m, h, A, t); const e = reach(g, 0.25, 1.5); if (e[1] < e[0]) continue; const at = h.k === "swing" ? A[1] - (h.d || 0) : 0; n++; along += (e[1] - e[0]) / 2; across += (e[3] - e[2]) / 2; off += Math.abs((e[2] + e[3]) / 2 - at); top += e[4]; }
     out.push({ key, look: h.look, k: h.k, id, n, along: along / n, across: across / n, off: off / n, top: top / n, h });

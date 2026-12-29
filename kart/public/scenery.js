@@ -80,8 +80,8 @@ window.KartScenery = function (T, M, theme, X) {
   // ---------- people, buildings ----------
   function crowd(L, spots) { // [x, y, z, turn]
     const n = new M.Net().as("cloth"); n.add(M.blob(0.66, 0.9, 0.46, 0.8, 0.8, 10), "#ffffff", [0, 0.5, 0]).as("skin").add(M.ball(0.27, 10), "#f2c49b", [0, 1.18, 0]).as("cloth").add(M.ball(0.285, 9), "#5a4030", [0, 1.23, -0.04], undefined, [1, 0.9, 1]).both(M.blob(0.16, 0.62, 0.16, 0.8, 0.8, 6), "#ffffff", [0.37, 1.02, 0], [0, 0, -0.5]).as("skin").both(M.ball(0.09, 6), "#f2c49b", [0.52, 1.32, 0]); const g = n.geometry(), mesh = new T.InstancedMesh(g, M.surfed(new T.MeshStandardMaterial({ vertexColors: true })), spots.length), m = new T.Matrix4(), q = new T.Quaternion(), v = V(), one = V(1, 1, 1), up = V(0, 1, 0), c = C(0);
-    spots.forEach((s, i) => { mesh.setColorAt(i, c.set(pick(["#ff5a4d", "#3fa9ff", "#ffd23f", "#5ee06a", "#c77dff", "#ff9d2e", "#4de0d0", "#ff7fc4", "#ffffff"]))); mesh.setMatrixAt(i, m.compose(v.set(s[0], s[1], s[2]), q.setFromAxisAngle(up, s[3]), one)); }); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); L.root.add(mesh); let last = 0;
-    L.anim((t, dt, cam) => { if (t - last < 0.03 || cam.position.distanceToSquared(mesh.boundingSphere.center) > 16000) return; last = t; spots.forEach((s, i) => mesh.setMatrixAt(i, m.compose(v.set(s[0], s[1] + Math.max(0, Math.sin(t * 6 + i * 1.9)) * 0.35, s[2]), q.setFromAxisAngle(up, s[3] + Math.sin(t * 3 + i) * 0.2), one))); mesh.instanceMatrix.needsUpdate = true; });
+    spots.forEach((s, i) => { mesh.setColorAt(i, c.set(pick(["#ff5a4d", "#3fa9ff", "#ffd23f", "#5ee06a", "#c77dff", "#ff9d2e", "#4de0d0", "#ff7fc4", "#ffffff"]))); mesh.setMatrixAt(i, m.compose(v.set(s[0], s[1], s[2]), q.setFromAxisAngle(up, s[3]), one)); }); mesh.castShadow = mesh.receiveShadow = true; mesh.computeBoundingSphere(); L.root.add(mesh); let last = 0, joy = 0; const mid = mesh.boundingSphere.center;
+    L.anim((t, dt, cam) => { if (t - last < 0.03 || cam.position.distanceToSquared(mid) > 16000) return; const near = L.race.karts.some((k) => (k.x - mid.x) ** 2 + (k.z - mid.z) ** 2 < 900); joy += ((near ? 1 : 0) - joy) * Math.min(1, (t - last) * 4); last = t; spots.forEach((s, i) => mesh.setMatrixAt(i, m.compose(v.set(s[0], s[1] + Math.max(0, Math.sin(t * (6 + joy * 3) + i * (1.9 - joy * 1.6))) * (0.22 + joy * 0.75), s[2]), q.setFromAxisAngle(up, s[3] + Math.sin(t * 3 + i) * 0.2), one))); /* the closer a kart, the higher they jump, in a wave */ mesh.instanceMatrix.needsUpdate = true; });
   }
   function stand(L, col) { // grandstands beside the start
     const R = L.T.ribs[0], s0 = L.T.start, spots = [];
@@ -250,5 +250,5 @@ window.KartScenery = function (T, M, theme, X) {
     };
   };
   const kit = { T, M, S, X, PI, C, V, sm, hash, noise, pick, much, shade, wide, profile, crisp, block, beside, scatter, centre, stem, smooth, tufts, CROWN, BUSH, GREENS, ballOf, tree, bush, flower, frond, palm, pine, STONE, stone, tyres, tyreWalls, pennants, garlands, boards, crowd, stand, villa, balloons, posts, pools, water, CLOUDSKY, lerpc, snow: TH.snow, small, rnd, clamp, mix, time, fogU, FOG, LIN, OUT, paint };
-  return TH[theme] ? TH[theme]() : window.KartLands[theme](kit); // the lands of the later cups: lands.js, lands2.js
+  return Object.assign(TH[theme] ? TH[theme]() : window.KartLands[theme](kit), { crowd }); // the lands of the later cups: lands.js, lands2.js
 };

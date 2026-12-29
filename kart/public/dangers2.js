@@ -69,5 +69,19 @@ window.KartDangers2 = function (T, M) {
       const n = new Net().as([0, 0.2, 0.9]), c = "#5fe0d0"; n.add(loft([[-3.4, 0.2, 0.2, 1.9, 1], [-2.0, 0.8, 0.8, 1.7, 0.95], [0, 2.0, 1.7, 1.5, 0.9], [1.6, 2.0, 1.7, 1.5, 0.9], [2.6, 1.1, 1.0, 1.4, 1]], 22), c).both(blob(1.7, 0.2, 0.8, 0.8), "#8ff0ff", [1.6, 1.2, 0.8], [0, 0.5, -0.3]).both(blob(1.3, 0.16, 0.8, 0.8), "#8ff0ff", [0.6, 2.0, -3.6], [0, -0.6, 0.2]).add(blob(1.7, 0.7, 2.9, 0.8), "#d8fff4", [0, 1.0, 0.9]); n.as("eye").both(ball(0.17, 10), "#143a4a", [0.92, 1.7, 1.9]); return act(n.mesh(cloth), (m, a, t, h, at) => { m.rotation.y = a[5] > 0 ? -PI / 2 : PI / 2; m.position.y = 0.4 + sin(t * 2) * 0.4; m.rotation.x = -sin(t * 2 + 0.8) * 0.16; m.rotation.z = 0; at("#8fffe0"); });
     }
   };
+  // ---------- bars that turn on a post: 4.6 long to both sides, so low that one can jump over them ----------
+  const LEN = 4.6, bar = (post, arm, extra) => { const n = new Net(); post(n); for (const s of [1, -1]) arm(n, s); return extra ? act(n.mesh(cloth), extra) : n.mesh(cloth); };
+  const stub = (c, top) => (n) => n.as("metal").add(cyl(0.95, 1.15, 0.35, 24), c, [0, 0.17, 0]).add(cyl(0.5, 0.6, 1.3, 18), c, [0, 0.65, 0]).as("gold").add(ball(0.52, 16), top, [0, 1.35, 0]);
+  const pole = (n, s, r, c, from = 0.4, to = LEN) => n.add(cyl(r, r, to - from, 14), c, [0, 0.72, s * (from + to) / 2], [PI / 2, 0, 0]);
+  Object.assign(L, {
+    firebar: () => bar(stub("#4a3a44", "#ffb42e"), (n, s) => { for (let i = 0; i < 5; i++) n.as([0, 0.6, 2.2]).add(new T.IcosahedronGeometry(0.46, 1), i % 2 ? "#ff7a1f" : "#ffb52e", [0, 0.72, s * (0.85 + i * 0.82)], [i, i * 2, 0]); }, (m, a, t, h, at) => at("#ff8a2e")),
+    canebar: () => bar(stub("#ff7fb8", "#ffffff"), (n, s) => { n.as("gloss"); for (let i = 0; i < 11; i++) pole(n, s, 0.36, i % 2 ? "#ffffff" : "#ff4d5f", 0.35 + i * 0.36, 0.72 + i * 0.36); n.add(ball(0.5, 16), "#7fe0c4", [0, 0.72, s * (LEN - 0.35)]); }),
+    lightbar: () => bar(stub("#2a2d3c", "#2fe0ff"), (n, s) => { n.as("plastic"); pole(n, s, 0.3, "#3a3f52", 0.4, 1.2); n.as("glow"); pole(n, s, 0.22, s > 0 ? "#ff3fb0" : "#2fe0ff", 1.1); n.as("plastic").add(ball(0.32, 12), "#3a3f52", [0, 0.72, s * LEN]); }),
+    clockbar: () => bar(stub("#8a5a2a", "#ffd98a"), (n, s) => { n.as([0.8, 0.3, 0]).add(blob(0.62, 0.34, LEN - 0.6, 0.5), "#5a3a34", [0, 0.72, s * (LEN / 2 - 0.1)]).add(cone(0.62, 1.1, 4), "#5a3a34", [0, 0.72, s * (LEN - 0.5)], [s * PI / 2, 0, 0], [0.7, 1, 0.5]).as("gold").add(ring(0.55, 0.13, 22, 8), "#ffc62e", [0, 0.72, s * 2.1], [PI / 2, 0, 0]); }),
+    logbar: () => bar(stub("#6b4a30", "#ffcf2e"), (n, s) => { n.as("rubber"); pole(n, s, 0.44, "#9a6238"); n.add(cyl(0.38, 0.38, 0.04, 16), "#e8bd84", [0, 0.72, s * (LEN + 0.01)], [PI / 2, 0, 0]).as("cloth"); for (const z of [1.2, 1.35, 3.4, 3.55]) n.add(ring(0.46, 0.07, 18, 6), "#f0dcae", [0, 0.72, s * z]); n.add(blob(0.8, 0.26, 0.5, 0.8), "#5cb82f", [0.1, 1.12, s * 2.4]); }),
+    bonebar: () => bar(stub("#4a4268", "#a6ff5a"), (n, s) => { n.as("cloth"); pole(n, s, 0.28, "#f4ecd8"); n.add(ball(0.42, 14), "#fff6e4", [0.3, 0.72, s * (LEN - 0.3)]).add(ball(0.42, 14), "#fff6e4", [-0.3, 0.72, s * (LEN - 0.3)]).add(ball(0.36, 12), "#fff6e4", [0, 0.72, s * 2.2]); }),
+    icebar: () => bar(stub("#3f8fe8", "#ffffff"), (n, s) => { n.as("ice" in M.SURF ? "ice" : "gloss"); for (let i = 0; i < 6; i++) n.add(new T.OctahedronGeometry(0.5, 0), i % 2 ? "#bfeaff" : "#7fc8ff", [0, 0.72, s * (0.75 + i * 0.7)], [0, 0, i * 0.5], [0.85, 0.85, 1.25]); }),
+    steelbar: () => bar(stub("#5f6880", "#ff5a3c"), (n, s) => { n.as("metal"); for (let i = 0; i < 9; i++) n.add(box(0.7, 0.62, 0.48), i % 2 ? "#23252c" : "#ffd23f", [0, 0.72, s * (0.65 + i * 0.47)]); n.as("glow").add(ball(0.2, 10), "#ff4f4f", [0, 1.12, s * (LEN - 0.2)]); })
+  });
   return L;
 };

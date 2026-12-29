@@ -42,7 +42,7 @@
     anchor: [0.35, 1.25, 12], bubbles: [1.8, 1.8, 3.1], barrel: [1.3, 1.45, 2.35, 1], cannonball: [1.2, 1.2, 2.7], foot: [2.25, 2.05, 5.1], raptor: [0.6, 1.05, 3.1], egg: [1.3, 1.45, 2.3],
     geyser: [2.25, 2, 3.1], top: [1.3, 1.15, 2.95], windup: [1.35, 0.65, 3.45], marble: [1.5, 1.5, 2.75], brick: [1.85, 1.75, 2.4, 1], gummy: [0.8, 0.65, 3.6], doughnut: [1.65, 0.55, 3],
     choco: [1.4, 1.3, 3.1], lolly: [0.4, 1.55, 5.1], pendulum: [0.35, 1.15, 12], gear: [1.7, 0.55, 3.15], striker: [1.9, 1.9, 5.1], comet: [1.6, 1.6, 3.25], spirit: [1.6, 1.45, 2.4],
-    bolt: [1.6, 1.6, 6]
+    bolt: [1.6, 1.6, 6], firebar: [4.6, 0.45, 1.1], canebar: [4.6, 0.35, 1], lightbar: [4.6, 0.3, 1], clockbar: [4.6, 0.4, 1], logbar: [4.6, 0.45, 1.1], bonebar: [4.6, 0.35, 1], icebar: [4.6, 0.4, 1.1], steelbar: [4.6, 0.4, 1.1]
   }, HALF = [0.95, 0.6]; // half a kart, a little less than one sees
   const hullOf = (z) => HULL[z.k + " " + z.look] || HULL[z.look];
   // the top speed on a track: some are faster than others (def.fast)
@@ -129,7 +129,7 @@
         q = T.frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
         if (q.out) q = change(k, q, true) || q;
         q = walls(k, q, dt);
-        const lim = q.hw + q.sh, g0 = k.g, g1 = q.ground && Math.abs(q.d) <= lim + 0.4 ? T.bump(k.r, q.s, q.d) : 0;
+        const lim = q.hw + q.sh, g0 = k.g, g1 = q.ground && Math.abs(q.d) <= lim + 0.4 ? T.bump(k.r, q.s, q.d, R.t) : 0;
         if (!q.ground || Math.abs(q.d) > lim + 0.4) {
           if (Math.abs(q.d) > lim + 0.4) { if (change(k, q, false)) { stick(k, q, 0); prog(k, q); return after(k, q, inp, dt); } k.off = true; }
           leave(k, q, 0, !!R0.glide[q.c]);
@@ -165,7 +165,7 @@
         if (k.glide && q.ground && q.h < 0 && q.h > -8 && Math.abs(q.d) <= lim) { k.y -= q.h * q.uy; k.x -= q.h * q.ux; k.z -= q.h * q.uz; q.h = 0; k.vy = Math.min(k.vy, 0); }
         if (gl && k.airT > 0.22 && !k.glide && !k.off) { k.glide = true; ev("glide", k.i); }
         if (q.ground && !k.off) q = walls(k, q, dt);
-        const g1 = q.ground && Math.abs(q.d) <= lim ? T.bump(k.r, q.s, q.d) : 0;
+        const g1 = q.ground && Math.abs(q.d) <= lim ? T.bump(k.r, q.s, q.d, R.t) : 0;
         if (q.ground && q.h <= g1 + 0.02 && q.h > (k.airT < 0.25 ? -3 : -2.1) && Math.abs(q.d) <= lim && (k.vx * q.ux + k.vy * q.uy + k.vz * q.uz) < 3) land(k, q, g1, dr, st);
         else if (Math.abs(q.d) > lim && q.h < 0.4 && !gl) { if (change(k, q, false) && q.h <= 0.1) land(k, q, 0, dr, st); }
         if (k.air && R.floor && (q.h < -0.6 || k.off) && !k.glide && k.y < R.floor(k.x, k.z) + 0.3) { fall(k); return; }
@@ -238,18 +238,18 @@
       if (k.roll > 0) k.roll = Math.max(0, k.roll - dt);
       if (!k.air) {
         const near = T.ribs[k.r].near[Math.floor(q.s / 8)];
-        if (near) for (const p of near.pad) { let a = q.s - p.s; if (a < -T.ribs[k.r].len / 2) a += T.ribs[k.r].len; if (a >= -0.5 && a <= p.l && Math.abs(q.d - p.d) <= p.w + 0.5 && free(k)) { if (k.bt < 0.6) ev("boost", k.i, "pad"); boost(k, 0.95, 1.36); } }
+        if (near) for (const p of near.pad) { let a = q.s - p.s; if (a < -T.ribs[k.r].len / 2) a += T.ribs[k.r].len; if (a >= -0.5 && a <= p.l && Math.abs(q.d - p.d - T.sway(p, R.t)) <= p.w + 0.5 && free(k)) { if (k.bt < 0.6) ev("boost", k.i, "pad"); boost(k, 0.95, 1.36); } }
         if (near && k.hh <= 0.3) {
-          const on = (p) => { let a = q.s - p.s; if (a < -T.ribs[k.r].len / 2) a += T.ribs[k.r].len; return a >= -0.3 && a <= p.l && Math.abs(q.d - p.d) <= p.w + 0.4; };
+          const on = (p) => { let a = q.s - p.s; if (a < -T.ribs[k.r].len / 2) a += T.ribs[k.r].len; return a >= -0.3 && a <= p.l && Math.abs(q.d - p.d - (p.go ? T.sway(p, R.t) : 0)) <= p.w + 0.4; };
           for (const p of near.belt) if (on(p)) { const a = p.v * 6 * dt, b = p.side * 6 * dt; k.px += q.tx * a + q.rx * b; k.py += q.ty * a + q.ry * b; k.pz += q.tz * a + q.rz * b; k.belt = R.t; }
           for (const p of near.disc) { const a = wrap(q.s - p.c, T.len), b = q.d - p.d; if (a * a + b * b < p.rad * p.rad) { const vt = -p.w * b * 6 * dt, vr = p.w * a * 6 * dt; k.px += q.tx * vt + q.rx * vr; k.py += q.ty * vt + q.ry * vr; k.pz += q.tz * vt + q.rz * vr; turn(k, p.w * dt * 0.45); k.belt = R.t; } }
           for (const p of near.jump) if (on(p) && k.v > 6 && R.t > k.padT && free(k)) { k.padT = R.t + 0.6; k.v = Math.max(k.v, vc * 0.8); leave(k, q, p.v * vc / 29, false); ev("spring", k.i, p.v); break; }
         }
       }
       if (T.winds.length && k.r === 0 && k.resc <= 0) for (const z of T.winds) { const a = wrap(q.s - z.s, T.len), g = R.windAt(z, R.t); if (a > 0 && a < z.len && g) { const b = g * z.v * 6 * dt * Math.min(1, a / 8, (z.len - a) / 8) * (k.star > 0 ? 0.3 : 1); k.px += q.rx * b; k.py += q.ry * b; k.pz += q.rz * b; } }
-      if (R.t > k.ringT) for (let i = 0; i < T.rings.length; i++) { const c = T.rings[i], x = k.x - c.x, y = k.y + 0.9 - c.y, z = k.z - c.z, a = x * c.tx + y * c.ty + z * c.tz; if (Math.abs(a) > 1.4 || x * x + y * y + z * z - a * a > 10.5) continue; k.ringT = R.t + 0.4; if (k.coins < 10) k.coins++; boost(k, 0.9, 1.3); ev("ring", k.i, i); break; }
+      if (R.t > k.ringT) for (let i = 0; i < T.rings.length; i++) { const c = T.rings[i], w = T.sway(c, R.t), x = k.x - c.x - c.rx * w, y = k.y + 0.9 - c.y - c.ry * w - T.bob(c, R.t), z = k.z - c.z - c.rz * w, a = x * c.tx + y * c.ty + z * c.tz; if (Math.abs(a) > 1.4 || x * x + y * y + z * z - a * a > 10.5) continue; k.ringT = R.t + 0.4; if (k.coins < 10) k.coins++; boost(k, 0.9, 1.3); ev("ring", k.i, i); break; }
       for (let i = 0; i < T.coins.length; i++) { const c = T.coins[i]; if (R.coinT[i] > R.t || Math.abs(c.x - k.x) > 1.6 || Math.abs(c.z - k.z) > 1.6 || Math.abs(c.y - k.y) > 2.4) continue; R.coinT[i] = R.t + 7; if (k.coins < 10) k.coins++; ev("coin", k.i, i); }
-      if (R.items) for (let i = 0; i < T.boxes.length; i++) { const c = T.boxes[i]; if (R.boxT[i] > R.t || Math.abs(c.x - k.x) > 1.9 || Math.abs(c.z - k.z) > 1.9 || Math.abs(c.y - k.y) > 2.6) continue; if (R.auth) R.box(i, k); else { R.boxT[i] = R.t + 1.6; ev("box", i, k.i); if (R.ask) R.ask("box", i); } }
+      if (R.items) for (let i = 0; i < T.boxes.length; i++) { const c = T.boxes[i], w = T.sway(c, R.t); if (R.boxT[i] > R.t || Math.abs(c.x + c.rx * w - k.x) > 1.9 || Math.abs(c.z + c.rz * w - k.z) > 1.9 || Math.abs(c.y - k.y) > 2.6) continue; if (R.auth) R.box(i, k); else { R.boxT[i] = R.t + 1.6; ev("box", i, k.i); if (R.ask) R.ask("box", i); } }
       let w = false; if (!k.air && k.v > vc * 0.7) for (const j of R.karts) if (j !== k && j.r === k.r && j.resc <= 0) { const a = j.prog - k.prog; if (a > 3 && a < 13 && Math.abs(j.d - k.d) < 1.5) { w = true; break; } }
       if (w) { k.wind += dt; if (k.wind > 1.25) { k.wind = 0; boost(k, 1.0, 1.2, "wind"); } } else k.wind = Math.max(0, k.wind - dt * 2);
       if (k.imm <= 0 && free(k) && k.star <= 0) hazard(k);
@@ -264,10 +264,11 @@
     // Returns [s, d, h, on, how far through its round, side]: on = dangerous right now. la, lb: half length along and across (else rad)
     R.hazardAt = (z, t, o) => {
       o = o || []; const w = t / (z.every || 4) + (z.off || 0), f = w - Math.floor(w); o[0] = z.s; o[1] = z.d || 0; o[2] = 0; o[3] = 1; o[4] = f;
-      if (z.k === "cross") { const g = f < 0.5 ? f * 2 : 2 - f * 2; o[1] = (z.d || 0) + (g * 2 - 1) * z.w; o[5] = f < 0.5 ? 1 : -1; }                              // walks to and fro
+      if (z.k === "cross") { const g = f < 0.5 ? f * 2 : 2 - f * 2; o[1] = (z.d || 0) + (g * 2 - 1) * z.w; o[5] = f < 0.5 ? 1 : -1; if (z.hop) { const u = g * z.hop; o[2] = 3.6 * Math.sin((u - Math.floor(u)) * Math.PI); } }                              // walks to and fro
       else if (z.k === "roll") { const l = z.len || 60; o[0] = z.s + (z.dir || -1) * f * l; o[1] = (z.d || 0) + Math.sin(f * 6.28 * (z.weave || 0)) * (z.w || 0); o[3] = f > 0.03 && f < 0.97 ? 1 : 0; } // rolls along the road
       else if (z.k === "stomp") { o[2] = f < 0.55 ? 6 : f < 0.62 ? 6 * (1 - ((f - 0.55) / 0.07) ** 2) : f < 0.78 ? 0 : 6 * (f - 0.78) / 0.22; o[3] = o[2] < 1.6 ? 1 : 0; }       // comes down
       else if (z.k === "swing") { const a = Math.sin(f * 6.2832); o[1] = (z.d || 0) + a * z.w; o[2] = 11.5 - sq(132.25 - (a * z.w) ** 2); o[5] = a; }                       // hangs from above
+      else if (z.k === "spin") o[5] = f * 6.2832 * (z.dir || 1);                                                                                                  // a bar that turns round: 0 = along the road
       else if (z.k === "jet") { o[3] = f > 0.62 ? 1 : 0; }                                                                                                       // fire, steam, water: on and off. lift: it throws up instead of hurting
       else if (z.k === "gate") { o[5] = Math.floor(w) % 2 ? 1 : -1; o[1] = (z.d || 0) + o[5] * z.w; o[3] = f > 0.3 ? 1 : 0; }                                       // a barrier over half the road, then over the other half
       else if (z.k === "pass") { const p = z.on || 0.4; o[5] = z.dir || 1; o[1] = o[5] * ((f / p) * 2 - 1) * z.w; o[3] = f < p ? 1 : 0; }                          // runs across once: trains
@@ -281,6 +282,7 @@
         const o1 = R.hazardAt(z, R.t, HZ); if (!o1[3]) continue;
         const a1 = wrap(k.s - o1[0], T.len), b = Math.abs(k.d - o1[1]); let hit;
         if (z.k === "slide") hit = (a1 > 0 ? a1 : Math.max(0, -a1 - (z.body || 16))) < z.la + 0.9 && b < z.lb + 0.7 && k.h - k.g < z.tall;
+        else if (z.k === "spin") { const c = Math.cos(o1[5]), e = Math.sin(o1[5]), x = k.d - o1[1], u = Math.abs(a1 * c + x * e), w = Math.abs(x * c - a1 * e), H = hullOf(z); hit = Math.max(0, u - 0.7) < (z.arm || 4.6) && w < H[1] + 0.65 && k.h - k.g < H[2]; }
         else { const H = hullOf(z), u = Math.max(0, Math.abs(a1) - HALF[0]) / H[0], w = Math.max(0, b - HALF[1]) / H[1]; hit = (H[3] ? u < 1 && w < 1 : u * u + w * w < 1) && k.h - k.g < o1[2] + H[2] && k.h + 1.3 > o1[2]; }
         if (hit) {
           if (z.lift) { if (!k.air && R.t > k.padT) { k.padT = R.t + 0.8; leave(k, T.frame(k.r, k.seg, k.x, k.y, k.z, Q), z.lift * vc / 29, false); ev("spring", k.i, z.lift); } return; }
@@ -463,11 +465,11 @@
         let r = k.r, s = k.s + look; if (r && s > R1.len - 0.5) { s = R1.m1 + (s - R1.len); r = 0; }
         const X = T.ribs[r], i = T.idx(X, s), room = X.hw[i] - 1.4; let d = X.line[i] * (0.65 + 0.12 * k.lv) + Math.sin(k.wob + k.i * 1.7) * S.wob;
         d = clamp(d + (k.i % 2 ? 0.8 : -0.8), -room, room);
-        if (!k.item && R.items && !k.done) { let best = 1e9, bd = 0; for (const b of T.boxes) if (b.r === r) { const a = wrap(b.s - k.s, T.len); if (a > 3 && a < 40) { const c = Math.abs(b.d - k.d) + a * 0.05; if (c < best) { best = c; bd = b.d; } } } if (best < 1e9) d = bd; }
+        if (!k.item && R.items && !k.done) { let best = 1e9, bd = 0; for (const b of T.boxes) if (b.r === r) { const a = wrap(b.s - k.s, T.len); if (a > 3 && a < 40) { const e = b.d + T.sway(b, R.t + a / Math.max(8, k.v)), c = Math.abs(e - k.d) + a * 0.05; if (c < best) { best = c; bd = e; } } } if (best < 1e9) d = bd; }
         // around what lies or moves on the road
         const dodge = (a, dd, rad) => { if (a > 1 && a < look + 9 && Math.abs(dd - d) < rad) d = clamp(dd + (d >= dd ? rad : -rad), -room - 1, room + 1); };
         if (k.lv > 1 || (k.i + k.lap) % 2) { for (const x of R.drops) if (x.r === k.r) dodge(wrap(x.s - k.s, T.len), x.d, 2.4); for (const z of T.hazards) if (z.r === k.r && Math.abs(wrap(z.s - k.s, T.len)) < 90) { const h = R.hazardAt(z, R.t + (look / Math.max(8, k.v)), HZ); if (z.lift) continue;
-            const a = wrap(h[0] - k.s, T.len); if (z.k === "slide") { if (h[3] && a > -46 && a < 14) d = -h[5] * room * 0.72; } else if (z.k === "gate") { if (a > 0 && a < 60) d = -h[5] * room * 0.6; } else if (z.k === "pass") { if (h[3] && a > 2 && a < 24 && !k.air && Math.abs(h[1] - k.d) < hullOf(z)[1] + 5) slow = true; } else if (h[3] || z.k === "stomp") dodge(a, h[1], hullOf(z)[1] + 1.9); }
+            const a = wrap(h[0] - k.s, T.len); if (z.k === "slide") { if (h[3] && a > -46 && a < 14) d = -h[5] * room * 0.72; } else if (z.k === "gate") { if (a > 0 && a < 60) d = -h[5] * room * 0.6; } else if (z.k === "spin") { if (a > -3 && a < 30 + 14 * k.lv) d = (k.d + d >= 0 ? 1 : -1) * Math.min(room + 0.4, (z.arm || 4.6) + 1.8); } else if (z.k === "pass") { if (h[3] && a > 2 && a < 24 && !k.air && Math.abs(h[1] - k.d) < hullOf(z)[1] + 5) slow = true; } else if (h[3] || z.k === "stomp") dodge(a, h[1], hullOf(z)[1] + 1.9); }
           for (const p of T.jumps) if (p.r === k.r) { const a = wrap(p.s - k.s, T.len); if (a > 2 && a < 44 && (k.i + k.lap + p.s) % 3 > 1) d = p.d; } }
         aim = T.place(r, s, d, 0, A);
       }

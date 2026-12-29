@@ -116,7 +116,7 @@ test("the glider goes up and down, diving is faster; rings, springs, belts and w
 });
 
 test("no hazard leaves a track without a way through", () => {
-  const h = []; for (const id of Tr.LIST) { const T = Tr.get(id), R = Rc.create([{ own: true }], { track: id }); for (const z of T.hazards) { const M = T.ribs[z.r], room = M.hw[T.idx(M, z.s)]; if (z.k === "pass" || z.lift) continue; let shut = 0, n = 0; for (let t = 0; t < (z.every || 4) * 2; t += 0.05) { R.hazardAt(z, t, h); if (!h[3] || h[2] > 1.3) { n++; continue; } n++; const half = z.k === "slide" ? z.lb + 0.7 : Rc.hullOf(z)[1] + Rc.HALF[1]; if (room - (h[1] + half) < 1 && (h[1] - half) + room < 1) shut++; } assert.ok(shut / n < 0.25, `${id} ${z.look}: closed ${Math.round(shut / n * 100)} % of the time`); } }
+  const h = []; for (const id of Tr.LIST) { const T = Tr.get(id), R = Rc.create([{ own: true }], { track: id }); for (const z of T.hazards) { const M = T.ribs[z.r], room = M.hw[T.idx(M, z.s)]; if (z.k === "pass" || z.lift) continue; if (z.k === "spin") { assert.ok((z.arm || 4.6) + 0.7 + Rc.HALF[1] < room - 0.4, `${id}: no way past the ${z.look}`); continue; } let shut = 0, n = 0; for (let t = 0; t < (z.every || 4) * 2; t += 0.05) { R.hazardAt(z, t, h); if (!h[3] || h[2] > 1.3) { n++; continue; } n++; const half = z.k === "slide" ? z.lb + 0.7 : Rc.hullOf(z)[1] + Rc.HALF[1]; if (room - (h[1] + half) < 1 && (h[1] - half) + room < 1) shut++; } assert.ok(shut / n < 0.25, `${id} ${z.look}: closed ${Math.round(shut / n * 100)} % of the time`); } }
 });
 
 test("alone it is against the clock; giving up ends a game for two", () => {
@@ -183,7 +183,7 @@ test("every name of three.js that the pictures use is in three.min.js", () => {
 test("an obstacle hits where one sees it, and only there", () => {
   const { all } = require("./shapes.js"); const seen = all(); assert.ok(seen.length > 45);
   for (const x of seen) {
-    if (x.k === "slide" || x.look === "bolt" || x.look === "icicle" || x.look === "tornado") continue; // snow, a mark on the ground, a point, a funnel
+    if (x.k === "slide" || x.k === "spin" || x.look === "bolt" || x.look === "icicle" || x.look === "tornado") continue; // snow, a mark on the ground, a point, a funnel
     const H = Rc.hullOf(x.h); assert.ok(H, `${x.key}: no size in Rc.HULL`); assert.ok(x.n, `${x.key}: never seen`);
     assert.ok(x.off < 1, `${x.key} is drawn ${x.off.toFixed(1)} beside the place where it hits`);
     for (const [i, l] of [[0, x.along], [1, x.across]]) assert.ok(H[i] <= l * 1.02 && H[i] > l * 0.6 - 0.1, `${x.key}: hits ${H[i]}, seen ${l.toFixed(2)} (${i ? "across" : "along"})`);
@@ -215,4 +215,30 @@ test("three side ways on every track: one jumps a gap, one jumps over the road i
 test("too slow for a side way: over the road one lands on it, in a gap one falls and starts again at the fork", () => {
   for (const id of Tr.LIST) { const T = Tr.get(id); for (let r = 1; r < T.ribs.length; r++) { const W = T.ribs[r]; if (!W.gapAt) continue; const R = Rc.create([{ own: true }], { track: id, cls: 2, laps: 3, items: 0 }), k = R.karts[0]; R.t = 5; R.put(k, r, W.gapAt - 2, 0, 0); k.prog = T.ms(r, W.gapAt - 2) - T.start; k.v = R.vc * 0.42; let fell = 0; for (let i = 0; i < 460; i++) { R.step({ 0: { st: 0, gas: k.air } }); for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; }
     if (Tr.DEFS[id].bare || Tr.DEFS[id].edge === "oo") continue; assert.ok(k.r === 0 && !k.resc, `${id} way ${r}: on ribbon ${k.r}`); if (W.way.over) assert.ok(!fell, `${id} way ${r}: fell`); else assert.ok(fell === 1 && Math.abs(Rc.wrap(k.s - W.m0, T.len)) < 40, `${id} way ${r}: ${fell} falls, at ${k.s - W.m0}`); } }
+});
+
+test("a bar that turns hits along its arms, as it is drawn, and one can jump over it", () => {
+  const { M, T: T3 } = require("./shapes.js"), T = Tr.get("vulkan"), z = T.hazards.find((x) => x.k === "spin"), arm = z.arm || 4.6, at = [], fresh = () => Rc.create([{ kart: "flitzer", own: true }], { track: "vulkan", cls: 2, seed: 3 });
+  const hit = (s, d, h, t) => { const R = fresh(); R.t = t; R.put(R.karts[0], 0, z.s + s, d, h || 0); R.step({ 0: {} }); return R.out.some((e) => e[0] === "hit"); };
+  for (let t = 10; t < 16; t += 0.31) {
+    fresh().hazardAt(z, t, at); const c = Math.cos(at[5]), e = Math.sin(at[5]), D = z.d || 0; assert.ok(hit(c * arm * 0.7, D + e * arm * 0.7, 0, t) && hit(-c * arm * 0.7, D - e * arm * 0.7, 0, t), "on both arms"); assert.ok(!hit(-e * 3, D + c * 3, 0, t) && !hit(e * 3, D - c * 3, 0, t), "between the arms"); assert.ok(!hit(c * 3, D + e * 3, 1.8, t), "above it");
+    const m = M.hazard(z.look); M.pose(m, z, at, t); m.updateMatrixWorld(true); const v = new T3.Vector3(0, 0, 4).applyMatrix4(m.matrixWorld); assert.ok(Math.abs(Math.abs(v.z * c - v.x * e) - Math.hypot(v.x, v.z)) < 0.05, "drawn where it hits"); // x points to the left
+  }
+});
+test("ramps that slide or fold: the kart goes over them where they are now", () => {
+  let slid = 0, flat = 0; for (const id of Tr.LIST) { const T = Tr.get(id); assert.ok(T.ramps.some((p) => p.go) && T.ramps.some((p) => p.flap), id); assert.ok(T.boxes.some((b) => b.go) && T.hazards.some((z) => z.k === "spin"), id);
+    for (const p of T.ramps) { const M = T.ribs[p.r], i = T.idx(M, p.s); assert.ok(M.ground[i] && M.ground[T.idx(M, p.s + p.l)], `${id}: a ramp over nothing`); assert.ok(Math.abs(p.d) + p.go + p.w <= M.hw[i] + 0.3, `${id}: the ramp at ${p.s.toFixed(0)} leaves the road`);
+      if (p.go) { const t = p.every * (0.25 - p.off); assert.ok(T.bump(p.r, p.s + p.l - 0.1, p.d + p.go, t) > 1 && !T.bump(p.r, p.s + p.l - 0.1, p.d + p.go, t + p.every / 2)); slid++; } else if (p.flap) { assert.ok(T.bump(p.r, p.s + p.l - 0.1, p.d, p.every * (0.1 - p.off)) < 0.2 && T.bump(p.r, p.s + p.l - 0.1, p.d, p.every * (0.6 - p.off)) > 1.2); flat++; } } }
+  assert.ok(slid >= 24 && flat >= 24);
+});
+test("a leaping obstacle lets one through underneath", () => {
+  for (const [id, look] of [["pixel", "invader"], ["wolken", "sheep"]]) { const T = Tr.get(id), z = T.hazards.find((x) => x.look === look), a = [], R = Rc.create([{ own: true }], { track: id }); let up = 0, low = 0; for (let t = 5; t < 5 + z.every; t += 0.03) { R.hazardAt(z, t, a); const Q = Rc.create([{ own: true }], { track: id, items: 0 }); Q.t = t; Q.put(Q.karts[0], 0, z.s, a[1], 0); Q.step({ 0: {} }); const h = Q.out.some((e) => e[0] === "hit" || e[0] === "bounce"); if (a[2] > 1.7) { up++; assert.ok(!h, "underneath"); } else if (a[2] < 1) { low++; assert.ok(h, `${look} on the ground`); } } assert.ok(up > 20 && low > 10); }
+});
+
+test("what lives beside the road is there for every land, and it needs nothing the pictures do not have", () => {
+  const fs = require("fs"), path = require("path"), src = fs.readFileSync(path.join(__dirname, "../public/life.js"), "utf8"), { M } = require("./shapes.js");
+  const world = src.slice(src.indexOf("const WORLD = {"), src.indexOf("return function (L, theme)")), thing = src.slice(src.indexOf("const THING = {"), src.indexOf("const things = ")), bird = src.slice(src.indexOf("const BIRD = {"), src.indexOf("function birdGeo"));
+  for (const id of Tr.LIST) { const l = world.match(new RegExp(`\\b${Tr.DEFS[id].theme}: \\{ put: \\[([^\\]]*)\\], fly: "(\\w+)", walk: \\[([^\\]]*)\\]`)); assert.ok(l, `${Tr.DEFS[id].theme} is missing in life.js`);
+    for (const k of l[1].match(/\w+/g)) assert.ok(new RegExp(`\\n    ${k}\\(n`).test(thing), k); assert.ok(new RegExp(`\\b${l[2]}: \\[`).test(bird), l[2]); for (const k of l[3].match(/\w+/g) || []) assert.ok(M.LOOK[k], k); }
+  for (const f of ["app.js", "sw.js"]) assert.match(fs.readFileSync(path.join(__dirname, "../public", f), "utf8"), /"life\.js"/, f);
 });

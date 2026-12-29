@@ -45,12 +45,12 @@ test("a room, the garage, a race of two people and two computers with a slow net
   const A = driver(a, 40), B = driver(b, 25); a.send({ t: "act", a: { t: "ready" } }); b.send({ t: "act", a: { t: "ready" } });
   const ra = await a.next((m) => m.t === "room" && m.view && m.view.stage === "race"), rb = await b.next((m) => m.t === "room" && m.view && m.view.stage === "race"); A.begin(ra.view, 0); B.begin(rb.view, 1);
   const S = rooms.get(joined.code).state; S.t0 -= 7200; a.send({ t: "hi" }); b.send({ t: "hi" }); // nobody waits for the look at the track
-  let seen = 0; w.on.s = () => { seen++; };
+  let seen = 0, got = 0; w.on.s = (m) => { seen++; for (const e of m.n || []) if (e[0] === "item" || e[0] === "use") got++; };
   // what one sees of the other must be where the other thinks he is
   const off = [], bots = []; const probe = setInterval(() => { const x = A.race, y = B.race; if (!x || x.t < 4 || S.stage !== "race" || x.karts[0].done || y.karts[1].done || x.karts[1].resc || y.karts[1].resc) return; off.push(Math.abs(Rc.wrap(x.karts[1].prog - y.karts[1].prog - (x.t - y.t) * y.karts[1].v, x.len))); bots.push(Math.abs(x.karts[2].prog - y.karts[2].prog - (x.t - y.t) * y.karts[2].v)); }, 50);
   const end = await a.next((m) => m.t === "room" && m.view && m.view.phase === "roundEnd", 90000); clearInterval(probe); clearInterval(A.timer); clearInterval(B.timer);
   const mid = (l) => l.sort((p, q) => p - q)[l.length >> 1]; assert.ok(off.length > 100 && mid(off) < 1.5, `the other one is ${mid(off).toFixed(2)} off (half a kart length)`); assert.ok(mid(bots) < 1.5, `computers ${mid(bots).toFixed(2)}`); assert.ok(seen > 200, "the watcher sees the race");
-  const res = end.view.results[0].list; assert.strictEqual(res.length, 4); assert.ok(res.filter((r) => r.i < 2).every((r) => r.fin && r.t > 20 && r.t < 80), JSON.stringify(res)); assert.ok(A.used + B.used > 0, "items were used"); assert.ok(end.view.last.over);
+  const res = end.view.results[0].list; assert.strictEqual(res.length, 4); assert.ok(res.filter((r) => r.i < 2).every((r) => r.fin && r.t > 20 && r.t < 80), JSON.stringify(res)); assert.ok(got > 3, `items were picked up and used: ${got}`); assert.ok(end.view.last.over);
   a.send({ t: "lobby" }); await a.next((m) => m.t === "room" && m.members[0].lobby);
   for (const c of [a, b, w]) c.ws.close();
 });
