@@ -95,7 +95,7 @@
     know(V); raceKey = key; shownPart = null; if (mode === "local" && !pausedAt) pausedAt = Date.now(); follow = -1; lastItem = ""; finT = 0; shownLap = 0; count = 9; watchI = -1; closing = 0; sent = 0; { const id = songOf(V.track), key1 = key, left = () => (raceKey === key1 ? -3 - clock(performance.now()) : -99); HEAR.land(id); if (left() > 0) music.intro(id, left); else music.race(id); }
     if (mode === "local") { L.solo = true; race = G.live(L); }
     else { race = Rc.create(V.players.map((p, i) => ({ kart: p.kart, lv: p.lv, bot: V.raw.crews ? !p.hd : p.bot, own: i === V.me && V.seat === "d" && !(V.raw.crews ? !p.hd : p.bot || p.out) })), { duo: !!V.raw.crews, track: V.track, cls: V.cls, laps: V.laps, items: V.items, auth: false, seed: V.seed, grid: V.grid }); race.t = V.clock / 1000; race.ask = (k, i) => wsSend({ t: "x", k, i }); }
-    race.me = V.me; race.trace = true; race.floor = world.floor; for (const k of ["go", "m", "turbo", "item", "used"]) delete $("#game").dataset[k];
+    race.me = V.me; race.trace = true; race.floor = world.floor; aimSum = shots = 0; for (const k of ["go", "m", "turbo", "item", "used", "aim", "shot", "swat", "parry", "heart"]) delete $("#game").dataset[k];
     world.load(race, V.players.map((p, i) => ({ kart: p.kart, av: p.fig, av2: p.fig2, color: colorOf(i) }))); world.aimer(back() ? V.me : -1); aimAt = 0; world.sounds({ knock: tipped, bang: (d) => { if (V.stage === "race") HEAR.play("blast", { v: clamp(0.4 - d / 200, 0.08, 0.3), rate: 1.25 }); } }); world.reset(); layout(); mapFor(race.T); tagEls.forEach((t) => t.remove()); tagEls.length = 0;
   }
 
@@ -131,16 +131,16 @@
   const canDrive = () => race && V && V.stage === "race" && V.me >= 0 && !I().out && !blocked();
   const blocked = () => ["#menu", "#settings", "#chat", "#reactBar", "#pause", "#roundEnd"].some((s) => { const e = $(s); return e && !e.hidden; });
   // the back seat: aim with the mouse, a finger or the right stick, lean, swat
-  let aimAt = 0, leanTo = 0, gunSent = 0, gunWas = "";
+  let aimSum = 0, shots = 0, aimWas = 0, aimAt = 0, leanTo = 0, gunSent = 0, gunWas = "";
   const gunner = () => canDrive() && back() && race.t >= 0 && !race.karts[V.me].done && !race.karts[V.me].fin;
   const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-  function shoot() { if (!gunner()) return; const k = race.karts[V.me]; if (k.roll > 0) return; k.aim = aimAt; if (race.use(k, undefined, aimAt)) { usedAt = performance.now(); if (mode === "online") wsSend({ t: "x", k: "use", a: +aimAt.toFixed(2), l: +leanTo.toFixed(1) }); } }
-  function swat() { if (!gunner()) return; const k = race.karts[V.me]; if (mode === "local") race.swat(k); else { wsSend({ t: "x", k: "swat", a: +aimAt.toFixed(2) }); if (!(k.pc > race.t)) { k.pc = race.t + 2.2; k.parry = 0.5; sfx("throw"); } } knock(16); }
+  function shoot() { if (!gunner()) return; const k = race.karts[V.me]; if (k.roll > 0) return; k.aim = aimAt; if (race.use(k, undefined, aimAt)) { done("shot", ++shots); usedAt = performance.now(); if (mode === "online") wsSend({ t: "x", k: "use", a: +aimAt.toFixed(2), l: +leanTo.toFixed(1) }); } }
+  function swat() { if (!gunner()) return; done("swat"); const k = race.karts[V.me]; if (mode === "local") race.swat(k); else { wsSend({ t: "x", k: "swat", a: +aimAt.toFixed(2) }); if (!(k.pc > race.t)) { k.pc = race.t + 2.2; k.parry = 0.5; sfx("throw"); } } knock(16); }
   function other() { if (!gunner()) return; const k = race.karts[V.me]; if (race.turn(k)) { usedAt = performance.now(); sfx("tick"); if (mode === "online") wsSend({ t: "x", k: "turn" }); } }
   function swapSeats() { if (V && V.raw.crews && V.me >= 0 && !I().out && (V.stage === "race" || V.stage === "garage")) doAct({ t: "swap" }); }
   function aiming(now, dt) { // every picture
     if (!gunner()) return; const k = race.karts[V.me], f = mirror ? -1 : 1; if (pad.on && pad.ax !== undefined && Math.hypot(pad.ax, pad.ay) > 0.45) aimAt = f * Math.atan2(pad.ax, -pad.ay);
-    const want = clamp((keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0) + (pad.on ? pad.st || 0 : 0), -1, 1) * f; leanTo += clamp((want || (touch ? k.drift * 0.7 : 0)) - leanTo, -6 * dt, 6 * dt); k.aim = aimAt; k.lean = leanTo; void now;
+    const want = clamp((keys.has("r") ? 1 : 0) - (keys.has("l") ? 1 : 0) + (pad.on ? pad.st || 0 : 0), -1, 1) * f; leanTo += clamp((want || (touch ? k.drift * 0.7 : 0)) - leanTo, -6 * dt, 6 * dt); k.aim = aimAt; k.lean = leanTo; aimSum += Math.abs(wrapA(aimAt - aimWas)); aimWas = aimAt; done("aim", Math.floor(aimSum));
     if (mode === "online" && now - gunSent > 80) { const s = `${aimAt.toFixed(2)}:${leanTo.toFixed(1)}`; if (s !== gunWas) { gunWas = s; gunSent = now; wsSend({ t: "x", k: "gun", a: +aimAt.toFixed(2), l: +leanTo.toFixed(1) }); } }
   }
   $("#arena").addEventListener("pointermove", (e) => { if (e.pointerType !== "mouse" || !gunner()) return; const r = $("#arena").getBoundingClientRect(); aimAt = wrapA((mirror ? -1 : 1) * clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * 3.14); });
@@ -259,11 +259,11 @@
     else if (t === "gone") { if (b === "hit" && c !== undefined) world.burst(c, e[4], e[5], "puff", e[6] === "flummi" ? "#ff7fc4" : "#ffe14a"); }
     else if (t === "close") closing = race.t + a;
     else if (t === "swing") { if (v) sfx("throw", v); }
-    else if (t === "parry") { if (v) { sfx("block", v); const k = race.karts[a]; world.wave(k.x, k.y, k.z, "#7fe0ff"); at(a, "puff", "#bfeeff"); } if (me) { say("Abgewehrt!", "", 900, false, true); knock([20, 20, 40]); } }
+    else if (t === "parry") { if (v) { sfx("block", v); const k = race.karts[a]; world.wave(k.x, k.y, k.z, "#7fe0ff"); at(a, "puff", "#bfeeff"); } if (me) { done("parry"); say("Abgewehrt!", "", 900, false, true); knock([20, 20, 40]); } }
     else if (t === "blast") { const k = race.karts[camKart()], w = clamp(1.2 - Math.hypot(a - k.x, b - k.y, c - k.z) / 120, 0, 1); world.burst(a, b, c, e[5] ? "land" : "boom", 1); world.wave(a, b, c, e[5] ? "#ffffff" : "#ffb03a"); if (w) HEAR.play(e[5] ? "stampf" : "blast", { v: w }); }
     else if (t === "fx") {
       if (b === "beat") { if (me) { say(V.seat === "d" ? "Jetzt hüpfen!" : "Doppelherz!", V.seat === "d" ? (touch ? "Drift drücken" : "Leertaste") : `${V.players[a].nd} muss hüpfen`, 1300); sfx("got"); } }
-      else if (b === "beat0") { if (me) sfx("bad"); } else if (b === "heart") { if (v) sfx("star", v); if (me) say("Doppelherz!", "", 900, false, true); }
+      else if (b === "beat0") { if (me) sfx("bad"); } else if (b === "heart") { if (v) sfx("star", v); if (me) done("heart"); if (me) say("Doppelherz!", "", 900, false, true); }
       else if (b === "chill") { if (v) { sfx("bump", v); at(a, "puff", "#ffffff"); } if (me) { world.shake(0.4); knock(30); } } else if (b === "net") { if (v) sfx("sticky", v); if (me) { say("Im Netz!", "", 900, false, true); knock([40, 30, 40]); } }
       else if (b === "drag") { if (v) sfx("turn", v); if (me) toast(`${V.players[c].name} hängen an euch!`); } else if (b === "pull") { if (v) sfx("boost", v); if (me) knock(60); } else if (b === "slip") { if (me) knock(14); } else if (b === "coin") { if (me) sfx("coin"); }
       if (me && V.seat === "g" && c >= 0 && c !== a) void 0; else if (c === V.me && a !== V.me && /chill|net|drag/.test(b)) sfx("got");

@@ -55,6 +55,7 @@
 - Wer rechnet: Der Fahrer fährt in seinem Browser. Werfen, Abwehr, Lehnen gehen als `x` (`use`, `swat`, `gun`, `turn`) an `auth`. Zustand des Hecks hängt an der Kart-Zeile (`packGun`, ab Stelle 12).
 - Dauerwirkungen auf andere immer über `R.fx(k, name, von, böse)`: wirkt dort, wo das Kart gefahren wird. `guard` = Abwehr und Schirm, sitzt in `hurt` und `fx`.
 - Neues Item: `ITEMS` (Gewichte 0), `DUO` (Gewichte), `fire`/`struck` in `race.js`, Modell in `models.js`, `thinkGun` für den Computer. `duo.test.js` verlangt, dass jedes benutzt wird.
+- Tutorial (`tour.js`): zwei Rundgänge, `duo()` wählt nach der Besatzung. Der hintere legt Schneebälle, Angreifer und Doppelherz selbst bereit (`hand`, `snowballs`), Fortschritt über `data-aim`, `-shot`, `-parry`, `-heart` am `#game`.
 - Nach einem Tausch übernimmt `reseat` das Kart im Browser des neuen Fahrers.
 
 ## Marke der Streckendateien

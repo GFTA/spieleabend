@@ -92,7 +92,7 @@
  },
  "kart": {
   "kart/server.js": "718f99f4ce92",
-  "kart/public/app.js": "f431c0b3242d",
+  "kart/public/app.js": "faddb1e9a067",
   "kart/public/builder.js": "1f26b50387b6",
   "kart/public/chaos.js": "601790c7b1d6",
   "kart/public/dangers.js": "d30b63a85f74",
@@ -112,7 +112,7 @@
   "kart/public/sound.js": "96854c11a7ea",
   "kart/public/surface.js": "3fde384b8c7b",
   "kart/public/three.min.js": "0a04da0c5e4f",
-  "kart/public/tour.js": "75e4d9f7ba20",
+  "kart/public/tour.js": "fcfe41e01a6e",
   "kart/public/track.js": "9120706e617a",
   "kart/public/tracks.js": "cae989b3752a",
   "kart/public/tracks2.js": "6f328f8193d5",
