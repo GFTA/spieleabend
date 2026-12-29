@@ -1071,9 +1071,9 @@ module.exports = function roomServer(g) {
   // Scripts get a content hash in their URL (app.js?v=1a2b3c4d), so a phone or a CDN
   // holding an old copy can never mix old and new files after an update.
   // The shared base (kit.css/.js) and waiting room + menu (room-ui.css/.js) are served next to the game's files.
-  const SHARED = { "/avatars.js": path.join(__dirname, "avatars.js"), "/progress.js": path.join(__dirname, "progress.js"), "/skins.js": path.join(__dirname, "skins.js"), "/skins.css": path.join(__dirname, "skins.css"), "/profile.js": path.join(__dirname, "profile.js"), "/kit.css": path.join(__dirname, "kit.css"), "/kit.js": path.join(__dirname, "kit.js"), "/room-ui.js": path.join(__dirname, "room-ui.js"), "/room-ui.css": path.join(__dirname, "room-ui.css"), "/home-ui.js": path.join(__dirname, "home-ui.js"), "/cards.js": path.join(__dirname, "cards.js"), "/cards.css": path.join(__dirname, "cards.css"), "/tutorial.js": path.join(__dirname, "tutorial.js"), "/tutorial.css": path.join(__dirname, "tutorial.css"), "/fonts.css": path.join(__dirname, "fonts.css") };
+  const SHARED = { "/avatars.js": path.join(__dirname, "avatars.js"), "/progress.js": path.join(__dirname, "progress.js"), "/skins.js": path.join(__dirname, "skins.js"), "/skins.css": path.join(__dirname, "skins.css"), "/profile.js": path.join(__dirname, "profile.js"), "/kit.css": path.join(__dirname, "kit.css"), "/kit.js": path.join(__dirname, "kit.js"), "/room-ui.js": path.join(__dirname, "room-ui.js"), "/room-ui.css": path.join(__dirname, "room-ui.css"), "/home-ui.js": path.join(__dirname, "home-ui.js"), "/cards.js": path.join(__dirname, "cards.js"), "/audio.js": path.join(__dirname, "audio.js"), "/cards.css": path.join(__dirname, "cards.css"), "/tutorial.js": path.join(__dirname, "tutorial.js"), "/tutorial.css": path.join(__dirname, "tutorial.css"), "/fonts.css": path.join(__dirname, "fonts.css") };
   const FONT_DIR = path.join(__dirname, "fonts");
-  const SCRIPTS = ["/kit.css", "/room-ui.css", "/cards.css", "/avatars.js", "/progress.js", "/profile.js", "/skins.js", "/skins.css", "/kit.js", "/room-ui.js", "/home-ui.js", "/cards.js", "/game.js", "/app.js", "/tutorial.js", "/tutorial.css", "/tour.js"];
+  const SCRIPTS = ["/kit.css", "/room-ui.css", "/cards.css", "/avatars.js", "/progress.js", "/profile.js", "/skins.js", "/skins.css", "/kit.js", "/room-ui.js", "/home-ui.js", "/cards.js", "/audio.js", "/game.js", "/app.js", "/tutorial.js", "/tutorial.css", "/tour.js"];
   const fileOf = (p) => SHARED[p] || path.join(PUBLIC, p);
   const hash = crypto.createHash("sha1");
   for (const p of SCRIPTS) hash.update(fs.readFileSync(fileOf(p)));
@@ -1091,6 +1091,7 @@ module.exports = function roomServer(g) {
     .replace('<script src="home-ui.js"></script>', `<script src="home-ui.js?v=${VERSION}"></script>`)
     .replace('<link rel="stylesheet" href="cards.css">', `<link rel="stylesheet" href="cards.css?v=${VERSION}">`)
     .replace('<script src="cards.js"></script>', `<script src="cards.js?v=${VERSION}"></script>`)
+    .replace('<script src="audio.js"></script>', `<script src="audio.js?v=${VERSION}"></script>`)
     .replace('<script src="game.js"></script>', `<script src="game.js?v=${VERSION}"></script>`)
     .replace('<script src="app.js"></script>', `<script src="app.js?v=${VERSION}"></script>`)
     .replace("<head>", `<head>\n<meta name="${g.metaName || g.id + "-version"}" content="${VERSION}">`);

@@ -20,6 +20,7 @@ const SYSTEMS = {
   "room-ui": ["shared/room-ui.js", "shared/room-ui.css", "shared/home-ui.js"],
   kit: ["shared/kit.js", "shared/kit.css"],
   cards: ["shared/cards.js", "shared/cards.css"],
+  audio: ["shared/audio.js", "scripts/sounds.js"],
   profile: ["shared/profile.js", "shared/progress.js", "shared/avatars.js"],
   skins: ["shared/skins.js", "shared/skins.css"],
   tutorial: ["shared/tutorial.js", "shared/tutorial.css"],
