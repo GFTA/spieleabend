@@ -50,5 +50,5 @@ test("the volume slider follows the ear: half way is about half as loud, no jump
 });
 test("what the display takes for the number of a kart is one", () => { // the place of a lightning bolt once was, and stopped the picture
   const not = new Set([.../const NOKART = new Set\(\[(.*?)\]\)/.exec(app)[1].matchAll(/"(\w+)"/g)].map((m) => m[1])), race = read("race.js"); let n = 0;
-  for (const m of race.matchAll(/\bev\("(\w+)"(?:, ([^,)]+))?/g)) { n++; if (!/^(k|j|sa \? \w+ : \w+)\.i$|^i$/.test(m[2] || "")) assert.ok(not.has(m[1]), `${m[1]}: ${m[2]}`); } assert.ok(n > 40 && not.has("box")); assert.match(app, /try \{ onRace\(e\); \} catch/);
+  for (const m of race.matchAll(/\bev\("(\w+)"(?:, ([^,)]+))?/g)) { n++; if (!/^(k|j|sa \? \w+ : \w+)\.i$|^i$|^x\.by$/.test(m[2] || "")) assert.ok(not.has(m[1]), `${m[1]}: ${m[2]}`); } assert.ok(n > 40 && not.has("box")); assert.match(app, /try \{ onRace\(e\); \} catch/);
 });

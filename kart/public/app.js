@@ -186,7 +186,7 @@
   const loud = (i) => { const c = camKart(); if (!race || c < 0 || i < 0) return 0.5; if (i === c) return 1; const a = race.karts[i], b = race.karts[c], d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); return d > 55 ? 0 : 0.6 * (1 - d / 55); };
   const at = (i, kind, col) => { const k = race.karts[i]; if (loud(i) > 0) world.burst(k.x, k.y, k.z, kind, col); };
   const done = (k, v = 1) => { const d = $("#game").dataset; if (d[k] !== String(v)) d[k] = v; }; // what has happened, for the tutorial
-  const NOKART = new Set(["go", "box", "strike", "gone", "drop", "shot", "close", "act", "boom"]); // events whose first value is not a kart
+  const NOKART = new Set(["go", "box", "strike", "gone", "drop", "shot", "close", "act", "boom", "blast"]); // events whose first value is not a kart
   function onRace(e) {
     const [t, a, b, c, d1] = e, me = a === V.me, cam = a === camKart(), v = Number.isInteger(a) && a >= 0 && a < race.n && !NOKART.has(t) ? loud(a) : 0; HEAR.side = v && !cam ? HEAR.pan(race.karts[camKart()], race.karts[a].x, race.karts[a].y, race.karts[a].z) : 0;
     if (t === "go") { done("go"); sfx("go"); knock(110); music.race(songOf(V.track)); if (race.laps < 3) music.soon(songOf(V.track)); }

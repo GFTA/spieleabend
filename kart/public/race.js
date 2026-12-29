@@ -25,11 +25,20 @@
     banane: ["Banane", 30, 18, 7, 0, 0], blase: ["Seifenblase", 26, 13, 6, 0, 0], flummi: ["Flummi", 28, 24, 16, 5, 0], hummel: ["Hummel", 0, 20, 19, 10, 3],
     chili: ["Chili", 9, 17, 23, 18, 8], chili3: ["Drei Chilis", 0, 2, 12, 23, 22], torte: ["Sahnetorte", 0, 6, 8, 6, 3], disco: ["Discokugel", 0, 0, 3, 12, 20],
     rakete: ["Rakete", 0, 0, 0, 9, 22], schrumpf: ["Schrumpfstrahl", 0, 0, 2, 6, 10], wolke: ["Gewitterwolke", 0, 0, 4, 9, 8],
-    honig: ["Honigtopf", 14, 14, 8, 2, 0], bumerang: ["Bumerang", 5, 16, 16, 8, 2], hupe: ["Hupe", 11, 10, 6, 3, 0], geist: ["Gespenst", 0, 7, 12, 8, 2]
+    honig: ["Honigtopf", 14, 14, 8, 2, 0], bumerang: ["Bumerang", 5, 16, 16, 8, 2], hupe: ["Hupe", 11, 10, 6, 3, 0], geist: ["Gespenst", 0, 7, 12, 8, 2],
+    // only for two in a kart (never in a box otherwise): see DUO
+    salve: ["Schneebälle", 0, 0, 0, 0, 0], haken: ["Enterhaken", 0, 0, 0, 0, 0], netz: ["Fangnetz", 0, 0, 0, 0, 0], feuer: ["Feuerwerk", 0, 0, 0, 0, 0], farbe: ["Farbbombe", 0, 0, 0, 0, 0], schirm: ["Regenschirm", 0, 0, 0, 0, 0],
+    magnet: ["Magnet", 0, 0, 0, 0, 0], sprung: ["Sprungfeder", 0, 0, 0, 0, 0], eis: ["Eisstrahl", 0, 0, 0, 0, 0], zwilling: ["Zwillingsbienen", 0, 0, 0, 0, 0], herz: ["Doppelherz", 0, 0, 0, 0, 0]
   };
+  // two in a kart: how likely by place (first, front, middle, back, last). More to throw, less that one only waits for
+  const DUO = {
+    salve: [22, 22, 20, 12, 6], haken: [0, 14, 18, 16, 12], netz: [16, 14, 12, 6, 2], feuer: [6, 14, 16, 14, 8], farbe: [10, 12, 10, 6, 2], schirm: [20, 10, 6, 2, 0], magnet: [10, 8, 6, 4, 2], sprung: [6, 8, 8, 8, 4], eis: [4, 8, 10, 8, 4], zwilling: [0, 4, 8, 12, 12], herz: [0, 4, 10, 16, 22],
+    banane: [16, 8, 4, 0, 0], honig: [10, 6, 3, 0, 0], flummi: [12, 12, 8, 3, 0], chili: [4, 8, 10, 8, 4], blase: [10, 5, 2, 0, 0], rakete: [0, 0, 0, 4, 14], disco: [0, 0, 2, 6, 10], wolke: [0, 0, 2, 5, 6]
+  };
+  const COUNT = { chili3: 3, salve: 5 };
   const CODE = Object.keys(ITEMS), RARE = { schrumpf: 1, wolke: 1, rakete: 1 };
   const STAGE = [0, 0.85, 1.9, 3.1], TURBO = [0, 0.7, 1.2, 1.9];          // drifting: seconds to blue, orange, pink, and how long the turbo then pushes
-  const NET = new Set(["box", "item", "use", "drop", "shot", "gone", "hit", "block", "fin", "zap", "pie", "strike", "close", "steal", "act"]); // what the server tells everybody
+  const NET = new Set(["box", "item", "use", "drop", "shot", "gone", "hit", "block", "fin", "zap", "pie", "strike", "close", "steal", "act", "fx", "parry", "blast", "swing"]); // what the server tells everybody
   const SKILL = { 1: { v: 0.875, band: 0.08, drift: 0.35, stage: 1, wob: 2.6, wait: 4 }, 2: { v: 0.945, band: 0.06, drift: 0.8, stage: 2, wob: 1.5, wait: 2.4 }, 3: { v: 0.995, band: 0.035, drift: 1, stage: 3, wob: 0.6, wait: 1.2 } };
   // What hits: half length along the road, half width across, height, 1 = a box (else round). A little less than one sees (test/shapes.js measures the models)
   const HULL = {
@@ -54,7 +63,7 @@
     const T = typeof o.track === "string" ? Tr.get(o.track) : o.track, M = T.ribs[0], n = players.length;
     let seed = o.seed || 1; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     const vc = speedOf(o.track, o.cls), q2 = (vc / 29) * (vc / 29);            // everything in the air scales with it, so a jump is as wide in every class
-    const R = { T, n, t: -1e9, vc, laps: o.laps, len: T.len, auth: o.auth !== false, items: o.items === undefined ? 1 : o.items, out: [], drops: [], shots: [], nid: 1, rank: [], order: [], boxT: T.boxes.map(() => -1), coinT: T.coins.map(() => -1), closeAt: 0, over: false, ask: null, floor: null, me: -1, lastRare: {}, actT: [0, 1e9, 1e9] };
+    const R = { T, n, t: -1e9, vc, laps: o.laps, len: T.len, auth: o.auth !== false, items: o.items === undefined ? 1 : o.items, out: [], drops: [], shots: [], nid: 1, rank: [], order: [], boxT: T.boxes.map(() => -1), coinT: T.coins.map(() => -1), closeAt: 0, over: false, ask: null, floor: null, me: -1, lastRare: {}, duo: !!o.duo, actT: [0, 1e9, 1e9] };
     const ev = (...a) => { R.out.push(a); };
     const Q = {}, A = {}, B = {};
     // disasters: two acts, each begins when the leader has done a third and two thirds of the race (auth says when). What belongs to an act has act: 1 or 2
@@ -67,7 +76,7 @@
       i, own: p.own !== false, bot: !!p.bot, lv: p.lv || 2, st: KARTS[p.kart] || KARTS.flitzer,
       x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 1, ux: 0, uy: 1, uz: 0, v: 0, vx: 0, vy: 0, vz: 0, r: 0, seg: 0, s: 0, d: 0, h: 0, al: 0, g: 0, prog: 0, lap: 0,
       air: false, airT: 0, glide: false, off: false, steer: 0, sl: 0, drift: 0, ch: 0, stage: 0, hop: 0, hopV: 0, hh: 0, wasDr: false, bt: 0, bk: 1, spin: 0, crush: 0, imm: 0, small: 0, star: 0, shield: 0, ghost: 0, honey: 0, gun: 0, auto: 0, coins: 0,
-      item: "", cnt: 0, roll: 0, trick: 0, tw: 0, wind: 0, resc: 0, fin: 0, place: 0, done: false, px: 0, py: 0, pz: 0, rough: false, wrong: 0, rev: 0, stall: 0, brake: false, kick: 0,
+      item: "", cnt: 0, item2: "", cnt2: 0, aim: 0, lean: 0, parry: 0, pcool: 0, umb: 0, mag: 0, chill: 0, net: 0, drag: 0, pull: 0, pullTo: -1, slip: 0, beam: 0, leap: 0, leapt: 0, heart: 0, press: -9, gbot: true, gT: 0, roll: 0, trick: 0, tw: 0, wind: 0, resc: 0, fin: 0, place: 0, done: false, px: 0, py: 0, pz: 0, rough: false, wrong: 0, rev: 0, stall: 0, brake: false, kick: 0,
       safe: { r: 0, s: 0, t: 0, gl: false }, pie: 0, nose: 0, ringT: 0, padT: 0, line: 0, wob: rnd() * 6, useT: 0, dT: 0, way: 0, stuck: 0, es: 0, ed: 0, eh: 0, ea: 0, look: 0, tun: 0.97 + rnd() * 0.06
     }));
     // the grid: two in a row, staggered, behind the line
@@ -85,22 +94,28 @@
     const free = (k) => k.spin <= 0 && k.crush <= 0 && k.resc <= 0;
 
     function drive(k, inp, dt) {
-      for (const f of ["bt", "spin", "crush", "imm", "small", "star", "shield", "ghost", "honey", "pie", "kick", "tw", "stall"]) if (k[f] > 0) k[f] = Math.max(0, k[f] - dt);
+      for (const f of ["bt", "spin", "crush", "imm", "small", "star", "shield", "ghost", "honey", "pie", "kick", "tw", "stall", "chill", "net", "drag", "pull", "slip"]) if (k[f] > 0) k[f] = Math.max(0, k[f] - dt);
       if (k.bt <= 0) k.bk = 1;
       if (k.resc > 0) return rescue(k, dt);
       if (k.gun || (k.r === 0 && M.gun[k.seg] && !k.off)) return cannon(k, dt);
       if (k.auto > 0) return rocket(k, dt);
       const st = free(k) ? clamp(inp.st || 0, -1, 1) : 0, gas = !!inp.gas && k.stall <= 0, dr = !!inp.dr && free(k), press = dr && !k.wasDr, slow = k.small > 0;
       k.wasDr = !!inp.dr;
-      if (press) k.tw = 0.32;                                              // a hop shortly before or after take-off is a trick
+      if (press) { k.tw = 0.32; k.press = R.t; }                                             // a hop shortly before or after take-off is a trick
       k.steer += clamp(st - k.steer, -7 * dt, 7 * dt);
       let q = frame(k.r, k.seg, k.x, k.y, k.z, Q); k.seg = q.i;
-      const R0 = T.ribs[k.r], zone = k.air ? null : zoneAt(k), surf = zone ? { ice: 1, goo: 2, milk: 6, water: 6 }[zone.k] || 0 : R0.surf[q.c], ice = surf === 1;
+      const R0 = T.ribs[k.r], zone = k.air ? null : zoneAt(k), surf = k.slip > 0 && !k.air ? 1 : zone ? { ice: 1, goo: 2, milk: 6, water: 6 }[zone.k] || 0 : R0.surf[q.c], ice = surf === 1;
       if (zone && zone.k === "lava" && k.hh <= 0 && k.imm <= 0 && free(k) && k.star <= 0 && k.ghost <= 0) hurt(k, "spin", -1);
       let max = vc * k.st.top * (1 + k.coins * 0.006) * (slow ? 0.76 : 1) * (k.star > 0 ? 1.14 : 1) * (inp.f || 1);
       k.rough = !k.air && Math.abs(q.d) > q.hw + 0.2 && k.star <= 0;
       if (k.honey > 0) max *= k.bt > 0 ? 0.75 : 0.48; if (k.rough && k.bt <= 0) max *= k.st.off || 0.56; else if ((surf === 2 || surf === 6) && k.bt <= 0 && k.star <= 0) max *= surf === 2 ? 0.6 : 0.8;
       if (k.bt > 0) max *= k.bk;
+      if (R.duo) { // what the other one behind me does, and what others threw at us
+        if (k.net > 0) max *= 0.42; else if (k.chill > 0) max *= 0.66; if (k.drag > 0) max *= 0.8;
+        if (k.pull > 0) { const j = R.karts[k.pullTo], g = j ? wrap(j.prog - k.prog, 1e9) : 0; if (!j || g < 4.5 || g > 90) k.pull = 0; else { max *= 1.42; k.v += 34 * dt; } }
+        if (k.leap && !k.air && free(k)) { k.leap = 0; k.leapt = 1; k.v = Math.max(k.v, vc * 0.7); leave(k, q, 15 * vc / 29, false); ev("spring", k.i, 15); return; }
+        if (!k.drift && !k.air) k.steer = clamp(k.steer + k.lean * 0.1 * dt * 6, -1, 1);
+      }
       if (!k.drift && !k.air) max *= 1 - 0.07 * Math.abs(k.steer);
 
       if (!k.air) {
@@ -121,7 +136,7 @@
         else if (dr && !k.drift && !k.hop && k.kick <= 0 && Math.abs(st) > 0.55 && k.v > vc * 0.5 && !k.rough && inp.keep) startDrift(k, Math.sign(st));
         if (k.drift) {
           if (!dr || k.v < vc * 0.36 || (k.rough && k.bt <= 0)) endDrift(k, !dr && k.v >= vc * 0.36);
-          else { const was = k.stage, f = 1 + 0.45 * k.steer * k.drift; k.ch += dt * f; k.stage = k.ch > STAGE[3] ? 3 : k.ch > STAGE[2] ? 2 : k.ch > STAGE[1] ? 1 : 0; if (k.stage > was) ev("spark", k.i, k.stage); }
+          else { const was = k.stage, f = (1 + 0.45 * k.steer * k.drift) * (R.duo ? 1 + 0.55 * k.lean * k.drift : 1); k.ch += dt * f; k.stage = k.ch > STAGE[3] ? 3 : k.ch > STAGE[2] ? 2 : k.ch > STAGE[1] ? 1 : 0; if (k.stage > was) ev("spark", k.i, k.stage); }
         }
         // steering: a curvature, so a bend is as wide in every class
         const v1 = clamp(Math.abs(k.v) / vc, 0, 1);
@@ -254,7 +269,7 @@
       }
       if (T.winds.length && k.r === 0 && k.resc <= 0) for (const z of T.winds) { const a = wrap(q.s - z.s, T.len), g = R.windAt(z, R.t); if (a > 0 && a < z.len && g) { const b = g * z.v * 6 * dt * Math.min(1, a / 8, (z.len - a) / 8) * (k.star > 0 ? 0.3 : 1); k.px += q.rx * b; k.py += q.ry * b; k.pz += q.rz * b; } }
       if (R.t > k.ringT) for (let i = 0; i < T.rings.length; i++) { const c = T.rings[i], w = T.sway(c, R.t), x = k.x - c.x - c.rx * w, y = k.y + 0.9 - c.y - c.ry * w - T.bob(c, R.t), z = k.z - c.z - c.rz * w, a = x * c.tx + y * c.ty + z * c.tz; if (Math.abs(a) > 1.4 || x * x + y * y + z * z - a * a > 10.5) continue; k.ringT = R.t + 0.4; if (k.coins < 10) k.coins++; boost(k, 0.9, 1.3); ev("ring", k.i, i); break; }
-      for (let i = 0; i < T.coins.length; i++) { const c = T.coins[i]; if (R.coinT[i] > R.t || Math.abs(c.x - k.x) > 1.6 || Math.abs(c.z - k.z) > 1.6 || Math.abs(c.y - k.y) > 2.4) continue; R.coinT[i] = R.t + 7; if (k.coins < 10) k.coins++; ev("coin", k.i, i); }
+      for (let i = 0; i < T.coins.length; i++) { const c = T.coins[i]; if (R.coinT[i] > R.t || Math.abs(c.x - k.x) > (k.mag > 0 ? 7 : 1.6) || Math.abs(c.z - k.z) > (k.mag > 0 ? 7 : 1.6) || Math.abs(c.y - k.y) > 2.4) continue; R.coinT[i] = R.t + 7; if (k.coins < 10) k.coins++; ev("coin", k.i, i); }
       if (R.items) for (let i = 0; i < T.boxes.length; i++) { const c = T.boxes[i], w = T.sway(c, R.t); if (R.boxT[i] > R.t || Math.abs(c.x + c.rx * w - k.x) > 1.9 || Math.abs(c.z + c.rz * w - k.z) > 1.9 || Math.abs(c.y - k.y) > 2.6) continue; if (R.auth) R.box(i, k); else { R.boxT[i] = R.t + 1.6; ev("box", i, k.i); if (R.ask) R.ask("box", i); } }
       let w = false; if (!k.air && k.v > vc * 0.7) for (const j of R.karts) if (j !== k && j.r === k.r && j.resc <= 0) { const a = j.prog - k.prog; if (a > 3 && a < 13 && Math.abs(j.d - k.d) < 1.5) { w = true; break; } }
       if (w) { k.wind += dt; if (k.wind > 1.25) { k.wind = 0; boost(k, 1.0, 1.2, "wind"); } } else k.wind = Math.max(0, k.wind - dt * 2);
@@ -303,11 +318,28 @@
     function hurt(k, kind, by) {
       if (k.imm > 0 || k.resc > 0) return false;
       if (k.star > 0 || k.auto > 0 || k.ghost > 0 || k.gun) return false;
+      if (R.duo && guard(k, by)) return false;
       if (k.shield > 0) { k.shield = 0; k.imm = 0.8; ev("block", k.i, by); if (!R.auth && R.ask) R.ask("pop", 0); return false; }
       const t = kind === "crush" ? 1.5 : kind === "zap" ? 1.7 : 1.15; if (kind === "crush") k.crush = t; else k.spin = t; k.spin0 = t;
       k.imm = t + 1.9; k.drift = 0; k.stage = 0; k.ch = 0; k.bt = 0; k.coins = Math.max(0, k.coins - (kind === "zap" ? 4 : 3)); ev("hit", k.i, kind, by); return true;
     }
     R.hurt = hurt;
+    // two in a kart: a swat at the right moment, or the umbrella held against it
+    function guard(k, by1) {
+      if (by1 < 0 || by1 === k.i || by1 === undefined) return false; const j = R.karts[by1]; if (!j) return false;
+      if (k.parry <= 0) { if (k.umb <= 0) return false; const a = Math.atan2(j.d - k.d, wrap(j.prog - k.prog, 1e9)) - k.al - k.aim; if (Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) > 1.4) return false; }
+      k.imm = Math.max(k.imm, 0.5); if (R.auth) ev("parry", k.i, by1); return true;
+    }
+    // something that lasts: worked out where the kart is driven, told by auth. bad: one can ward it off
+    const FX = { chill: 1.2, net: 2.1, drag: 2.2, pull: 2.4, slip: 0.7, leap: 1, heart: 3.2, rob: 0 };
+    R.fx = (k, name, by1, bad) => {
+      if (bad) { if (k.fin || k.resc > 0 || k.star > 0 || k.ghost > 0 || k.auto > 0 || k.imm > 0.9 || (R.duo && guard(k, by1))) return false; if (k.shield > 0) { k.shield = 0; k.imm = 0.8; ev("block", k.i, by1); return false; } }
+      doFx(k, name, by1); ev("fx", k.i, name, by1); return true;
+    };
+    function doFx(k, name, by1) {
+      if (name === "rob") k.coins = Math.max(0, k.coins - 1); else if (name === "coin") k.coins = Math.min(10, k.coins + 1); else if (name === "pull") { k.pull = FX.pull; k.pullTo = by1; } else if (name === "heart") { k.star = 3.4; k.spin = k.crush = 0; k.small = 0; if (k.own) boost(k, 3.2, 1.5, "heart"); } else if (name === "leap") k.leap = 1; else k[name] = FX[name];
+      if (name === "net" || name === "chill") { k.drift = 0; k.stage = 0; if (name === "net") k.bt = 0; }
+    }
     function fall(k) { if (k.resc > 0) return; k.resc = 2.5; k.drift = 0; k.stage = 0; k.bt = 0; k.glide = false; k.coins = Math.max(0, k.coins - 2); ev("fall", k.i); }
     R.fall = fall;
     function rescue(k, dt) {
@@ -344,14 +376,16 @@
     // ---------- items ----------
     const by = (i) => R.karts[i];
     R.box = (i, k) => {
-      R.boxT[i] = R.t + 1.6; ev("box", i, k.i); if (k.item || k.fin || k.done || k.auto > 0) return;
+      R.boxT[i] = R.t + 1.6; ev("box", i, k.i); if ((k.item && (!R.duo || k.item2)) || k.fin || k.done || k.auto > 0) return;
       const f = R.n < 2 ? 2 : clamp((k.place - 1) / (R.n - 1), 0, 1) * 4, lo = Math.floor(f), hi = Math.min(4, lo + 1), w = f - lo; let sum = 0;
-      const list = CODE.map((c) => { let p = ITEMS[c][1 + lo] * (1 - w) + ITEMS[c][1 + hi] * w; if (RARE[c] && (R.t < 18 || R.t - (R.lastRare[c] || -99) < (c === "rakete" ? 6 : 24))) p = 0; if (c === "hummel" && k.place === 1) p = 0; if (R.n < 2 && !/chili|disco|blase/.test(c)) p = 0; sum += p; return p; });
+      const list = CODE.map((c) => { let p = R.duo ? (DUO[c] ? DUO[c][lo] * (1 - w) + DUO[c][hi] * w : 0) : ITEMS[c][1 + lo] * (1 - w) + ITEMS[c][1 + hi] * w; if (RARE[c] && (R.t < 18 || R.t - (R.lastRare[c] || -99) < (c === "rakete" ? 6 : 24))) p = 0; if ((c === "hummel" || c === "zwilling" || c === "haken") && k.place === 1) p = 0; if (R.duo && c === k.item) p *= 0.2; if (R.n < 2 && !/chili|disco|blase/.test(c)) p = 0; sum += p; return p; });
       let x = rnd() * sum, j = 0; while (j < list.length - 1 && (x -= list[j]) > 0) j++;
       const c = CODE[j]; if (RARE[c]) R.lastRare[c] = R.t;
       R.give(k, c);
     };
-    R.give = (k, c) => { k.item = c; k.cnt = c === "chili3" ? 3 : 1; k.roll = 1.5; k.useT = 0; ev("item", k.i, c); };
+    R.give = (k, c) => { if (R.duo && k.item) { k.item2 = c; k.cnt2 = COUNT[c] || 1; ev("item", k.i, c, 1); return; } k.item = c; k.cnt = COUNT[c] || 1; k.roll = R.duo ? 0.9 : 1.5; k.useT = 0; ev("item", k.i, c); };
+    const spent = (k) => { k.item = ""; k.cnt = 0; if (k.item2) { k.item = k.item2; k.cnt = k.cnt2; k.item2 = ""; k.cnt2 = 0; k.useT = 0; k.roll = 0.25; } };
+    R.turn = (k) => { if (!k.item2 || k.roll > 0) return false; [k.item, k.cnt, k.item2, k.cnt2] = [k.item2, k.cnt2, k.item, k.cnt]; return true; }; // the other one first
     const SHOT = { flummi: 1.45, hummel: 1.7, wolke: 3, bumerang: 1.95 };
     // what a player does to himself is done where he is driven, at once
     R.self = (k, c) => {
@@ -361,7 +395,8 @@
       else if (c === "geist") k.ghost = 6;
       else if (c === "rakete") { k.auto = 4.2; k.flyH = k.h; k.spin = k.crush = 0; k.small = 0; k.glide = false; }
     };
-    R.use = (k, back) => {
+    R.use = (k, back, aim) => {
+      if (R.duo) return fire(k, aim === undefined ? (back === true ? Math.PI : 0) : aim);
       if (!k.item || k.roll > 0 || k.spin > 0 || k.crush > 0 || k.resc > 0 || k.auto > 0 || R.t < 0) return false;
       const c = k.item; if (--k.cnt <= 0) { k.item = ""; k.cnt = 0; }
       ev("use", k.i, c, back ? 1 : 0);
@@ -386,6 +421,55 @@
       else if (c === "torte") { const l = R.karts.filter((j) => j !== k && !j.fin && j.place < k.place && j.star <= 0).map((j) => j.i); for (const i of l) by(i).pie = 5; ev("pie", k.i, l); }
       return true;
     };
+    // ---------- two in a kart: thrown where the one in the back looks (aim: to the right of the way the kart points) ----------
+    // speed (times the top speed), how long it flies, what it does
+    const THROW = { salve: [1.75, 0.95], haken: [2.5, 0.6], netz: [1.5, 0.75], feuer: [1.9, 1.15], farbe: [1.6, 0.9], flummi: [1.5, 9] };
+    function fire(k, aim) {
+      if (!k.item || k.roll > 0 || k.crush > 0 || k.resc > 0 || k.auto > 0 || R.t < 0) return false; aim = Number.isFinite(aim) ? clamp(aim, -3.2, 3.2) : 0; k.aim = aim;
+      const c = k.item; if (--k.cnt <= 0) spent(k); ev("use", k.i, c, Math.abs(aim) > 1.6 ? 1 : 0); const a = k.al + aim, fwd = Math.cos(a), side = Math.sin(a);
+      if (/^(chili|disco|blase|rakete)$/.test(c)) { R.self(k, c); return true; }
+      if (!R.auth) return true;
+      if (c === "schirm") k.umb = 8; else if (c === "magnet") k.mag = 7; else if (c === "eis") k.beam = 2.6; else if (c === "sprung") R.fx(k, "leap", k.i);
+      else if (c === "herz") { k.heart = 1.4; ev("fx", k.i, "beat", k.i); }
+      else if (c === "banane" || c === "honig") { const l = fwd > 0.2 ? 24 : 3.4, R1 = T.ribs[k.r]; let s = k.s + l * (fwd > 0.2 ? fwd : -1), r = k.r; if (!R1.closed && (s < 0 || s > R1.len)) { s = T.ms(k.r, k.s) + l * fwd; r = 0; } for (let g = 0; g < 70 && !T.ribs[r].ground[T.idx(T.ribs[r], s)]; g += 2) s += fwd > 0.2 ? 2 : -2; const lim = T.ribs[r].hw[T.idx(T.ribs[r], s)]; R.drop(c, r, s, clamp(k.d + side * (fwd > 0.2 ? l : 4), -lim, lim), k.i, fwd > 0.2 ? 0.5 : 0); }
+      else if (c === "zwilling" || c === "wolke") { const l = c === "wolke" ? [R.order.find((i) => !by(i).fin)] : R.order.slice(0, R.order.indexOf(k.i)).filter((i) => !by(i).fin).slice(-2); if (!l.length) l.push(-1); l.forEach((to, i) => { const id = R.nid++, kind = c === "wolke" ? "wolke" : "hummel"; R.shots.push({ id, c: kind, r: k.r, s: k.s + 2.6 + i * 2, d: k.d + (i ? 1.6 : -0.6), h: c === "wolke" ? 7 : 0.6, v: SHOT[kind] * vc, vd: 0, by: k.i, to: to === undefined ? -1 : to, life: c === "wolke" ? 14 : 9, q: 0, wait: i * 0.2 }); ev("shot", id, kind, k.i, to === undefined ? -1 : to); }); }
+      else { const [sp, life] = THROW[c], id = R.nid++; R.shots.push({ id, c, r: k.r, s: k.s + fwd * 1.6, d: k.d + side * 1.6, h: 0.9, v: fwd * sp * vc + k.v * Math.cos(k.al) * 0.75, vd: side * sp * vc + k.v * Math.sin(k.al) * 0.6, by: k.i, to: -1, life, l0: life, q: 0, wait: 0, free: true }); ev("shot", id, c, k.i, -1); }
+      return true;
+    }
+    // swat: half a second in which nothing thrown gets through, then the arm needs a rest
+    R.swat = (k) => { if (!R.duo || k.pcool > 0 || k.resc > 0 || R.t < 0) return false; k.parry = 0.5; k.pcool = 2.2; ev("swing", k.i); return true; };
+    // something thrown reaches a kart: what now?
+    function struck(x, k) {
+      if (x.c === "feuer") return bang(x);
+      if (x.c === "salve") R.fx(k, "chill", x.by, true); else if (x.c === "netz") R.fx(k, "net", x.by, true); else if (x.c === "farbe") { if (k.star <= 0 && !guard(k, x.by)) { k.pie = 5; ev("pie", x.by, [k.i]); } }
+      else if (x.c === "haken") { if (R.fx(k, "drag", x.by, true)) R.fx(by(x.by), "pull", k.i); }
+      gone(x, "hit");
+    }
+    function bang(x) { const q = T.place(x.r, x.s, x.d, x.h, B), px = q.x, py = q.y, pz = q.z; gone(x, "hit"); ev("blast", +px.toFixed(1), +py.toFixed(1), +pz.toFixed(1), x.by); for (const k of R.karts) if (k.i !== x.by && k.resc <= 0 && (k.x - px) ** 2 + (k.y - py) ** 2 + (k.z - pz) ** 2 < 42) hurt(k, "spin", x.by); }
+    // every step, only auth: what lasts, the heart that takes two, and the computers in the back
+    function duoStep(dt) {
+      for (const k of R.karts) {
+        for (const f of ["parry", "pcool", "umb", "mag", "beam", "heart"]) if (k[f] > 0) k[f] = Math.max(0, k[f] - dt);
+        if (k.heart > 0 && (R.t - k.press < 0.5 || (k.bot && k.heart < 1))) { k.heart = 0; R.fx(k, "heart", k.i); } // the driver hops while the other one holds the heart up
+        else if (k.heart === 0 && k.hadHeart) { if (!(k.star > 0)) R.fx(k, "beat0", k.i); } k.hadHeart = k.heart > 0;
+        if (k.beam > 0 && Math.floor(R.t * 6) !== Math.floor((R.t - dt) * 6)) for (const j of R.karts) if (j !== k && j.slip <= 0.3) { const g = wrap(j.prog - k.prog, 1e9), a = Math.atan2(j.d - k.d, g) - k.al - k.aim, l = Math.hypot(j.d - k.d, g); if (l < 30 && Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.3 + 1.6 / l) R.fx(j, "slip", k.i, true); }
+        if (k.mag > 0 && Math.floor(R.t * 1.4) !== Math.floor((R.t - dt) * 1.4)) { let b = null, bd = 14; for (const j of R.karts) if (j !== k && j.coins > 0) { const l = Math.hypot(j.x - k.x, j.y - k.y, j.z - k.z); if (l < bd) { bd = l; b = j; } } if (b && k.coins < 10) { R.fx(b, "rob", k.i); R.fx(k, "coin", b.i); } }
+        if (k.leapt && k.air) k.leapt = 2; if (k.leapt === 2 && !k.air) { k.leapt = 0; ev("blast", +k.x.toFixed(1), +k.y.toFixed(1), +k.z.toFixed(1), k.i, 1); for (const j of R.karts) if (j !== k && j.resc <= 0 && (k.x - j.x) ** 2 + (k.y - j.y) ** 2 + (k.z - j.z) ** 2 < 50) hurt(j, "spin", k.i); }
+        if (k.gbot && !k.fin && !k.done) thinkGun(k, dt);
+      }
+    }
+    // the computer in the back: leans into the drift, swats now and then, aims a little beside, throws when it lines up
+    function thinkGun(k, dt) {
+      k.lean += clamp((k.drift || 0) * (k.lv > 1 ? 1 : 0.5) - k.lean, -3 * dt, 3 * dt); k.gT += dt; k.useT += dt;
+      if (k.pcool <= 0) for (const x of R.shots) if (x.by !== k.i && (x.to === k.i || x.free)) { const g = Math.abs(wrap(T.ms(x.r, x.s) - T.ms(k.r, k.s), T.len)); if (g < 6 && Math.abs(x.d - k.d) < 3 && k.seenShot !== x.id) { k.seenShot = x.id; if (rnd() < 0.18 * k.lv) R.swat(k); } }
+      if (!k.item || k.roll > 0) return; const c = k.item, S = SKILL[k.lv] || SKILL[2], want = 0.5 + S.wait * 0.45; let best = null, bd = c === "haken" ? 34 : c === "salve" ? 38 : 32;
+      for (const j of R.karts) { if (j === k || j.fin || j.resc > 0) continue; const g = wrap(j.prog - k.prog, 1e9), l = Math.hypot(g, j.d - k.d) * (c === "haken" && g < 6 ? 9 : j.bot && j.gbot ? 1.15 : 1); if (l < bd) { bd = l; best = j; } }
+      if (best) { const g = wrap(best.prog - k.prog, 1e9), a = Math.atan2(best.d - k.d + Math.sin(best.al) * best.v * bd / 60, g) - k.al + Math.sin(R.t * 2.3 + k.i) * S.wob * 0.055, e = Math.atan2(Math.sin(a - k.aim), Math.cos(a - k.aim)); k.aim += clamp(e, -4.5 * dt, 4.5 * dt); k.aim = Math.atan2(Math.sin(k.aim), Math.cos(k.aim)); if (Math.abs(e) < 0.12 && k.useT > (c === "salve" && k.cnt < 5 ? 0.45 : want) && (THROW[c] || c === "eis")) { R.use(k, undefined, k.aim); k.useT = 0; return; } }
+      if (k.useT < want) return; const late = k.useT > 7;
+      if (c === "schirm") { if (late || R.shots.some((x) => x.to === k.i)) R.use(k, undefined, Math.PI); } else if (c === "banane" || c === "honig") { if (late || R.karts.some((j) => j !== k && k.prog - j.prog > 3 && k.prog - j.prog < 24 && Math.abs(j.d - k.d) < 6)) R.use(k, undefined, Math.PI); }
+      else if (c === "blase" || c === "magnet" || c === "sprung" || c === "chili" || c === "disco" || c === "rakete" || c === "herz" || c === "wolke" || c === "zwilling") { if (!k.air && (c !== "sprung" || late || (best && bd < 9))) { R.use(k, undefined, 0); k.useT = 0; } } else if (late) { R.use(k, undefined, 0); k.useT = 0; }
+    }
+
     function shrink(j, by1) {
       if (j.fin || j.star > 0 || j.auto > 0 || j.resc > 0) return; if (j.shield > 0) { j.shield = 0; ev("block", j.i, by1); return; }
       j.small = 3.4 + 3 * (1 - (j.place - 1) / Math.max(1, R.n - 1)); j.spin = Math.max(j.spin, 0.7); j.spin0 = 0.7; j.drift = 0; j.stage = 0; j.imm = Math.max(j.imm, 1); ev("shrink", j.i);
@@ -411,7 +495,8 @@
     // things that fly run along the ribbon; the browser runs the same from the last thing it heard
     R.moveShot = (x, dt) => {
       let R1 = T.ribs[x.r]; x.life -= dt;
-      if (x.c === "flummi") { x.s += x.v * dt; x.d += x.vd * dt; const i = T.idx(R1, x.s), lim = R1.hw[i] + R1.sh[i] - 0.5; if (Math.abs(x.d) > lim && x.vd * x.d > 0) { if (R1.ground[i] && !(x.d < 0 ? R1.el[i] : R1.er[i])) x.life = Math.min(x.life, 0.15); else { x.d = Math.sign(x.d) * lim; x.vd = -x.vd; x.q++; x.v *= 0.99; } } }
+      if (x.free && x.c !== "flummi") { x.s += x.v * dt; x.d += x.vd * dt; x.h = 0.9 + (x.c === "netz" || x.c === "farbe" ? 1.1 : 0.2) * Math.sin(Math.PI * clamp(1 - x.life / (x.l0 || 1), 0, 1)); const i = T.idx(R1, x.s); if (R1.ground[i] && Math.abs(x.d) > R1.hw[i] + R1.sh[i] - 0.3 && (x.d < 0 ? R1.el[i] : R1.er[i])) x.wall = true; }
+      else if (x.c === "flummi") { x.s += x.v * dt; x.d += x.vd * dt; const i = T.idx(R1, x.s), lim = R1.hw[i] + R1.sh[i] - 0.5; if (Math.abs(x.d) > lim && x.vd * x.d > 0) { if (R1.ground[i] && !(x.d < 0 ? R1.el[i] : R1.er[i])) x.life = Math.min(x.life, 0.15); else { x.d = Math.sign(x.d) * lim; x.vd = -x.vd; x.q++; x.v *= 0.99; } } }
       else if (x.c === "bumerang") { // out, and from a second later on back to whoever threw it
         const k = by(x.by), gap = wrap(T.ms(k.r, k.s) - T.ms(x.r, x.s), T.len);
         if (x.life > 7.95) x.s += x.v * dt; else { if (x.r !== k.r && Math.abs(gap) < 45) { x.r = k.r; R1 = T.ribs[x.r]; x.s = k.s - gap; if (!R1.closed) x.s = clamp(x.s, 0, R1.len - 0.1); } const v = Math.max(gap > 0 ? vc * 2 : vc * 0.9, 12) * dt; x.s += clamp(gap, -v, v); x.d += clamp(k.d - x.d, -12 * dt, 12 * dt); }
@@ -430,6 +515,7 @@
         const x = R.shots[a]; R.moveShot(x, dt); if (!R.auth) { if (x.life < -1) R.shots.splice(a, 1); continue; }
         const q = T.place(x.r, x.s, x.d, x.h, B); let end = x.life <= 0 || x.q > 9; if (x.c === "bumerang" && x.life < 7.95 && (by(x.by).x - q.x) ** 2 + (by(x.by).z - q.z) ** 2 < 6) { gone(x, "back"); continue; }
         if (x.c === "wolke") { if (x.hang > 1.25) { ev("strike", +q.px.toFixed(1), +q.py.toFixed(1), +q.pz.toFixed(1)); for (const k of R.karts) if ((k.x - q.px) ** 2 + (k.y - q.py) ** 2 + (k.z - q.pz) ** 2 < 49) hurt(k, "zap", x.by); end = true; } }
+        else if (x.free && x.c !== "flummi") { let hit = null; for (const k of R.karts) if (k.i !== x.by && k.resc <= 0 && k.ghost <= 0 && (k.x - q.x) ** 2 + (k.y - q.y) ** 2 + (k.z - q.z) ** 2 < (x.c === "netz" ? 7 : x.c === "haken" ? 6 : 4.2)) { hit = k; break; } if (hit) { struck(x, hit); continue; } if (x.wall) end = true; if (end && x.c === "feuer") { bang(x); continue; } }
         else for (const k of R.karts) {
           if (k.resc > 0 || k.ghost > 0 || (k.i === x.by && (x.life > 8 || x.c === "bumerang"))) continue; const dd = (k.x - q.x) ** 2 + (k.y - q.y) ** 2 + (k.z - q.z) ** 2;
           if (dd < (x.c === "hummel" && k.i === x.to ? 6 : 3.2)) { hurt(k, "spin", x.by); if (x.c !== "bumerang") end = true; break; }
@@ -497,7 +583,7 @@
         if (k.air && k.airT < 0.1 && k.lv > 1 && !k.trick && rnd() < 0.12 * k.lv) I.dr = true;
       }
       if (k.v < 2 && R.t > 3 && free(k)) { k.stuck += dt; if (k.stuck > 2) { fall(k); k.stuck = 0; } } else k.stuck = 0;
-      if (R.auth && k.item && k.roll <= 0 && !k.done && free(k)) items(k, S, ka, dt);
+      if (R.auth && !R.duo && k.item && k.roll <= 0 && !k.done && free(k)) items(k, S, ka, dt);
       return I;
     }
     function items(k, S, ka, dt) {
@@ -518,6 +604,9 @@
       const b = (k.air ? 1 : 0) | (k.glide ? 2 : 0) | (k.drift > 0 ? 4 : k.drift < 0 ? 8 : 0) | (k.stage << 4) | (k.bt > 0 ? 64 : 0) | (k.spin > 0 ? 128 : 0) | (k.small > 0 ? 256 : 0) | (k.star > 0 ? 512 : 0) | (k.shield > 0 ? 1024 : 0) | (k.auto > 0 ? 2048 : 0) | (k.resc > 0 ? 4096 : 0) | (k.fin || k.done ? 8192 : 0) | (k.rough ? 16384 : 0) | (k.crush > 0 ? 32768 : 0) | (k.trick ? 65536 : 0) | (k.brake ? 131072 : 0) | (k.pie > 0 ? 262144 : 0) | (k.ghost > 0 ? 524288 : 0);
       return [k.r, Math.round(k.s * 100) / 100, Math.round(k.d * 100) / 100, Math.round(k.h * 100) / 100, Math.round(k.al * 1000) / 1000, Math.round(k.v * 10) / 10, b, Math.round(k.steer * 100) / 100, k.coins, Math.round(k.prog * 10) / 10];
     };
+    R.packGun = (k) => [k.item2 ? CODE.indexOf(k.item2) + 1 : 0, k.cnt2, Math.round(k.aim * 100) / 100, Math.round(k.lean * 10) / 10, (k.parry > 0 ? 1 : 0) | (k.umb > 0 ? 2 : 0) | (k.mag > 0 ? 4 : 0) | (k.beam > 0 ? 8 : 0) | (k.heart > 0 ? 16 : 0) | (k.net > 0 ? 32 : 0) | (k.pull > 0 ? 64 : 0) | (k.chill > 0 ? 128 : 0), k.pull > 0 ? k.pullTo : -1];
+    // own: my kart, mine: I sit in the back and know my own aim best
+    R.readGun = (k, a, mine) => { k.item2 = a[0] ? CODE[a[0] - 1] : ""; k.cnt2 = a[1]; if (!mine) { k.aim = a[2]; k.lean = a[3]; } const b = a[4]; k.parry = b & 1 ? 0.2 : 0; k.umb = b & 2 ? 0.3 : 0; k.mag = b & 4 ? 0.3 : 0; k.beam = b & 8 ? 0.3 : 0; k.heart = b & 16 ? 0.3 : 0; if (!k.own) { k.net = b & 32 ? 0.3 : 0; k.pull = b & 64 ? 0.3 : 0; k.pullTo = a[5]; k.chill = b & 128 ? 0.3 : 0; } };
     // a = what pack sent, age = how old it is (s). Shown is where the kart is by now; what was wrong before melts away
     R.read = (k, a, age, full) => {
       const R1 = T.ribs[a[0]], was = k.heard && k.r === a[0] ? [k.s + k.es, k.d + k.ed, k.h + k.eh, k.al + k.ea] : null, b = a[6];
@@ -544,7 +633,10 @@
     R.hear = (e) => {
       const [t, a, b, c] = e, me = R.karts[R.me], mine = me && me.own;
       if (t === "box") { if (b === R.me && R.boxT[a] > R.t) return; R.boxT[a] = R.t + 1.6; }
-      else if (t === "item") { const k = R.karts[a]; k.item = b; k.cnt = b === "chili3" ? 3 : 1; k.roll = 1.5; }
+      else if (t === "item" && c === 1) { const k = R.karts[a]; k.item2 = b; k.cnt2 = COUNT[b] || 1; }
+      else if (t === "fx") { const k = R.karts[a]; if (k && FX[b] !== undefined || b === "coin") doFx(k, b, c); }
+      else if (t === "parry") { const k = R.karts[a]; k.imm = Math.max(k.imm, 0.5); }
+      else if (t === "item") { const k = R.karts[a]; k.item = b; k.cnt = COUNT[b] || 1; k.roll = R.duo ? 0.9 : 1.5; }
       else if (t === "use") { if (a === R.me && mine) return; }                                 // done already, when I pressed
       else if (t === "drop") R.drops.push(place(a, b, c, e[4], e[5], e[6], e[7]));
       else if (t === "gone") { const i = R.drops.findIndex((x) => x.id === a), j = R.shots.findIndex((x) => x.id === a); if (i < 0 && j < 0) return; const x = i >= 0 ? R.drops[i] : R.shots[j], q = i >= 0 ? x : T.place(x.r, x.s, x.d, x.h, {}); if (i >= 0) R.drops.splice(i, 1); else R.shots.splice(j, 1); e = ["gone", a, b, q.x, q.y, q.z, x.c]; }
@@ -560,7 +652,7 @@
     };
     const place = (id, c, r, s, d, by1, wait) => { const q = T.place(r, s, d, 0, B); return { id, c, r, s, d, x: q.x, y: q.y, z: q.z, by: by1, on: R.t + (wait || 0), t: R.t }; };
     R.lay = (l) => { R.drops = l.map((x) => place(x[0], x[1], x[2], x[3], x[4], x[5], 0)); };
-    R.fly = (l, age) => { R.shots = l.map((x) => { const y = { id: x[0], c: x[1], r: x[2], s: x[3], d: x[4], h: x[5], v: x[6], vd: x[7], by: x[8], to: x[9], life: x[10], q: 0, wait: 0 }; if (age > 0) R.moveShot(y, Math.min(0.3, age)); return y; }); };
+    R.fly = (l, age) => { R.shots = l.map((x) => { const y = { id: x[0], c: x[1], r: x[2], s: x[3], d: x[4], h: x[5], v: x[6], vd: x[7], by: x[8], to: x[9], life: x[10], q: 0, wait: 0, ...(x[11] ? { free: true, l0: x[11] } : {}) }; if (age > 0) R.moveShot(y, Math.min(0.3, age)); return y; }); };
 
     // ---------- places, end of the race ----------
     function places() {
@@ -600,7 +692,7 @@
         if (!k.own) { coast(k, DT); continue; }
         drive(k, k.bot || k.done ? think(k, DT) : (inputs && inputs[k.i]) || still, DT);
       }
-      push(); touchDrops(); flyShots(DT);
+      push(); touchDrops(); flyShots(DT); if (R.duo && R.auth) duoStep(DT);
       if ((R.tick = (R.tick || 0) + 1) % 6 === 0 || !R.order.length) places();
       if (R.auth && T.def.acts) for (const a of [1, 2]) if (R.actT[a] > 1e8 && R.karts.some((k) => k.prog > goal() * a / 3)) { R.actT[a] = R.t + 3; ev("act", a, +R.actT[a].toFixed(2)); } // three seconds of warning
       if (R.trace && T.def.acts) for (const a of [1, 2]) if (R.t >= R.actT[a] && R.told2 !== a && (R.told2 || 0) < a) { R.told2 = a; ev("boom", a); }
@@ -610,5 +702,5 @@
     return R;
   }
 
-  return { HULL, HALF, hullOf, create, DT, SPEED, speedOf, KARTS, ITEMS, CODE, NET, STAGE, SKILL, wrap };
+  return { HULL, HALF, hullOf, create, DT, SPEED, speedOf, KARTS, ITEMS, CODE, NET, STAGE, SKILL, DUO, COUNT, wrap };
 });

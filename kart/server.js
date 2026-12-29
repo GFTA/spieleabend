@@ -8,7 +8,7 @@ process.env.RATE_PER_S = process.env.RATE_PER_S || "40"; // a kart reports 20 ti
 
 const Base = require("./public/game.js"), Race = require("./public/race.js");
 
-const SETTINGS = { course: Base.normCourse, cls: Base.normCls, laps: Base.normLaps, items: Base.normItems, level: Base.normLevel };
+const SETTINGS = { course: Base.normCourse, cls: Base.normCls, laps: Base.normLaps, items: Base.normItems, level: Base.normLevel, crew: Base.normCrew };
 const EVERY = 42; // ms between two messages about the race
 const roomOf = new WeakMap(); // state -> { room, at }
 let ctx = null;               // what the room server lends its hooks
@@ -18,8 +18,8 @@ function tell(room, msg) {
   const text = JSON.stringify(msg);
   for (const ws of ctx.sockets.get(room.code) || []) if (ws.pid != null && ws.readyState === 1 && ws.bufferedAmount < 65536) ws.send(text);
 }
-const kartOf = (W, k) => W.pack(k).concat(k.item ? Race.CODE.indexOf(k.item) + 1 : 0, k.cnt);
-const shotOf = (x) => [x.id, x.c, x.r, +x.s.toFixed(1), +x.d.toFixed(1), x.h, +x.v.toFixed(1), +x.vd.toFixed(1), x.by, x.to, +x.life.toFixed(1)];
+const kartOf = (W, k) => W.pack(k).concat(k.item ? Race.CODE.indexOf(k.item) + 1 : 0, k.cnt, W.duo ? W.packGun(k) : []);
+const shotOf = (x) => [x.id, x.c, x.r, +x.s.toFixed(1), +x.d.toFixed(1), x.h, +x.v.toFixed(1), +x.vd.toFixed(1), x.by, x.to, +x.life.toFixed(2), ...(x.free ? [x.l0] : [])];
 function report(S) {
   const e = roomOf.get(S), W = ctx && e ? Base.live(S) : null, now = Date.now();
   if (!W || now - e.at < EVERY) return;
@@ -44,7 +44,7 @@ module.exports = require("../shared/room-server.js")({
   newRoom: (msg) => Object.fromEntries(Object.entries(SETTINGS).map(([k, norm]) => [k, norm(msg[k])])),
   roomFields: (room) => Object.fromEntries(Object.keys(SETTINGS).map((k) => [k, room[k]])),
   settings(room, msg) { for (const k of Object.keys(SETTINGS)) if (msg[k] != null) room[k] = SETTINGS[k](msg[k]); }, // the host changes these in the waiting room
-  newGame: (room, players) => Base.newGame(players.map((m) => ({ name: m.name, bot: m.bot, avatar: m.avatar })), room.course, room.cls, room.laps, room.items, room.level),
+  newGame: (room, players) => Base.newGame(players.map((m) => ({ name: m.name, bot: m.bot, avatar: m.avatar })), room.course, room.cls, room.laps, room.items, room.level, room.crew),
 
   // the computers drive inside the race; this hook is asked whenever the clocks are set and so tells which room a state belongs to
   botPlan(room, c) { ctx = c; own(room, room.state); return null; },
