@@ -1,6 +1,6 @@
 # Kart (3D)
 
-1 bis 8 Karts, alle fahren gleichzeitig (`cur` ist immer −1). Einstellungen `course` (`cup`, `cup2` bis `cup6` = je vier Strecken aus `Tr.CUPS`, `mix` = vier zufällige, sonst eine Strecke), `cls` 1–3 und 4 = Spiegel, `laps`, `items` 0/1, `level` Computer (0 = zufällig).
+1 bis 8 Karts, alle fahren gleichzeitig (`cur` ist immer −1). Einstellungen `course` (`cup`, `cup2` bis `cup8` = je vier Strecken aus `Tr.CUPS`, `mix` = vier zufällige, sonst eine Strecke), `cls` 1–3 und 4 = Spiegel, `laps`, `items` 0/1, `level` Computer (0 = zufällig).
 
 ## Wer rechnet was
 - Jedes Kart mit `own` wird hier gefahren (`drive`), alle anderen nur gezeigt (`read`, `coast`). Allein: alles im Browser (`S.solo`). Online: mein Kart in meinem Browser, Computer auf dem Server.
@@ -38,7 +38,18 @@
 - Die Kennung ist `bau-…`: Namen immer über `G.nameOf(id)`, Musik und Klang über `songOf(id)` (`def.like` = Strecke, deren Land es ist).
 - Neues Teil: Eintrag in `PARTS` (gerade hinein, gerade hinaus, Kurven zusammen 0 oder 360, Höhe ab 0 und am Ende wieder 0), Symbol in `ICON` (`app.js`). `haz(art, …)` nimmt das Aussehen aus dem Land. Test: `test/builder.test.js` lässt jedes Teil von Computern fahren.
 - `def` gibt jedem Stück seine Endhöhe. Fehlt sie, beginnt ein Anstieg schon Teile vorher und die Spirale stößt an sich selbst.
-- Landschaften fragen nach Orten, die es auf gebauten Strecken nicht gibt (`sOf(["flug", 60])`): dann liefert `sOf` die Mitte eines ruhigen Verbindungsstücks. Geprüft wurde, ob Punkte von Deko im Fahrraum liegen (`T.other` für jeden Punkt der Modelle).
+- Landschaften fragen nach Orten, die es auf gebauten Strecken nicht gibt (`sOf(["flug", 60])`): dann liefert `sOf` die Mitte eines ruhigen Verbindungsstücks. Geprüft wurde im Browser, ob Deko im Fahrraum liegt: jedes Dreieck der Modelle abtasten (nur Eckpunkte reichen nicht, große Möbel fallen durch), `T.other` für jeden Punkt.
+- Ganze Drehungen (Schraube 360, Korkenzieher 1080) bleiben stehen (`turns` in `def`), sonst wickelt das nächste geneigte Teil sie auf wenigen Metern zurück.
+
+## Katastrophen (`tracks2.js`, `chaos.js`)
+- Zwei Akte je Rennen: `R.actT[1]`, `[2]` = Rennuhr, ab wann. `auth` setzt sie, wenn der Führende ein und zwei Drittel gefahren ist (3 s Vorwarnung), Ereignis `act` in `NET`, für Nachzügler in `full.a`. `boom` meldet jeder Browser sich selbst.
+- Was zu einem Akt gehört, trägt `act: 1|2`: `brk` an einem Stück (Straße bricht weg), `jumps` (Platte davor), `hazards`, `zones` (`lava` trifft, `goo`/`milk`/`water` bremsen, `ice` rutscht; immer nur eine Straßenseite), `ways` (Felsen davor bis dahin).
+- `T` ändert sich nie: Boden immer über `frame(…)` und `solid(i)` in `race.js` fragen, nicht über `T.frame` und `M.ground`.
+- Tests und Hilfen, die alles in Aktion sehen wollen, setzen `R.actT = [0, 0, 0]`.
+- Neue Strecke: Eintrag in `LIST` (Land, Teile aus `Bd.EXTRA`/`PARTS`, Texte der Akte), dann `node test/find.js <id>` sucht den Grundriss und schreibt ihn hinein.
+
+## Marke der Streckendateien
+- Nach Änderungen an `track.js`, `tracks.js`, `tracks2.js`, `builder.js`, `race.js`: `node test/stamp.js`. Ändert `TRACKS` in `game.js` und damit die Version, sonst merkt ein offener Tab nichts und baut eine andere Strecke als der Server.
 
 ## Fahren (`race.js`)
 - Gleiten: `up` 1 steigt (langsamer), −1 Sturzflug (schneller), zwischen 0,7 und einer Decke, die zur Landung hin sinkt (`R.rest`). Tasten: ↑ zählt in der Luft erst, wenn sie neu gedrückt wird (`climb`), sonst stiege jeder, der Gas hält.

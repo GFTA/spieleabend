@@ -12,6 +12,7 @@
   "use strict";
 
   const MAX_PLAYERS = 8;
+  const TRACKS = "329aac71"; // changes with the files that make up tracks and driving (`node test/stamp.js` writes it): a page that is still open then notices that there is a new version
   const BOT_NAMES = ["Robo Rudi", "Käpt'n Chip", "Pixel Paula", "Byte Ben", "Turbo Tina", "Mega Max", "Laser Lea"];
   const AVATARS = AV.AVATARS, BOT_AVATAR = AV.BOT;
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
@@ -239,7 +240,7 @@
   }
 
   return {
-    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, CUPS, CLASSES, ITEMS, LAPS, KARTS, POINTS, INTRO, PAUSE, GARAGE, nameOf,
+    MAX_PLAYERS, BOT_NAMES, AVATARS, BOT_AVATAR, LEVELS, COURSES, CUPS, CLASSES, ITEMS, LAPS, KARTS, POINTS, INTRO, PAUSE, GARAGE, TRACKS, nameOf,
     normCourse, normCls, normLaps, normItems, normLevel, timeText, standing,
     newGame, startRound, restart, act, tick, nextDeadline, shift, botMove, botPlan, live, heard, asked, view
   };

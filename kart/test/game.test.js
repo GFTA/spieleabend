@@ -279,3 +279,4 @@ test("every file the browser loads can be read, and is in the offline list", () 
   const fs = require("fs"), path = require("path"), vm = require("vm"), dir = path.join(__dirname, "../public"), sw = fs.readFileSync(path.join(dir, "sw.js"), "utf8");
   for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".js"))) { assert.doesNotThrow(() => new vm.Script(fs.readFileSync(path.join(dir, f), "utf8"), { filename: f }), f); if (f !== "sw.js" && f !== "tour.js") assert.ok(sw.includes(`"${f}"`), `${f} is missing in sw.js`); }
 });
+test("the mark in game.js belongs to the track files", () => assert.strictEqual(Game.TRACKS, require("./stamp.js").mark(), "run node test/stamp.js"));

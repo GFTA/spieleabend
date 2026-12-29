@@ -3,12 +3,13 @@
 3D-Kartrennen für den Spieleabend: bis zu 8 Leute online, allein gegen Computer oder gegen die Uhr.
 Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, siehe [`ARCHITECTURE.md`](../ARCHITECTURE.md).
 
-- **24 Strecken in sechs Pokalen**, einzeln, als Pokal oder bunt gemischt. Für jede Avatar-Gruppe gibt es eine:
+- **32 Strecken in acht Pokalen**, einzeln, als Pokal oder bunt gemischt. Für jede Avatar-Gruppe gibt es eine:
   - **Wilder Pokal**: Dschungelpfad (Tierbande), Spukmoor (Monster), Roboterwerk (Mecha), Pixelland (Pixel).
   - **Sagen-Pokal**: Neonstadt (Neon), Wolkenschloss (Zauberwelt), Kirschtempel (Legenden), Drachenvulkan (Mythen).
   - **Turbo-Pokal**, alles schneller: Retrowelle, Lawinenpiste, Hyperring, Sturmkap.
   - **Abenteuer-Pokal**: Wüstenexpress (ein Zug quert die Straße), Korallenriff (unter Wasser fällt alles langsamer), Kanonenbucht (mit der Kanone über das Meer), Urzeittal (unter Riesenfüßen durch).
   - **Traum-Pokal**: Kinderzimmer (klein wie ein Spielzeug), Naschwerk, Uhrwerk, Nordlicht (leuchtendes Band ohne Bande).
+  - **Katastrophen-Pokal**: Vulkanausbruch, Sturmflut, Erdbeben, Meteorregen. **Chaos-Pokal**: Katzenalarm, Rädersturz, Zuckerschmelze, Eisbruch. Hier verändert sich die Strecke im Rennen: Brücken brechen, Lava und Wasser laufen über die Straße, neue Abkürzungen gehen auf.
   - **Klassik-Pokal**:
   - **Sonnenbucht**: Strand, Sprung über eine Bucht, Dorf, Leuchtturm, mit dem Gleiter zurück über das Meer.
   - **Rummelplatz**: Abenddämmerung, zwei Loopings, eine Schraube, die Abfahrt der Achterbahn, schwingende Hämmer, Autoscooter.
@@ -37,6 +38,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
 | `public/track.js` | Eine Strecke ist ein Band im Raum: gelaufene Stücke (Gerade, Kurve, Looping, Sprung, Gleiter), daraus Stützpunkte mit Richtung, rechts und oben |
 | `public/tracks.js` | die Strecken und Pokale als Daten |
 | `public/builder.js` | selbst gebaute Strecken: Karten, Teile, Suche nach dem Grundriss |
+| `public/tracks2.js`, `chaos.js` | die Katastrophen-Strecken als Daten, und wie man das Unglück sieht |
 | `public/race.js` | ein Rennen: Fahrphysik (60 Schritte je Sekunde), Items, Hindernisse, Computerfahrer |
 | `public/game.js` | der Pokal darum: Garage, Rennen, Punkte |
 | `server.js` | dünner Adapter um `../shared/room-server.js` mit dem Live-Kanal des Rennens |
