@@ -316,7 +316,7 @@
     "id": "kart",
     "name": "Kart",
     "title": "Kart",
-    "desc": "3D-Kartrennen mit Loopings, Sprüngen, Gleitern und Items. 24 Strecken in sechs Pokalen, vom Kinderzimmer bis zum Nordlicht.",
+    "desc": "3D-Kartrennen mit Loopings, Sprüngen, Gleitern und Items. 32 Strecken in acht Pokalen, manche gehen im Rennen kaputt, und eigene Strecken aus Karten.",
     "players": "1–8 Spieler",
     "url": "/g/kart/",
     "max": 8,
