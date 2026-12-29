@@ -209,18 +209,36 @@
     for (const w of def.ways || []) {
       const a = T.place(0, sOf(w.from), w.from[2] || 0, 0, {}), b = T.place(0, sOf(w.to), w.to[2] || 0, 0, {}), pts = [[a.x, a.y, a.z], ...(w.via || []), [b.x, b.y, b.z]], list = [];
       if (w.side) { const l = sOf(w.to) - sOf(w.from); for (const f of [0.3, 0.5, 0.72]) { const q = T.place(0, sOf(w.from) + l * f, w.side, f === 0.5 ? w.hump || 0 : 1, {}); pts.splice(pts.length - 1, 0, [q.x, q.y, q.z]); } }
-      const pull = w.pull || 1, tan = pts.map((p, i) => { const l = i === 0 || i === pts.length - 1 ? 0 : 1; if (l) return [0, 1, 2].map((k) => (pts[i + 1][k] - pts[i - 1][k]) / 2); const q = i ? b : a, o = i ? pts[i - 1] : pts[1], len = Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) * pull; return [q.tx * len, q.ty * len, q.tz * len]; });
+      const pull = w.pull || (w.over ? 0.4 : 1), tan = pts.map((p, i) => { const l = i === 0 || i === pts.length - 1 ? 0 : 1; if (l) return [0, 1, 2].map((k) => (pts[i + 1][k] - pts[i - 1][k]) / 2); const q = i ? b : a, o = i ? pts[i - 1] : pts[1], len = Math.hypot(p[0] - o[0], p[1] - o[1], p[2] - o[2]) * pull; return [q.tx * len, q.ty * len, q.tz * len]; });
       if (w.arc) { // beside the main road, further in (or out): arc = how far across at its widest
         const s0 = sOf(w.from), l = (sOf(w.to) - s0 + M.len) % M.len, n = Math.round(l * 0.85); for (let j = 0; j <= n; j++) { const f = j / n, e = ease(Math.min(f, 1 - f) / 0.34), q = T.place(0, s0 + l * f, mix(f < 0.5 ? w.from[2] || 0 : w.to[2] || 0, w.arc, e), (w.hump || 0) * Math.sin(Math.PI * f) ** 2, {}); list.push({ x: q.x, y: q.y, z: q.z, hw: w.w || 4, sh: w.sh || 0, el: (w.edge || "ww")[0] === "w", er: (w.edge || "ww")[1] === "w", surf: w.surf || "dirt", deck: w.deck, tag: w.tag || "" }); }
       } else for (let i = 0; i < pts.length - 1; i++) {
         const p = pts[i], q = pts[i + 1], m = tan[i], k = tan[i + 1], l = Math.max(4, Math.round(Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) * 1.06));
         for (let j = 0; j < l + (i === pts.length - 2 ? 1 : 0); j++) { const f = j / l, f2 = f * f, f3 = f2 * f, v = [0, 1, 2].map((c) => (2 * f3 - 3 * f2 + 1) * p[c] + (f3 - 2 * f2 + f) * m[c] + (3 * f2 - 2 * f3) * q[c] + (f3 - f2) * k[c]); list.push({ x: v[0], y: v[1], z: v[2], hw: w.w || 4, sh: w.sh || 0, el: (w.edge || "ww")[0] === "w", er: (w.edge || "ww")[1] === "w", surf: w.surf || "dirt", deck: w.deck, tag: w.tag || "" }); }
       }
-      if (w.gap) list.forEach((p, i) => { const f = i / list.length; if (f > w.gap[0] && f < w.gap[1]) p.gap = true; });
+      if (w.tag === "cut") { // it leaves and meets the road in its surface, also where that leans, and has a wide mouth, because one leaves at a flat angle
+        const n = list.length, q = {}; for (const e of [0, 1]) { let seg = T.idx(M, sOf(e ? w.to : w.from)), up = 0, u = [0, 1, 0], out = -1;
+          for (let j = 0; j < n * 0.45; j++) { const p = list[e ? n - 1 - j : j]; if (out < 0) { T.frame(0, seg, p.x, p.y, p.z, q); seg = q.i; if (Math.abs(q.d) > q.hw + q.sh + 1) out = j; else { up = -q.h / Math.max(0.5, q.uy) - 0.14 * ease((q.hw + q.sh + 1 - Math.abs(q.d)) / 4); u = [q.ux, q.uy, q.uz]; } } const f = out < 0 ? 1 : 1 - ease((j - out) / 26); if (f <= 0) break; p.y += up * f; p.u = norm([u[0] * f, u[1] * f + 1 - f, u[2] * f]); } }
+        list.forEach((p, i) => { p.hw = mix(6.5, p.hw, ease(Math.min(i - 30, n - 26 - i) / 20)); });
+      }
+      // a gap: up a ramp, no ground, on again a little lower. jump: so many units of nothing. over: across the main road, as wide as that is there, so many units up
+      let g0 = 0;
+      if (w.jump || w.over) {
+        const n = list.length, at = [0]; for (let i = 1; i < n; i++) at.push(at[i - 1] + Math.hypot(list[i].x - list[i - 1].x, list[i].z - list[i - 1].z)); const L = at[n - 1]; let g1, up = w.ramp || 3, run = 15, out = 16;
+        if (w.jump) { g0 = at.findIndex((v) => v > L * (w.where || 0.5) - w.jump / 2); g1 = at.findIndex((v) => v > at[g0] + w.jump); }
+        else {
+          let best = 1e9; const free = [], on = list.map((p, i) => { let d = 1e9, l = 0; for (let k = 0; k < M.n; k += 2) { const x = p.x - M.x[k], z = p.z - M.z[k], q = x * x + z * z; if (q < d && Math.abs(p.y - M.y[k]) < 8) { d = q; l = M.hw[k] + M.sh[k] + 1.2; } } if (at[i] > L * 0.3 && at[i] < L * 0.7 && d < best) { best = d; g0 = i; } free[i] = Math.sqrt(d) > l + p.hw; return d < l * l; }); // where it meets the middle of the road, and from there to both edges
+          if (best > 9) throw new Error(`${def.name}: the way from "${w.from[0]}" crosses nothing`); g1 = g0 + 1; while (on[g0 - 1]) g0--; while (on[g1]) g1++; up = w.over;
+          let c0 = g0, c1 = g1; while (c0 > 1 && !free[c0]) c0--; while (c0 > 1 && free[c0]) c0--; while (c1 < n - 1 && !free[c1]) c1++; while (c1 < n - 1 && free[c1]) c1++; // up and down again where no other road is beside it
+          run = clamp(at[g0] - at[c0], 20, 25); out = clamp(at[c1] - at[g1], 22, 44); w.room = [at[g0] - at[c0], at[c1] - at[g1]];
+        }
+        const end = w.over ? up - 0.6 : -0.6, bow = w.over ? 1.9 : 1.7, steep = up * bow / run, a0 = at[g0], gap = at[g1] - a0; // steep: how the ramp ends
+        list.forEach((p, i) => { const s = at[i] - a0; if (i >= g0 && i < g1) { const f = s / gap; p.gap = true; p.y += mix(up, end, f) + 4 * f * (1 - f) * steep * gap * 0.17; } else if (i < g0 && s > -run) p.y += up * ((s + run) / run) ** bow; else if (i >= g1 && s < gap + out) p.y += end * (1 - ease((s - gap) / out)); });
+      }
       const ra = a, rb = b; list[0].u = [ra.ux, ra.uy, ra.uz]; list[list.length - 1].u = [rb.ux, rb.uy, rb.uz];
       const R = ribbon(list, false), s0 = sOf(w.from), s1 = sOf(w.to);
       for (let i = 1; i < R.n - 1; i++) { const h0 = Math.atan2(R.tx[i - 1], R.tz[i - 1]), h1 = Math.atan2(R.tx[i + 1], R.tz[i + 1]); let d = h0 - h1; if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; R.k[i] = d / (R.ds[i] + R.ds[i - 1]); }
-      R.m0 = s0; R.m1 = s1 < s0 ? s1 + M.len : s1; R.way = w; T.ribs.push(R);
+      R.m0 = s0; R.m1 = s1 < s0 ? s1 + M.len : s1; R.way = w; R.gapAt = g0 ? R.s[g0] : 0; T.ribs.push(R);
     }
     for (const R of T.ribs) raceLine(R);
     // in the air: how far across a kart may be, so that it meets the road at the other end (wide in the middle of the flight, narrow before the landing)
@@ -240,17 +258,18 @@
     // is there ground of another ribbon under this point? Returns [ribbon, segment] or null
     T.other = (x, y, z, not, reach) => {
       const l = grid.get(key(x, z)); if (!l) return null;
-      const done = new Set([not]);
       for (const [r, i1, i0] of l) {
-        if (done.has(r) && r !== not) continue;
+        if (r === not) continue; // (one road can come by twice)
         const R = T.ribs[r]; let best = -1, bd = 1e9;
         for (let i = i0; i <= i1; i += 3) { const d = (R.x[i] - x) ** 2 + (R.y[i] - y) ** 2 + (R.z[i] - z) ** 2; if (d < bd) { bd = d; best = i; } }
-        if (best < 0 || r === not) continue;
-        done.add(r); T.frame(r, Math.min(best, R.segs - 1), x, y, z, Q);
+        if (best < 0) continue;
+        T.frame(r, Math.min(best, R.segs - 1), x, y, z, Q);
         if (!Q.out && Q.ground && Math.abs(Q.d) <= Q.hw + Q.sh - 0.2 && Q.h > -2.2 && Q.h < (reach || 3)) return [r, Q.i];
       }
       return null;
     };
+    // how far along a side way still runs over the main road before it leaves it
+    T.ribs.forEach((R, r) => { if (!r) return; let i = 2; while (i < R.n / 2 && T.other(R.x[i], R.y[i] + 0.3, R.z[i], r, 3)) i++; R.fork = R.s[i]; });
     // the nearest place on the main ribbon (slow, only for setting down and for the scenery)
     T.nearest = (x, z, step) => { let b = 0, bd = 1e18; for (let i = 0; i < M.n; i += step || 4) { const d = (M.x[i] - x) ** 2 + (M.z[i] - z) ** 2; if (d < bd) { bd = d; b = i; } } return b; };
 
@@ -260,6 +279,10 @@
     for (const b of def.boxes || []) { const s = sOf(b.at), R = T.ribs[b.rib || 0], hw = R.hw[T.idx(R, s)]; for (const d of b.d || spread(b.n || 5, hw * 0.72)) { const p = T.place(b.rib || 0, s, d, b.h || 0, {}); T.boxes.push({ r: b.rib || 0, s, d, h: b.h || 0, x: p.x + p.ux * 1.1, y: p.y + p.uy * 1.1, z: p.z + p.uz * 1.1 }); } }
     for (const c of def.coins || []) { const n = c.n || 5, s0 = sOf(c.at); for (let i = 0; i < n; i++) { const s = s0 + i * (c.gap || 4), d = Array.isArray(c.d) ? mix(c.d[0], c.d[1], n < 2 ? 0 : i / (n - 1)) : c.d || 0, h = c.gun ? 0.3 + T.arc(T.idx(M, s), s % M.len) : c.h ? (c.arc ? c.h * Math.sin(Math.PI * i / (n - 1)) : c.h) : 0, p = T.place(c.rib || 0, s, d, h, {}); T.coins.push({ r: c.rib || 0, s, d, h, x: p.x + p.ux * 0.9, y: p.y + p.uy * 0.9, z: p.z + p.uz * 0.9 }); } }
     for (const p of def.pads || []) T.pads.push({ r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 1.8, l: p.l || 5 });
+    T.ribs.forEach((R, r) => { // on every cut: coins that show the way, and a push before it goes over the road
+      if (!r || R.way.tag !== "cut") return; if (R.way.over) T.pads.push({ r, s: Math.max(2, R.gapAt - 34), d: 0, w: 1.6, l: 5 });
+      for (let i = 0; i < 5; i++) { const s = R.len * (R.gapAt ? 0.8 : 0.3) + i * 4.5 - (R.gapAt ? 9 : 0), p = T.place(r, s, 0, 0, {}); T.coins.push({ r, s, d: 0, h: 0, x: p.x + p.ux * 0.9, y: p.y + p.uy * 0.9, z: p.z + p.uz * 0.9 }); }
+    });
     for (const p of def.ramps || []) T.ramps.push({ r: p.rib || 0, s: p.rib ? p.at : sOf(p.at), d: p.d || 0, w: p.w || 2.6, l: p.l || 6, up: p.up || 1.5 });
     for (const h of def.hazards || []) T.hazards.push(Object.assign({}, h, { r: h.rib || 0, s: h.rib ? h.at : sOf(h.at), id: T.hazards.length }));
     // jumps throw a kart up (v), belts carry it along (v) or sideways (side), winds blow across a stretch (len, v, every), rings hang in the air (h) and push

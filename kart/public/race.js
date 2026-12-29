@@ -160,6 +160,7 @@
           const room = R1.air[q.c], over = Math.abs(q.d) - room; if (over > 0) { const w = over * Math.sign(q.d); k.x -= q.rx * w; k.y -= q.ry * w; k.z -= q.rz * w; q.d -= w; }
           const al = Math.atan2(k.hx * q.rx + k.hy * q.ry + k.hz * q.rz, k.hx * q.tx + k.hy * q.ty + k.hz * q.tz), most = over > -2 && al * q.d > 0 ? 0.05 : 0.7; if (Math.abs(al) > most) turn(k, -(al - Math.sign(al) * most) * Math.min(1, dt * 9));
         }
+        if (k.r && !q.ground && !k.off && q.h < -2.1) change(k, q, false); // too slow over the road below: one lands on that (q is then a place on it)
         if (k.glide && !k.off && q.h < 0.5 && q.h > -12 && !q.ground) { const w = (0.5 - q.h) * Math.min(1, dt * 12); k.x += q.ux * w; k.y += q.uy * w; k.z += q.uz * w; q.h += w; if (k.vy < q.ty * k.v) k.vy = q.ty * k.v; }
         if (k.glide && q.ground && q.h < 0 && q.h > -8 && Math.abs(q.d) <= lim) { k.y -= q.h * q.uy; k.x -= q.h * q.ux; k.z -= q.h * q.uz; q.h = 0; k.vy = Math.min(k.vy, 0); }
         if (gl && k.airT > 0.22 && !k.glide && !k.off) { k.glide = true; ev("glide", k.i); }
@@ -305,10 +306,11 @@
       const was = k.resc; k.resc = Math.max(0, k.resc - dt);
       if (was > 1.75 && k.resc > 1.75) { k.vy -= G * dt; k.x += k.vx * dt; k.y += Math.max(-30, k.vy) * dt; k.z += k.vz * dt; if (R.floor) { const f = R.floor(k.x, k.z); if (k.y < f) { k.y = f; k.vx *= 0.9; k.vz *= 0.9; if (!k.wet) { k.wet = true; ev("splash", k.i); } } } return; }
       if (was > 1.75) { k.wet = false; // set down: before a jump one could not make from standing, on its other side; in the glide back into the air
-        const p = k.safe, R1 = T.ribs[p.r]; let s = p.s;
-        if (!p.gl && p.r === 0) for (let a = 0; a < 62; a += 2) { const i = T.idx(M, s + a); if (!M.ground[i]) { if (M.glide[i] || M.gun[i]) break; let b = a; while (!M.ground[T.idx(M, s + b)]) b += 2; s += b + 5; break; } }
-        const gl = p.gl; put(k, p.r, p.r ? clamp(s, 0, R1.len - 1) : s, 0, gl ? 3 : 4.5); k.v = 0; k.off = false; k.airT = 0;
-        const d = wrap(T.ms(p.r, k.s) - T.start - wrap(k.prog, T.len), T.len); if (Math.abs(d) < 160) k.prog += d; if (gl) { k.glide = true; k.v = vc * 0.7; }
+        const p = k.safe, R1 = T.ribs[p.r]; let r = p.r, s = p.s;
+        if (r && R1.way.jump && R1.ground.indexOf(0, T.idx(R1, s)) >= 0) { s = R1.m0 + 6; r = 0; } // from standing one does not get over the gap of a short cut: back to the fork
+        if (!p.gl && r === 0) for (let a = 0; a < 62; a += 2) { const i = T.idx(M, s + a); if (!M.ground[i]) { if (M.glide[i] || M.gun[i]) break; let b = a; while (!M.ground[T.idx(M, s + b)]) b += 2; s += b + 5; break; } }
+        const gl = p.gl; put(k, r, r ? clamp(s, 0, R1.len - 1) : s, 0, gl ? 3 : 4.5); k.v = 0; k.off = false; k.airT = 0;
+        const d = wrap(T.ms(r, k.s) - T.start - wrap(k.prog, T.len), T.len); if (Math.abs(d) < 160 || r !== p.r) k.prog += d; if (gl) { k.glide = true; k.v = vc * 0.7; }
         ev("back", k.i);
       }
       if (k.glide) { if (k.resc <= 0) { k.air = true; k.imm = 2; } return; }
@@ -455,7 +457,7 @@
       k.wob += dt * (0.5 + 0.2 * (k.i % 3)); const look = 7 + Math.max(4, k.v) * 0.44;
       if (!k.way && k.r === 0 && !k.done) for (let w = 1; w < T.ribs.length; w++) { const W = T.ribs[w], a = wrap(W.m0 - k.s, T.len); if (a > 0 && a < 34 && k.asked !== w * 1000 + k.lap) { k.asked = w * 1000 + k.lap; const fast = W.surf[Math.floor(W.n / 2)] !== 2 || (k.item && /chili|disco/.test(k.item)); if (fast && rnd() < 0.25 + 0.2 * k.lv) k.way = w; } }
       let aim, slow = false; if (k.glide) { let b = 60, up = 0.12; for (const c of T.rings) { const a = wrap(c.s - k.s, T.len); if (a > 2 && a < b) { b = a; up = clamp((c.h - 0.9 - k.h) * 0.35, -1, 1); } } I.up = k.lv > 1 || k.i % 2 ? up : 0; }
-      if (k.way && k.r === 0) { const W = T.ribs[k.way], a = wrap(k.s - W.m0, T.len); if (a > 34) { k.way = 0; } else aim = T.place(k.way, Math.max(0, a + look), 0, 0, A); }
+      if (k.way && k.r === 0) { const W = T.ribs[k.way], a = wrap(k.s - W.m0, T.len); if (a > W.fork + 20) { k.way = 0; } else aim = T.place(k.way, Math.max(0, a + look), 0, 0, A); }
       if (k.way && k.r === k.way) { k.wayIn = true; } else if (k.wayIn) { k.way = 0; k.wayIn = false; }
       if (!aim) {
         let r = k.r, s = k.s + look; if (r && s > R1.len - 0.5) { s = R1.m1 + (s - R1.len); r = 0; }
@@ -471,10 +473,10 @@
       }
       const x = aim.x - k.x, y = aim.y - k.y, z = aim.z - k.z, r1 = k.hy * k.uz - k.hz * k.uy, r2 = k.hz * k.ux - k.hx * k.uz, r3 = k.hx * k.uy - k.hy * k.ux;
       const ang = Math.atan2(x * r1 + y * r2 + z * r3, x * k.hx + y * k.hy + z * k.hz), kp = 2 * Math.sin(clamp(ang, -1.4, 1.4)) / Math.max(6, sq(x * x + y * y + z * z));
-      const ka = kAhead(R1, k.s, 4, 26);
+      const off = k.way && k.r === 0, ka = off ? 0 : kAhead(R1, k.s, 4, 26); // off: it goes straight on where the road bends
       if (k.drift) {
         // hold it while the bend goes on; let go when it ends, when the turbo is as good as this driver waits for, or before the inner edge
-        const need = kp * k.drift, on = kAhead(R1, k.s, 3, 21) * k.drift, room = R1.hw[k.seg] - k.d * k.drift;
+        const need = kp * k.drift, on = off ? 0 : kAhead(R1, k.s, 3, 21) * k.drift, room = R1.hw[k.seg] - k.d * k.drift;
         I.st = k.drift * clamp((need - DK) / DS + (room < 2.2 ? -0.8 : 0), -1, 1); I.dr = true;
         if (on < 1 / 110 || (need < 0.002 && room < 3) || need < -0.02 || (k.stage >= S.stage && on < 1 / 48)) I.dr = false;
       } else {

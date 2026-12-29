@@ -14,7 +14,7 @@ Warteraum, Zuschauer, Chat, Avatare und Tisch-Designs kommen aus `../shared/`, s
   - **Rummelplatz**: Abenddämmerung, zwei Loopings, eine Schraube, die Abfahrt der Achterbahn, schwingende Hämmer, Autoscooter.
   - **Frostgipfel**: Serpentinen, rollende Schneebälle, Sprungschanze, zugefrorener See, Eishöhle.
   - **Sternenstraße**: leuchtendes Band zwischen Planeten, Looping, Steilwand, Spirale, Schraube, ganz ohne Bande.
-- **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen, Abkürzungen. Im Gleitflug steigen oder in den Sturzflug gehen, durch Ringe fliegen.
+- **Fahren**: Drift mit drei Turbostufen, Raketenstart, Tricks an Kanten, Windschatten, Münzen, Turbofelder, Schanzen. Drei Abkürzungen je Strecke: eine über eine Lücke, eine im Sprung über die eigene Straße, eine durch schweres Gelände oder ohne Bande. Im Gleitflug steigen oder in den Sturzflug gehen, durch Ringe fliegen.
 - **Gefahren**: Lawinen, Geysire, Laser, Pressen, Wellen, Wirbelstürme, Blitze, Gegenverkehr; dazu Kanonen, Drehscheiben, Sprungfelder, Förderbänder und Windböen.
 - **Vibration** am Handy und am Gamepad, passend zu Drift, Untergrund, Turbo und Treffern.
 - **15 Items**: Chili, Drei Chilis, Banane, Flummi, Hummel, Seifenblase, Sahnetorte, Discokugel, Rakete, Schrumpfstrahl, Gewitterwolke, Honigtopf, Bumerang, Hupe, Gespenst. Wer hinten liegt, bekommt die stärkeren.

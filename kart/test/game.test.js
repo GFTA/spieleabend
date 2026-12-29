@@ -13,7 +13,7 @@ function finish(S) { for (let i = 0; i < 200000 && S.phase !== "roundEnd"; i++) 
 test("tracks: closed, smooth, nothing on the same height crosses, pads and boxes lie on the road", () => {
   assert.strictEqual(Tr.LIST.length, 24); assert.deepStrictEqual(Object.values(Tr.CUPS).flatMap((c) => c.list).sort(), Tr.LIST.slice().sort(), "every track is in one cup");
   for (const id of Tr.LIST) {
-    const T = Tr.get(id), M = T.ribs[0]; assert.ok(T.len > 900 && T.len < 1900, `${id}: ${T.len}`);
+    const T = Tr.get(id), M = T.ribs[0]; const lap = T.len / Rc.speedOf(id, 2); assert.ok(lap > 46 && lap < 68, `${id}: a lap of ${lap.toFixed(0)} s`);
     for (let i = 0; i < M.n; i++) {
       const j = (i + 1) % M.n, dot = M.tx[i] * M.tx[j] + M.ty[i] * M.ty[j] + M.tz[i] * M.tz[j]; assert.ok(M.ds[i] > 0.3 && M.ds[i] < 2.2, `${id}: gap of ${M.ds[i]} at ${i}`); assert.ok(dot > 0.98, `${id}: kink at ${M.s[i].toFixed(0)}`);
       const up = M.ux[i] ** 2 + M.uy[i] ** 2 + M.uz[i] ** 2; assert.ok(Math.abs(up - 1) < 1e-6);
@@ -21,6 +21,7 @@ test("tracks: closed, smooth, nothing on the same height crosses, pads and boxes
     }
     for (const b of T.boxes) { const R = T.ribs[b.r], i = T.idx(R, b.s); assert.ok(R.ground[i] && Math.abs(b.d) < R.hw[i], `${id}: a box beside the road`); }
     for (const p of T.pads) { const R = T.ribs[p.r]; for (const s of [p.s, p.s + p.l]) { const i = T.idx(R, s % R.len); assert.ok(R.ground[i] && Math.abs(p.d) + p.w <= R.hw[i] + 0.5, `${id}: a pad beside the road`); } }
+    for (const h of T.hazards) if (h.k !== "roll" && h.k !== "slide") assert.ok(T.ribs[h.r].ground[T.idx(T.ribs[h.r], h.s)], `${id}: ${h.look} over nothing`);
     assert.ok(T.boxes.length >= 12 && T.coins.length >= 15 && T.hazards.length >= 3 && (T.ribs.length >= 2 || T.jumps.length || T.belts.length), id);
   }
   const all = Tr.LIST.map((id) => Tr.get(id).ribs[0]); assert.ok(all.some((M) => M.loop.some(Boolean)), "a loop"); assert.ok(all.filter((M) => M.glide.some(Boolean)).length >= 3, "gliders");
@@ -75,7 +76,7 @@ test("items: every one does something, the last gets the strong ones, a bubble s
   assert.ok(!seen.first.hummel && !seen.first.rakete && !seen.first.wolke && seen.first.banane > 30); assert.ok(!seen.last.banane && seen.last.rakete > 20 && seen.last.disco > 20);
   for (const c of Rc.CODE) {
     const R = Rc.create(bots(4), { track: "sonne", seed: 3 }), a = R.karts[2], got = new Set(); R.t = 40; R.karts.forEach((k, i) => { R.put(k, 0, 150 - i * 9, 0, 0); k.prog = 100 - i * 9; k.v = 25; }); R.places(); R.give(a, c); a.roll = 0; assert.ok(R.use(a, c === "banane" ? false : undefined), c);
-    for (let i = 0; i < 60 * 8; i++) { R.step({}); for (const e of R.out) got.add(e[0]); R.out.length = 0; } if (/chili|disco|blase|rakete/.test(c)) assert.ok(got.has("use")); else assert.ok(got.has(c === "schrumpf" ? "zap" : c === "torte" ? "pie" : "hit") || got.has("gone"), `${c}: ${[...got]}`);
+    for (let i = 0; i < 60 * 8; i++) { R.step({}); for (const e of R.out) got.add(e[0]); R.out.length = 0; } if (/chili|disco|blase|rakete/.test(c)) assert.ok(got.has("use")); else assert.ok(got.has(c === "schrumpf" ? "zap" : c === "torte" ? "pie" : c === "honig" ? "sticky" : "hit") || got.has("gone"), `${c}: ${[...got]}`);
   }
   const R = Rc.create(bots(2), { track: "sonne" }), k = R.karts[0]; R.t = 10; k.shield = 5; assert.ok(!R.hurt(k, "spin", 1)); assert.ok(k.shield === 0 && k.spin === 0); k.imm = 0; k.coins = 5; assert.ok(R.hurt(k, "spin", 1)); assert.ok(k.coins === 2 && k.spin > 0); assert.ok(!R.hurt(k, "spin", 1), "not twice");
 });
@@ -109,8 +110,8 @@ test("the glider goes up and down, diving is faster; rings, springs, belts and w
   const hi = fly(1), lo = fly(-1); assert.ok(hi.top > 9 && hi.air && lo.air); assert.ok(hi.h > lo.h + 6, `${hi.h} ${lo.h}`); assert.ok(lo.v > hi.v + 4, `${lo.v} ${hi.v}`);
   const run = (track, s, d, n, keys = {}) => { const R = Rc.create([{ own: true }], { track, items: 0 }), k = R.karts[0], ev = []; R.t = 5; R.put(k, 0, s, d, 0); k.prog = Rc.wrap(s - R.T.start, R.len); k.v = R.vc * 0.8; k.imm = 9; const s0 = k.prog; for (let i = 0; i < n; i++) { R.step({ 0: { st: 0, gas: true, ...keys } }); ev.push(...R.out.splice(0).map((e) => e[0])); } return { ev, k, way: k.prog - s0 }; };
   const J = Tr.get("dschungel").jumps[1], a = run("dschungel", J.s - 8, J.d, 120); assert.ok(a.ev.includes("spring") && a.ev.includes("land"));
-  const Q = Tr.get("dschungel").jumps[0], b = run("dschungel", Q.s - 8, Q.d, 90); assert.ok(b.ev.includes("ring"), "through the ring over the drum");
-  const B = Tr.get("werk").belts, on = run("werk", B[0].s, B[0].d, 60), off = run("werk", B[1].s, B[1].d, 60); assert.ok(on.way > off.way + 8, `${on.way} ${off.way}`);
+  const Q = Tr.get("dschungel").jumps.find((j) => j.d === -4.6), b = run("dschungel", Q.s - 8, Q.d, 90); assert.ok(b.ev.includes("ring"), "through the ring over the drum");
+  const B = [4.5, -4.5].map((d) => Tr.get("werk").belts.find((b) => b.d === d)), on = run("werk", B[0].s, B[0].d, 60), off = run("werk", B[1].s, B[1].d, 60); assert.ok(on.way > off.way + 8, `${on.way} ${off.way}`);
   const W = Tr.get("sturm").winds[0], R = Rc.create([{ own: true }], { track: "sturm", items: 0 }), k = R.karts[0]; R.t = W.every * 0.1; R.put(k, 0, W.s + 20, 0, 0); for (let i = 0; i < 50; i++) R.step({ 0: { st: 0, gas: false } }); assert.ok(Math.abs(k.d) > 1.5, "blown aside " + k.d);
 });
 
@@ -161,7 +162,7 @@ test("a kart somewhere else flies the same arc, from messages alone", () => {
   const R = alone("kanone"), k = R.karts[0], p = R.T.ribs[0].ids.schuss, Q = Rc.create([{ own: false }], { track: "kanone", cls: 2, laps: 3, auth: false }), q = Q.karts[0]; Q.t = 5; R.put(k, 0, p.s - 4, 0, 0); k.prog = p.s - 4 - R.T.start; k.v = 28; let worst = 0; run(R, 260, {}, (l, i) => { if (i % 3 === 0) Q.read(q, R.pack(k), 0, true); else Q.step({}); if (k.gun && i > 12) worst = Math.max(worst, Math.hypot(k.x - q.x, k.y - q.y, k.z - q.z)); return false; }); assert.ok(worst < 6, `off by ${worst.toFixed(1)}`);
 });
 test("a turntable carries a kart round, the way it turns", () => {
-  for (const id of ["uhr", "zucker", "zimmer"]) { const R = alone(id), T = R.T; assert.ok(T.discs.length); for (const z of T.discs) { const k = R.karts[0]; R.put(k, 0, z.c + z.rad * 0.6, z.d, 0); k.v = 0; k.prog = Rc.wrap(z.c - T.start, T.len); const d0 = k.d; run(R, 14, { gas: false }); assert.ok(Math.sign(k.d - d0) === Math.sign(z.w), `${id}: ${k.d - d0} at ${z.w}`); assert.ok(Math.abs(z.d) + z.rad < T.ribs[0].hw[T.idx(T.ribs[0], z.c)] + T.ribs[0].sh[T.idx(T.ribs[0], z.c)] + 0.1, "it lies on the road"); } }
+  for (const id of ["uhr", "zucker", "zimmer"]) { const T = Tr.get(id); assert.ok(T.discs.length); for (const z of T.discs) { const R = alone(id), k = R.karts[0]; R.put(k, 0, z.c + z.rad * 0.6, z.d, 0); k.v = 0; k.prog = Rc.wrap(z.c - T.start, T.len); const d0 = k.d; run(R, 14, { gas: false }); assert.ok(Math.sign(k.d - d0) === Math.sign(z.w), `${id}: ${k.d - d0} at ${z.w}`); assert.ok(Math.abs(z.d) + z.rad < T.ribs[0].hw[T.idx(T.ribs[0], z.c)] + T.ribs[0].sh[T.idx(T.ribs[0], z.c)] + 0.1, "it lies on the road"); } }
 });
 test("under water everything falls slowly", () => { const t = (id) => { const R = alone(id), k = R.karts[0], M = R.T.ribs[0], s = R.T.start + 6; R.put(k, 0, s, 0, 6); k.vy = 0; k.v = 10; k.prog = 6; void M; return run(R, 400, { gas: false }, (l) => l.some((e) => e[0] === "land")); }; const a = t("sonne"), b = t("tiefsee"); assert.ok(a > 5 && b > a * 1.2, `${a} against ${b} steps`); });
 test("honey sticks and stays, the boomerang comes back, the horn clears the air, the ghost steals", () => {
@@ -194,4 +195,24 @@ test("driving past an obstacle is free, driving into it is not", () => {
   const hit = (d, t) => { const R = fresh(); R.t = t; R.put(R.karts[0], 0, z.s, d, 0); R.step({ 0: {} }); return R.out.some((e) => e[0] === "hit"); };
   let right = 0; for (let t = 10; t < 20; t += 0.05) { fresh().hazardAt(z, t, at); if (at[2] > 0.8) continue; right++; assert.ok(hit(at[1], t), "into it"); assert.ok(!hit(at[1] + H[1] + 1.1, t) && !hit(at[1] - H[1] - 1.1, t), "just past it"); if (Math.abs(at[1]) > 2.6) assert.ok(!hit(-at[1], t), "on the other side of the road"); }
   assert.ok(right > 40);
+});
+
+// one good computer from before the fork to behind the place where both meet again: over the side way r, or not
+function fork(id, r, on, cls, seed) {
+  const T = Tr.get(id), W = T.ribs[r], R = Rc.create([{ kart: "flitzer", lv: 3, own: true, bot: true }], { track: id, cls, laps: 3, items: 0, seed }), k = R.karts[0], s = W.m0 - 40; R.t = 5 + seed * 0.7; R.put(k, 0, s, 0, 0); k.prog = s - T.start; k.v = R.vc; let falls = 0, used = false; const t0 = R.t;
+  for (let i = 0; i < 3600 && k.prog < W.m1 - T.start + 30; i++) { for (let w = 1; w < T.ribs.length; w++) { const a = Rc.wrap(T.ribs[w].m0 - k.s, T.len); if (a > -2 && a < 36) k.asked = w * 1000 + k.lap; } const a = Rc.wrap(W.m0 - k.s, T.len); if (on && a > 0 && a < 34 && !used) k.way = r; if (k.r === r) used = true; R.step({}); for (const e of R.out) if (e[0] === "fall") falls++; R.out.length = 0; }
+  return { t: R.t - t0, falls, used };
+}
+test("three side ways on every track: one jumps a gap, one jumps over the road itself, both save time in every class", () => {
+  for (const id of Tr.LIST) {
+    const T = Tr.get(id); assert.ok(T.ribs.length >= 4, id); assert.ok(T.ribs.some((R) => R.way && R.way.jump) && T.ribs.some((R) => R.way && R.way.over), id);
+    for (let r = 1; r < T.ribs.length; r++) { if (T.ribs[r].way.tag !== "cut") continue; for (const cls of [1, 2, 3]) {
+      let a = 0, b = 0, falls = 0; for (let seed = 0; seed < 4; seed++) { const x = fork(id, r, false, cls, seed), y = fork(id, r, true, cls, seed); assert.ok(y.used, `${id} way ${r}`); a += x.t; b += y.t; falls += y.falls; }
+      assert.ok(!falls, `${id} way ${r} class ${cls}: ${falls} falls`); assert.ok(a - b > 1.2 && a - b < 17, `${id} way ${r} class ${cls}: saves ${((a - b) / 4).toFixed(2)} s`);
+    } }
+  }
+});
+test("too slow for a side way: over the road one lands on it, in a gap one falls and starts again at the fork", () => {
+  for (const id of Tr.LIST) { const T = Tr.get(id); for (let r = 1; r < T.ribs.length; r++) { const W = T.ribs[r]; if (!W.gapAt) continue; const R = Rc.create([{ own: true }], { track: id, cls: 2, laps: 3, items: 0 }), k = R.karts[0]; R.t = 5; R.put(k, r, W.gapAt - 2, 0, 0); k.prog = T.ms(r, W.gapAt - 2) - T.start; k.v = R.vc * 0.42; let fell = 0; for (let i = 0; i < 460; i++) { R.step({ 0: { st: 0, gas: k.air } }); for (const e of R.out) if (e[0] === "fall") fell++; R.out.length = 0; }
+    if (Tr.DEFS[id].bare || Tr.DEFS[id].edge === "oo") continue; assert.ok(k.r === 0 && !k.resc, `${id} way ${r}: on ribbon ${k.r}`); if (W.way.over) assert.ok(!fell, `${id} way ${r}: fell`); else assert.ok(fell === 1 && Math.abs(Rc.wrap(k.s - W.m0, T.len)) < 40, `${id} way ${r}: ${fell} falls, at ${k.s - W.m0}`); } }
 });
