@@ -1,0 +1,21 @@
+# systemd unit for running Würmer without Docker.
+# Copy ~/spieleabend/wuermer to /opt/wuermer, run `npm ci --omit=dev` there, then:
+#   sudo cp ~/spieleabend/wuermer/deploy/wuermer.service /etc/systemd/system/
+#   sudo systemctl enable --now wuermer
+[Unit]
+Description=Würmer game server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/wuermer
+ExecStart=/usr/bin/node server.js
+Environment=PORT=8122
+Environment=DATA_DIR=/var/lib/wuermer
+StateDirectory=wuermer
+DynamicUser=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

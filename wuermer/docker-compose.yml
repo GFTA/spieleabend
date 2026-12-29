@@ -1,0 +1,25 @@
+services:
+  wuermer:
+    build:
+      context: ..
+      dockerfile: wuermer/Dockerfile
+      args:
+        GAME: wuermer
+    image: wuermer:latest
+    container_name: wuermer
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 200
+    environment:
+      PARTY_SECRET: ${PARTY_SECRET:-}
+      HUB_URL: ${HUB_URL:-https://games.cool-kidz.net}
+    ports:
+      - "${WUERMER_PORT:-8122}:8080"
+    volumes:
+      - wuermer-data:/data
+
+volumes:
+  wuermer-data:

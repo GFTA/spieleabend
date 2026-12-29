@@ -1,0 +1,29 @@
+What one hears in Würmer is recorded or composed by other people. All of it is CC0 (public domain): free for everything, no credit
+required. They are named here because they earned it. How the pieces are cut and layered: wuermer/tools/sounds.js
+
+MUSIC (mus-*.mp3), all from https://opengameart.org (search for the title), all CC0 1.0
+  Meadow:     Champ de tournesol, Barque sur le lac (Komiku / Loyalty Freak Music) | Post-Adventure Tea Party (Zane Little Music)
+  Desert:     Un désert, La ville aux ponts suspendus, Pirates libertaires (Komiku / Loyalty Freak Music)
+  Ice:        Frozen Jungle (Komiku / Loyalty Freak Music) | Snow Theme (CleytonKauffman) | Snowfall (Kistol)
+  Mushrooms:  Fairy Lights Troubadour (glitchart) | Galactic Temple (yd) | Lost in the Meadows (HaelDB, CC0 / OGA-BY 3.0)
+  Sweets:     Cozy Puzzle In-Game 1, In-Game 2, Stage Select (MintoDog)
+  Graveyard:  Waltz of the Ghosts Remake (Umplix) | Apparitions' Ball (Bobjt) | Vampire's Piano (TAD)
+  Moon:       Blue Moon Beach, Harmony in the Mists (Tsorthan Grove) | Out in Space (Agecaf)
+  End:        Cozy Puzzle Clear (MintoDog)
+
+RECORDINGS (fx.mp3, amb-*.mp3)
+Joseph SARDIN, https://bigsoundbank.com - CC0 1.0; by the number there (https://bigsoundbank.com/search?q=<number>)
+  explosions 1023 1807 1808 | shotgun 0532 | whooshes 0572 0573 1795 1796 1800 1801 | match 1271 | big fire 0988 | sheep 2343 2346
+  aeroplanes 2478 3005 | piano 2696 | horrible laugh 0475 | squeaky toys 0364 0879 3331 3332 3335 3338 | chimes 2087 2687 | steel 1776
+  blowtorch 0930 | jackhammer 3129 | splashes 1519 1521 1533 | sea 0267 | gulls 2573 | owl 1764 | frog 0819 | rooster 0104
+  church bell 3446 | wind 0152 | counter bell 0479 | applause 3518
+  surroundings: countryside 0097, wind 0155 0595, night in the country 1469, frogs 0998, forest 2715
+
+SOUND PACKS (parts of fx.mp3)
+rubberduck, https://opengameart.org/users/rubberduck - CC0: 100 CC0 SFX, 100 CC0 SFX #2, 100 CC0 metal and wood SFX,
+  75 CC0 breaking / falling / hit SFX, 25 CC0 bang / firework SFX, 40 CC0 water / splash / slime SFX
+Kenney, https://kenney.nl - CC0: Sci-Fi Sounds, RPG Audio
+crueltyinc, https://opengameart.org/content/little-grunts - CC0: Little Grunts
+Joth, https://opengameart.org/content/chunky-explosion - CC0: Chunky Explosion
+SpringySpringo, https://opengameart.org/content/gun-reload-sounds - CC0: Gun Reload Sounds
+StarNinjas, https://opengameart.org/content/cave-in - CC0: Cave In

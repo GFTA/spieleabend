@@ -45,6 +45,7 @@ Das ist der Bauplan für jedes neue Spiel in diesem Repo. Arbeitsanweisung für 
 | Imposter | [`imposter/`](imposter/) | Geheimes Wort, Hinweise, Abstimmung, auch Undercover mit ähnlichem Wort; 3–10 Spieler plus Zuschauer, Computer spielen mit · Port 8119 |
 | Minigolf | [`minigolf/`](minigolf/) | 3D-Minigolf mit eigener Physik: vier Welten mit je 18 Bahnen, alle schlagen gleichzeitig, 1–8 Spieler plus Zuschauer, Computer-Gegner · Port 8120 |
 | Kart | [`kart/`](kart/) | 3D-Kartrennen: Loopings, Steilwände, Sprünge, Gleiter, Drift, Kanonen, 26 Items, 32 Strecken in acht Pokalen, selbst gebaute Strecken; 1–16 Spieler plus Zuschauer, auch zu zweit im Kart, Computer-Gegner · Port 8121 |
+| Würmer | [`wuermer/`](wuermer/) | Rundenweise Artillerie: Landschaft in Stücke sprengen, 21 Waffen und Werkzeuge vom Schaf bis zum Seil, sieben Welten; 2–6 Spieler plus Zuschauer, Computer-Gegner · Port 8122 |
 
 Alle Spiele auf einen Blick: **https://games.cool-kidz.net** (Ordner [`start/`](start/)).
 

@@ -10,7 +10,7 @@
   "start/public/admin.html": "72eeba18c849"
  },
  "audio": {
-  "shared/audio.js": "cd87a1793497",
+  "shared/audio.js": "4aa10b0ad1ec",
   "scripts/sounds.js": "270c6294dd95"
  },
  "billard": {
@@ -83,7 +83,7 @@
   "start/server.js": "fd2d10694601",
   "start/party.js": "d810b2d3bfdf",
   "start/sync.js": "b34f50f5cebd",
-  "start/public/index.html": "31b918fdb844",
+  "start/public/index.html": "d949890f58c8",
   "start/public/sidebar.js": "ec02fa8c93d8",
   "start/public/sw.js": "d4b7289fe3ce"
  },
@@ -272,7 +272,7 @@
   "scripts/e2e/lib.sh": "995e6f9ea130"
  },
  "skins": {
-  "shared/skins.js": "1ce8b8d30be7",
+  "shared/skins.js": "ca7a2a79225b",
   "shared/skins.css": "12fb68d63e8d"
  },
  "skipbo": {
@@ -334,5 +334,18 @@
   "wuerfelpoker/public/game.js": "3558323cc0c9",
   "wuerfelpoker/public/index.html": "b90179cf2c27",
   "wuerfelpoker/public/tour.js": "5ba45b621a30"
+ },
+ "wuermer": {
+  "wuermer/server.js": "ac92c541aa3a",
+  "wuermer/public/app.js": "0714050c6a71",
+  "wuermer/public/art.js": "3f69076a579c",
+  "wuermer/public/brain.js": "b9c2a556b6db",
+  "wuermer/public/game.js": "024d8b1ffac4",
+  "wuermer/public/index.html": "43583923bd91",
+  "wuermer/public/land.js": "903ea3080176",
+  "wuermer/public/scene.js": "832c4726fb8e",
+  "wuermer/public/sim.js": "e706393d7605",
+  "wuermer/public/sound.js": "d3fa46d86ca3",
+  "wuermer/public/tour.js": "78ef26b311a0"
  }
 }

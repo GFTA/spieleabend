@@ -47,7 +47,7 @@ In die Notiz gehört nur, was man dem Index nicht ansieht: warum, in welcher Rei
 | Alle gleichzeitig | [sudoku](sudoku.md), [minigolf](minigolf.md), [kart](kart.md) (Echtzeit), [roulette](roulette.md), Setzphase in [blackjack](blackjack.md) |
 | Zeichnen und Raten | [scribble](scribble.md), [activity](activity.md) (Zwillinge) |
 | Teams, Bluff, Reden | [codenames](codenames.md), [werwolf](werwolf.md), [imposter](imposter.md) |
-| Geschicklichkeit | [billard](billard.md), [minigolf](minigolf.md) (3D, eigene Physik), [kart](kart.md) (3D, Echtzeit-Rennen) |
+| Geschicklichkeit | [billard](billard.md), [minigolf](minigolf.md) (3D, eigene Physik), [kart](kart.md) (3D, Echtzeit-Rennen), [wuermer](wuermer.md) (2D, zerstörbare Landschaft) |
 
 ## Was in fast jeder Engine gleich ist
 
