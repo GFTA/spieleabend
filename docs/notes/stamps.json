@@ -312,9 +312,9 @@
  "werwolf": {
   "werwolf/server.js": "3b1783776a55",
   "werwolf/public/app.js": "a1b12b644295",
-  "werwolf/public/game.js": "cd6fb2577c37",
+  "werwolf/public/game.js": "d38d2ff9f23e",
   "werwolf/public/index.html": "95afdceec886",
-  "werwolf/public/tour.js": "d04ed7e56612"
+  "werwolf/public/tour.js": "99b21f21f7ba"
  },
  "wizard": {
   "wizard/server.js": "690276d287c0",

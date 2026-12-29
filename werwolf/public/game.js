@@ -104,7 +104,7 @@
     return S;
   }
   function startRound(S) {
-    S.round++;
+    S.round++; delete S.spare;
     S.last = null; S.day = 0; S.pn = 0; S.cur = -1; S.turn = 0;
     S.msgs = []; S.mn = 0; S.news = []; S.claims = []; S.log = []; S.said = {};
     S.jail = -1; S.hexed = -1; S.jailed = -1; S.sel = {};
@@ -499,9 +499,13 @@
   const NOISE = { 1: 16, 2: 9, 3: 4 };
   function ranked(S, me, list) { return list.map((i) => ({ i, s: suspicion(S, me, i) + Math.random() * NOISE[lvOf(S, me)] })).sort((a, b) => b.s - a.s); }
   const pick = (a) => a[rand(a.length)];
+  // the tutorial: on the first night and day the computers leave the person alone (S.spare, only set by tour.js), or it would be over before it began
+  const HARM = ["bite", "stab", "poison", "exec", "shoot", "vote"];
+  function spared(S, s) { if (S.spare == null || S.day > 1 || !HARM.includes(s.k)) return s; const targets = s.targets.filter((i) => i !== S.spare); return targets.length ? { ...s, targets } : s; }
   function botSkill(S, pi) {
     const p = S.players[pi];
-    for (const s of skills(S, pi)) {
+    for (const s0 of skills(S, pi)) {
+      const s = spared(S, s0);
       if (s.sel >= 0) continue;
       const go = (i) => ({ t: "use", k: s.k, i }), r = () => ranked(S, pi, s.targets);
       const claimed = s.targets.filter((i) => S.claims.some((c) => c.by === i && Math.abs(c.w) === 3)); // says to be a seer
@@ -547,7 +551,7 @@
     if (s.k === "ready") return p.ready ? { t: "pass" } : { t: "ready" };
     if (s.k === "say") return botSay(S, pi);
     if (s.k === "act") return botSkill(S, pi);
-    const list = skills(S, pi)[0], b = list ? ranked(S, pi, list.targets)[0] : null;
+    const l0 = skills(S, pi)[0], list = l0 && spared(S, l0), b = list ? ranked(S, pi, list.targets)[0] : null;
     return b && (b.s >= 7 || (b.s > -50 && Math.random() < (S.day === 1 ? 0.35 : 0.65))) ? { t: "use", k: "vote", i: b.i } : { t: "abstain" };
   }
 

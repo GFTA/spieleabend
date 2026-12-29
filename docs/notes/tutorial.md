@@ -10,4 +10,5 @@ Wird erst auf Wunsch geladen (`startTutorial` in `room-ui.js`: „?“-Knopf, Me
 ## Fallen
 - Ein zusätzlicher `Math.random()`-Aufruf in `newGame`/`startRound` ändert alle Tutorials. Darum `S.uid` **zuletzt** würfeln.
 - Ändert sich `newGame` oder die Oberfläche: `tour.js` mitziehen und durchklicken. `check-games` prüft nur, ob jede `#id` existiert.
-- `arrange` setzen: MädN (`S.rig`), Blackjack (Schuh), Scrabble (Ständer), Wizard, Imposter.
+- Der Strom hängt an der Zahl der Züge: Tippt jemand öfter als gedacht, würfeln die Computer anders. Was im Tutorial nie passieren darf (Tod in Nacht 1), gehört fest in `arrange`, nicht in die Wahl des Seeds.
+- `arrange` setzen: Werwolf (`S.spare`), MädN (`S.rig`), Blackjack (Schuh), Scrabble (Ständer), Wizard, Imposter.

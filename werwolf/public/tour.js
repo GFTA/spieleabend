@@ -3,6 +3,7 @@ Tutorial.define({
   seed: 0,
   opponents: 6,
   game: (a) => [a[0], { mode: 1, tempo: 3, level: 2, role: "seer" }],
+  arrange: (S) => { S.spare = 0; }, // nobody dies in the first minute of the tutorial, however the person plays
   steps: [
     { title: "Werwolf in einer Minute", text: "Im Dorf verstecken sich <b>Werwölfe</b>. Nachts fressen sie jemanden, tagsüber redet das Dorf und stimmt ab, wen es hinrichtet. Gleich startet eine Übungspartie mit Computern." },
     { target: ($) => $("#roleSheet:not([hidden])") ? $("#roleClose") : null, wait: "tap", idle: "Gleich bekommst du deine Rolle …", place: "top", text: "Das ist deine <b>geheime Rolle</b>: Du bist der <b>Seher</b>. Darunter stehen alle Rollen dieser Partie. Tippe auf <b>Verstanden</b>." },

@@ -21,6 +21,8 @@
 Nur Wissen des Platzes plus `S.claims` (aus dem Chat gelesen: `listen`, `mentions`, Wörter wie „verdächtig“, „sauber“). `steps` legt je Phase fest, wann sie was tun; `S.bc` zählt Schritte. `pass` ist nur für Computer.
 „Zufällig“ (`level` 0): jeder Platz würfelt bei `newGame` seine Stufe (`players[i].lvl`, `lvOf(S, pi)`), sie steht nicht in `view()`. `level` nie mit `||` ersetzen, sondern mit `== null` prüfen.
 
+- Tutorial: `S.spare` (Platz, nur `arrange` in `tour.js` setzt es) schützt den Übenden in Nacht 1 und bei der ersten Abstimmung vor den Computern. Der feste Startwert allein reicht nicht, jeder zusätzliche Tipp verschiebt den Zufall.
+
 ## Client
 Kacheln je Spieler (`tileHTML`), Neuigkeiten `renderNews`, Gespräch `renderTalk`, Dock mit Fähigkeiten `renderDock`. `resume()` für die Uhr.
 

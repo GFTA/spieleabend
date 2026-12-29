@@ -304,3 +304,23 @@ test("random strength (level 0): every seat rolls its own, it stays secret, and 
     assert.ok(Game.act(S, pi, Game.botMove(S, pi)).ok);
   }
 });
+
+test("the tutorial: whatever the person does, the computers leave him alone on the first night and at the first vote; without it he can die", () => {
+  const path = require("path"), root = path.join(__dirname, "../.."), had = { window: global.window, document: global.document, Tutorial: global.Tutorial }, clock = Date.now, chance = Math.random; let now = 1e12, def = null, moves = 0;
+  try {
+    global.window = global; global.document = { title: "Werwolf" }; require(path.join(root, "shared/tutorial.js")); const T = global.Tutorial; global.Tutorial = { define(d) { def = d; } }; require("../public/tour.js"); Date.now = () => now;
+    const fixed = (name, f) => { Math.random = T._stream("s" + def.seed, name, moves); try { return f(); } finally { Math.random = chance; } };
+    const play = (o) => {
+      moves = 0; const S = fixed("newGame", () => { const s = Game.newGame(...def.game([[{ name: "Du" }].concat(Array.from({ length: def.opponents }, (_, i) => ({ name: "R" + i, bot: true })))])); if (o.safe) def.arrange(s, Game); return s; }), act = (pi, a) => fixed("act", () => { const r = Game.act(S, pi, a); if (r.ok) moves++; return r; }); let taps = 0, done = false; assert.strictEqual(S.players[0].role, "seer");
+      for (let i = 0; i < 6000 && S.phase !== "roundEnd" && S.day < 2; i++) {
+        now += 100; if (S.phase === "roles" && now - S.t0 > 3000 && !S.players[0].ready) act(0, { t: "ready" });
+        if (S.phase === "night") { if (taps < o.taps && now - S.t0 > (o.wait + taps) * 1000) act(0, { t: "use", k: "see", i: 1 + (o.who + taps++) % 6 }); else if (o.ready && taps >= o.taps && !done && now - S.t0 > (o.wait + taps + 2) * 1000) { done = true; act(0, { t: "ready" }); } }
+        fixed("tick", () => Game.tick(S)); const q = fixed("botPlan", () => Game.botPlan(S)); if (q && q.delay <= 250) { const a = fixed("botMove", () => Game.botMove(S, q.pi)); if (a) act(q.pi, a); }
+        assert.ok(!JSON.stringify(Game.view(S, 1)).includes("spare")); if (S.players[0].out) return false;
+      }
+      return true;
+    };
+    let died = 0; for (const safe of [true, false]) for (const taps of [0, 1, 3]) for (const ready of [true, false]) for (let who = 0; who < 6; who++) for (const wait of [1, 10, 25]) { const alive = play({ safe, taps, ready, who, wait }); if (safe) assert.ok(alive, `dies: ${taps} taps, person ${who}, after ${wait} s`); else if (!alive) died++; }
+    assert.ok(died > 5, "the test would notice it");
+  } finally { Date.now = clock; Math.random = chance; Object.assign(global, had); }
+});
