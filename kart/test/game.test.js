@@ -115,7 +115,7 @@ test("the glider goes up and down, diving is faster; rings, springs, belts and w
 });
 
 test("no hazard leaves a track without a way through", () => {
-  const h = []; for (const id of Tr.LIST) { const T = Tr.get(id), R = Rc.create([{ own: true }], { track: id }); for (const z of T.hazards) { const M = T.ribs[z.r], room = M.hw[T.idx(M, z.s)]; if (z.k === "pass" || z.lift) continue; let shut = 0, n = 0; for (let t = 0; t < (z.every || 4) * 2; t += 0.05) { R.hazardAt(z, t, h); if (!h[3] || h[2] > (z.tall || 2.4)) { n++; continue; } n++; const half = (z.lb || z.rad || 1.4) + 0.7; if (room - (h[1] + half) < 1 && (h[1] - half) + room < 1) shut++; } assert.ok(shut / n < 0.25, `${id} ${z.look}: closed ${Math.round(shut / n * 100)} % of the time`); } }
+  const h = []; for (const id of Tr.LIST) { const T = Tr.get(id), R = Rc.create([{ own: true }], { track: id }); for (const z of T.hazards) { const M = T.ribs[z.r], room = M.hw[T.idx(M, z.s)]; if (z.k === "pass" || z.lift) continue; let shut = 0, n = 0; for (let t = 0; t < (z.every || 4) * 2; t += 0.05) { R.hazardAt(z, t, h); if (!h[3] || h[2] > 1.3) { n++; continue; } n++; const half = z.k === "slide" ? z.lb + 0.7 : Rc.hullOf(z)[1] + Rc.HALF[1]; if (room - (h[1] + half) < 1 && (h[1] - half) + room < 1) shut++; } assert.ok(shut / n < 0.25, `${id} ${z.look}: closed ${Math.round(shut / n * 100)} % of the time`); } }
 });
 
 test("alone it is against the clock; giving up ends a game for two", () => {
@@ -177,4 +177,21 @@ test("the monster truck loses less beside the road, the mirror class is as fast 
 
 test("every name of three.js that the pictures use is in three.min.js", () => {
   assert.deepStrictEqual(require("../../scripts/three-names.js")(require("path").join(__dirname, "..")), []);
+});
+
+test("an obstacle hits where one sees it, and only there", () => {
+  const { all } = require("./shapes.js"); const seen = all(); assert.ok(seen.length > 45);
+  for (const x of seen) {
+    if (x.k === "slide" || x.look === "bolt" || x.look === "icicle" || x.look === "tornado") continue; // snow, a mark on the ground, a point, a funnel
+    const H = Rc.hullOf(x.h); assert.ok(H, `${x.key}: no size in Rc.HULL`); assert.ok(x.n, `${x.key}: never seen`);
+    assert.ok(x.off < 1, `${x.key} is drawn ${x.off.toFixed(1)} beside the place where it hits`);
+    for (const [i, l] of [[0, x.along], [1, x.across]]) assert.ok(H[i] <= l * 1.02 && H[i] > l * 0.6 - 0.1, `${x.key}: hits ${H[i]}, seen ${l.toFixed(2)} (${i ? "across" : "along"})`);
+  }
+});
+
+test("driving past an obstacle is free, driving into it is not", () => {
+  const T = Tr.get("rummel"), z = T.hazards.find((x) => x.k === "swing"), H = Rc.hullOf(z), fresh = () => Rc.create([{ kart: "flitzer", own: true }], { track: "rummel", cls: 2, seed: 3 }), at = [];
+  const hit = (d, t) => { const R = fresh(); R.t = t; R.put(R.karts[0], 0, z.s, d, 0); R.step({ 0: {} }); return R.out.some((e) => e[0] === "hit"); };
+  let right = 0; for (let t = 10; t < 20; t += 0.05) { fresh().hazardAt(z, t, at); if (at[2] > 0.8) continue; right++; assert.ok(hit(at[1], t), "into it"); assert.ok(!hit(at[1] + H[1] + 1.1, t) && !hit(at[1] - H[1] - 1.1, t), "just past it"); if (Math.abs(at[1]) > 2.6) assert.ok(!hit(-at[1], t), "on the other side of the road"); }
+  assert.ok(right > 40);
 });

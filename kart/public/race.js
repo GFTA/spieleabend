@@ -31,6 +31,20 @@
   const STAGE = [0, 0.85, 1.9, 3.1], TURBO = [0, 0.7, 1.2, 1.9];          // drifting: seconds to blue, orange, pink, and how long the turbo then pushes
   const NET = new Set(["box", "item", "use", "drop", "shot", "gone", "hit", "block", "fin", "zap", "pie", "strike", "close", "steal"]); // what the server tells everybody
   const SKILL = { 1: { v: 0.875, band: 0.08, drift: 0.35, stage: 1, wob: 2.6, wait: 4 }, 2: { v: 0.945, band: 0.06, drift: 0.8, stage: 2, wob: 1.5, wait: 2.4 }, 3: { v: 0.995, band: 0.035, drift: 1, stage: 3, wob: 0.6, wait: 1.2 } };
+  // What hits: half length along the road, half width across, height, 1 = a box (else round). A little less than one sees (test/shapes.js measures the models)
+  const HULL = {
+    crab: [0.95, 1.25, 1.45], hammer: [1.3, 1.05, 12], bumper: [0.95, 1.15, 2.85], snow: [1.65, 1.6, 3], penguin: [0.75, 0.6, 1.6], icicle: [0.8, 0.8, 4.95], ufo: [1.65, 1.65, 2.15],
+    rock: [1.6, 1.45, 3], star: [0.7, 1.3, 3.9], elephant: [1, 1.75, 3.05], log: [1.3, 2.65, 2.35, 1], coconut: [1.2, 1.2, 2.55], slime: [1.35, 1.45, 2.9], ghost: [1.15, 1.1, 2.7],
+    axe: [0.25, 1.4, 12], press: [2.05, 2.85, 5.1, 1], laser: [0.35, 4.55, 2.6, 1], robot: [1.4, 1, 3.3], invader: [0.45, 1.6, 2.5, 1], cube: [1.75, 1.7, 3.25, 1], cherry: [1.1, 1.65, 1.8],
+    hover: [2.15, 1.1, 1.9, 1], "cross hover": [1.1, 2.1, 1.9, 1], sheep: [1.15, 1.35, 2.75], candy: [1.45, 2.35, 2.7, 1], daruma: [1.6, 1.6, 3], bell: [1.55, 1.25, 12], drum: [0.95, 1.4, 2.65],
+    lavabomb: [1.4, 1.4, 2.85], flame: [1.65, 1.65, 4.25], lavaball: [1.65, 1.6, 3.1], retrocar: [2.15, 1.1, 1.3, 1], skier: [0.8, 0.5, 2.2], drone: [1.4, 1.3, 1.8], wave: [3.85, 1.65, 2.9, 1],
+    tornado: [1.2, 1.2, 5.1], train: [1.45, 10.7, 4.85, 1], tumble: [1.05, 1, 2.9], scorpion: [1.45, 1.6, 2.5], sandjet: [1.7, 1.7, 3.1], jelly: [0.85, 0.85, 3.25], puffer: [1.6, 1.65, 3.1],
+    anchor: [0.35, 1.25, 12], bubbles: [1.8, 1.8, 3.1], barrel: [1.3, 1.45, 2.35, 1], cannonball: [1.2, 1.2, 2.7], foot: [2.25, 2.05, 5.1], raptor: [0.6, 1.05, 3.1], egg: [1.3, 1.45, 2.3],
+    geyser: [2.25, 2, 3.1], top: [1.3, 1.15, 2.95], windup: [1.35, 0.65, 3.45], marble: [1.5, 1.5, 2.75], brick: [1.85, 1.75, 2.4, 1], gummy: [0.8, 0.65, 3.6], doughnut: [1.65, 0.55, 3],
+    choco: [1.4, 1.3, 3.1], lolly: [0.4, 1.55, 5.1], pendulum: [0.35, 1.15, 12], gear: [1.7, 0.55, 3.15], striker: [1.9, 1.9, 5.1], comet: [1.6, 1.6, 3.25], spirit: [1.6, 1.45, 2.4],
+    bolt: [1.6, 1.6, 6]
+  }, HALF = [0.95, 0.6]; // half a kart, a little less than one sees
+  const hullOf = (z) => HULL[z.k + " " + z.look] || HULL[z.look];
   // the top speed on a track: some are faster than others (def.fast)
   const speedOf = (track, cls) => (SPEED[cls] || 29) * ((typeof track === "string" ? Tr.DEFS[track] : track.def).fast || 1);
   const wrap = (v, n) => { v %= n; if (v > n / 2) v -= n; else if (v < -n / 2) v += n; return v; };
@@ -252,7 +266,7 @@
       if (z.k === "cross") { const g = f < 0.5 ? f * 2 : 2 - f * 2; o[1] = (z.d || 0) + (g * 2 - 1) * z.w; o[5] = f < 0.5 ? 1 : -1; }                              // walks to and fro
       else if (z.k === "roll") { const l = z.len || 60; o[0] = z.s + (z.dir || -1) * f * l; o[1] = (z.d || 0) + Math.sin(f * 6.28 * (z.weave || 0)) * (z.w || 0); o[3] = f > 0.03 && f < 0.97 ? 1 : 0; } // rolls along the road
       else if (z.k === "stomp") { o[2] = f < 0.55 ? 6 : f < 0.62 ? 6 * (1 - ((f - 0.55) / 0.07) ** 2) : f < 0.78 ? 0 : 6 * (f - 0.78) / 0.22; o[3] = o[2] < 1.6 ? 1 : 0; }       // comes down
-      else if (z.k === "swing") { const a = Math.sin(f * 6.2832); o[1] = (z.d || 0) + a * z.w; o[2] = (1 - Math.cos(a * 1.1)) * 3; o[5] = a; }                       // hangs from above
+      else if (z.k === "swing") { const a = Math.sin(f * 6.2832); o[1] = (z.d || 0) + a * z.w; o[2] = 11.5 - sq(132.25 - (a * z.w) ** 2); o[5] = a; }                       // hangs from above
       else if (z.k === "jet") { o[3] = f > 0.62 ? 1 : 0; }                                                                                                       // fire, steam, water: on and off. lift: it throws up instead of hurting
       else if (z.k === "gate") { o[5] = Math.floor(w) % 2 ? 1 : -1; o[1] = (z.d || 0) + o[5] * z.w; o[3] = f > 0.3 ? 1 : 0; }                                       // a barrier over half the road, then over the other half
       else if (z.k === "pass") { const p = z.on || 0.4; o[5] = z.dir || 1; o[1] = o[5] * ((f / p) * 2 - 1) * z.w; o[3] = f < p ? 1 : 0; }                          // runs across once: trains
@@ -264,8 +278,10 @@
       for (const z of T.hazards) {
         if (z.r !== k.r) continue; const rough = wrap(k.s - z.s, T.len); if (Math.abs(rough) > (z.len || 0) + 8) continue;
         const o1 = R.hazardAt(z, R.t, HZ); if (!o1[3]) continue;
-        const a1 = wrap(k.s - o1[0], T.len), a = z.k === "slide" ? (a1 > 0 ? a1 : Math.max(0, -a1 - (z.body || 16))) : Math.abs(a1), b = Math.abs(k.d - o1[1]), rad = z.rad || 1.4;
-        if (a < (z.la || rad) + 0.9 && b < (z.lb || rad) + 0.7 && k.h - k.g < o1[2] + (z.tall || 2.4) && k.h + 1.2 > o1[2]) {
+        const a1 = wrap(k.s - o1[0], T.len), b = Math.abs(k.d - o1[1]); let hit;
+        if (z.k === "slide") hit = (a1 > 0 ? a1 : Math.max(0, -a1 - (z.body || 16))) < z.la + 0.9 && b < z.lb + 0.7 && k.h - k.g < z.tall;
+        else { const H = hullOf(z), u = Math.max(0, Math.abs(a1) - HALF[0]) / H[0], w = Math.max(0, b - HALF[1]) / H[1]; hit = (H[3] ? u < 1 && w < 1 : u * u + w * w < 1) && k.h - k.g < o1[2] + H[2] && k.h + 1.3 > o1[2]; }
+        if (hit) {
           if (z.lift) { if (!k.air && R.t > k.padT) { k.padT = R.t + 0.8; leave(k, T.frame(k.r, k.seg, k.x, k.y, k.z, Q), z.lift * vc / 29, false); ev("spring", k.i, z.lift); } return; }
           if (z.k === "stomp") hurt(k, "crush", -1); else if (z.k === "slide") { if (hurt(k, "spin", -1)) { const q = T.place(k.r, k.s, k.d, 0, B); k.px += q.tx * 26; k.py += q.ty * 26; k.pz += q.tz * 26; } } else if (z.soft) { const s = Math.sign(k.d - o1[1]) || 1, q = T.place(k.r, k.s, k.d, 0, B); k.px += q.rx * 16 * s; k.py += q.ry * 16 * s; k.pz += q.rz * 16 * s; k.v *= 0.72; k.imm = 0.5; ev("bounce", k.i, z.id); } else hurt(k, "spin", -1);
           return;
@@ -449,7 +465,7 @@
         // around what lies or moves on the road
         const dodge = (a, dd, rad) => { if (a > 1 && a < look + 9 && Math.abs(dd - d) < rad) d = clamp(dd + (d >= dd ? rad : -rad), -room - 1, room + 1); };
         if (k.lv > 1 || (k.i + k.lap) % 2) { for (const x of R.drops) if (x.r === k.r) dodge(wrap(x.s - k.s, T.len), x.d, 2.4); for (const z of T.hazards) if (z.r === k.r && Math.abs(wrap(z.s - k.s, T.len)) < 90) { const h = R.hazardAt(z, R.t + (look / Math.max(8, k.v)), HZ); if (z.lift) continue;
-            const a = wrap(h[0] - k.s, T.len); if (z.k === "slide") { if (h[3] && a > -46 && a < 14) d = -h[5] * room * 0.72; } else if (z.k === "gate") { if (a > 0 && a < 60) d = -h[5] * room * 0.6; } else if (z.k === "pass") { if (h[3] && a > 2 && a < 24 && !k.air && Math.abs(h[1] - k.d) < (z.lb || 2) + 5) slow = true; } else if (h[3] || z.k === "stomp") dodge(a, h[1], (z.lb || z.rad || 1.4) + 1.6); }
+            const a = wrap(h[0] - k.s, T.len); if (z.k === "slide") { if (h[3] && a > -46 && a < 14) d = -h[5] * room * 0.72; } else if (z.k === "gate") { if (a > 0 && a < 60) d = -h[5] * room * 0.6; } else if (z.k === "pass") { if (h[3] && a > 2 && a < 24 && !k.air && Math.abs(h[1] - k.d) < hullOf(z)[1] + 5) slow = true; } else if (h[3] || z.k === "stomp") dodge(a, h[1], hullOf(z)[1] + 1.9); }
           for (const p of T.jumps) if (p.r === k.r) { const a = wrap(p.s - k.s, T.len); if (a > 2 && a < 44 && (k.i + k.lap + p.s) % 3 > 1) d = p.d; } }
         aim = T.place(r, s, d, 0, A);
       }
@@ -580,5 +596,5 @@
     return R;
   }
 
-  return { create, DT, SPEED, speedOf, KARTS, ITEMS, CODE, NET, STAGE, SKILL, wrap };
+  return { HULL, HALF, hullOf, create, DT, SPEED, speedOf, KARTS, ITEMS, CODE, NET, STAGE, SKILL, wrap };
 });

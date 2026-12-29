@@ -273,6 +273,18 @@ window.KartModels = function (T, detail) { // detail < 1: fewer corners (phones)
     gear(r, st, w) { const n = new Net().as([0.8, 0.34, 0]), e = new T.ExtrudeGeometry(gearPlate(r, 22), { depth: 0.12, bevelEnabled: false }); n.add(e, "#d9a441", [0, 0.09, 0], [PI / 2, 0, 0]).as([0.8, 0.3, 0]).add(ring(r * 0.8, 0.09, 44, 6), "#8a5a2a", [0, 0.09, 0], [PI / 2, 0, 0]).add(ring(r * 0.3, 0.12, 30, 6), "#8a5a2a", [0, 0.09, 0], [PI / 2, 0, 0]).add(cyl(r * 0.16, r * 0.16, 0.2, 24), "#ffd98a", [0, 0.05, 0]); for (let i = 0; i < 6; i++) { const a = i * PI / 3; n.add(blob(0.5, 0.05, r * 0.42, 0.4), "#b57f33", [Math.sin(a) * r * 0.55, 0.095, Math.cos(a) * r * 0.55], [0, a, 0]).add(cyl(0.22, 0.22, 0.2, 12), "#ffe9b0", [Math.sin(a + 0.5) * r * 0.9, 0.04, Math.cos(a + 0.5) * r * 0.9]); } n.as("cloth"); arrows(n, r * 0.98, w, "#fff1c0"); return n.mesh(cloth); }
   };
   const hazard = (look) => { const m = (LOOK[look] || LOOK.rock)(); m.userData.look = look; return m; };
+  // how it stands at this moment: a = race.hazardAt, h = its line in tracks.js, at = sparks. The x of a model points to the LEFT of the road, d counts to the right.
+  // Everything that decides where one sees an obstacle belongs here: a test holds it against what hits (Rc.HULL)
+  const low = (m) => { let y = 0; m.traverse((x) => { if (x.geometry) { x.geometry.computeBoundingBox(); y = Math.min(y, x.geometry.boundingBox.min.y); } }); return -y; }; // how far down it hangs
+  const hang = (m) => (m.userData.low = m.userData.low || low(m)) + 0.4;
+  function pose(m, h, a, t, at) {
+    const L = h.look, s = Math.sin;
+    if (h.k === "cross") { m.rotation.y = L === "crab" ? s(t * 9) * 0.1 : L === "ufo" ? t * 2 : a[5] > 0 ? -PI / 2 : PI / 2; m.position.y = L === "penguin" ? Math.abs(s(t * 6)) * 0.12 : L === "ufo" ? 0.35 + s(t * 3) * 0.2 : L === "crab" ? Math.abs(s(t * 12)) * 0.12 : 0; if (L === "penguin") m.rotation.z = s(t * 6) * 0.14; }
+    else if (h.k === "roll") { m.position.y = 1.7; m.rotation.x = (h.dir || -1) * a[4] * (h.len || 60) / 1.75; }
+    else if (h.k === "stomp") { m.position.y = a[2] + (L === "icicle" ? 0.1 : 0); if (L === "star") m.rotation.y = 0; }
+    else if (h.k === "swing") { m.position.y = hang(m); m.rotation.z = -Math.asin(Math.max(-0.95, Math.min(0.95, a[5] * h.w / (hang(m) - 1.6)))); }
+    if (m.userData.act) m.userData.act(m, a, t, h, at || (() => {}));
+  }
 
-  return { Net, SURF, LOOK, surfed, loft, tube, body, blob, ball, cyl, cone, ring, box, turned, geo, shade, paint, cloth, gold, glow, KARTS, wheel, glider, item, itemGeo, hazard };
+  return { Net, SURF, LOOK, surfed, loft, tube, body, blob, ball, cyl, cone, ring, box, turned, geo, shade, paint, cloth, gold, glow, KARTS, wheel, glider, item, itemGeo, hazard, pose, hang };
 };
