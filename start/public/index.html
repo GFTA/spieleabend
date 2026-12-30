@@ -739,7 +739,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:8px 16px 24px
       const rec = stats[g.id] && stats[g.id].g ? `<span class="rec">${stats[g.id].w} von ${stats[g.id].g} gewonnen</span>` : "";
       const badges = `${g.id === daily ? `<span class="tagday">Spiel des Tages</span>` : ""}${isFresh(g, stats) ? `<span class="tagfresh">Neu</span>` : ""}${recent[0] === g.id ? `<span class="tagnew">Zuletzt gespielt</span>` : ""}`;
       return `${i === firstOut ? `<h3 class="grouphead">Passt nicht zu ${fitN} Spielern</h3>` : ""}<article class="game${i >= firstOut && firstOut >= 0 ? " dim" : ""}" data-id="${esc(g.id)}" style="--tint:${tintOf(g.id) || "var(--accent)"}">
-        <div class="art"><img src="${esc(g.id)}.svg?v=2" alt="" width="108" height="108" loading="lazy" decoding="async">${badges ? `<div class="badges">${badges}</div>` : ""}<button class="favbtn" type="button" data-fav="${esc(g.id)}" aria-pressed="${favs.includes(g.id)}" aria-label="${esc(g.name)} als Favorit" title="Favorit">${favs.includes(g.id) ? "★" : "☆"}</button></div>
+        <div class="art"><img src="${esc(g.id)}.svg?v=4" alt="" width="108" height="108" loading="lazy" decoding="async">${badges ? `<div class="badges">${badges}</div>` : ""}<button class="favbtn" type="button" data-fav="${esc(g.id)}" aria-pressed="${favs.includes(g.id)}" aria-label="${esc(g.name)} als Favorit" title="Favorit">${favs.includes(g.id) ? "★" : "☆"}</button></div>
         <div class="body">
           <h2>${esc(g.name).replace(LONG, (m) => SHY[m])}</h2>
           <div class="meta"><span>${esc(g.players)}</span>${pill}${rec}</div>
