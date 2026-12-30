@@ -746,7 +746,7 @@ main{max-width:860px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16
   function renderHist() {
     const list = P.activity().history.slice(0, 15), nameOf = (id) => (games.find((x) => x.id === id) || { name: id }).name;
     const ago = (t) => { const d = Math.round((Date.now() - t) / 6e4); return d < 1 ? "gerade eben" : d < 60 ? `vor ${d} Min.` : d < 1440 ? `vor ${Math.round(d / 60)} Std.` : `vor ${Math.round(d / 1440)} Tg.`; };
-    $("#hist").innerHTML = list.length ? list.map((h) => `<li><img src="${esc(h.game)}.svg" alt="" width="32" height="32"><b>${esc(nameOf(h.game))}</b><small>${ago(h.at)}</small><span class="res ${h.res}">${h.res === "w" ? "Sieg" : h.res === "d" ? "Remis" : "Niederlage"}</span></li>`).join("")
+    $("#hist").innerHTML = list.length ? list.map((h) => `<li><img src="${esc(h.game)}.svg?v=2" alt="" width="32" height="32"><b>${esc(nameOf(h.game))}</b><small>${ago(h.at)}</small><span class="res ${h.res}">${h.res === "w" ? "Sieg" : h.res === "d" ? "Remis" : "Niederlage"}</span></li>`).join("")
       : `<li><small>Noch nichts. Hier stehen deine letzten Partien.</small></li>`;
   }
   const pct = (w, g) => (g ? Math.round((w / g) * 100) : 0);
