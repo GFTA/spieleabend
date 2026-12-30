@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="112" fill="#1a1426"/>
-  <rect x="136" y="136" width="240" height="240" rx="56" fill="#f4effb"/>
-  <g fill="#1a1426"><circle cx="206" cy="206" r="24"/><circle cx="306" cy="206" r="24"/><circle cx="256" cy="256" r="24"/><circle cx="206" cy="306" r="24"/><circle cx="306" cy="306" r="24"/></g>
-  <rect x="176" y="420" width="160" height="14" rx="7" fill="#f2c230"/>
+  <rect x="80" y="80" width="352" height="352" rx="28" fill="#fff"/>
+  <rect x="150" y="150" width="212" height="212" fill="#cfe8d5"/>
+  <rect x="150" y="108" width="66" height="38" fill="#e0393e"/><rect x="223" y="108" width="66" height="38" fill="#e0393e"/><rect x="296" y="108" width="66" height="38" fill="#f2c230"/>
+  <rect x="150" y="366" width="66" height="38" fill="#6cc4ee"/><rect x="223" y="366" width="66" height="38" fill="#8a5a3a"/><rect x="296" y="366" width="66" height="38" fill="#8a5a3a"/>
+  <rect x="108" y="150" width="38" height="66" fill="#f08a2c"/><rect x="108" y="223" width="38" height="66" fill="#f08a2c"/><rect x="108" y="296" width="38" height="66" fill="#ec6fb2"/>
+  <rect x="366" y="150" width="38" height="66" fill="#2fa35b"/><rect x="366" y="223" width="38" height="66" fill="#2fa35b"/><rect x="366" y="296" width="38" height="66" fill="#2d6fd6"/>
+  <path d="M204 176Q256 164 308 176L300 292H212Z" fill="#1b1325"/>
+  <path d="M208 246H304L300 288H212Z" fill="#e0393e"/>
+  <path d="M164 284Q256 316 348 284Q348 330 256 334Q164 330 164 284Z" fill="#1b1325"/>
 </svg>
