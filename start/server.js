@@ -54,6 +54,16 @@ const parties = createParties({ games, secret: process.env.PARTY_SECRET || "", s
 // the client address behind the tunnel / proxy, only used for rate limits
 const clientIp = (req) => String(req.headers["cf-connecting-ip"] || String(req.headers["x-forwarded-for"] || "").split(",")[0] || req.socket.remoteAddress || "").trim().slice(0, 64);
 
+// the preview picture carries its version in the address: Discord and Cloudflare keep an address for a long time
+let ogCache = { key: 0, v: "" };
+function ogVersion() {
+  try {
+    const f = path.join(PUBLIC, "og.png"), key = fs.statSync(f).mtimeMs;
+    if (ogCache.key !== key) ogCache = { key, v: crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex").slice(0, 8) };
+  } catch (e) { return ""; }
+  return ogCache.v;
+}
+
 // link preview tags: a plain link says what Spieleabend is, a party link names the party
 function embed(req, url) {
   const host = req.headers["x-forwarded-host"] || req.headers.host || "localhost";
@@ -69,7 +79,7 @@ function embed(req, url) {
   return [
     `<meta property="og:type" content="website">`, `<meta property="og:site_name" content="Spieleabend">`,
     `<meta property="og:title" content="${esc(title)}">`, `<meta property="og:description" content="${esc(desc)}">`,
-    `<meta property="og:url" content="${esc(link)}">`, `<meta property="og:image" content="${esc(base)}/og.png">`,
+    `<meta property="og:url" content="${esc(link)}">`, `<meta property="og:image" content="${esc(base)}/og.png?v=${ogVersion()}">`,
     `<meta property="og:image:width" content="1200">`, `<meta property="og:image:height" content="630">`,
     `<meta name="twitter:card" content="summary_large_image">`, `<meta name="description" content="${esc(desc)}">`
   ].join("\n");

@@ -201,6 +201,11 @@ if (!only.length) {
     if (ha >= 0 && hb >= 0 && dist < 30) warnings.push(`warning start/public/index.html TINT: ${order[i - 1]} (${a}) and ${order[i]} (${b}) are neighbours with nearly the same colour (${Math.round(dist)} degrees apart)`);
   }
 }
+// the picture of the link preview shows every game (scripts/og-image.js writes the list of games into the PNG)
+{
+  const list = ((read("start/public/og.png") || "").slice(0, 4000).match(/tEXtgames\0([a-z0-9 ]+);/) || [])[1], now = JSON.parse(read("start/games.json") || "[]").map((g) => g.id).join(" ");
+  if (list !== now) warnings.push("warning start/public/og.png: the link preview shows other games than start/games.json, run node scripts/og-image.js");
+}
 if (warnings.length) console.warn(warnings.join("\n") + "\n");
 if (problems.length) {
   console.error(problems.join("\n"));

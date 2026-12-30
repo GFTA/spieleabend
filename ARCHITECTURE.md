@@ -937,7 +937,9 @@ Party-Stream neu, nach einem `act {t:"ping"}`, der bei 404 die Party vergisst.
 `<!--embed-->` durch Open-Graph-Tags (`embed()` in `start/server.js`). `/?party=CODE` nennt den
 Host und wie viele schon dabei sind (`parties.peek()`: nur öffentliche Fakten, kein Secret, alles
 HTML-escaped); jeder andere Link bekommt den allgemeinen Text. Das Bild `public/og.png`
-(1200×630, statisch) muss ein PNG sein, Discord zeigt kein SVG. Basis-URL aus `X-Forwarded-Host/-Proto`
+(1200×630) zeigt Anzahl und Symbole aller Spiele und muss ein PNG sein, Discord zeigt kein SVG.
+Nach einem neuen Spiel `node scripts/og-image.js` laufen lassen (`check-games` warnt sonst); die Adresse trägt `?v=<Hash>`,
+damit Discord und Cloudflare nicht das alte Bild zeigen. Basis-URL aus `X-Forwarded-Host/-Proto`
 oder `PUBLIC_URL`. Der Button „Einladung teilen“ nutzt `navigator.share` (auf dem Handy mit Discord
 in der Auswahl), sonst kopiert er Text + Link (nur unter https möglich).
 

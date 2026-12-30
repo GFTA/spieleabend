@@ -149,5 +149,5 @@ Als Nächstes:
      Zum Schluss:  scripts/check-games --strict ${id}   (prüft die gemeinsamen Konventionen, läuft auch in der CI)
   2. Kein Cloudflare-Eintrag nötig: das Spiel erscheint über die Startseite unter /g/${id}/ (Proxy).
   3. Starten:  cd ${id} && docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build
-  4. Startseite aktualisieren:  docker restart spiele-start
+  4. Startseite aktualisieren:  node scripts/og-image.js  (Bild der Link-Vorschau), dann  docker restart spiele-start
   5. Committen und pushen.`);

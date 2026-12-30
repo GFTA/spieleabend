@@ -47,7 +47,7 @@ test("lists games and reports which servers are up", async () => {
   // link previews (Discord): plain link and party link
   const plain = await (await fetch(base + "/", { headers: { "x-forwarded-host": "games.example", "x-forwarded-proto": "https" } })).text();
   assert.match(plain, /property="og:title" content="Spieleabend"/);
-  assert.match(plain, /property="og:image" content="https:\/\/games\.example\/og\.png"/);
+  assert.match(plain, /property="og:image" content="https:\/\/games\.example\/og\.png\?v=[0-9a-f]{8}"/);
   const made = await (await fetch(base + "/party/create", { method: "POST", body: JSON.stringify({ name: 'Anna <b>"x"' }) })).json();
   const inv = await (await fetch(base + "/?party=" + made.view.code.toLowerCase(), { headers: { "x-forwarded-host": "games.example", "x-forwarded-proto": "https" } })).text();
   assert.match(inv, /og:title" content="Anna &lt;b&gt;&quot;x&quot; lädt dich zum Spieleabend ein"/);

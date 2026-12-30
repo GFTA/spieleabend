@@ -77,7 +77,7 @@ Keine fremden Server einbinden (Schriften, Skripte, Bilder, Analytics): die Schr
    Beides muss grün sein, die CI prüft dasselbe.
 5. **Im Browser ausprobieren** (Einzelspieler mit 0 und mehreren Gegnern, Mehrspieler mit zwei Tabs, Handy- und
    Desktop-Breite, bis zum Rundenende). Typecheck und Tests reichen bei UI nicht. Achte auf Fehler in der Konsole.
-6. Pro Spielordner committen und pushen. Deployen nur auf Anweisung, dann immer mit
+6. Bild der Link-Vorschau neu zeichnen: `node scripts/og-image.js`. Pro Spielordner committen und pushen. Deployen nur auf Anweisung, dann immer mit
    `docker compose -f docker-compose.yml -f docker-compose.tunnel.yml up -d --build`.
 
 ## Feste Regeln
