@@ -49,7 +49,8 @@ test("the garage: cards are secret, only one's own two count, then a race on wha
   assert.strictEqual(a.hand.length, 3); assert.deepStrictEqual(Game.view(S, 2).hand, []); assert.deepStrictEqual(Game.view(S, -1).hand, []); assert.ok(a.hand.every((c) => !b.hand.includes(c)));
   for (const parts of [["constructor", "__proto__"], [b.hand[0]], a.hand, [a.hand[0], a.hand[0]], null, "looping", [null], [1], [{}], {}]) assert.ok(!Game.act(S, 0, { t: "parts", parts }).ok, JSON.stringify(parts));
   const mine = [a.hand[2], a.hand[0]]; assert.ok(Game.act(S, 0, { t: "parts", parts: mine }).ok); assert.deepStrictEqual(Game.view(S, 0).parts, mine);
-  const seen = JSON.stringify({ ...Game.view(S, 1), hand: 0 }); assert.ok(!a.hand.some((c) => seen.includes(`"${c}"`)), "B sees A's cards"); assert.strictEqual(Game.view(S, 1).players[0].np, 2);
+  const vb = Game.view(S, 1), seen = JSON.stringify({ ...vb, hand: 0, players: vb.players.map((p) => ({ ...p, kart: 0 })) }); // "stampfer" is a card and also a kart
+  assert.ok(!a.hand.some((c) => seen.includes(`"${c}"`)), "B sees A's cards"); assert.strictEqual(Game.view(S, 1).players[0].np, 2);
   Game.act(S, 0, { t: "ready" }); assert.ok(!Game.act(S, 0, { t: "parts", parts: [] }).ok); Game.act(S, 1, { t: "ready" }); // B laid nothing: the first two of the hand
   assert.strictEqual(S.stage, "race"); const v = Game.view(S, 1); for (const c of mine) assert.ok(v.plan.parts.some((p) => p[0] === c && p[1] === 0)); assert.strictEqual(v.plan.parts.filter((p) => p[1] === 1).length, 2);
   assert.ok(S.laps >= 1 && S.laps <= 3); assert.strictEqual(Game.nameOf(v.track), "Eure Strecke"); assert.strictEqual(Game.normCourse(v.track), "cup", "nobody can ask for it by name");
