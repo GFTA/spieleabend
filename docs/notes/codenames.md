@@ -26,6 +26,9 @@ Eigener Look („Nachtpost“ ist nur der interne Name, überall sichtbar heißt
 - `teamHTML`: je Team zwei Felder (Chef, Ermittler), `.role.on` ist gerade gefragt, „Beitreten“ steht im Feld.
 - Der Hinweis liegt unter dem Brett (`#clueLine`, `order:2`), die Zahl kommt aus der aufklappenden Reihe `#nums`.
 
+## Tutorial
+`tour.js` hat je Rolle eigene Schritte. Vom Startbildschirm fragt `setup` nach der Rolle, aus dem laufenden Spiel entscheidet der Platz (`#game.spy`). Chef: Seed 41 mit Fackel, Blitz, Kerze → „Licht 3“. Ändert sich `LINKS` oder das Austeilen, Seed neu suchen.
+
 ## Fallen
 - Dock und Hinweiszettel haben je Rolle eine feste Mindesthöhe, sonst springt das Brett beim Zugwechsel.
 - `S.cur` ist beim Raten nur der erste Ermittler, raten darf das ganze Team. Wer wartet, sagt `waitingFor(S)`.
