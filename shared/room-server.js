@@ -56,7 +56,7 @@ module.exports = function roomServer(g) {
   const CHAT_MAX = 200, CHAT_KEEP = 100; // characters per chat line, lines kept per room
   const ROOM_TTL = 12 * 3600 * 1000;
   const IDLE_TTL = 5 * 60 * 1000; // close a room nobody has touched in a while, even mid-game
-  const LEAVE_VOTE_MS = 45 * 1000; // soft timeout for mid-game leave votes
+  const LEAVE_VOTE_MS = +process.env.LEAVE_VOTE_MS || 45 * 1000; // soft timeout for mid-game leave votes
   const BOT_MS = +process.env.BOT_MS || 1100; // how long a computer player "thinks" (default bot plan)
   const A = require("./avatars.js");
   const BOT_AVATAR = Game.BOT_AVATAR || A.BOT;
@@ -162,7 +162,7 @@ module.exports = function roomServer(g) {
   const bump = (room) => moves.set(room.code, (moves.get(room.code) || 0) + 1);
 
   function clearTimer(map, code) { const x = map.get(code); if (x) clearTimeout(x.t || x); map.delete(code); }
-  function armDrop(room, pid, ms = DROP_GRACE_MS) {
+  function armDrop(room, pid, ms = DROP_GRACE_MS, last = false) {
     const key = room.code + ":" + pid;
     clearTimeout(graceTimers.get(key));
     const t = setTimeout(guard("Verbindungsabbruch", () => {
@@ -171,6 +171,11 @@ module.exports = function roomServer(g) {
       const m = room.members[pid];
       if (!m || m.bot || online(room.code).has(pid)) return;
       if (gameOver(room.state)) { maybeAgain(room); return; } // the votes on the result sheet no longer wait for this person
+      if (deserted(room)) { // nobody at the table could vote, but somebody waits: as long as a vote would take, then the table is free
+        if (!last) return armDrop(room, pid, LEAVE_VOTE_MS, true);
+        if (freeTable(room)) { broadcast(room); saveRooms(); }
+        return;
+      }
       startLeaveVote(room, pid);
       broadcast(room); saveRooms();
     }), ms);
@@ -182,7 +187,7 @@ module.exports = function roomServer(g) {
     if (!room.state || room.leaveVote || gameOver(room.state)) return;
     const on = online(room.code);
     const gone = room.members.map((_, i) => i).filter((i) => inGame(room, i) && !room.members[i].bot && !on.has(i) && !room.members[i].waited);
-    if (!gone.length || !room.members.some((m, i) => inGame(room, i) && !m.bot && on.has(i))) return;
+    if (!gone.length || !(deserted(room) || room.members.some((m, i) => inGame(room, i) && !m.bot && on.has(i)))) return;
     for (const i of gone) if (!graceTimers.has(room.code + ":" + i)) armDrop(room, i, 0); // no timer left: the grace time is over already
   }
   function clearTimers(code) { for (const [k, t] of graceTimers) if (k.startsWith(code + ":")) { clearTimeout(t); graceTimers.delete(k); } clearTimer(botTimers, code); clearTimer(deadTimers, code); clearTimer(turnTimers, code); clearTimer(loadTimers, code); clearLeaveVoteTimer(code); moves.delete(code); }
@@ -571,6 +576,7 @@ module.exports = function roomServer(g) {
       }
     }
     for (const s of gone) { send(s, { t: "left", reason: "kicked" }); detach(s); }
+    freeTable(room);
     if (m && !inGame(room, i) && !holdsSeat(room, i) && room.members[i] === m) removeMember(room, i);
     if (nobodyLeft(room)) closeRoom(room.code, "closed");
     else if (rooms.get(room.code) === room) { room.touched = Date.now(); if (!room.leaveVote || !maybeResolveLeaveVote(room)) broadcast(room); saveRooms(); }
@@ -745,10 +751,13 @@ module.exports = function roomServer(g) {
         if (inGame(room, pid)) { // at the table: keep the member + secret and (mid-game) start a leave vote (bot vs wait)
           startLeaveVote(room, pid);
           letGo(room, pid, { t: "left" });
+          clearTimeout(graceTimers.get(room.code + ":" + pid)); graceTimers.delete(room.code + ":" + pid); // gone on purpose
+          if (freeTable(room)) removeMember(room, pid);
           if (rooms.get(room.code) === room && room.state && gameOver(room.state)) maybeAgain(room);
         } else if (holdsSeat(room, pid)) { // from the waiting room while the others play on: the computer keeps the seat
           installStandIn(room, pid); room.members[pid].lobby = false;
           letGo(room, pid, { t: "left" });
+          if (freeTable(room)) removeMember(room, pid);
         } else {
           const m = room.members[pid];
           letGo(room, pid, { t: "left" });
@@ -989,6 +998,23 @@ module.exports = function roomServer(g) {
     clearLeaveVote(room);
     room.members.forEach((m) => { if (!m.lobby) m.ready = false; m.lobby = false; delete m.rematch; delete m.playon; });
     schedule(room);
+  }
+  // A running game without anybody at the table, while somebody sits in the waiting room: one went back after the game, the other one took
+  // the rematch and then left it. Nobody could vote or end it, and the start button stays hidden as long as a game runs.
+  // Somebody whose computer plays on for them (standIn) still has a part in the game.
+  function deserted(room) {
+    if (!room.state || gameOver(room.state)) return false;
+    const on = online(room.code), here = room.members.map((_, i) => i).filter((i) => on.has(i));
+    return here.length > 0 && !here.some((i) => room.members[i].standIn || inGame(room, i));
+  }
+  // ... then the game is over. Returns true if it acted; somebody whose connection has just dropped is waited for (armDrop).
+  function freeTable(room) {
+    if (!deserted(room) || room.members.some((m, i) => inGame(room, i) && !m.bot && graceTimers.has(room.code + ":" + i))) return false;
+    toLobby(room);
+    const on = online(room.code);
+    if (!on.has(room.host)) room.host = room.members.findIndex((m, i) => !m.bot && on.has(i)); // somebody has to be able to start
+    room.touched = Date.now();
+    return true;
   }
   // After a game everybody goes back to the waiting room and the host starts the next game from there: there is no rematch vote.
   // Once nobody (online) is left looking at the result, the room is back in the waiting room by itself. Returns true if it acted.
