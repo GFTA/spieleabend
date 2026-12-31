@@ -17,6 +17,8 @@ Vom Client gesperrt: `timeout`, `playon`, `next` nach Spielende, `skip` außer v
 
 ## Verlassen und Wiederkommen
 Socket weg → `armDrop` (12 s `DROP_GRACE_MS`) → `startLeaveVote` (45 s, bot oder warten) → `installStandIn` behält Geheimnis und Platz, `attach`/`sit` gibt ihn zurück. Danach fragt `armGone` nach dem Nächsten. Beim Herunterfahren (`closing`) zählt nichts als Verlassen.
+
+Sitzt niemand Verbundenes mehr am Tisch, aber jemand im Warteraum (`deserted`: einer ging zurück, der andere nahm die Revanche und verließ sie), kann keiner abstimmen: `freeTable` beendet das Spiel und gibt den Warteraum frei. Beim Verlassen sofort, bei Verbindungsabbruch erst nach Karenz + `LEAVE_VOTE_MS`. Wer einen `standIn` hat, zählt noch als beteiligt. Tests: `maedn/test/abandoned.test.js`, `kart/test/server.test.js`.
 Host-Regeln in `broadcast`: Party-Host ist Host, sobald er da ist; ein Computer ist nie Host.
 
 ## Nach dem Spiel

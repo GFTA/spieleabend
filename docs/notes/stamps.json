@@ -209,7 +209,7 @@
   "start/public/sync-ui.js": "9749e185f490"
  },
  "room-server": {
-  "shared/room-server.js": "7b9fae2b8b23"
+  "shared/room-server.js": "d6ed8f6c717b"
  },
  "room-ui": {
   "shared/room-ui.js": "3111a9443d65",

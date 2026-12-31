@@ -66,6 +66,15 @@ test("a person leaves in the middle: the computer drives on; rubbish does no har
   a.send({ t: "ping" }); await a.next((m) => m.t === "pong"); a.ws.close(); b.ws.close();
 });
 
+test("one goes to the waiting room, the other one takes a rematch and leaves it: the room is free again", { timeout: 30000 }, async () => {
+  const port = server.address().port, a = client(port), b = client(port); await a.open; await b.open; const free = (m) => m.t === "room" && !m.view;
+  a.send({ t: "create", name: "Anna", course: "sonne", laps: 1 }); const j = await a.next((m) => m.t === "joined"); b.send({ t: "join", code: j.code, name: "Ben" }); await b.next((m) => m.t === "joined"); a.send({ t: "bot" }); b.send({ t: "ready", on: true });
+  await a.next((m) => m.t === "room" && m.members.length === 3 && m.members.some((x) => x.ready)); a.send({ t: "start" }); await b.next((m) => m.t === "room" && m.view);
+  a.send({ t: "act", a: { t: "giveup" } }); b.send({ t: "act", a: { t: "giveup" } }); await a.next((m) => m.t === "room" && m.view && m.view.phase === "roundEnd"); a.send({ t: "lobby" }); await b.next((m) => m.t === "room" && m.members.some((x) => x.lobby));
+  b.send({ t: "rematch", on: true }); await a.next((m) => m.t === "room" && m.view && m.view.stage === "garage"); b.send({ t: "leave" }); await b.next((m) => m.t === "left");
+  await a.next(free); a.send({ t: "start" }); const r = await a.next((m) => m.t === "room" && m.view); assert.strictEqual(r.view.stage, "garage"); assert.strictEqual(r.members[r.you].lobby, false); a.ws.close(); b.ws.close();
+});
+
 test("a disaster online: the server says when, both browsers know the same moment, also somebody who comes back", { timeout: 60000 }, async () => {
   const port = server.address().port, a = client(port), b = client(port); await a.open; await b.open;
   a.send({ t: "create", name: "Anna", course: "ausbruch", laps: 1, cls: 3 }); const joined = await a.next((m) => m.t === "joined"); b.send({ t: "join", code: joined.code, name: "Ben" }); await b.next((m) => m.t === "joined"); b.send({ t: "ready", on: true }); await a.next((m) => m.t === "room" && m.members.length === 2 && m.members[1].ready); a.send({ t: "start" });
