@@ -55,8 +55,8 @@
   "codenames/server.js": "ad2729f51e68",
   "codenames/public/app.js": "0ee779151366",
   "codenames/public/game.js": "540b77f4b9a9",
-  "codenames/public/index.html": "e7b7e527e13f",
-  "codenames/public/tour.js": "ebdc7d2bc52f"
+  "codenames/public/index.html": "fdbb314ea0b3",
+  "codenames/public/tour.js": "4a7697c1167d"
  },
  "dame": {
   "dame/server.js": "921951f14e2d",

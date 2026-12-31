@@ -22,7 +22,7 @@ Handy und PC haben eigene Aufteilung; `buildBoard` baut einmal, `renderBoard` ä
 - Handy (hoch und quer): Spieler im Team als Bild über dem Namen, Chef mit Brille am Bild. Quer stehen Uhr, Teams und Dock rechts.
 
 ## Look „Nachtpost“
-Eigener Look mit eigenem Namen: Team Fuchs (Bernstein, `--t0`) gegen Team Rabe (Violett, `--t1`), Wörter sind Briefumschläge (`.cw::before` = Lasche), aufgedeckt kommt ein Wachssiegel (`.sg`) mit Bild aus `EMBLEM` (Fuchs, Rabe, Mond, Totenkopf). Schrift auf Teamfarben über `--on0/--on1` und `--tcOn`. Ordner, ID und Eintrag auf der Startseite heißen weiter `codenames`.
+Eigener Look („Nachtpost“ ist nur der interne Name, überall sichtbar heißt das Spiel Codenames): Team Fuchs (Bernstein, `--t0`) gegen Team Rabe (Violett, `--t1`), Wörter sind Briefumschläge (`.cw::before` = Lasche), aufgedeckt kommt ein Wachssiegel (`.sg`) mit Bild aus `EMBLEM` (Fuchs, Rabe, Mond, Totenkopf). Schrift auf Teamfarben über `--on0/--on1` und `--tcOn`.
 - `teamHTML`: je Team zwei Felder (Chef, Ermittler), `.role.on` ist gerade gefragt, „Beitreten“ steht im Feld.
 - Der Hinweis liegt unter dem Brett (`#clueLine`, `order:2`), die Zahl kommt aus der aufklappenden Reihe `#nums`.
 
