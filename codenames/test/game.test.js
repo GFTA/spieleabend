@@ -49,7 +49,9 @@ test("no start without a chief and a guesser on both sides", () => {
 });
 
 test("a clue is one word that is not on the table", () => {
-  const S = started(), c = chief(S), w = S.words[0];
+  const S = started(), c = chief(S), w = "Anker";
+  S.words = [w, "Ei"].concat(S.words.filter((x) => x !== w && x !== "Ei").slice(0, 23)); // fixed, the deck is random
+  assert.strictEqual(Game.act(JSON.parse(JSON.stringify(S)), c, { t: "clue", text: "Eihaus", n: 2 }).ok, true, "a word of two letters is in too many others to forbid them all");
   for (const text of ["", "  ", "zwei Worte", w, w.toUpperCase(), w + "haus", "x".repeat(30), "!!!", 5, null]) assert.strictEqual(Game.act(S, c, { t: "clue", text, n: 2 }).ok, false, String(text));
   for (const n of [-2, 10, 1.5, "2", null, NaN]) assert.strictEqual(Game.act(S, c, { t: "clue", text: SAFE, n }).ok, false);
   assert.strictEqual(Game.act(S, guesser(S), { t: "clue", text: SAFE, n: 2 }).ok, false, "only the chief");
