@@ -35,7 +35,9 @@ const Sim = require("../public/sim.js");
 async function turn(me, other, v) {
   const n = v.n, W = Sim.attach(JSON.parse(JSON.stringify(v.W))), send = (r) => { me.send({ t: "i", n, f: steps, r }); steps += Sim.feed(W, r); }; let steps = 0; assert.strictEqual(v.stage, "turn");
   while (W.m === "drop") { let k = 0; const C = Sim.attach(JSON.parse(JSON.stringify(W))); while (C.m === "drop" && k < 50) { Sim.step(C); k++; } send([[k, 0, null]]); await new Promise((r) => setTimeout(r, 2)); }
-  send([[20, Sim.RIGHT, null], [5, 0, 3400]]); const got = await other.next((m) => m.t === "i" && m.n === n); assert.ok(Array.isArray(got.r)); send([[0, "f", 45], [150, 0, null], [30, 0, null]]); while (W.m === "back") send([[25, 0, null]]);
+  // the land is random: walk the way where the worm keeps its feet on the ground, in the air it could not shoot
+  const way = [Sim.RIGHT, Sim.LEFT].find((d) => { const C = Sim.attach(JSON.parse(JSON.stringify(W))); Sim.feed(C, [[20, d, null], [5, 0, null]]); const w = Sim.active(C); return C.m === "go" && w && w.on === 1; }) || 0;
+  send([[20, way, null], [5, 0, 3400]]); const got = await other.next((m) => m.t === "i" && m.n === n); assert.ok(Array.isArray(got.r)); send([[0, "f", 45], [150, 0, null], [30, 0, null]]); while (W.m === "back") send([[25, 0, null]]);
   const film = (await other.next((m) => m.t === "room" && m.view && m.view.n === n && m.view.stage === "film")).view; assert.ok(film.runs.length >= 4); assert.ok(film.left > 0);
   const next = (await other.next((m) => m.t === "room" && m.view && m.view.n === n + 1, 40000)).view; Sim.finish(W); if (next.phase === "play") Sim.begin(W); assert.strictEqual(JSON.stringify(Sim.snapshot(W)), JSON.stringify(next.W), "server and page have worked out the same"); return next;
 }
