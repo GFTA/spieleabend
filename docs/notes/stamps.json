@@ -53,10 +53,10 @@
  },
  "codenames": {
   "codenames/server.js": "ad2729f51e68",
-  "codenames/public/app.js": "73614b9f5e00",
-  "codenames/public/game.js": "c747b740c836",
-  "codenames/public/index.html": "f8390ddfb3a5",
-  "codenames/public/tour.js": "11e7cffa2093"
+  "codenames/public/app.js": "0ee779151366",
+  "codenames/public/game.js": "540b77f4b9a9",
+  "codenames/public/index.html": "fdbb314ea0b3",
+  "codenames/public/tour.js": "4a7697c1167d"
  },
  "dame": {
   "dame/server.js": "921951f14e2d",

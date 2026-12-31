@@ -1,4 +1,4 @@
-// Tutorial steps for Codenames (engine: shared/tutorial.js). Scripted: the person is an investigator of team red, which begins.
+// Tutorial steps for Codenames (engine: shared/tutorial.js). Scripted: the person is an investigator of team fox, which begins.
 Tutorial.define({
   seed: 0,
   opponents: 3,

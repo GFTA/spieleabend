@@ -25,7 +25,9 @@
   const LEVELS = Object.entries(G.LEVELS).map(([v, name]) => [+v, name]).sort((x, y) => (x[0] || 9) - (y[0] || 9)); // "Zufällig" (0) last
   const TIMES = G.TIMES.map((t) => [t, t ? t + " s" : "Ohne"]);
   const ROLES = [["guess", "Ermittler", "du rätst"], ["chief", "Chef", "du gibst Hinweise"]];
-  const SIGN = ["◆", "●", "", "☠"]; // team red, team blue, bystander, assassin: never colour alone
+  // the seals: fox, raven, moon (bystander), skull (assassin). Every colour has its own picture, never colour alone
+  const EMBLEM = ["M5 6l12 9q7-2 14 0l12-9-2 21q-5 12-17 17Q12 39 7 27zM15 24l6 4-6 1zM33 24l-6 4 6 1zM21 36h6l-3 4z", "M7 43q5-7 3-16Q9 7 26 7q10 0 13 9l8 6-11 3q-1 12-10 18zM28 14a3 3 0 1 0 .1 0z", "M29 5a19.500 19.500 0 1 0 14 29A17 17 0 0 1 29 5z", "M24 5C13 5 6 12 6 22q0 8 7 12v8h22v-8q7-4 7-12C42 12 35 5 24 5zM16 20a4.500 4.500 0 1 0 .1 0zM32 20a4.500 4.500 0 1 0 .1 0zM24 29l3 5h-6z"]
+    .map((d) => `<svg class="em" viewBox="0 0 48 48" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${d}"/></svg>`);
 
   let mode = null;        // "local" | "online" | null
   let L = null;           // local engine state
@@ -189,13 +191,18 @@
       `<span class="pinfo"><span class="pname">${esc(p.name)}</span><span class="pmeta">${p.chief ? "🕶️ " : "🔍 "}${tag}</span></span>${p.wins ? `<span class="pwins" title="Siege">${p.wins}</span>` : ""}</div>`;
   }
   function teamHTML(t) {
-    const setup = V.phase === "setup", list = V.players.map((_, i) => i).filter((i) => V.players[i].team === t).sort((a, b) => V.players[b].chief - V.players[a].chief);
-    const me = meP(), here = me && me.team === t;
+    const setup = V.phase === "setup", me = meP(), here = me && me.team === t;
+    const live = (V.phase === "clue" || V.phase === "guess") && V.team === t;
+    const role = (chief) => {
+      const list = V.players.map((_, i) => i).filter((i) => V.players[i].team === t && V.players[i].chief === chief), mine = here && me.chief === chief;
+      return `<div class="role${chief ? " rchief" : ""}${live && chief === (V.phase === "clue") ? " on" : ""}" style="--n:${Math.max(1, list.length)}"><span class="rl">${chief ? "Chef" : "Ermittler"}</span>` +
+        `<div class="tplates">${list.map(plateHTML).join("")}</div>` +
+        (setup && me && !mine ? `<button type="button" class="btn tjoin" data-side="${t}" data-chief="${chief ? 1 : 0}" aria-label="Team ${G.TEAMS[t]}, ${chief ? "Chef" : "Ermittler"} werden">Beitreten</button>` : "") + "</div>";
+    };
     const clues = V.clues.filter((c) => c.team === t);
-    return `<div class="thead"><span class="tname"><i>${SIGN[t]}</i> Team ${G.TEAMS[t]}</span>${setup ? "" : `<b class="tleft" title="noch zu finden">${V.remain[t]}</b>`}</div>` +
-      `<div class="tplates">${list.map(plateHTML).join("")}</div>` +
-      (setup && me ? `<div class="tjoin"><button type="button" class="btn" data-side="${t}" data-chief="0" ${here && !me.chief ? "disabled" : ""}>🔍 Ermittler werden</button><button type="button" class="btn" data-side="${t}" data-chief="1" ${here && me.chief ? "disabled" : ""}>🕶️ Chef werden</button></div>` : "") +
-      (setup ? "" : `<ol class="clues" aria-label="Hinweise von Team ${G.TEAMS[t]}">${clues.map((c) => `<li><span class="ct">${esc(c.text)} <b>${numText(c.n)}</b></span>${c.hits.length ? `<span class="ch">${c.hits.map((h) => `<i class="h${h.kind}">${SIGN[h.kind] || "○"} ${esc(V.words[h.i])}</i>`).join("")}</span>` : ""}</li>`).join("")}</ol>`);
+    return `<span class="crest" aria-hidden="true">${EMBLEM[t]}</span><div class="thead"><span class="tname"><i>${EMBLEM[t]}</i> Team ${G.TEAMS[t]}</span>${setup ? "" : `<b class="tleft" title="noch zu finden">${V.remain[t]}</b>`}</div>` +
+      `<div class="roles">${role(true)}${role(false)}</div>` +
+      (setup ? "" : `<ol class="clues" aria-label="Hinweise von Team ${G.TEAMS[t]}">${clues.map((c) => `<li><span class="ct">${esc(c.text)} <b>${numText(c.n)}</b></span>${c.hits.length ? `<span class="ch">${c.hits.map((h) => `<i class="h${h.kind}">${EMBLEM[h.kind]} ${esc(V.words[h.i])}</i>`).join("")}</span>` : ""}</li>`).join("")}</ol>`);
   }
 
   function buildBoard() {
@@ -204,7 +211,7 @@
       return `<button type="button" class="cw${n > 9 ? " long" : n > 7 ? " mid" : ""}" data-i="${i}"><span class="sg" aria-hidden="true"></span><span class="wd">${esc(w)}</span><span class="mk" aria-hidden="true"></span></button>`;
     }).join("");
   }
-  const KIND = ["Team Rot", "Team Blau", "Zivilist", "Attentäter"];
+  const KIND = [`Team ${G.TEAMS[0]}`, `Team ${G.TEAMS[1]}`, "Zivilist", "Attentäter"];
   function renderBoard() {
     const key = V.rid + ":" + V.words.length;
     if (boardKey !== key) { boardKey = key; buildBoard(); flips.clear(); plan.clear(); if (V.words.length) { $("#board").classList.remove("deal"); void $("#board").offsetWidth; $("#board").classList.add("deal"); } }
@@ -216,7 +223,7 @@
       el.className = el.className.replace(/ (open|key|k\d|mine|plan|can|flip)\b/g, "") + (o >= 0 ? " open" : k >= 0 ? " key" : "") + (kind >= 0 ? " k" + kind : "") +
         (myMark && myMark[1] === i ? " mine" : "") + (own && plan.has(i) ? " plan" : "") + ((guess && o < 0) || own ? " can" : "");
       if (flips.has(i)) { void el.offsetWidth; el.classList.add("flip"); }
-      el.querySelector(".sg").textContent = kind >= 0 ? SIGN[kind] : "";
+      const sg = el.querySelector(".sg"); if (sg.dataset.k !== String(kind)) { sg.dataset.k = kind; sg.innerHTML = kind >= 0 ? EMBLEM[kind] : ""; }
       const mk = V.marks.filter(([, w]) => w === i).map(([p]) => `<i class="av-i">${V.players[p].avatar}</i>`).join("");
       const m = el.querySelector(".mk"); if (m.innerHTML !== mk) m.innerHTML = mk;
       el.setAttribute("aria-label", V.words[i] + (kind >= 0 ? `, ${KIND[kind]}${o >= 0 ? ", aufgedeckt" : ""}` : ""));
@@ -229,7 +236,7 @@
     if (!over) peek = false;
     endAt = Date.now() + V.left;
     const tk = `${V.rid}:${V.turn}:${V.phase}`;
-    if (tk !== turnKey) { turnKey = tk; plan.clear(); num = 1; numTouched = false; $("#clueInput").value = ""; lastSec = -1; if (canClue() && matchMedia("(hover:hover)").matches) setTimeout(() => $("#clueInput").focus(), 0); }
+    if (tk !== turnKey) { turnKey = tk; $("#nums").hidden = true; plan.clear(); num = 1; numTouched = false; $("#clueInput").value = ""; lastSec = -1; if (canClue() && matchMedia("(hover:hover)").matches) setTimeout(() => $("#clueInput").focus(), 0); }
     const g = $("#game");
     g.classList.toggle("setup", setup); g.dataset.team = over ? V.last.team : V.team;
     g.classList.toggle("spy", !!V.key && !over);
@@ -249,12 +256,12 @@
     if (over) cl.innerHTML = `<span class="cwait">Team ${G.TEAMS[V.last.team]} gewinnt</span>`;
     else if (guess && V.clue) {
       const max = V.clue.n > 0 ? V.clue.n + 1 - V.picked : 0;
-      cl.innerHTML = `<span class="cword">${esc(V.clue.text)}</span><span class="cnum">${numText(V.clue.n)}</span><small>${max ? `noch ${max} ${max === 1 ? "Versuch" : "Versuche"}` : "beliebig viele Versuche"}</small>`;
+      cl.innerHTML = `<span class="cword${V.clue.text.length > 10 ? " lg" : ""}">${esc(V.clue.text)}</span><span class="cnum">${numText(V.clue.n)}</span><small>${max ? `noch ${max} ${max === 1 ? "Versuch" : "Versuche"}` : "beliebig viele Versuche"}</small>`;
     } else if (clue) cl.innerHTML = canClue() ? '<span class="cwait">Du bist dran: Gib deinem Team einen Hinweis</span>' : `<span class="cwait">Chef ${esc(V.players[V.cur].name)} überlegt einen Hinweis …</span>`;
 
     // dock
     let who, hint, av = "";
-    if (setup) { who = "Teams wählen"; hint = !me ? "Du schaust zu." : V.ready ? "Such dir Team und Rolle aus, dann „Los geht's“." : "Jedes Team braucht einen Chef und mindestens einen Ermittler."; av = "🕵️"; }
+    if (setup) { who = "Teams wählen"; hint = !me ? "Du schaust zu." : V.ready ? "Such dir Team und Rolle aus, dann „Los geht's“." : "Jedes Team braucht einen Chef und mindestens einen Ermittler."; av = "✉️"; }
     else if (over) { who = `Team ${G.TEAMS[V.last.team]} gewinnt`; hint = "Alle Karten liegen offen."; av = "🏆"; }
     else if (canClue()) { who = "Dein Hinweis"; hint = "Ein Wort und wie viele Karten dazu passen. Tippe deine Karten an, um zu zählen."; av = me.avatar; }
     else if (canGuess()) { const mk = V.marks.find(([p]) => p === V.me); who = mk ? `„${V.words[mk[1]]}“ gewählt` : "Welches Wort passt?"; hint = mk ? "Dein Team sieht deinen Tipp. Aufdecken gilt sofort." : V.picked ? "Weiterraten oder aufhören?" : "Tippe eine Karte an."; av = me.avatar; }
@@ -294,8 +301,12 @@
     box.innerHTML = `<small>${ideas.length ? plan.size ? "Passt zu deiner Auswahl:" : "Das versteht der Computer gut:" : "Dazu kennt der Computer nichts. Schreib etwas Eigenes."}</small>` + ideas.map((x) => `<button type="button" class="chipb" data-idea="${esc(x.text)}" data-n="${x.n}">${esc(x.text)} <b>${x.n}</b></button>`).join("");
   }
   $("#ideas").addEventListener("click", (e) => { const b = e.target.closest("[data-idea]"); if (!b) return; $("#clueInput").value = b.dataset.idea; num = +b.dataset.n; numTouched = true; $("#numOut").textContent = numText(num); });
-  const NUMS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, -1];
-  $("#clueForm").addEventListener("click", (e) => { const b = e.target.closest("[data-d]"); if (!b) return; num = NUMS[Math.max(0, Math.min(NUMS.length - 1, NUMS.indexOf(num) + +b.dataset.d))]; numTouched = true; $("#numOut").textContent = numText(num); });
+  const NUMS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0, -1];
+  $("#nums").innerHTML = NUMS.map((n) => `<button type="button" data-num="${n}">${numText(n)}</button>`).join("");
+  const showNums = (on) => { $("#nums").hidden = !on; $("#numOut").setAttribute("aria-expanded", String(on)); for (const b of $("#nums").children) b.setAttribute("aria-pressed", String(+b.dataset.num === num)); };
+  $("#numOut").addEventListener("click", () => showNums($("#nums").hidden));
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".numpick")) showNums(false); });
+  $("#nums").addEventListener("click", (e) => { const b = e.target.closest("[data-num]"); if (!b) return; num = +b.dataset.num; numTouched = true; $("#numOut").textContent = numText(num); showNums(false); });
   $("#clueForm").addEventListener("submit", (e) => {
     e.preventDefault();
     if (!canClue()) return;
@@ -319,7 +330,7 @@
   $("#resultBtn").addEventListener("click", () => { peek = false; render(); });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { const open = ["#menu", "#reactBar"].find((s) => !$(s).hidden); if (open) $(open).hidden = true; return; }
+    if (e.key === "Escape") { if (!$("#nums").hidden) { showNums(false); return; } const open = ["#menu", "#reactBar"].find((s) => !$(s).hidden); if (open) $(open).hidden = true; return; }
     if (e.key !== "Enter" || e.target.closest("input, textarea, button") && !e.target.closest("#board") || !$("#menu").hidden || $("#game").hidden) return;
     if (canGuess() && V.marks.some(([p]) => p === V.me)) { e.preventDefault(); pick(); }
   });
