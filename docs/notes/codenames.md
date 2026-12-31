@@ -21,7 +21,13 @@ Zwei Teams, 4 bis 10 Spieler (`minPlayers` 4, Computer zählen mit). Wer den Att
 Handy und PC haben eigene Aufteilung; `buildBoard` baut einmal, `renderBoard` ändert nur Zustände. `banner` für Teamwechsel. `resume()` für die Uhr.
 - Handy (hoch und quer): Spieler im Team als Bild über dem Namen, Chef mit Brille am Bild. Quer stehen Uhr, Teams und Dock rechts.
 
+## Look „Nachtpost“
+Eigener Look mit eigenem Namen: Team Fuchs (Bernstein, `--t0`) gegen Team Rabe (Violett, `--t1`), Wörter sind Briefumschläge (`.cw::before` = Lasche), aufgedeckt kommt ein Wachssiegel (`.sg`) mit Bild aus `EMBLEM` (Fuchs, Rabe, Mond, Totenkopf). Schrift auf Teamfarben über `--on0/--on1` und `--tcOn`. Ordner, ID und Eintrag auf der Startseite heißen weiter `codenames`.
+- `teamHTML`: je Team zwei Felder (Chef, Ermittler), `.role.on` ist gerade gefragt, „Beitreten“ steht im Feld.
+- Der Hinweis liegt unter dem Brett (`#clueLine`, `order:2`), die Zahl kommt aus der aufklappenden Reihe `#nums`.
+
 ## Fallen
+- Dock und Hinweiszettel haben je Rolle eine feste Mindesthöhe, sonst springt das Brett beim Zugwechsel.
 - `S.cur` ist beim Raten nur der erste Ermittler, raten darf das ganze Team. Wer wartet, sagt `waitingFor(S)`.
 - `P.team`/`P.chief` überleben die Revanche.
 - Menschlicher Playtest offen.

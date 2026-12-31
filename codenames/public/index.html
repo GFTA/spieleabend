@@ -72,8 +72,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .plate .pname{font-size:14px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plate .pmeta{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .plate .pwins{flex:none;min-width:22px;height:22px;padding:0 6px;border-radius:11px;display:grid;place-items:center;font-weight:800;font-size:12px;background:var(--surface)}
-.tjoin{display:flex;flex-direction:column;gap:6px}
-.tjoin .btn{padding:10px 6px;font-size:14px}
 .clues{list-style:none;margin:0;padding:0;display:none}
 .arena{grid-area:arena;position:relative;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px 12px}
 .clueline{flex:none;min-height:38px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 10px;text-align:center}
@@ -129,9 +127,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 .cfrow{display:flex;gap:8px}
 .cfrow .field{flex:1}
 .cfrow .btn{padding:12px 14px}
-.stepper{flex:none;display:flex;align-items:center;border-radius:12px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line)}
-.stepper button{width:34px;height:46px;border:0;background:transparent;font-size:22px;font-weight:800}
-.stepper output{min-width:1.3em;text-align:center;font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
 .ideas{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .ideas small{flex-basis:100%;font-size:13px;color:var(--muted)}
 .chipb{border:0;border-radius:999px;padding:8px 13px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line);font-weight:700;font-size:14px}
@@ -214,7 +209,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   .setupcard .big{font-size:96px;line-height:1}
   .setupcard h2{margin:0;font-family:var(--display);font-weight:400;font-size:32px}
   .setupcard .hint{font-size:16px}
-  .tjoin .btn{padding:13px 10px;font-size:15px}
   .dock{border-radius:22px;padding:14px 18px;box-shadow:inset 0 0 0 1.5px var(--line);display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,auto);align-items:center;gap:8px 20px}
   .dock.myturn{box-shadow:inset 0 0 0 2px var(--accent)}
   .dock:has(.clueform:not([hidden])){grid-template-columns:minmax(180px,.7fr) minmax(0,1.6fr)}
@@ -260,7 +254,6 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   #game[data-land="side"] .cfrow{flex-wrap:wrap;gap:7px}
   #game[data-land="side"] .cfrow .field{flex:1 1 100%;padding:9px 12px;font-size:16px}
   #game[data-land="side"] .cfrow .btn{flex:1;padding:10px 8px;font-size:15px}
-  #game[data-land="side"] .stepper button{height:40px}
   /* choosing teams: the two lists take the place of the words */
   #game[data-land="side"].setup .teams{grid-area:1/1/-1/2;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px 0}
   #game[data-land="side"].setup .team{overflow-y:auto;scrollbar-width:none}
@@ -268,8 +261,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   #game[data-land="side"].setup .plate{padding:3px 8px}
   #game[data-land="side"].setup .pname{line-height:1.2}
   #game[data-land="side"].setup .pmeta{font-size:11px;line-height:1.2}
-  #game[data-land="side"].setup .tjoin{margin-top:auto;flex-direction:row}
-  #game[data-land="side"].setup .tjoin .btn{flex:1;padding:8px 4px;font-size:12.5px}
+  #game[data-land="side"].setup .tjoin{padding:7px 4px;font-size:12.5px}
 }
 /* small players while playing: the picture above the name, the chief's glasses at the picture, so names stay readable */
 @media (max-width:560px),(max-height:520px) and (min-width:560px) and (orientation:landscape){
@@ -290,6 +282,103 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
   #game:not(.setup) .cw{min-height:46px}
 }
 /* ---------- end: on its side */
+/* ---------- look "Nachtpost": letters on a night table, foxes (amber) against ravens (violet), wax seals ---------- */
+:root{--t0:#e39a2d;--t1:#7450c8;--on0:#2a1703;--on1:#fff;--paper:#f3e8d3;--paper2:#e2d0ae;--ink:#2a2033;--civ:#8f9bb0;--kill:#1b1622}
+:root[data-cb]{--t0:#ffc933;--t1:#43309c}
+.em{width:1em;height:1em;display:block}
+#game::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;transition:background .5s;
+  background:radial-gradient(90% 70% at 50% 0,color-mix(in srgb,var(--tc,transparent) 34%,transparent),transparent 75%)}
+#game.setup::before{background:none}
+.team{position:relative;overflow:hidden;isolation:isolate}
+.team.t0{--on:var(--on0)}.team.t1{--on:var(--on1)}
+.crest{position:absolute;z-index:-1;right:-14px;bottom:-18px;font-size:110px;color:var(--tc);opacity:.16;pointer-events:none}
+.team.t1 .crest{right:auto;left:-14px}
+.tname i{color:var(--on);font-size:14px;border-radius:50%}
+.tname i,.clues .ch i{vertical-align:middle}
+.clues .ch i{display:inline-flex;align-items:center;gap:4px}
+.roles{display:flex;gap:6px;min-width:0}
+.role{flex:var(--n,1) 1 0;min-width:0;display:flex;flex-direction:column;gap:5px;border-radius:14px}
+.role .tplates{flex:1}
+.rl{display:none;font-size:13px;font-weight:800;color:var(--muted)}
+.tjoin{padding:10px 6px;font-size:14px;background:var(--tc);color:var(--on);box-shadow:none}
+#game.setup .rl{display:block}
+#game.setup .plate .pmeta{display:none}
+#game[data-team="0"]{--tcOn:var(--on0)}#game[data-team="1"]{--tcOn:var(--on1)}
+/* the clue is the note under the letters */
+.clueline{order:2}
+.clueline:has(.cword){padding:5px 8px 5px 18px;border-radius:14px;background:var(--paper);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.28);animation:note .35s ease-out}
+.clueline:has(.cword) small{color:#6b5c4a;padding-right:8px}
+.clueline .cnum{color:var(--tcOn,#fff);border-radius:50%;padding:0}
+@keyframes note{from{transform:translateY(16px);opacity:0}}
+.bigclue{color:var(--on0);border-radius:12px}.bigclue.t1{color:var(--on1)}
+/* a word is a letter: flap on top, the word below, a wax seal once it is known */
+.cw{border-radius:8px;overflow:visible;place-items:end center;padding:4px 3px 14%;background:linear-gradient(180deg,var(--paper),var(--paper2))}
+.cw::before{content:"";position:absolute;inset:0 0 auto;height:52%;border-radius:8px 8px 0 0;background:rgba(60,40,20,.13);clip-path:polygon(0 0,100% 0,50% 100%)}
+.cw .wd{position:relative}
+.cw .sg{left:50%;top:7%;width:clamp(20px,36%,46px);aspect-ratio:1;margin:0;transform:translateX(-50%);border-radius:47% 53% 50% 50%/52% 48% 53% 47%;display:grid;place-items:center;font-size:clamp(12px,2.6vw,17px);color:#fff}
+.cw .sg:empty{display:none}
+.cw .sg .em{width:64%;height:64%}
+.cw .mk{top:4px;right:4px;z-index:1}
+.spy .cw.open{opacity:.55;color:var(--text)}
+.cw.k0 .sg{background:#a65a0c}.cw.k1 .sg{background:#4a2c93}.cw.k2 .sg{background:#65718a}.cw.k3 .sg{background:#000}
+.cw.open .sg{box-shadow:0 2px 0 rgba(0,0,0,.3),inset 0 0 0 2px rgba(255,255,255,.28)}
+.cw.key.k0,.cw.key.k1{border-bottom:0}
+.cw.key.k0{background:color-mix(in srgb,var(--t0) 58%,var(--paper))}.cw.key.k1{background:color-mix(in srgb,var(--t1) 40%,var(--paper))}
+.cw.key.k3{background:#3a3442}
+.cw.open.k0{background:var(--t0);color:var(--on0)}.cw.open.k1{background:var(--t1);color:var(--on1)}.cw.open.k2{background:var(--civ);color:#1d2430}
+.cw.flip .sg{animation:seal .5s .3s cubic-bezier(.3,1.5,.5,1) backwards}
+@keyframes seal{from{transform:translateX(-50%) scale(3) rotate(-30deg);opacity:0}}
+.numpick{flex:none}
+.cfrow{position:relative}
+#numOut{width:50px;height:50px;border:0;border-radius:50%;background:var(--tc);color:var(--tcOn);font-weight:800;font-size:22px}
+.nums{position:absolute;z-index:6;right:0;bottom:calc(100% + 10px);display:grid;grid-template-columns:repeat(6,minmax(0,44px));gap:5px;padding:8px;max-width:100%;border-radius:16px;background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--line),0 14px 34px rgba(0,0,0,.5)}
+.nums button{height:44px;border:0;border-radius:12px;background:var(--bg2);font-weight:800;font-size:18px}
+.nums button[aria-pressed="true"]{background:var(--tc);color:var(--tcOn)}
+.duel{width:min(300px,80%)}
+@media (max-width:899px){#game.setup .roles{flex-direction:column}#game.setup .role{flex:none}}
+@media (min-width:900px) and (min-height:560px){
+  .crest{font-size:250px;right:-46px;bottom:-40px}.team.t1 .crest{left:-46px}
+  .roles{flex:none;flex-direction:column;gap:10px}
+  .role{flex:none;padding:10px;background:color-mix(in srgb,var(--bg2) 62%,transparent);box-shadow:inset 0 0 0 1.5px var(--line);transition:box-shadow .25s}
+  .role.on{box-shadow:inset 0 0 0 2.5px var(--accent)}
+  .rl{display:block}
+  .tname i{font-size:19px}
+  .plate .pmeta{display:none}
+  .clueline:has(.cword){min-width:min(560px,80%);justify-content:center}
+  .cw{border-radius:10px;padding-bottom:9%}.cw::before{border-radius:10px 10px 0 0}
+  .cw .sg{left:50%;top:9%;width:auto;height:44%;font-size:clamp(16px,1.7vw,30px)}.cw.open .sg{font-size:clamp(16px,1.7vw,30px)}
+}
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"] .roles{flex:1;flex-direction:row}
+  #game[data-land="side"].setup .roles{flex-direction:column}
+  #game[data-land="side"] .crest{font-size:80px}
+  #game[data-land="side"] .cw{padding-bottom:7%}
+  #game[data-land="side"] .cw .sg{width:auto;height:44%;font-size:14px}
+  #game[data-land="side"] .numpick{display:contents}
+  #game[data-land="side"] #numOut{width:42px;height:42px;flex:none}
+  #game[data-land="side"] .nums{position:static;order:5;flex:1 1 100%;grid-template-columns:repeat(6,1fr);padding:4px}
+  #game[data-land="side"] .nums button{height:32px;font-size:16px}
+  #game[data-land="side"] .clueform:has(.nums:not([hidden])) .ideas,#game[data-land="side"]>.dock:has(.nums:not([hidden])) .who{display:none}
+}
+/* the letters never move: dock and note keep one height in every phase, for guessers and (more room for the form) for chiefs */
+.dock{justify-content:center}
+@media (max-width:899px) and (orientation:portrait){
+  #game:not(.setup) .dock{min-height:118px}
+  #game.spy:not(.setup) .dock{min-height:192px}
+  #game:not(.setup) .clueline{height:46px;flex-wrap:nowrap}
+  .clueline small{white-space:nowrap;font-size:13px}
+  .clueline .cword.lg{font-size:4vw}.clueline:has(.lg) small{display:none}
+  #game:not(.setup) .dock:has(.clueform:not([hidden])) :is(.who small,.ideas small){display:none}
+  #game:not(.setup) .ideas{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -14px;padding:0 14px}
+  #game:not(.setup) .chipb{flex:none}
+}
+@media (min-width:900px) and (min-height:560px){
+  #game:not(.setup) .dock{min-height:104px;align-content:center}
+  #game.spy:not(.setup) .dock{min-height:174px}
+}
+@media (max-height:520px) and (min-width:560px) and (orientation:landscape){
+  #game[data-land="side"]:not(.setup) .clueline{height:42px}
+}
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
@@ -300,8 +389,8 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
 
   <!-- ===== start ===== -->
   <section id="home" class="screen" aria-label="Start">
-    <h1>Codenames</h1>
-    <template data-slot="scene"><svg viewBox="0 0 1200 420" aria-hidden="true"><g transform="translate(258 96)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">MOND</text></g><g transform="translate(372 96)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#3a78d0" stroke="#00000040" stroke-width="2"/><circle cx="0" cy="-9" r="9" fill="#fff"/><path d="M-19 20a19 17 0 0 1 38 0z" fill="#fff"/></g><g transform="translate(486 96)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">PIRAT</text></g><g transform="translate(600 96)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">ROM</text></g><g transform="translate(714 96)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#d5433f" stroke="#00000040" stroke-width="2"/><circle cx="0" cy="-9" r="9" fill="#fff"/><path d="M-19 20a19 17 0 0 1 38 0z" fill="#fff"/></g><g transform="translate(828 96)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">BIRNE</text></g><g transform="translate(942 96)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">ANKER</text></g><g transform="translate(258 168)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#d5433f" stroke="#00000040" stroke-width="2"/><circle cx="0" cy="-9" r="9" fill="#fff"/><path d="M-19 20a19 17 0 0 1 38 0z" fill="#fff"/></g><g transform="translate(372 168)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">TASTE</text></g><g transform="translate(486 168)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#3a78d0" stroke="#00000040" stroke-width="2"/><circle cx="0" cy="-9" r="9" fill="#fff"/><path d="M-19 20a19 17 0 0 1 38 0z" fill="#fff"/></g><g transform="translate(600 168)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">FEDER</text></g><g transform="translate(714 168)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">DRACHE</text></g><g transform="translate(828 168)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#17131f" stroke="#00000040" stroke-width="2"/><path d="M-12-12L12 12M12-12L-12 12" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="translate(942 168)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">GABEL</text></g><g transform="translate(258 240)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">ZUG</text></g><g transform="translate(372 240)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">PILOT</text></g><g transform="translate(486 240)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#d5433f" stroke="#00000040" stroke-width="2"/><circle cx="0" cy="-9" r="9" fill="#fff"/><path d="M-19 20a19 17 0 0 1 38 0z" fill="#fff"/></g><g transform="translate(600 240)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">INSEL</text></g><g transform="translate(714 240)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#3a78d0" stroke="#00000040" stroke-width="2"/><circle cx="0" cy="-9" r="9" fill="#fff"/><path d="M-19 20a19 17 0 0 1 38 0z" fill="#fff"/></g><g transform="translate(828 240)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">STERN</text></g><g transform="translate(942 240)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#d5433f" stroke="#00000040" stroke-width="2"/><circle cx="0" cy="-9" r="9" fill="#fff"/><path d="M-19 20a19 17 0 0 1 38 0z" fill="#fff"/></g><g transform="translate(258 312)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">TORTE</text></g><g transform="translate(372 312)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#3a78d0" stroke="#00000040" stroke-width="2"/><circle cx="0" cy="-9" r="9" fill="#fff"/><path d="M-19 20a19 17 0 0 1 38 0z" fill="#fff"/></g><g transform="translate(486 312)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">HAFEN</text></g><g transform="translate(600 312)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#3a78d0" stroke="#00000040" stroke-width="2"/><circle cx="0" cy="-9" r="9" fill="#fff"/><path d="M-19 20a19 17 0 0 1 38 0z" fill="#fff"/></g><g transform="translate(714 312)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">KETTE</text></g><g transform="translate(828 312)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">WAL</text></g><g transform="translate(942 312)"><rect x="-52" y="-30" width="104" height="60" rx="8" fill="#f3e6cc" stroke="#00000040" stroke-width="2"/><rect x="-44" y="0" width="88" height="24" rx="4" fill="#fff"/><text x="0" y="18" font-size="16" fill="#1b1325" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">BANK</text></g></svg></template>
+    <h1>Nachtpost</h1>
+    <template data-slot="scene"><svg viewBox="0 0 1200 420" aria-hidden="true"><path transform="translate(530 20) scale(3)" fill="#f2cf74" d="M29 5a19.500 19.500 0 1 0 14 29A17 17 0 0 1 29 5z"/><path transform="translate(70 170) scale(4.4)" fill="#eda136" fill-rule="evenodd" d="M5 6l12 9q7-2 14 0l12-9-2 21q-5 12-17 17Q12 39 7 27zM15 24l6 4-6 1zM33 24l-6 4 6 1zM21 36h6l-3 4z"/><path transform="translate(920 168) scale(4.4)" fill="#8d68dc" fill-rule="evenodd" d="M7 43q5-7 3-16Q9 7 26 7q10 0 13 9l8 6-11 3q-1 12-10 18zM28 14a3 3 0 1 0 .1 0z"/><g transform="translate(410 250) rotate(-8)"><rect x="-74" y="-46" width="148" height="92" rx="9" fill="#f1e4cd"/><path d="M-74-38L0 14L74-38" fill="none" stroke="#00000038" stroke-width="4" stroke-linejoin="round"/><text y="36" font-size="21" fill="#2a2033" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">MOND</text></g><g transform="translate(600 292) rotate(3)"><rect x="-74" y="-46" width="148" height="92" rx="9" fill="#f1e4cd"/><path d="M-74-38L0 14L74-38" fill="none" stroke="#00000038" stroke-width="4" stroke-linejoin="round"/><circle cy="4" r="27" fill="#2a2033"/><g transform="translate(-17 -13) scale(.71)"><path fill="#fff" fill-rule="evenodd" d="M24 5C13 5 6 12 6 22q0 8 7 12v8h22v-8q7-4 7-12C42 12 35 5 24 5zM16 20a4.500 4.500 0 1 0 .1 0zM32 20a4.500 4.500 0 1 0 .1 0zM24 29l3 5h-6z"/></g></g><g transform="translate(790 250) rotate(8)"><rect x="-74" y="-46" width="148" height="92" rx="9" fill="#f1e4cd"/><path d="M-74-38L0 14L74-38" fill="none" stroke="#00000038" stroke-width="4" stroke-linejoin="round"/><text y="36" font-size="21" fill="#2a2033" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800">ANKER</text></g><g transform="translate(500 352) rotate(5)"><rect x="-74" y="-46" width="148" height="92" rx="9" fill="#f1e4cd"/><path d="M-74-38L0 14L74-38" fill="none" stroke="#00000038" stroke-width="4" stroke-linejoin="round"/><circle cy="4" r="27" fill="#c8741a"/><g transform="translate(-17 -13) scale(.71)"><path fill="#fff" fill-rule="evenodd" d="M5 6l12 9q7-2 14 0l12-9-2 21q-5 12-17 17Q12 39 7 27zM15 24l6 4-6 1zM33 24l-6 4 6 1zM21 36h6l-3 4z"/></g></g><g transform="translate(705 356) rotate(-5)"><rect x="-74" y="-46" width="148" height="92" rx="9" fill="#f1e4cd"/><path d="M-74-38L0 14L74-38" fill="none" stroke="#00000038" stroke-width="4" stroke-linejoin="round"/><circle cy="4" r="27" fill="#5b3aa8"/><g transform="translate(-17 -13) scale(.71)"><path fill="#fff" fill-rule="evenodd" d="M7 43q5-7 3-16Q9 7 26 7q10 0 13 9l8 6-11 3q-1 12-10 18zM28 14a3 3 0 1 0 .1 0z"/></g></g></svg></template>
     <template data-slot="settings">
       <div class="label">Deine Rolle</div>
       <div class="seg two" id="roleLocal" role="group" aria-label="Deine Rolle"></div>
@@ -337,10 +426,10 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
       </button>
     </div>
 
-    <div class="teams" id="teams"><section class="team t0" id="team0" aria-label="Team Rot"></section><section class="team t1" id="team1" aria-label="Team Blau"></section></div>
+    <div class="teams" id="teams"><section class="team t0" id="team0" aria-label="Team Fuchs"></section><section class="team t1" id="team1" aria-label="Team Rabe"></section></div>
 
     <div class="arena" id="arena">
-      <div class="setupcard" id="setupCard" hidden><div class="big" aria-hidden="true">🕵️</div><h2>Wer spielt mit wem?</h2><p class="hint">Der Chef sieht alle Farben und gibt Hinweise. Die Ermittler raten. Freie Plätze füllen Computer.</p></div>
+      <div class="setupcard" id="setupCard" hidden><svg class="duel" viewBox="0 0 220 110" aria-hidden="true"><path transform="translate(0 5) scale(2)" fill="#eda136" fill-rule="evenodd" d="M5 6l12 9q7-2 14 0l12-9-2 21q-5 12-17 17Q12 39 7 27zM15 24l6 4-6 1zM33 24l-6 4 6 1zM21 36h6l-3 4z"/><path transform="translate(122 5) scale(2)" fill="#8d68dc" fill-rule="evenodd" d="M7 43q5-7 3-16Q9 7 26 7q10 0 13 9l8 6-11 3q-1 12-10 18zM28 14a3 3 0 1 0 .1 0z"/></svg><h2>Wer spielt mit wem?</h2><p class="hint">Der Chef sieht alle Farben und gibt Hinweise. Die Ermittler raten. Freie Plätze füllen Computer.</p></div>
       <div class="clueline" id="clueLine" aria-live="polite"></div>
       <div class="board" id="board" role="group" aria-label="Wörter"></div>
     </div>
@@ -351,7 +440,7 @@ h1{font-family:var(--display);font-weight:400;font-size:40px;letter-spacing:.01e
         <div class="ideas" id="ideas"></div>
         <div class="cfrow">
           <input class="field" id="clueInput" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="send" placeholder="Dein Hinweis" aria-label="Hinweis, ein Wort">
-          <div class="stepper"><button type="button" data-d="-1" aria-label="weniger">−</button><output id="numOut">1</output><button type="button" data-d="1" aria-label="mehr">+</button></div>
+          <div class="numpick"><button type="button" id="numOut" aria-label="Anzahl der Karten" aria-expanded="false" aria-controls="nums">1</button><div class="nums" id="nums" role="group" aria-label="Anzahl" hidden></div></div>
           <button class="btn btn-primary" type="submit">Senden</button>
         </div>
       </form>

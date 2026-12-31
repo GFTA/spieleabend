@@ -14,7 +14,7 @@
   const LEVELS = { 1: "Leicht", 2: "Normal", 3: "Profi", 0: "Zufällig" };
   const TIMES = [0, 60, 90, 120, 180]; // seconds per clue and per guessing turn, 0 = no clock
   const ROLES = { guess: "Ermittler", chief: "Chef" };
-  const TEAMS = ["Rot", "Blau"];
+  const TEAMS = ["Fuchs", "Rabe"];
   const NEUTRAL = 2, KILLER = 3, SIZE = 25;
   const MAX_LOG = 60;
 
